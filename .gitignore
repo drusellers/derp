@@ -1,0 +1,13 @@
+# .NET build output
+bin/
+obj/
+
+# User-specific IDE/editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# OS metadata
+.DS_Store

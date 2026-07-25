@@ -1,2 +1,15 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DERP.Abstractions/DERP.Abstractions.csproj" />
+    <Project Path="src/DERP.Configuration/DERP.Configuration.csproj" />
+    <Project Path="src/DERP.Data/DERP.Data.csproj" />
+    <Project Path="src/DERP.IAM/DERP.IAM.csproj" />
+    <Project Path="src/DERP.Web/DERP.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DERP.Configuration.Tests/DERP.Configuration.Tests.csproj" />
+    <Project Path="tests/DERP.Data.Tests/DERP.Data.Tests.csproj" />
+    <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />
+    <Project Path="tests/DERP.Web.Tests/DERP.Web.Tests.csproj" />
+  </Folder>
 </Solution>

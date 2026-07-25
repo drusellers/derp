@@ -1,0 +1,9 @@
+AllowedHosts: "*"
+
+ConnectionStrings:
+  Derp: "Host=localhost;Port=54329;Database=derp_test;Username=derp;Password=derp;Include Error Detail=true"
+
+Logging:
+  LogLevel:
+    Default: Information
+    Microsoft.AspNetCore: Warning
