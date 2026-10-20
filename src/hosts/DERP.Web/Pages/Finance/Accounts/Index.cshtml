@@ -1,0 +1,35 @@
+@page "/finance/accounts"
+@model DERP.Web.Pages.Finance.Accounts.IndexModel
+@{
+    ViewData["Title"] = "Chart of accounts";
+}
+<p class="eyebrow">General Ledger</p>
+<h1>Chart of accounts</h1>
+<p><a asp-page="./Edit">New account</a></p>
+<form method="get" class="filters">
+    <label>Number or name <input asp-for="Search" type="search" /></label>
+    <button type="submit">Search</button>
+</form>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.ModelState.IsValid)
+{
+    @if (Model.Accounts.Count == 0) { <p>No accounts found.</p> }
+    else
+    {
+        <div class="table-scroll"><table>
+            <caption>Accounts, including inactive accounts</caption>
+            <thead><tr><th>Number</th><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var account in Model.Accounts)
+            {
+                <tr><td><a asp-page="./Details" asp-route-id="@account.Id">@account.Number</a></td><td>@account.Name</td><td>@account.Type</td><td>@(account.IsActive ? "Active" : "Inactive")</td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <nav class="pagination" aria-label="Account pages">
+        @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+        <span>Page @Model.PageNumber</span>
+        @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+    </nav>
+}

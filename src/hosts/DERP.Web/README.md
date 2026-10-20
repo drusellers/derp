@@ -1,6 +1,66 @@
 # DERP.Web
 
-Minimal ASP.NET Core API host for DERP.
+ASP.NET Core host for DERP's Razor Pages UI and JSON API.
+
+## Razor Pages — dev/test workbench
+
+- `/` — application home.
+- `/finance` — General Ledger workspace.
+- `/finance/accounts` — chart of accounts; number/name search and 50-row pages.
+- `/finance/accounts/{id}` — account details and posted ledger; inclusive `From`/`To` dates.
+- `/finance/accounts/new`, `/finance/accounts/{id}/edit` — create, rename and activate/deactivate accounts; existing numbers/types remain fixed.
+- `/finance/journals` — draft/posted journals; `Status` filter and 50-row pages.
+- `/finance/journals/new` — create a manual draft journal.
+- `/finance/journals/{id}` — postings, totals, posting validation and actor/time/source references; append lines and post manual drafts.
+- `/finance/trial-balance` — posted-only balances through inclusive `AsOf` date.
+
+Document routes use stable UUIDs. List pagination uses `PageNumber`; account search uses `Search`.
+Account ledgers default to the current UTC year through today; trial balance defaults to today.
+Reports reuse `GlReports` and its repeatable-read snapshots, without duplicating accounting calculations.
+Report results are complete for the selected period (not paginated); narrow ledger date ranges for large histories.
+Posting amounts/balances are displayed to two decimals without inventing a currency symbol; agreed unit prices/costs and standard prices retain four decimals.
+
+This is a **local dev/test workbench**, with login intentionally deferred while building the model.
+`DevWebActor` stamps browser writes as `web-dev`; `DevWorkflowAuthorizer` explicitly allows local process
+operations. Neither is authentication or production authorization. This adapter is used in every hosting
+environment, so changing the environment name does not secure the app. Keep it off public networks.
+Forms retain antiforgery, input/domain validation, stale-version feedback and posted-document protections.
+Process commands carry stable caller UUIDs across submission retries; successful writes redirect.
+Source journals cannot be modified through the manual journal editor.
+
+Business JSON APIs remain deferred to the common PGRest/operation boundary. The host does not create, seed
+or migrate databases; apply deployment migrations separately before using data-backed pages. Home and the
+finance landing page do not require GL tables.
+
+### Shared masters
+
+`/master-data/customers`, `vendors`, `items` and `locations` provide searchable 50-row lists, `/new` forms,
+and UUID record/edit forms at `/{id}`. Customers use the existing ranked pg_search query (including inactive
+records). Blank public keys on creation use database sequence defaults. Master edits carry concurrency
+versions. Customers/vendors/locations can be deactivated, never deleted. Item stocking units stay immutable;
+item measurements are not yet exposed in this UI.
+
+### Processes
+
+- `/order-to-cash/orders` and `/procure-to-pay/orders`: 50-row order lists and `/new` forms.
+- `/{process}/orders/{id}`: draft line entry/change, lifecycle operations, line scheduling,
+  one-line partial shipping/receiving, prepare remaining invoice, advisory action previews, history/evidence,
+  logistics and document lineage.
+- `/{process}/invoices` and `/{process}/invoices/{id}`: list, inspect, post, cancel draft or apply settlement.
+- `/order-to-cash/receipts` and `/procure-to-pay/payments`: list, `/new`, UUID detail/post forms,
+  remaining unapplied amounts and applications.
+
+All process writes call `SalesAccounting` / `PurchasingAccounting`, never entity CRUD. Stock changes and GL
+posting preserve their existing atomic boundaries. Receiving/shipping currently selects one order line per
+command; repeat for additional lines or partial quantities. Invoice preparation selects all remaining eligible
+quantities; custom split-invoice selection is not yet exposed. Physical receipts and shipments are inspected
+on their source orders; separate collection/detail routes are future work.
+
+Browser errors render HTML while API errors retain Problem Details. JSON application endpoints live under
+`/api`; the former JSON `/` alias and `/system/logs` have been removed. Health probes retain their existing paths.
+
+The rollout now covers GL writes, shared masters and initial process workbenches without adding login.
+See [web routes](../../../docs/web-routes.md) for boundaries and deferred screens.
 
 ## Configuration
 
@@ -25,6 +85,24 @@ The database provider supports polling reloads, so standard .NET options pattern
 
 Override the connection string with `ConnectionStrings__Derp` when needed.
 
+### Posting-account mappings
+
+Process entry/lifecycle screens do not require posting mappings. Before receiving/posting, configure these
+keys with existing active GL **account numbers**, not UUIDs:
+
+| Process | Keys |
+| --- | --- |
+| Sales | `Sales:Accounts:Receivables`, `Sales:Accounts:Revenue`, `Sales:Accounts:Cash` |
+| Purchasing | `Purchasing:Accounts:Inventory`, `Purchasing:Accounts:ReceivedNotInvoiced`, `Purchasing:Accounts:Payables`, `Purchasing:Accounts:Cash` |
+
+Use the existing CLI `config set` or environment overrides such as `Sales__Accounts__Revenue=4000`.
+Web resolves mappings through the standard configuration pipeline (including database/global/environment
+values and higher-priority environment/CLI overrides). Keep control account choices consistent across
+workflow instances and existing documents. Missing/invalid mappings return form feedback; they never
+silently select the first account. Domain posting evaluations validate account types/distinctness.
+See [order-to-cash](../../../docs/cli-order-to-cash.md) and [purchase-to-pay](../../../docs/cli-purchase-to-pay.md).
+There is no persisted generic setup entity or posting-account setup screen yet.
+
 ## API endpoints
 
 Current bootstrap endpoints:
@@ -45,6 +123,15 @@ The host exposes common Kubernetes probe endpoints:
 
 Health responses use `application/health+json`; Kubernetes can rely on the HTTP status code.
 
+## Tests
+
+`dotnet test tests/DERP.Web.Tests` checks API/HTML boundaries, GL/master writes, antiforgery, concurrency,
+precision, blocked shipping, missing account mappings, idempotent receiving, and complete browser-driven
+purchase-to-pay then order-to-cash flows (including settlement and balanced source journals). Tests create/drop
+only a uniquely named disposable PostgreSQL database. Set `DERP_WEB_TEST_POSTGRES_CONNECTION_STRING`
+to choose the PostgreSQL server/login (the database name is replaced); the login needs CREATE/DROP DATABASE.
+Default server is localhost:54329, user/password derp/derp. No configured application database is deleted.
+
 ## Logging
 
 `DERP.Web` uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimum levels.
@@ -55,13 +142,13 @@ Health responses use `application/health+json`; Kubernetes can rely on the HTTP 
 
 System log endpoints:
 
-- `GET /system/logs` - returns allowed Serilog levels and current dynamic minimum levels.
-- `POST /system/logs` - updates a known log source to one of Serilog's `LogEventLevel` values. Level validation is case-insensitive.
+- `GET /api/system/logs` - returns allowed Serilog levels and current dynamic minimum levels.
+- `POST /api/system/logs` - updates a known log source to one of Serilog's `LogEventLevel` values. Level validation is case-insensitive.
 
 Example:
 
 ```bash
-curl -X POST http://localhost:5263/system/logs \
+curl -X POST http://localhost:5263/api/system/logs \
   -H 'Content-Type: application/json' \
   -d '{"source":"DERP","level":"debug"}'
 ```

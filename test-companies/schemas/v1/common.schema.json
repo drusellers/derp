@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company shared field definitions",
+  "$defs": {
+    "publicKey": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9._-]{0,49}$",
+      "description": "Editable public master key, not a database UUID."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+      "maxLength": 200
+    },
+    "accountNumber": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+      "maxLength": 50
+    },
+    "companyCode": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+      "description": "Must match the company folder name, manifest and company profile."
+    },
+    "contactName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 320,
+      "description": "Synthetic contact email; use reserved example domains."
+    },
+    "phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 50
+    }
+  }
+}

@@ -1,0 +1,90 @@
+# Web routes and rollout
+
+Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, including system logging at
+`/api/system/logs`. Kubernetes health probes retain existing root paths. No duplicate JSON aliases at
+browser routes. Business JSON resources/commands still await the common PGRest/operation boundary.
+
+## Local dev/test mode
+
+Login is deliberately deferred while building the ERP model. The Web host explicitly uses the fixed
+`web-dev` audit actor and a permissive local process authorizer, with a visible banner. This is not real
+identity/authorization and applies regardless of environment name: do not expose the host publicly.
+Antiforgery-protected POST forms, domain rules, optimistic concurrency and stable operation UUIDs remain.
+No database creation, migration or seeding occurs on web startup.
+
+Do not use `System` as an application namespace segment: .NET already owns that name. Host administration
+uses `DERP.Web.Operations`; shared extension migrations use `DERP.Migrations.Migrations.Bootstrap`.
+These namespace choices do not rename HTTP routes, database schemas, migration IDs or history tables.
+
+## General Ledger
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Application home and workspace links |
+| `/finance` | GL workspace |
+| `/finance/accounts` | Searchable 50-row chart of accounts, including inactive accounts |
+| `/finance/accounts/new` | Create an account |
+| `/finance/accounts/{id}` | Account metadata and posted activity for inclusive From/To dates |
+| `/finance/accounts/{id}/edit` | Rename and activate/deactivate; number/type remain immutable |
+| `/finance/journals` | 50-row journals, optionally filtered by Draft/Posted |
+| `/finance/journals/new` | Create a manual draft journal |
+| `/finance/journals/{id}` | Lines, totals and metadata; append lines and post manual drafts |
+| `/finance/trial-balance` | Posted-only trial balance as of an inclusive accounting date |
+
+Stable UUIDs identify records in URLs. Account numbers/names are visible labels; journal numbers do not
+exist yet and are not invented by the UI. Drafts never affect balances. Posted journals are immutable;
+draft lines remain append-only. The manual journal editor rejects process-owned source journals.
+Account ledgers/trial balances show complete selected report results using existing repeatable-read reports.
+
+## Shared masters
+
+`/master-data/customers`, `/master-data/vendors`, `/master-data/items`, `/master-data/locations`:
+
+- Collection page: search and 50-row pagination.
+- `/new`: creation, with optional public number/code (blank uses database default numbering).
+- `/{id}`: combined record/edit form with optimistic version checking.
+- Customer/vendor contact maintenance; customer/vendor/location activation/deactivation.
+- Item descriptions/standard prices; stocking unit selected at creation and immutable afterward.
+- No delete handlers. Packaged measurement-profile maintenance remains deferred.
+
+Customer text search uses the existing ranked pg_search projection, including inactive records. Exact
+master-key lookups in process forms remain separate. UI fields cannot mutate balances or settlement policy.
+
+## Initial process workbenches
+
+| Route family | Current screens/actions |
+| --- | --- |
+| `/order-to-cash/orders` | List, /new, UUID detail; draft lines, lifecycle, scheduling, shipping, invoice preparation |
+| `/order-to-cash/invoices` | List, UUID detail; posting, draft cancellation, receipt application |
+| `/order-to-cash/receipts` | List, /new, UUID detail; recording, posting, unapplied balance and applications |
+| `/procure-to-pay/orders` | List, /new, UUID detail; draft lines, lifecycle, scheduling, receiving, invoice preparation |
+| `/procure-to-pay/invoices` | List, UUID detail; posting, draft cancellation, payment application |
+| `/procure-to-pay/payments` | List, /new, UUID detail; recording, posting, unapplied balance and applications |
+
+Every write calls the owning process coordinator. No direct Stock, Sales, Purchasing, Receivables or
+Payables entity CRUD is exposed. Receiving/shipping selects one existing line/quantity/location per command;
+repeat for more lines/partial quantities. Invoice preparation currently selects all remaining eligible
+quantities, rather than exposing the full split-invoice selection API. Supplier/item/unit eligibility,
+no-negative-stock checks, exact receipt matching, rounding, immutable evidence, accounting transactions,
+and module-specific retry semantics remain in the existing domain code.
+
+Order pages separate lifecycle, logistics, billing and settlement; they expose current advisory action
+previews separately from recorded evidence/history. Failed workflow commands render their retained-in-memory
+decision trace without pretending the failure was persisted. Physical receipts/shipments are inspected
+on the source order, with stock movement references and purchase receipt accrual journal links. Invoice
+and settlement pages link posted GL journals and applications.
+
+Before receiving/posting, configure existing GL public account numbers under `Sales:Accounts:*` and
+`Purchasing:Accounts:*` using the standard configuration pipeline; see the [Web host](../src/hosts/DERP.Web/README.md).
+Missing mappings render form feedback, not invented defaults. Posting-account records remain explicit
+process constructor inputs, not new business setup tables.
+
+## Still deferred
+
+- Standalone shipment/physical receipt collections and detail pages.
+- Custom split invoice selections, multi-line logistics forms and packaged measurement maintenance.
+- Statements/reconciliations UI, supplier/item setup and posting-account setup screens.
+- Supply-chain on-hand/movement/shortage inquiry pages and purchase proposals.
+- Production authentication/authorization; no login work is a prerequisite for current local modeling.
+
+See [source organization](../src/README.md) and [business setup](../src/configuration-data/README.md).

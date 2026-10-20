@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company company (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "code",
+    "name",
+    "description",
+    "currencyCode"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Editor schema reference; metadata only, not a domain field."
+    },
+    "code": {
+      "$ref": "common.schema.json#/$defs/companyCode"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+    },
+    "currencyCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "Example single-currency assumption, not multi-currency configuration."
+    }
+  }
+}

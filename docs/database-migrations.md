@@ -52,6 +52,19 @@ dotnet run --project src/hosts/DERP.Migrations -- script /tmp/derp-sql
 
 ## Apply when ready
 
+For the shared local Compose instance, prefer mise's worktree-aware tasks:
+
+```bash
+mise run db:migrate                  # stable database per checkout path
+mise run db:migrate derp_review      # explicit name (or set DERP_DB)
+mise run db:connection derp_review
+DERP_DB=derp_review mise run web
+```
+
+`db:update` aliases `db:migrate`. Both start/wait for PostgreSQL, create if missing, and invoke this same runner with an explicit local connection. Re-running applies only pending migrations; avoid concurrent migrations against the same database. Conflicting `ConnectionStrings__Derp` settings are rejected by local wrappers. Use the direct commands below for arbitrary targets.
+
+`mise run db:reset derp_review --yes` deliberately drops/recreates/migrates only that local database. Never reset valuable data or apply migrations to the EnsureCreated fixture databases; `mise run test` provides separate disposable databases and lets fixtures initialize them. Neither web nor CLI tasks implicitly migrate. See the [local workflow](../README.md#disposable-databases-and-worktrees).
+
 **Use a new database, not a database created by the existing EnsureCreated tests.** For a local review database:
 
 ```bash

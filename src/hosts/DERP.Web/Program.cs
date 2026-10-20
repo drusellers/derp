@@ -1,11 +1,24 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DERP.Configuration;
+using DERP.Abstractions;
+using DERP.Web.Development;
 using DERP.Data;
+using DERP.GL;
+using DERP.Customers;
+using DERP.Vendors;
+using DERP.Inventory;
+using DERP.Locations;
+using DERP.Sales;
+using DERP.Receivables;
+using DERP.Purchasing;
+using DERP.Payables;
+using DERP.Web.Processes;
+using Npgsql;
 using DERP.Web.Api;
 using DERP.Web.Health;
 using DERP.Web.Logging;
-using DERP.Web.System;
+using DERP.Web.Operations;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
@@ -41,6 +54,40 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
     SerilogConfiguration.Configure(loggerConfiguration, context.Configuration, context.HostingEnvironment, logLevelSwitches));
 
 builder.Services.AddProblemDetails();
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
+    options.Conventions.AddPageRoute("/MasterData/Customers/Edit", "/master-data/customers/new");
+    options.Conventions.AddPageRoute("/MasterData/Vendors/Edit", "/master-data/vendors/new");
+    options.Conventions.AddPageRoute("/MasterData/Items/Edit", "/master-data/items/new");
+    options.Conventions.AddPageRoute("/MasterData/Locations/Edit", "/master-data/locations/new");
+});
+// Deliberate local dev/test identity. No login or production authorization is implied.
+builder.Services.AddScoped<ICurrentActor, DevWebActor>();
+builder.Services.AddSingleton<IOperationAuthorizer, DevWorkflowAuthorizer>();
+builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
+    sp.GetRequiredService<IConfiguration>().GetConnectionString("Derp") ?? string.Empty));
+builder.Services.AddScoped<WebProcesses>();
+builder.Services.AddDerpSales(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpReceivables(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpPurchasing(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpPayables(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddScoped<GlJournalOperations>();
+builder.Services.AddDerpGl(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddScoped<GlReports>();
+builder.Services.AddDerpCustomers(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpVendors(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpInventory(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpLocations(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpDataCore();
 builder.Services.AddDerpConfiguration((serviceProvider, options) =>
 {
@@ -76,14 +123,22 @@ app.UseSerilogRequestLogging(options =>
     options.GetLevel = SerilogConfiguration.GetRequestLogLevel;
 });
 
-app.UseExceptionHandler();
-app.UseStatusCodePages(async statusCodeContext =>
+app.UseWhen(context => IsMachineRequest(context.Request.Path), api =>
 {
-    var httpContext = statusCodeContext.HttpContext;
-    await Results.Problem(
-            statusCode: httpContext.Response.StatusCode,
-            title: "The request could not be completed.")
-        .ExecuteAsync(httpContext);
+    api.UseExceptionHandler();
+    api.UseStatusCodePages(async statusCodeContext =>
+    {
+        var httpContext = statusCodeContext.HttpContext;
+        await Results.Problem(
+                statusCode: httpContext.Response.StatusCode,
+                title: "The request could not be completed.")
+            .ExecuteAsync(httpContext);
+    });
+});
+app.UseWhen(context => !IsMachineRequest(context.Request.Path), views =>
+{
+    views.UseExceptionHandler("/error");
+    views.UseStatusCodePagesWithReExecute("/error", "?statusCode={0}");
 });
 
 app.MapHealthChecks("/livez", CreateHealthCheckOptions(check => check.Tags.Contains("live")));
@@ -93,6 +148,9 @@ app.MapHealthChecks("/health/ready", CreateHealthCheckOptions(check => check.Tag
 app.MapHealthChecks("/healthz", CreateHealthCheckOptions(_ => true));
 app.MapHealthChecks("/health", CreateHealthCheckOptions(_ => true));
 
+app.UseRouting();
+app.UseStaticFiles();
+app.MapRazorPages();
 app.MapDerpApi();
 app.MapDerpSystemEndpoints();
 
@@ -104,5 +162,9 @@ static HealthCheckOptions CreateHealthCheckOptions(Func<HealthCheckRegistration,
     Predicate = predicate,
     ResponseWriter = HealthCheckResponseWriter.WriteAsync,
 };
+
+static bool IsMachineRequest(PathString path) =>
+    path.StartsWithSegments("/api") || path.StartsWithSegments("/health")
+    || path == "/livez" || path == "/readyz" || path == "/healthz";
 
 public partial class Program;

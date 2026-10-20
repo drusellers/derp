@@ -76,6 +76,16 @@ Not implemented yet: fiscal periods/closing, multiple companies or currencies, a
 
 `Account.Rename` and `Account.Activate` support account maintenance alongside deactivation. `GlJournalOperations.ValidateAsync` provides a read-only posting preview using the same balance validation as posting. `GlReports` supplies posted-only as-of balances, trial balances and account ledgers with repeatable-read snapshots and decimal arithmetic. Reports use inclusive accounting dates; signed balances are debit minus credit, with separate debit/credit balance columns. HTTP reporting endpoints and linked reversals remain deferred.
 
+## Web inquiry
+
+The [Web host](../../hosts/DERP.Web/README.md) supplies local dev/test Razor Pages under `/finance`:
+chart of accounts and posted account ledgers, draft/posted journal inquiry, and as-of trial balance.
+It reuses `GlReports` and `GlJournalOperations`. Browser forms support creating/renaming/deactivating accounts,
+creating manual draft journals, appending lines and posting. Existing account numbers/types stay fixed.
+Version checks and the existing GL save guards remain enforced; process-owned journals cannot be edited
+through the manual editor. No GL JSON API is introduced. Login is intentionally deferred; browser writes
+are audited as `web-dev`. Keep this learning host local.
+
 ## Tests
 
 ```bash

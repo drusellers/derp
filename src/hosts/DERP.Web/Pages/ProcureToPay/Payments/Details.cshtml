@@ -1,0 +1,25 @@
+@page "/procure-to-pay/payments/{id:guid}"
+@model DERP.Web.Pages.ProcureToPay.Payments.DetailsModel
+@{ ViewData["Title"] = "Vendor payment " + Model.Document.Number; }
+<h1>@ViewData["Title"]</h1>
+<p>@Model.Document.Status · @Model.Document.PaymentDate.ToString("yyyy-MM-dd") · @Model.Document.Reference</p>
+<p>Amount @Model.Document.Amount.ToString("N2") · Unapplied @Model.Unapplied.ToString("N2")</p>
+@if (Model.Document.JournalEntryId is { } journalId)
+{
+    <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
+}
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Document.Status == DERP.Payables.DocumentStatus.Draft)
+{
+    <form method="post" class="filters">
+        <input name="commandId" value="@Guid.NewGuid()" type="hidden" />
+        <label>Accounting date <input name="date" value="@Model.Today.ToString("yyyy-MM-dd")" type="date" required /></label>
+        <button type="submit">Post payment</button>
+    </form>
+}
+<h2>Applications</h2>
+<p>Allocate this payment from the <a asp-page="/ProcureToPay/Invoices/Index">invoice page</a>.</p>
+@foreach (var app in Model.Applications)
+{
+    <p><a asp-page="/ProcureToPay/Invoices/Details" asp-route-id="@app.InvoiceId">Invoice</a> · @app.ApplicationDate.ToString("yyyy-MM-dd") · @app.Amount.ToString("N2")</p>
+}

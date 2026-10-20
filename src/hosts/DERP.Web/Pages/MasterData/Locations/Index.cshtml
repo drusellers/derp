@@ -1,0 +1,30 @@
+@page "/master-data/locations"
+@model DERP.Web.Pages.MasterData.Locations.IndexModel
+@{ ViewData["Title"] = "Locations"; }
+<p class="eyebrow">Shared masters</p>
+<h1>Locations</h1>
+<p><a asp-page="./Edit" asp-route-id="">New location</a></p>
+<form method="get" class="filters">
+    <label>Search <input asp-for="Search" type="search" /></label>
+    <button type="submit">Search</button>
+</form>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Rows.Count == 0 && Model.ModelState.IsValid)
+{
+    <p>No records found.</p>
+}
+<div class="table-scroll"><table>
+    <caption>Locations</caption>
+    <thead><tr><th>Code</th><th>Name</th><th>Status</th></tr></thead>
+    <tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr><td><a asp-page="./Edit" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Name</td><td>@(row.IsActive is null ? "—" : row.IsActive.Value ? "Active" : "Inactive")</td></tr>
+    }
+    </tbody>
+</table></div>
+<nav class="pagination" aria-label="Location pages">
+    @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+    <span>Page @Model.PageNumber</span>
+    @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+</nav>

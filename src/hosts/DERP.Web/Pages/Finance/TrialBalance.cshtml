@@ -1,0 +1,32 @@
+@page "/finance/trial-balance"
+@model DERP.Web.Pages.Finance.TrialBalanceModel
+@{
+    ViewData["Title"] = "Trial balance";
+}
+<p class="eyebrow">General Ledger</p>
+<h1>Trial balance</h1>
+<form method="get" class="filters">
+    <label>As of <input asp-for="AsOf" type="date" /></label>
+    <button type="submit">Run report</button>
+</form>
+<div asp-validation-summary="All" role="alert"></div>
+<p class="muted">Posted journals only, through the accounting date inclusive. Debit and credit columns show net account balances, not turnover.</p>
+@if (Model.Report is { } report)
+{
+    @if (report.Accounts.Count == 0) { <p>No accounts found.</p> }
+    else
+    {
+        <div class="table-scroll"><table>
+            <caption>Trial balance as of @report.AsOf.ToString("yyyy-MM-dd")</caption>
+            <thead><tr><th>Account</th><th>Name</th><th>Type</th><th class="number">Debit balance</th><th class="number">Credit balance</th></tr></thead>
+            <tbody>
+            @foreach (var account in report.Accounts)
+            {
+                <tr><td><a asp-page="/Finance/Accounts/Details" asp-route-id="@account.AccountId" asp-route-To="@report.AsOf.ToString("yyyy-MM-dd")" asp-route-From="@report.AsOf.ToString("yyyy-01-01")">@account.Number</a></td><td>@account.Name</td><td>@account.Type</td><td class="number">@account.DebitBalance.ToString("N2")</td><td class="number">@account.CreditBalance.ToString("N2")</td></tr>
+            }
+            </tbody>
+            <tfoot><tr><th colspan="3">Total</th><td class="number">@report.TotalDebit.ToString("N2")</td><td class="number">@report.TotalCredit.ToString("N2")</td></tr></tfoot>
+        </table></div>
+    }
+    <p class="@(report.TotalDebit == report.TotalCredit ? "muted" : "notice")">Difference: @((report.TotalDebit - report.TotalCredit).ToString("N2"))</p>
+}

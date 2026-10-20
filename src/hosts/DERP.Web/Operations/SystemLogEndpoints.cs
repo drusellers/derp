@@ -2,7 +2,7 @@ using DERP.Web.Api;
 using DERP.Web.Logging;
 using Serilog.Events;
 
-namespace DERP.Web.System;
+namespace DERP.Web.Operations;
 
 public static class SystemLogEndpoints
 {
@@ -10,7 +10,7 @@ public static class SystemLogEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var system = endpoints.MapGroup("/system")
+        var system = endpoints.MapGroup("/api/system")
             .WithTags("DERP System");
 
         system.MapGet("/logs", GetLogConfiguration)
@@ -30,7 +30,7 @@ public static class SystemLogEndpoints
             CreateLogConfiguration(logLevelSwitches),
             new Dictionary<string, ApiLink>
             {
-                ["self"] = new("/system/logs"),
+                ["self"] = new("/api/system/logs"),
             });
 
         return TypedResults.Ok(document);
@@ -67,7 +67,7 @@ public static class SystemLogEndpoints
             CreateLogConfiguration(logLevelSwitches),
             new Dictionary<string, ApiLink>
             {
-                ["self"] = new("/system/logs"),
+                ["self"] = new("/api/system/logs"),
             });
 
         return TypedResults.Ok(document);

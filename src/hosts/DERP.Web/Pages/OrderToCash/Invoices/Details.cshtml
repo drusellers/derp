@@ -1,0 +1,37 @@
+@page "/order-to-cash/invoices/{id:guid}"
+@model DERP.Web.Pages.OrderToCash.Invoices.DetailsModel
+@{ ViewData["Title"] = "Customer invoice " + Model.Invoice.Number; }
+<h1>@ViewData["Title"]</h1>
+<p>@Model.Invoice.CustomerName · @Model.Invoice.Status · Total @Model.Invoice.Total.ToString("N2") · Unapplied balance @Model.Remaining.ToString("N2")</p>
+<p>Invoice date @Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd") · Due @Model.Invoice.DueDate.ToString("yyyy-MM-dd")</p>
+<p><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Invoice.SalesOrderId">Source order</a></p>
+@if (Model.Invoice.JournalEntryId is { } journalId)
+{
+    <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
+}
+<div asp-validation-summary="All" role="alert"></div>
+<table><caption>Invoice lines</caption>
+<thead><tr><th>Line</th><th>Description</th><th class="number">Quantity</th><th class="number">Unit price</th><th class="number">Amount</th></tr></thead>
+<tbody>
+@foreach (var line in Model.Invoice.Lines.OrderBy(l => l.LineNumber))
+{
+    <tr><td>@line.LineNumber</td><td>@line.Description</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td><td class="number">@line.Amount.ToString("N2")</td></tr>
+}
+</tbody></table>
+<h2>Invoice operation</h2>
+<p class="muted">Post a draft atomically to GL, cancel an unposted draft, or apply a posted receipt. Posted documents cannot be edited.</p>
+<form method="post" class="editor">
+    <input asp-for="Input.CommandId" type="hidden" />
+    <label>Action <select asp-for="Input.Action"><option value="Post">Post invoice</option><option value="Cancel">Cancel draft</option><option value="Apply">Apply receipt</option></select></label>
+    <label>Accounting/application date <input asp-for="Input.Date" type="date" /></label>
+    <label>Receipt number (apply) <input asp-for="Input.ReceiptNumber" /></label>
+    <label>Amount (apply) <input asp-for="Input.Amount" type="number" min="0" step="0.01" /></label>
+    <label>Cancellation reason <input asp-for="Input.Reason" /></label>
+    <button type="submit">Execute operation</button>
+</form>
+<p><a asp-page="/OrderToCash/Receipts/New">Record customer receipt</a></p>
+<h2>Applications</h2>
+@foreach (var app in Model.Applications)
+{
+    <p><a asp-page="/OrderToCash/Receipts/Details" asp-route-id="@app.ReceiptId">Receipt</a> · @app.Date.ToString("yyyy-MM-dd") · @app.Amount.ToString("N2")</p>
+}

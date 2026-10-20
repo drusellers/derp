@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company vendors (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Editor schema reference; metadata only, not a domain field."
+    },
+    "items": {
+      "type": "array",
+      "description": "Initial-load records. Public keys (or supplier/item pairs) must be unique; checked by the loader.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "name",
+          "isActive"
+        ],
+        "properties": {
+          "number": {
+            "$ref": "common.schema.json#/$defs/publicKey"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "contactName": {
+            "$ref": "common.schema.json#/$defs/contactName"
+          },
+          "email": {
+            "$ref": "common.schema.json#/$defs/email"
+          },
+          "phone": {
+            "$ref": "common.schema.json#/$defs/phone"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Deactivate instead of deleting historical masters."
+          }
+        }
+      }
+    }
+  }
+}

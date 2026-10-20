@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace DERP.Migrations.Migrations.System
+namespace DERP.Migrations.Migrations.Bootstrap
 {
     /// <inheritdoc />
     public partial class BootstrapExtensions : Migration

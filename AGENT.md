@@ -13,12 +13,13 @@ This repository is a toy / learning ERP named `derp`. It exists to capture and m
 ## Technical Direction
 
 - Backend/API implementation: .NET.
+- Web routes: Razor Pages own `/`; JSON application APIs live under `/api` (including `/api/system/logs`). Health probes retain their root paths. Start UI rollout with General Ledger, then shared masters, then processes; see `docs/web-routes.md`. The local dev/test UI now supports GL writes, shared-master maintenance and initial processes. Login is intentionally deferred while building the model: `DevWebActor` stamps `web-dev`, and `DevWorkflowAuthorizer` is explicitly permissive. Retain antiforgery, concurrency, stable command UUIDs and domain posting protections; do not infer real permissions from an audit label.
 - API style: strongly inspired by PostgREST / PGRest.
 - Database: PostgreSQL only, targeting PostgreSQL 18 for local development/tests. Prefer explicit schema, constraints, auditable data models, and useful PostgreSQL/Npgsql capabilities over lowest-common-denominator SQL abstractions. Expect to evaluate PostgreSQL 19 property graph capabilities when they ship.
 - Scripting: embed JavaScript scripting through [Jint](https://github.com/sebastienros/jint).
 - Web host configuration uses YAML via `NetEscapades.Configuration.Yaml` for bootstrap only. Load order should be YAML, `DERP.Configuration` database provider, environment variables, then command-line arguments. Keep file/env configuration minimal, centered on `ConnectionStrings:Derp`.
 - Web hosts should expose Kubernetes probe endpoints (`/livez`, `/readyz`, `/healthz`, plus `/health/live`, `/health/ready`, `/health`). PostgreSQL readiness should use the shared `DERP.Data.PostgresHealthCheck`.
-- Logging uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimum levels. Production should use Serilog's compact JSON console renderer. When writing application logs, use the static `Serilog.Log` logger consistently. `/system/logs` should expose GET current levels and POST case-insensitive `LogEventLevel` updates for known sources.
+- Logging uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimum levels. Production should use Serilog's compact JSON console renderer. When writing application logs, use the static `Serilog.Log` logger consistently. `/api/system/logs` should expose GET current levels and POST case-insensitive `LogEventLevel` updates for known sources.
 - Shared contracts belong in `DERP.Abstractions`; business modules should reference abstractions instead of implementation assemblies such as `DERP.IAM`.
 - Modules should depend on common platform capabilities rather than duplicating infrastructure.
 - Do not add Microsoft SQL Server/MSSQL support unless the project direction is explicitly changed again.
@@ -168,6 +169,7 @@ Manufacturing ERP ideas are welcome, but the long-term design should also suppor
 - Keep changes small and reviewable.
 - Add documentation when introducing concepts, conventions, or module boundaries.
 - Prefer plain language names from the ERP/accounting domain.
+- Do not use `System` as an application namespace segment; it shadows the .NET `System` namespace. Use names such as `Operations` for host administration and `Bootstrap` for shared extension migrations.
 - Avoid inventing generic frameworks before the domain needs them.
 - Make invariants visible in code and database constraints.
 - Master-data identity uses a stable UUID surrogate primary key plus an editable unique string public key (for example `customer_number`). Default public keys come from PostgreSQL sequences with zero padding; explicit values and subsequent edits are allowed. Relationships target the UUID, never the editable public key. See `docs/master-data-identity.md`.

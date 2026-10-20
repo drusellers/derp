@@ -1,0 +1,56 @@
+@page "/finance/journals/{id:guid}"
+@model DERP.Web.Pages.Finance.Journals.DetailsModel
+@{
+    ViewData["Title"] = Model.Journal.Description;
+}
+<p><a asp-page="./Index">Journals</a></p>
+<h1>@Model.Journal.Description</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<dl>
+    <dt>Journal ID</dt><dd>@Model.Journal.Id</dd>
+    <dt>Accounting date</dt><dd>@Model.Journal.AccountingDate.ToString("yyyy-MM-dd")</dd>
+    <dt>Status</dt><dd>@Model.Journal.Status</dd>
+    <dt>Source module</dt><dd>@(Model.Journal.SourceModule ?? "Manual")</dd>
+    <dt>Source document</dt><dd>@(Model.Journal.SourceDocumentId ?? "None")</dd>
+    <dt>Posted at (UTC)</dt><dd>@(Model.Journal.PostedAt?.ToString("u") ?? "Not posted")</dd>
+    <dt>Posted by</dt><dd>@(Model.Journal.PostedBy ?? "Not posted")</dd>
+</dl>
+@if (Model.Journal.Status == JournalEntryStatus.Draft)
+{
+    <p class="notice">Draft — these lines do not affect account balances.</p>
+}
+else
+{
+    <p class="muted">Posted — this journal and its lines are immutable.</p>
+}
+<div class="table-scroll"><table>
+    <caption>Journal postings</caption>
+    <thead><tr><th>Line</th><th>Account</th><th class="number">Debit</th><th class="number">Credit</th></tr></thead>
+    <tbody>
+    @foreach (var posting in Model.Postings)
+    {
+        <tr><td>@posting.LineNumber</td><td><a asp-page="/Finance/Accounts/Details" asp-route-id="@posting.AccountId">@posting.Number · @posting.Name</a></td><td class="number">@posting.Debit.ToString("N2")</td><td class="number">@posting.Credit.ToString("N2")</td></tr>
+    }
+    </tbody>
+    <tfoot><tr><th colspan="2">Total</th><td class="number">@Model.Postings.Sum(p => p.Debit).ToString("N2")</td><td class="number">@Model.Postings.Sum(p => p.Credit).ToString("N2")</td></tr></tfoot>
+</table></div>
+@if (Model.Journal.Status == JournalEntryStatus.Draft && Model.Journal.SourceModule is null)
+{
+    <h2>Append posting</h2>
+    <form method="post" asp-page-handler="Add" class="filters">
+        <input type="hidden" name="version" value="@Model.Journal.Version" />
+        <label>Account number <input name="accountNumber" maxlength="50" required /></label>
+        <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required /></label>
+        <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required /></label>
+        <button type="submit">Append line</button>
+    </form>
+    <h2>Posting validation</h2>
+    @foreach (var error in Model.Validation.Errors)
+    {
+        <p class="notice">@error</p>
+    }
+    <form method="post" asp-page-handler="Post">
+        <input type="hidden" name="version" value="@Model.Journal.Version" />
+        <button type="submit" disabled="@(!Model.Validation.CanPost)">Post journal</button>
+    </form>
+}

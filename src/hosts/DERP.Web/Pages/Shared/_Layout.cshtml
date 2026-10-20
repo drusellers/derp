@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · DERP</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header>
+    <a class="brand" asp-page="/Index">DERP</a>
+    <nav aria-label="Main navigation">
+        <a asp-page="/Finance/Index">General Ledger</a>
+        <a asp-page="/Finance/Accounts/Index">Accounts</a>
+        <a asp-page="/Finance/Journals/Index">Journals</a>
+        <a asp-page="/Finance/TrialBalance">Trial balance</a>
+        <a asp-page="/MasterData/Customers/Index">Customers</a>
+        <a asp-page="/MasterData/Vendors/Index">Vendors</a>
+        <a asp-page="/MasterData/Items/Index">Items</a>
+        <a asp-page="/MasterData/Locations/Index">Locations</a>
+        <a asp-page="/OrderToCash/Orders/Index">Order to Cash</a>
+        <a asp-page="/ProcureToPay/Orders/Index">Procure to Pay</a>
+    </nav>
+</header>
+<p class="notice dev-banner">Dev/test mode · writes audited as web-dev · no login</p>
+<main id="main">
+    @RenderBody()
+    @if (Model is DERP.Web.Pages.WritePageModel writePage && writePage.BlockedDecision is { } decision)
+    {
+        <details open><summary>Blocked operation · @decision.GraphId v@decision.DefinitionVersion · @decision.Outcome</summary>
+            <ul>
+            @foreach (var step in decision.Steps)
+            {
+                <li>@step.State · @step.Explanation</li>
+            }
+            </ul>
+        </details>
+    }
+</main>
+<footer>DERP · Learning ERP · Dev/test workbench</footer>
+</body>
+</html>

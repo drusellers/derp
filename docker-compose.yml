@@ -1,3 +1,5 @@
+name: derp
+
 services:
   postgres:
     build: ./docker/postgres
@@ -19,3 +21,4 @@ services:
 
 volumes:
   derp_postgres_data:
+    name: derp_derp_postgres_data

@@ -1,0 +1,15 @@
+@page "/error"
+@model DERP.Web.Pages.ErrorModel
+@{
+    ViewData["Title"] = Model.ErrorStatus == 404 ? "Not found" : "Request failed";
+}
+<h1>@ViewData["Title"]</h1>
+@if (Model.ErrorStatus == 404)
+{
+    <p>The requested page or document could not be found.</p>
+}
+else
+{
+    <p>The request could not be completed. Please try again or contact your administrator.</p>
+}
+<p><a asp-page="/Finance/Index">Return to General Ledger</a></p>

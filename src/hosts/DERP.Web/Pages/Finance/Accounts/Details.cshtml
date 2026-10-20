@@ -1,0 +1,35 @@
+@page "/finance/accounts/{id:guid}"
+@model DERP.Web.Pages.Finance.Accounts.DetailsModel
+@{
+    ViewData["Title"] = Model.Account.Number + " · " + Model.Account.Name;
+}
+<p><a asp-page="./Index">Chart of accounts</a></p>
+<h1>@Model.Account.Number · @Model.Account.Name</h1>
+<p><a asp-page="./Edit" asp-route-id="@Model.Account.Id">Edit account</a></p>
+<p>@Model.Account.Type · @(Model.Account.IsActive ? "Active" : "Inactive")</p>
+<h2>Posted activity</h2>
+<form method="get" class="filters">
+    <label>From <input asp-for="From" type="date" /></label>
+    <label>To <input asp-for="To" type="date" /></label>
+    <button type="submit">View ledger</button>
+</form>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Ledger is { } ledger)
+{
+    <p>Opening balance: <strong>@ledger.OpeningBalance.ToString("N2")</strong> · Closing balance: <strong>@ledger.ClosingBalance.ToString("N2")</strong></p>
+    <p class="muted">Signed balances are debit minus credit. Dates are inclusive. Only posted journals are included.</p>
+    @if (ledger.Lines.Count == 0) { <p>No posted activity in this period.</p> }
+    else
+    {
+        <div class="table-scroll"><table>
+            <caption>Posted account ledger</caption>
+            <thead><tr><th>Date</th><th>Journal</th><th class="number">Debit</th><th class="number">Credit</th><th class="number">Running balance</th></tr></thead>
+            <tbody>
+            @foreach (var line in ledger.Lines)
+            {
+                <tr><td>@line.Date.ToString("yyyy-MM-dd")</td><td><a asp-page="/Finance/Journals/Details" asp-route-id="@line.JournalId">@line.Description</a></td><td class="number">@line.Debit.ToString("N2")</td><td class="number">@line.Credit.ToString("N2")</td><td class="number">@line.RunningBalance.ToString("N2")</td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+}

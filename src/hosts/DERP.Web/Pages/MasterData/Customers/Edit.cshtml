@@ -1,0 +1,18 @@
+@page "/master-data/customers/{id:guid}"
+@model DERP.Web.Pages.MasterData.Customers.EditModel
+@{ ViewData["Title"] = Model.Id is null ? "New customer" : Model.Input.Name; }
+<p><a asp-page="./Index">Customers</a></p>
+<h1>@ViewData["Title"]</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" class="editor">
+    <input asp-for="Input.NewId" type="hidden" />
+    <input asp-for="Input.Version" type="hidden" />
+    <label>Number <input asp-for="Input.Number" /></label>
+    <p class="muted">Leave number blank on creation for automatic numbering. Relationships use the stable UUID.</p>
+    <label>Name <input asp-for="Input.Name" /></label>
+    <label>Contact name <input asp-for="Input.ContactName" /></label>
+    <label>Email <input asp-for="Input.Email" type="email" /></label>
+    <label>Phone <input asp-for="Input.Phone" /></label>
+    <label><span><input asp-for="Input.IsActive" /> Active</span></label>
+    <button type="submit">Save customer</button>
+</form>

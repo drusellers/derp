@@ -1,86 +1,89 @@
-[
-  {
-    "number": "V23-LOGO-BLK-S",
-    "name": "v23 Logo T-Shirt - Black - S",
-    "description": "Finished printed cotton t-shirt; logo design, black, size S.",
-    "stockingUnit": "EA",
-    "standardPrice": 25
-  },
-  {
-    "number": "V23-LOGO-BLK-M",
-    "name": "v23 Logo T-Shirt - Black - M",
-    "description": "Finished printed cotton t-shirt; logo design, black, size M.",
-    "stockingUnit": "EA",
-    "standardPrice": 25
-  },
-  {
-    "number": "V23-LOGO-BLK-L",
-    "name": "v23 Logo T-Shirt - Black - L",
-    "description": "Finished printed cotton t-shirt; logo design, black, size L.",
-    "stockingUnit": "EA",
-    "standardPrice": 25
-  },
-  {
-    "number": "V23-LOGO-WHT-S",
-    "name": "v23 Logo T-Shirt - White - S",
-    "description": "Finished printed cotton t-shirt; logo design, white, size S.",
-    "stockingUnit": "EA",
-    "standardPrice": 25
-  },
-  {
-    "number": "V23-LOGO-WHT-M",
-    "name": "v23 Logo T-Shirt - White - M",
-    "description": "Finished printed cotton t-shirt; logo design, white, size M.",
-    "stockingUnit": "EA",
-    "standardPrice": 25
-  },
-  {
-    "number": "V23-LOGO-WHT-L",
-    "name": "v23 Logo T-Shirt - White - L",
-    "description": "Finished printed cotton t-shirt; logo design, white, size L.",
-    "stockingUnit": "EA",
-    "standardPrice": 25
-  },
-  {
-    "number": "V23-ORBIT-BLK-S",
-    "name": "v23 Orbit T-Shirt - Black - S",
-    "description": "Finished printed cotton t-shirt; orbit design, black, size S.",
-    "stockingUnit": "EA",
-    "standardPrice": 30
-  },
-  {
-    "number": "V23-ORBIT-BLK-M",
-    "name": "v23 Orbit T-Shirt - Black - M",
-    "description": "Finished printed cotton t-shirt; orbit design, black, size M.",
-    "stockingUnit": "EA",
-    "standardPrice": 30
-  },
-  {
-    "number": "V23-ORBIT-BLK-L",
-    "name": "v23 Orbit T-Shirt - Black - L",
-    "description": "Finished printed cotton t-shirt; orbit design, black, size L.",
-    "stockingUnit": "EA",
-    "standardPrice": 30
-  },
-  {
-    "number": "V23-ORBIT-WHT-S",
-    "name": "v23 Orbit T-Shirt - White - S",
-    "description": "Finished printed cotton t-shirt; orbit design, white, size S.",
-    "stockingUnit": "EA",
-    "standardPrice": 30
-  },
-  {
-    "number": "V23-ORBIT-WHT-M",
-    "name": "v23 Orbit T-Shirt - White - M",
-    "description": "Finished printed cotton t-shirt; orbit design, white, size M.",
-    "stockingUnit": "EA",
-    "standardPrice": 30
-  },
-  {
-    "number": "V23-ORBIT-WHT-L",
-    "name": "v23 Orbit T-Shirt - White - L",
-    "description": "Finished printed cotton t-shirt; orbit design, white, size L.",
-    "stockingUnit": "EA",
-    "standardPrice": 30
-  }
-]
+{
+  "$schema": "../../schemas/v1/items.schema.json",
+  "items": [
+    {
+      "number": "V23-LOGO-BLK-S",
+      "name": "v23 Logo T-Shirt - Black - S",
+      "description": "Finished printed cotton t-shirt; logo design, black, size S.",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    },
+    {
+      "number": "V23-LOGO-BLK-M",
+      "name": "v23 Logo T-Shirt - Black - M",
+      "description": "Finished printed cotton t-shirt; logo design, black, size M.",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    },
+    {
+      "number": "V23-LOGO-BLK-L",
+      "name": "v23 Logo T-Shirt - Black - L",
+      "description": "Finished printed cotton t-shirt; logo design, black, size L.",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    },
+    {
+      "number": "V23-LOGO-WHT-S",
+      "name": "v23 Logo T-Shirt - White - S",
+      "description": "Finished printed cotton t-shirt; logo design, white, size S.",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    },
+    {
+      "number": "V23-LOGO-WHT-M",
+      "name": "v23 Logo T-Shirt - White - M",
+      "description": "Finished printed cotton t-shirt; logo design, white, size M.",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    },
+    {
+      "number": "V23-LOGO-WHT-L",
+      "name": "v23 Logo T-Shirt - White - L",
+      "description": "Finished printed cotton t-shirt; logo design, white, size L.",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    },
+    {
+      "number": "V23-ORBIT-BLK-S",
+      "name": "v23 Orbit T-Shirt - Black - S",
+      "description": "Finished printed cotton t-shirt; orbit design, black, size S.",
+      "stockingUnit": "EA",
+      "standardPrice": 30
+    },
+    {
+      "number": "V23-ORBIT-BLK-M",
+      "name": "v23 Orbit T-Shirt - Black - M",
+      "description": "Finished printed cotton t-shirt; orbit design, black, size M.",
+      "stockingUnit": "EA",
+      "standardPrice": 30
+    },
+    {
+      "number": "V23-ORBIT-BLK-L",
+      "name": "v23 Orbit T-Shirt - Black - L",
+      "description": "Finished printed cotton t-shirt; orbit design, black, size L.",
+      "stockingUnit": "EA",
+      "standardPrice": 30
+    },
+    {
+      "number": "V23-ORBIT-WHT-S",
+      "name": "v23 Orbit T-Shirt - White - S",
+      "description": "Finished printed cotton t-shirt; orbit design, white, size S.",
+      "stockingUnit": "EA",
+      "standardPrice": 30
+    },
+    {
+      "number": "V23-ORBIT-WHT-M",
+      "name": "v23 Orbit T-Shirt - White - M",
+      "description": "Finished printed cotton t-shirt; orbit design, white, size M.",
+      "stockingUnit": "EA",
+      "standardPrice": 30
+    },
+    {
+      "number": "V23-ORBIT-WHT-L",
+      "name": "v23 Orbit T-Shirt - White - L",
+      "description": "Finished printed cotton t-shirt; orbit design, white, size L.",
+      "stockingUnit": "EA",
+      "standardPrice": 30
+    }
+  ]
+}

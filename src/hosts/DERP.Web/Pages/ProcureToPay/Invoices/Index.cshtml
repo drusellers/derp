@@ -1,0 +1,19 @@
+@page "/procure-to-pay/invoices"
+@model DERP.Web.Pages.ProcureToPay.Invoices.IndexModel
+@{ ViewData["Title"] = "Vendor invoices"; }
+<h1>@ViewData["Title"]</h1>
+<p>Prepare invoices from their <a asp-page="/ProcureToPay/Orders/Index">source orders</a>.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<table><caption>Vendor invoices</caption>
+<thead><tr><th>Number</th><th>Vendor</th><th>Status</th><th class="number">Total</th></tr></thead>
+<tbody>
+@foreach (var invoice in Model.Invoices)
+{
+    <tr><td><a asp-page="./Details" asp-route-id="@invoice.Id">@invoice.Number</a></td><td>@invoice.VendorName</td><td>@invoice.Status</td><td class="number">@invoice.Total.ToString("N2")</td></tr>
+}
+</tbody></table>
+<nav class="pagination" aria-label="Invoice pages">
+@if (Model.PageNumber > 1) { <a asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+<span>Page @Model.PageNumber</span>
+@if (Model.HasNext) { <a asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+</nav>

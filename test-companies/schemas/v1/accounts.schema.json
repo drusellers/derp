@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company accounts (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Editor schema reference; metadata only, not a domain field."
+    },
+    "items": {
+      "type": "array",
+      "description": "Initial-load records. Public keys (or supplier/item pairs) must be unique; checked by the loader.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "name",
+          "type",
+          "isActive"
+        ],
+        "properties": {
+          "number": {
+            "$ref": "common.schema.json#/$defs/accountNumber"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Asset",
+              "Liability",
+              "Equity",
+              "Revenue",
+              "Expense"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

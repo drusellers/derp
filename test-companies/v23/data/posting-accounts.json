@@ -1,4 +1,5 @@
 {
+  "$schema": "../../schemas/v1/posting-accounts.schema.json",
   "orderToCash": {
     "receivables": "1100",
     "revenue": "4000",

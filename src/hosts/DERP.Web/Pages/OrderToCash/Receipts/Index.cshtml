@@ -1,0 +1,19 @@
+@page "/order-to-cash/receipts"
+@model DERP.Web.Pages.OrderToCash.Receipts.IndexModel
+@{ ViewData["Title"] = "Customer receipts"; }
+<h1>@ViewData["Title"]</h1>
+<p><a asp-page="./New">Record customer receipt</a> · <a asp-page="/OrderToCash/Invoices/Index">Invoices</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+<table><caption>Customer receipts</caption>
+<thead><tr><th>Number</th><th>Date</th><th>Reference</th><th>Status</th><th class="number">Amount</th></tr></thead>
+<tbody>
+@foreach (var row in Model.Rows)
+{
+    <tr><td><a asp-page="./Details" asp-route-id="@row.Id">@row.Number</a></td><td>@row.ReceiptDate.ToString("yyyy-MM-dd")</td><td>@row.Reference</td><td>@row.Status</td><td class="number">@row.Amount.ToString("N2")</td></tr>
+}
+</tbody></table>
+<nav class="pagination" aria-label="Receipt pages">
+@if (Model.PageNumber > 1) { <a asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+<span>Page @Model.PageNumber</span>
+@if (Model.HasNext) { <a asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+</nav>

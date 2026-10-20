@@ -1,0 +1,15 @@
+@page "/master-data/locations/{id:guid}"
+@model DERP.Web.Pages.MasterData.Locations.EditModel
+@{ ViewData["Title"] = Model.Id is null ? "New location" : Model.Input.Name; }
+<p><a asp-page="./Index">Locations</a></p>
+<h1>@ViewData["Title"]</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" class="editor">
+    <input asp-for="Input.NewId" type="hidden" />
+    <input asp-for="Input.Version" type="hidden" />
+    <label>Code <input asp-for="Input.Number" /></label>
+    <p class="muted">Leave code blank on creation for automatic numbering. Relationships use the stable UUID.</p>
+    <label>Name <input asp-for="Input.Name" /></label>
+    <label><span><input asp-for="Input.IsActive" /> Active</span></label>
+    <button type="submit">Save location</button>
+</form>

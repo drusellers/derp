@@ -1,0 +1,13 @@
+@page "/finance"
+@{
+    ViewData["Title"] = "General Ledger";
+}
+<p class="eyebrow">Finance</p>
+<h1>General Ledger</h1>
+<p>One chart of accounts. Posted balances derived from journal entries.</p>
+<div class="cards">
+    <a class="card" asp-page="/Finance/Accounts/Index"><h2>Chart of accounts</h2><p>Find accounts and inspect posted activity.</p></a>
+    <a class="card" asp-page="/Finance/Journals/Index"><h2>Journals</h2><p>Inspect draft and posted accounting documents.</p></a>
+    <a class="card" asp-page="/Finance/TrialBalance"><h2>Trial balance</h2><p>Compare debit and credit balances as of an accounting date.</p></a>
+</div>
+<p class="muted">Create accounts and manual draft journals, append lines, validate and post. Draft journals never affect account balances. Amounts use the ledger’s single functional currency.</p>

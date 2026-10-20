@@ -6,7 +6,7 @@ These are business datasets, not .NET test projects. Each company lives in `<com
 
 ## Version 1 JSON contract
 
-JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase properties, string enums and numeric prices (not quoted amounts). Collection files contain top-level arrays; metadata and posting mappings contain objects. No comments, duplicate JSON property names, database UUIDs, audit fields or concurrency versions.
+JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase properties, string enums and numeric prices (not quoted amounts). Every file is an object and may include a `$schema` editor hint. Collection files wrap their records in an `items` array; metadata and posting mappings retain their named fields. No comments, duplicate JSON property names, database UUIDs, audit fields or concurrency versions. `$schema` is reserved document metadata, never an ERP field.
 
 `data/manifest.json` is an object with required fields:
 
@@ -17,13 +17,13 @@ JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase prope
 | Type / conventional filename | Shape | Required fields |
 | --- | --- | --- |
 | `company` / `company.json` | Object | `code`, `name`, `description`, `currencyCode` (strings) |
-| `customers` / `customers.json` | Array | `number`, `name` (strings), `isActive` (boolean) |
-| `vendors` / `vendors.json` | Array | Same as customers |
-| `items` / `items.json` | Array | `number`, `name`, `stockingUnit` (strings), `standardPrice` (number) |
-| `locations` / `locations.json` | Array | `code`, `name` (strings), `isActive` (boolean) |
-| `accounts` / `accounts.json` | Array | `number`, `name`, `type` (strings), `isActive` (boolean) |
+| `customers` / `customers.json` | Object with `items` array | `number`, `name` (strings), `isActive` (boolean) |
+| `vendors` / `vendors.json` | Object with `items` array | Same as customers |
+| `items` / `items.json` | Object with `items` array | `number`, `name`, `stockingUnit` (strings), `standardPrice` (number) |
+| `locations` / `locations.json` | Object with `items` array | `code`, `name` (strings), `isActive` (boolean) |
+| `accounts` / `accounts.json` | Object with `items` array | `number`, `name`, `type` (strings), `isActive` (boolean) |
 | `postingAccounts` / `posting-accounts.json` | Object | `orderToCash`, `procureToPay` (objects described below) |
-| `supplierItems` / `supplier-items.json` | Array | `vendorNumber`, `itemNumber` (strings), `leadTimeDays` (integer) |
+| `supplierItems` / `supplier-items.json` | Object with `items` array | `vendorNumber`, `itemNumber` (strings), `leadTimeDays` (integer) |
 
 Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null). Item optional field: `description` (string or null). Omission/null means no optional value for initial creation, not an instruction for future updates. Required fields cannot be null. Unknown fields are not extensions to the ERP model; revise the contract explicitly when needed.
 
@@ -47,9 +47,41 @@ Use public keys in files, never preassigned database UUIDs. A future loader reso
 
 Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They are **not persisted setup tables or DERP.Configuration keys**. See [business setup ownership](../src/configuration-data/README.md).
 
+## Editor schemas and validation
+
+Versioned [JSON Schemas](schemas/v1/) use Draft 2020-12. Every example includes a relative `$schema` reference, so schema-aware editors can offer completion, descriptions and validation without editor-specific configuration. Keep the `schemas/` directory alongside company folders when copying datasets.
+
+Collection documents use this envelope (including items themselves):
+
+```json
+{
+  "$schema": "../../schemas/v1/items.schema.json",
+  "items": [
+    {
+      "number": "SHIRT-BLK-S",
+      "name": "Black shirt, small",
+      "stockingUnit": "EA",
+      "standardPrice": 25
+    }
+  ]
+}
+```
+
+Use the corresponding schema for each file, not the item schema for other collections. `$schema` is optional for loaders but recommended for hand editing. Schemas reject unknown properties at every record/object level, require contract fields and constrain keys, lengths, enums, prices and lead times. The manifest requires every known type exactly once. The envelope is part of the proposed version-1 contract; there is no released loader to migrate.
+
+Schema validation does **not** enforce public-key/pair uniqueness, unique manifest paths, dependency order, folder/profile agreement, reference resolution, account role types/active status or matching cash roles. Duplicate JSON property names must be rejected while parsing, before schema validation. These remain future loader responsibilities. Decimal-aware validation is necessary for exact price bounds/multiples; editor validators using binary floating point can disagree near boundaries. Schema references are editor hints, not permission for a future loader to fetch arbitrary schemas: select trusted local schemas by format version and manifest type.
+
+Run the repeatable schema tests (no database or .NET host needed):
+
+```sh
+python3 -m venv /tmp/derp-schema-venv
+/tmp/derp-schema-venv/bin/pip install -r test-companies/schema-tests/requirements.txt
+/tmp/derp-schema-venv/bin/python -m unittest discover -s test-companies/schema-tests -v
+```
+
 ## Loading boundaries
 
-**No importer exists for this format yet.** Existing CLI commands do not consume these manifests or bulk-load these files. This change defines inputs, not automatic seeding, JSON Schema validation, migrations or an executable loading guarantee.
+**No importer exists for this format yet.** Existing CLI commands do not consume these manifests or bulk-load these files. This change defines inputs, not automatic seeding, runtime loader validation, migrations or an executable loading guarantee.
 
 A future loader must reject unknown format versions, duplicate keys/types/property names and unresolved references before writes; process dependencies in manifest order; and use domain constructors/operations with an explicit database and actor. Supplier-item maintenance belongs through `PurchasingAccounting.SetSupplierItem`. No direct SQL inserts that bypass workflow rules.
 
@@ -66,31 +98,31 @@ jq -r '.files[].path' "$D/manifest.json" | while IFS= read -r file; do
   test -f "$D/$file" || exit 1
 done
 
-jq -e 'length == (map(.number) | unique | length)' "$D/customers.json"
-jq -e 'length == (map(.number) | unique | length)' "$D/vendors.json"
-jq -e 'length == (map(.number) | unique | length)' "$D/accounts.json"
-jq -e 'length == (map(.code) | unique | length)' "$D/locations.json"
-jq -e 'length == 12 and
+jq -e '.items | length == (map(.number) | unique | length)' "$D/customers.json"
+jq -e '.items | length == (map(.number) | unique | length)' "$D/vendors.json"
+jq -e '.items | length == (map(.number) | unique | length)' "$D/accounts.json"
+jq -e '.items | length == (map(.code) | unique | length)' "$D/locations.json"
+jq -e '.items | length == 12 and
   length == (map(.number) | unique | length) and
   all(.[]; .stockingUnit == "EA" and
     (.standardPrice | type == "number" and . >= 0 and
       . <= 999999999999999.9999 and (. * 10000 | round) == (. * 10000)))' "$D/items.json"
-jq -e 'all(.[]; .isActive | type == "boolean")' "$D/customers.json" "$D/vendors.json" "$D/locations.json"
-jq -e 'all(.[]; (.isActive | type == "boolean") and
+jq -e '.items | all(.[]; .isActive | type == "boolean")' "$D/customers.json" "$D/vendors.json" "$D/locations.json"
+jq -e '.items | all(.[]; (.isActive | type == "boolean") and
   (.type | IN("Asset", "Liability", "Equity", "Revenue", "Expense")))' "$D/accounts.json"
 
 jq -en --slurpfile vendors "$D/vendors.json" --slurpfile items "$D/items.json" \
   --slurpfile suppliers "$D/supplier-items.json" '
-  $suppliers[0] as $s |
+  $suppliers[0].items as $s |
   ($s | length) == ($s | map([.vendorNumber, .itemNumber]) | unique | length) and
   all($s[]; . as $r |
     (.leadTimeDays | type == "number" and . == floor and . >= 0 and . <= 3650) and
-    any($vendors[0][]; .number == $r.vendorNumber) and
-    any($items[0][]; .number == $r.itemNumber)) and
-  all($items[0][]; .number as $n | any($s[]; .itemNumber == $n))'
+    any($vendors[0].items[]; .number == $r.vendorNumber) and
+    any($items[0].items[]; .number == $r.itemNumber)) and
+  all($items[0].items[]; .number as $n | any($s[]; .itemNumber == $n))'
 
 jq -en --slurpfile accounts "$D/accounts.json" --slurpfile posting "$D/posting-accounts.json" '
-  def valid($n; $t): any($accounts[0][]; .number == $n and .type == $t and .isActive == true);
+  def valid($n; $t): any($accounts[0].items[]; .number == $n and .type == $t and .isActive == true);
   $posting[0] as $p |
   valid($p.orderToCash.receivables; "Asset") and
   valid($p.orderToCash.revenue; "Revenue") and
@@ -102,4 +134,4 @@ jq -en --slurpfile accounts "$D/accounts.json" --slurpfile posting "$D/posting-a
   $p.orderToCash.cash == $p.procureToPay.cash'
 ```
 
-For quick exploration: `jq '.[] | {number, name, standardPrice}' "$D/items.json"` or `jq '.procureToPay' "$D/posting-accounts.json"`.
+For quick exploration: `jq '.items[] | {number, name, standardPrice}' "$D/items.json"` or `jq '.procureToPay' "$D/posting-accounts.json"`.

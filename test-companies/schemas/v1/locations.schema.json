@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company locations (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Editor schema reference; metadata only, not a domain field."
+    },
+    "items": {
+      "type": "array",
+      "description": "Initial-load records. Public keys (or supplier/item pairs) must be unique; checked by the loader.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "isActive"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "common.schema.json#/$defs/publicKey"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

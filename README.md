@@ -150,7 +150,7 @@ Planned concerns:
 
 ## Web Host and Configuration
 
-`DERP.Web` is a minimal ASP.NET Core API host. It uses YAML configuration through `NetEscapades.Configuration.Yaml` instead of JSON appsettings files.
+`DERP.Web` hosts Razor Pages at `/` and JSON APIs under `/api`. The local dev/test workbench includes GL account/journal writes and inquiry at `/finance`, shared-master maintenance at `/master-data`, and initial Order to Cash / Procure to Pay process screens. Login is intentionally deferred: browser writes are audited as `web-dev`, with an explicit permissive local process adapter; keep this learning host local. Antiforgery, concurrency, domain validation and posted-document protections remain enforced. See [Web](src/hosts/DERP.Web/README.md) and [web routes](docs/web-routes.md). It uses YAML configuration through `NetEscapades.Configuration.Yaml` instead of JSON appsettings files.
 
 Configuration files should stay intentionally small. The key host-level value is `ConnectionStrings:Derp`; most application/module configuration should live in PostgreSQL through `DERP.Configuration`. Environment variable override name: `ConnectionStrings__Derp`.
 
@@ -170,8 +170,8 @@ Logging uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimu
 
 System log endpoints:
 
-- `GET /system/logs` - returns allowed Serilog levels and current dynamic minimum levels.
-- `POST /system/logs` - updates a known log source to a case-insensitive Serilog `LogEventLevel` value.
+- `GET /api/system/logs` - returns allowed Serilog levels and current dynamic minimum levels.
+- `POST /api/system/logs` - updates a known log source to a case-insensitive Serilog `LogEventLevel` value.
 
 ## Command-Line Interface
 
@@ -261,8 +261,8 @@ dotnet run --project src/hosts/DERP.Migrations -- script
 Review `artifacts/migrations/all.sql`. When ready, apply to a new local database:
 
 ```bash
-export ConnectionStrings__Derp='Host=localhost;Port=54329;Database=derp_review;Username=derp;Password=derp'
-dotnet run --project src/hosts/DERP.Migrations -- update
+mise run db:migrate                 # this worktree's database
+mise run db:migrate derp_review     # an explicitly named database
 ```
 
 Do not apply initial migrations over old EnsureCreated tables. See [database migrations](docs/database-migrations.md) for inspection commands, existing-database cautions and adding migrations.
@@ -274,19 +274,40 @@ The repository has bootstrap projects for shared abstractions, data access, data
 Expected development commands:
 
 ```bash
-docker compose up -d postgres
+mise run postgres
 dotnet restore
 dotnet build
-dotnet test
+mise run db:migrate
+mise run test                      # isolated databases, including concurrent worktrees
+mise run web                       # http://localhost:5263
 ```
 
 The compose file builds a Debian-based PostgreSQL 18 image with pg_search 0.26.2 and pgvector 0.8.2. Build/start it with `docker compose up -d --build --wait postgres`. The old Alpine volume was intentionally reset for development bootstrap; [reset instructions](docker/postgres/README.md) are destructive and only for disposable data. It runs on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Vendor tests recreate database `derp_vendors_test`; set `DERP_VENDORS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
 
-Run the API host with:
+### Disposable databases and worktrees
+
+All checkouts share container `derp-postgres` and volume `derp_derp_postgres_data`. Mise defaults to a stable `derp_<checkout>_<path-hash>` database per checkout, independent of branch name. No selection file is required:
 
 ```bash
-dotnet run --project src/hosts/DERP.Web
+mise run db:create                  # empty worktree database
+mise run db:connection              # .NET connection string (no Docker required)
+mise run db:list
+mise run db:migrate                 # create if missing, apply all migrations
+mise run db:update                  # compatibility alias for db:migrate
+mise run db:reset -- --yes           # destructive: only this worktree database
+mise run db:drop derp_review --yes   # destructive: explicitly named database
+DERP_DB=derp_review mise run web
+DERP_DB=derp_review mise run cli -- customer --help
+mise run test -- tests/DERP.Configuration.Tests
 ```
+
+Database commands accept an optional name, overriding `DERP_DB`, which overrides the worktree default. Names must start with `derp_`, contain only lowercase ASCII letters/digits/underscores, and fit PostgreSQL's 63-byte limit. Legacy test database names are reserved. Drop/reset require `--yes` and can disconnect clients of that database. Web/CLI do not migrate implicitly; migrate first. Web still uses port 5263, so simultaneous hosts need custom direct-dotnet startup options.
+
+These wrappers are local-only: unset a conflicting `ConnectionStrings__Derp`; use `DERP_DB` instead. The CLI wrapper rejects `--connection` overrides. Direct `dotnet` commands retain arbitrary connection support. CLI offline commands do not require Docker. For clean connection-string capture use `mise run --quiet db:connection`.
+
+`mise run test` overrides all existing test connection variables with local disposable connections. Fixed-name fixtures receive separate module databases per run, cleaned up on exit; GUID-generating fixtures keep their existing cleanup. Hard kills can leave databases behind: inspect `db:list` and drop individual names, never sweep prefixes. Direct `dotnet test` retains the legacy defaults described above and is **not worktree-safe**. Test databases use their fixtures' schema setup, not the development migration task.
+
+Never use `docker compose down --volumes` for worktree cleanup: it deletes **every database** in the shared volume. See [PostgreSQL lifecycle](docker/postgres/README.md).
 
 ## Design Biases
 

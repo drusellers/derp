@@ -9,10 +9,6 @@ public static class DerpApiEndpoints
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapGet("/", GetRoot)
-            .WithName("GetRoot")
-            .WithSummary("Returns the DERP API root document.");
-
         var api = endpoints.MapGroup("/api")
             .WithTags("DERP API");
 

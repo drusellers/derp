@@ -1,0 +1,82 @@
+@page "/order-to-cash/orders/{id:guid}"
+@model DERP.Web.Pages.OrderToCash.Orders.DetailsModel
+@{ ViewData["Title"] = "Sales order " + Model.Order.Number; }
+<p><a asp-page="./Index">Sales orders</a></p>
+<h1>@ViewData["Title"]</h1>
+<p>@Model.PartnerName · @Model.Order.OrderDate.ToString("yyyy-MM-dd") · Lifecycle: <strong>@Model.Order.Status</strong></p>
+<p>Billing: @Model.Flow.Billing · Settlement: @Model.Flow.Settlement · Fulfillment: @Model.Fulfillment.Progress</p>
+<div asp-validation-summary="All" role="alert"></div>
+<table>
+    <caption>Agreed order lines</caption>
+    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Unit price</th></tr></thead>
+    <tbody>
+    @foreach (var line in Model.Order.Lines.OrderBy(l => l.LineNumber))
+    {
+        <tr><td>@line.LineNumber</td><td><a asp-page="/MasterData/Items/Edit" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td></tr>
+    }
+    </tbody>
+</table>
+<h2>Logistics</h2>
+@foreach (var line in Model.Fulfillment.Lines)
+{
+    <p>Line @Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber · Shipped @line.Shipped · Remaining @line.Remaining · Need date @(line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled") · Location @(line.Schedule?.LocationId.ToString() ?? "Not scheduled")</p>
+}
+@foreach (var shipment in Model.Fulfillment.Shipments)
+{
+    <details><summary>Shipment @shipment.Id · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
+    @foreach (var line in shipment.Lines)
+    {
+        <p>@line.Description · @line.Quantity @line.StockingUnit · Stock movement @line.StockMovementId</p>
+    }
+    </details>
+}
+<h2>Order operation</h2>
+<p class="muted">All actions execute existing business rules. Add/change lines requires a draft. Schedule changes logistics, not agreed terms.
+Ship issues selected line quantity from stock without COGS.
+Prepare invoice selects all remaining billable quantities. Date means need/expected date for scheduling, document date for other actions.</p>
+<form method="post" class="editor">
+    <input asp-for="Input.CommandId" type="hidden" />
+    <label>Action <select asp-for="Input.Action">
+        <option value="AddLine">Add draft line</option><option value="ChangeLine">Change draft line</option>
+        <option value="Submit">Submit</option><option value="Revise">Revise rejected order</option>
+        <option value="Cancel">Cancel</option><option value="Close">Close</option>
+        <option value="Schedule">Schedule line</option><option value="Ship">Ship line quantity</option>
+        <option value="PrepareInvoice">Prepare remaining invoice</option>
+    </select></label>
+    <label>Item number (add line) <input asp-for="Input.ItemNumber" /></label>
+    <label>Line number (change / schedule / ship) <input asp-for="Input.LineNumber" type="number" min="0" /></label>
+    <label>Quantity <input asp-for="Input.Quantity" type="number" step="0.0001" min="0" /></label>
+    <label>Unit price (add / change) <input asp-for="Input.Price" type="number" step="0.0001" min="0" /></label>
+    <label>Location code (schedule / ship) <input asp-for="Input.LocationCode" /></label>
+    <label>Date <input asp-for="Input.Date" type="date" /></label>
+    <label>Invoice due date <input asp-for="Input.DueDate" type="date" /></label>
+    <label>Cancellation reason <input asp-for="Input.Reason" /></label>
+    <button type="submit">Execute operation</button>
+</form>
+<h2>Current action previews</h2>
+<p class="muted">Advisory evaluations of current facts. Commands always recheck.</p>
+@foreach (var action in Model.Actions)
+{
+    <details><summary>@action.Operation · @action.Evaluation.Outcome · graph @action.GraphId v@action.DefinitionVersion</summary>
+        <ul>
+        @foreach (var step in action.Evaluation.Steps)
+        {
+            <li>@step.State · @step.Explanation</li>
+        }
+        </ul>
+    </details>
+}
+<h2>Related invoices</h2>
+@foreach (var link in Model.Flow.Invoices)
+{
+    <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@link.Id">@link.Number</a> · @link.Status · @link.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
+}
+
+<h2>Recorded history</h2>
+@foreach (var entry in Model.History)
+{
+    <details><summary>@entry.At.ToString("u") · @entry.Operation · @entry.Outcome · @entry.Actor · definition v@entry.DefinitionVersion</summary>
+        <pre>@entry.TraceJson</pre>
+        <details><summary>Recorded evidence</summary><pre>@entry.EvidenceJson</pre></details>
+    </details>
+}

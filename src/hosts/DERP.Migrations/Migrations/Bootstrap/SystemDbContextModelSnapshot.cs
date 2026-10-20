@@ -2,20 +2,17 @@
 using DERP.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace DERP.Migrations.Migrations.System
+namespace DERP.Migrations.Migrations.Bootstrap
 {
     [DbContext(typeof(SystemDbContext))]
-    [Migration("20261020095313_BootstrapExtensions")]
-    partial class BootstrapExtensions
+    partial class SystemDbContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder

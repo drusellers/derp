@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company posting-accounts (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderToCash",
+    "procureToPay"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Editor schema reference; metadata only, not a domain field."
+    },
+    "orderToCash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receivables",
+        "revenue",
+        "cash"
+      ],
+      "properties": {
+        "receivables": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Asset account."
+        },
+        "revenue": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Revenue account."
+        },
+        "cash": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Asset account."
+        }
+      }
+    },
+    "procureToPay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory",
+        "receivedNotInvoiced",
+        "payables",
+        "cash"
+      ],
+      "properties": {
+        "inventory": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Asset account."
+        },
+        "receivedNotInvoiced": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Liability account."
+        },
+        "payables": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Liability account."
+        },
+        "cash": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Must resolve to an active Asset account."
+        }
+      }
+    }
+  }
+}

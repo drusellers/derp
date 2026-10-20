@@ -1,0 +1,13 @@
+@page "/procure-to-pay/payments/new"
+@model DERP.Web.Pages.ProcureToPay.Payments.NewModel
+@{ ViewData["Title"] = "Record vendor payment"; }
+<h1>@ViewData["Title"]</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" class="editor">
+    <input asp-for="Input.Id" type="hidden" />
+    <label>Vendor number <input asp-for="Input.PartnerNumber" /></label>
+    <label>Document date <input asp-for="Input.Date" type="date" /></label>
+    <label>Amount <input asp-for="Input.Amount" type="number" min="0" step="0.01" /></label>
+    <label>Reference <input asp-for="Input.Reference" /></label>
+    <button type="submit">Record draft</button>
+</form>

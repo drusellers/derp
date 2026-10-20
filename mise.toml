@@ -6,24 +6,46 @@ ASPNETCORE_ENVIRONMENT = "Development"
 
 [tasks.postgres]
 description = "Start the local PostgreSQL dependency."
-run = "docker compose up -d postgres"
+run = "bash scripts/local-db.sh postgres"
 
 [tasks.web]
 description = "Run DERP.Web on http://localhost:5263."
-depends = ["postgres"]
-run = "dotnet run --project src/hosts/DERP.Web --launch-profile http"
+run = "bash scripts/local-db.sh web"
 
 [tasks.cli]
-description = "Run DERP.CLI with forwarded arguments; database commands require an explicit connection."
+description = "Run DERP.CLI against the selected local database; forward CLI arguments."
 raw = true
-run = "dotnet run --project src/hosts/DERP.CLI --"
+run = "bash scripts/local-db.sh cli"
+
+[tasks.test]
+description = "Run dotnet tests with disposable worktree/run-isolated databases; forward test arguments."
+run = "bash scripts/local-db.sh test"
 
 [tasks."db:sql"]
 description = "Generate idempotent migration SQL for review (no database access)."
 run = "dotnet run --project src/hosts/DERP.Migrations -- script"
 
-[tasks."db:update"]
-env = { ConnectionStrings__Derp = "Host=localhost;Port=54329;Database=derp_test;Username=derp;Password=derp" }
-description = "Apply all module migrations; requires explicit ConnectionStrings__Derp."
-depends = ["postgres"]
-run = "dotnet run --project src/hosts/DERP.Migrations -- update"
+[tasks."db:create"]
+description = "Create an empty local database [name]; defaults to this worktree."
+run = "bash scripts/local-db.sh create"
+
+[tasks."db:list"]
+description = "List databases in the shared local PostgreSQL instance."
+run = "bash scripts/local-db.sh list"
+
+[tasks."db:connection"]
+description = "Print the selected local .NET connection string [name]."
+run = "bash scripts/local-db.sh connection"
+
+[tasks."db:migrate"]
+alias = "db:update"
+description = "Create if missing and apply migrations to the selected local database [name]."
+run = "bash scripts/local-db.sh migrate"
+
+[tasks."db:drop"]
+description = "Drop one local database [name]; requires --yes."
+run = "bash scripts/local-db.sh drop"
+
+[tasks."db:reset"]
+description = "Drop, create and migrate one local database [name]; requires --yes."
+run = "bash scripts/local-db.sh reset"

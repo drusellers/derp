@@ -1,62 +1,65 @@
-[
-  {
-    "vendorNumber": "VEND-THREAD",
-    "itemNumber": "V23-LOGO-BLK-S",
-    "leadTimeDays": 7
-  },
-  {
-    "vendorNumber": "VEND-THREAD",
-    "itemNumber": "V23-LOGO-BLK-M",
-    "leadTimeDays": 7
-  },
-  {
-    "vendorNumber": "VEND-THREAD",
-    "itemNumber": "V23-LOGO-BLK-L",
-    "leadTimeDays": 7
-  },
-  {
-    "vendorNumber": "VEND-THREAD",
-    "itemNumber": "V23-LOGO-WHT-S",
-    "leadTimeDays": 7
-  },
-  {
-    "vendorNumber": "VEND-THREAD",
-    "itemNumber": "V23-LOGO-WHT-M",
-    "leadTimeDays": 7
-  },
-  {
-    "vendorNumber": "VEND-THREAD",
-    "itemNumber": "V23-LOGO-WHT-L",
-    "leadTimeDays": 7
-  },
-  {
-    "vendorNumber": "VEND-INK",
-    "itemNumber": "V23-ORBIT-BLK-S",
-    "leadTimeDays": 14
-  },
-  {
-    "vendorNumber": "VEND-INK",
-    "itemNumber": "V23-ORBIT-BLK-M",
-    "leadTimeDays": 14
-  },
-  {
-    "vendorNumber": "VEND-INK",
-    "itemNumber": "V23-ORBIT-BLK-L",
-    "leadTimeDays": 14
-  },
-  {
-    "vendorNumber": "VEND-INK",
-    "itemNumber": "V23-ORBIT-WHT-S",
-    "leadTimeDays": 14
-  },
-  {
-    "vendorNumber": "VEND-INK",
-    "itemNumber": "V23-ORBIT-WHT-M",
-    "leadTimeDays": 14
-  },
-  {
-    "vendorNumber": "VEND-INK",
-    "itemNumber": "V23-ORBIT-WHT-L",
-    "leadTimeDays": 14
-  }
-]
+{
+  "$schema": "../../schemas/v1/supplier-items.schema.json",
+  "items": [
+    {
+      "vendorNumber": "VEND-THREAD",
+      "itemNumber": "V23-LOGO-BLK-S",
+      "leadTimeDays": 7
+    },
+    {
+      "vendorNumber": "VEND-THREAD",
+      "itemNumber": "V23-LOGO-BLK-M",
+      "leadTimeDays": 7
+    },
+    {
+      "vendorNumber": "VEND-THREAD",
+      "itemNumber": "V23-LOGO-BLK-L",
+      "leadTimeDays": 7
+    },
+    {
+      "vendorNumber": "VEND-THREAD",
+      "itemNumber": "V23-LOGO-WHT-S",
+      "leadTimeDays": 7
+    },
+    {
+      "vendorNumber": "VEND-THREAD",
+      "itemNumber": "V23-LOGO-WHT-M",
+      "leadTimeDays": 7
+    },
+    {
+      "vendorNumber": "VEND-THREAD",
+      "itemNumber": "V23-LOGO-WHT-L",
+      "leadTimeDays": 7
+    },
+    {
+      "vendorNumber": "VEND-INK",
+      "itemNumber": "V23-ORBIT-BLK-S",
+      "leadTimeDays": 14
+    },
+    {
+      "vendorNumber": "VEND-INK",
+      "itemNumber": "V23-ORBIT-BLK-M",
+      "leadTimeDays": 14
+    },
+    {
+      "vendorNumber": "VEND-INK",
+      "itemNumber": "V23-ORBIT-BLK-L",
+      "leadTimeDays": 14
+    },
+    {
+      "vendorNumber": "VEND-INK",
+      "itemNumber": "V23-ORBIT-WHT-S",
+      "leadTimeDays": 14
+    },
+    {
+      "vendorNumber": "VEND-INK",
+      "itemNumber": "V23-ORBIT-WHT-M",
+      "leadTimeDays": 14
+    },
+    {
+      "vendorNumber": "VEND-INK",
+      "itemNumber": "V23-ORBIT-WHT-L",
+      "leadTimeDays": 14
+    }
+  ]
+}

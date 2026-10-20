@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/hosts/DERP.Web/DERP.Web.csproj" />
+    <ProjectReference Include="../../src/finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
   </ItemGroup>
 
 </Project>

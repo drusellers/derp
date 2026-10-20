@@ -1,12 +1,15 @@
-[
-  {
-    "code": "MAIN",
-    "name": "Main Fulfillment Stockroom",
-    "isActive": true
-  },
-  {
-    "code": "OVERFLOW",
-    "name": "Overflow Storage",
-    "isActive": true
-  }
-]
+{
+  "$schema": "../../schemas/v1/locations.schema.json",
+  "items": [
+    {
+      "code": "MAIN",
+      "name": "Main Fulfillment Stockroom",
+      "isActive": true
+    },
+    {
+      "code": "OVERFLOW",
+      "name": "Overflow Storage",
+      "isActive": true
+    }
+  ]
+}

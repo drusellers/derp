@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test-company items (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Editor schema reference; metadata only, not a domain field."
+    },
+    "items": {
+      "type": "array",
+      "description": "Initial-load records. Public keys (or supplier/item pairs) must be unique; checked by the loader.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "name",
+          "stockingUnit",
+          "standardPrice"
+        ],
+        "properties": {
+          "number": {
+            "$ref": "common.schema.json#/$defs/publicKey"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stockingUnit": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9._-]{0,9}$",
+            "description": "Immutable stocking quantity unit. v23 uses EA; no quantity-unit conversion."
+          },
+          "standardPrice": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999999999.9999,
+            "multipleOf": 0.0001,
+            "description": "Selling-price default, not purchase cost or valuation. numeric(19,4); loaders must validate using exact decimals."
+          }
+        }
+      }
+    }
+  }
+}

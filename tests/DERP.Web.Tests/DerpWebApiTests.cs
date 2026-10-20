@@ -49,7 +49,7 @@ public sealed class DerpWebApiTests
         await using var factory = new DerpWebApplicationFactory();
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync("/system/logs");
+        using var response = await client.GetAsync("/api/system/logs");
         using var document = await ReadJsonAsync(response);
 
         var data = document.RootElement.GetProperty("data");
@@ -71,7 +71,7 @@ public sealed class DerpWebApiTests
         await using var factory = new DerpWebApplicationFactory();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync("/system/logs", new
+        using var response = await client.PostAsJsonAsync("/api/system/logs", new
         {
             source = "DERP",
             level = "verbose",
@@ -93,7 +93,7 @@ public sealed class DerpWebApiTests
         await using var factory = new DerpWebApplicationFactory();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync("/system/logs", new
+        using var response = await client.PostAsJsonAsync("/api/system/logs", new
         {
             source = "DERP",
             level = "chatty",
@@ -217,6 +217,38 @@ public sealed class DerpWebApiTests
         });
     }
 
+    [TestCase("/")]
+    [TestCase("/finance")]
+    public async Task Razor_landing_pages_return_html(string path)
+    {
+        await using var factory = new DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync(path);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/html"));
+            Assert.That(html, Does.Contain("General Ledger"));
+            Assert.That(html, Does.Contain("href=\"/finance/accounts\""));
+        });
+    }
+
+    [TestCase("/system/logs", "text/html")]
+    [TestCase("/finance/accounts/not-a-guid", "text/html")]
+    [TestCase("/api/missing", "application/problem+json")]
+    public async Task Missing_routes_preserve_html_and_api_boundaries(string path, string contentType)
+    {
+        await using var factory = new DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync(path);
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo(contentType));
+        });
+    }
+
     private const string UnavailablePostgresConnectionString =
         "Host=127.0.0.1;Port=1;Database=derp_test;Username=derp;Password=derp;Timeout=1;Command Timeout=1";
 
@@ -242,7 +274,7 @@ public sealed class DerpWebApiTests
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
-    private sealed class DerpWebApplicationFactory : WebApplicationFactory<Program>
+    internal sealed class DerpWebApplicationFactory : WebApplicationFactory<Program>
     {
         private readonly IReadOnlyDictionary<string, string?> configurationOverrides;
 

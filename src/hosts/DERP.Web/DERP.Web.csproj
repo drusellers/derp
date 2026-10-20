@@ -18,6 +18,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
+    <ProjectReference Include="../../order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
+    <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <ProjectReference Include="../../procure-to-pay/DERP.Purchasing/DERP.Purchasing.csproj" />
+    <ProjectReference Include="../../procure-to-pay/DERP.Payables/DERP.Payables.csproj" />
+    <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
+    <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
   </ItemGroup>
