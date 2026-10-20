@@ -35,6 +35,10 @@ This is persistence, not a purchasing workflow or HTTP API. Empty orders are all
 
 Approvals, status transitions, receiving, stock movements, vendor invoices, Payables, taxes/discounts, currency conversion and GL posting are deferred. A purchase order by itself does not post to GL.
 
+## Future workflow and visualization
+
+Follow [the decision-graph design guide](../../docs/decision-graphs.md) when implementing the PO lifecycle. Use clear intent-level verbs, typed versioned decision definitions shared by execution and graph export, side-effect-free previews, atomic command receipts/evidence, and retained document lineage. Keep PO lifecycle separate from receiving, billing and settlement progress. Reuse the Sales pattern—not Sales rules, statuses or receipt tables. The guide includes illustrative purchasing verbs/policies and a checklist; none of those future purchasing workflows are implemented here.
+
 Deployment migration/snapshot: `src/DERP.Migrations/Migrations/Purchasing/`. See [database migrations](../../docs/database-migrations.md).
 
 ```bash

@@ -23,6 +23,8 @@ namespace DERP.Migrations.Migrations.Sales
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("order_operation_seq", "sales");
+
             modelBuilder.HasSequence("sales_order_number_seq", "sales");
 
             modelBuilder.Entity("DERP.Sales.CustomerReference", b =>
@@ -51,6 +53,107 @@ namespace DERP.Migrations.Migrations.Sales
                         {
                             t.ExcludeFromMigrations();
                         });
+                });
+
+            modelBuilder.Entity("DERP.Sales.OrderOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("actor");
+
+                    b.Property<int>("After")
+                        .HasColumnType("integer")
+                        .HasColumnName("after");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<int>("Before")
+                        .HasColumnType("integer")
+                        .HasColumnName("before");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("DefinitionVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("definition_version");
+
+                    b.Property<string>("EvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("evidence_json");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("operation");
+
+                    b.Property<Guid>("OrderVersion")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_version");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("Request")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("request");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_id");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence")
+                        .HasDefaultValueSql("nextval('sales.order_operation_seq')");
+
+                    b.Property<string>("TraceJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("trace_json");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Sequence")
+                        .IsUnique();
+
+                    b.HasIndex("SalesOrderId", "At");
+
+                    b.ToTable("order_operations", "sales");
                 });
 
             modelBuilder.Entity("DERP.Sales.SalesOrder", b =>
@@ -93,6 +196,10 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("date")
                         .HasColumnName("order_date");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid")
@@ -108,6 +215,8 @@ namespace DERP.Migrations.Migrations.Sales
                     b.ToTable("sales_orders", "sales", t =>
                         {
                             t.HasCheckConstraint("ck_sales_orders_number", "btrim(order_number) <> ''");
+
+                            t.HasCheckConstraint("ck_sales_orders_status", "status BETWEEN 0 AND 4");
                         });
                 });
 
@@ -177,6 +286,15 @@ namespace DERP.Migrations.Migrations.Sales
 
                             t.HasCheckConstraint("ck_sales_order_lines_quantity", "quantity > 0 AND quantity <> 'NaN'::numeric");
                         });
+                });
+
+            modelBuilder.Entity("DERP.Sales.OrderOperation", b =>
+                {
+                    b.HasOne("DERP.Sales.SalesOrder", null)
+                        .WithMany()
+                        .HasForeignKey("SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DERP.Sales.SalesOrder", b =>

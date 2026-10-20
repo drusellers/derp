@@ -1,0 +1,213 @@
+using System.Text.Json;
+using DERP.Abstractions;
+using DERP.Sales;
+using DERP.Receivables;
+using Microsoft.EntityFrameworkCore;
+
+namespace DERP.Accounting;
+
+public sealed record OrderPreview(Guid OrderId, Guid Version, DateTimeOffset EvaluatedAt,
+    string Operation, DecisionEvaluation Evaluation);
+
+public sealed partial class SalesAccounting
+{
+    public Task<OrderOperation> CreateOrder(Guid commandId, Guid orderId, Guid customerId, DateOnly date,
+        CancellationToken ct = default) => Run(async session =>
+    {
+        await RequirePermission("CreateOrder", customerId, ct);
+        var request = JsonSerializer.Serialize(new { orderId, customerId, date });
+        var prior = await Previous(session, commandId, orderId, "CreateOrder", request, ct);
+        if (prior is not null) return prior;
+        var evaluation = Decide("CreateOrder", ("valid", orderId != Guid.Empty && date != default),
+            ("customer", await session.Customers.Customers.AnyAsync(c => c.Id == customerId, ct)));
+        var order = new SalesOrder(customerId, date) { Id = orderId };
+        session.Sales.Add(order);
+        await session.Sales.SaveChangesAsync(ct);
+        return await Record(session, commandId, orderId, "CreateOrder", request, order.Status, order.Status, evaluation, ct);
+    }, ct);
+
+    public Task<OrderOperation> AddOrderLine(Guid commandId, Guid orderId, Guid itemId, decimal quantity,
+        decimal unitPrice, CancellationToken ct = default) => Edit(commandId, orderId, "AddOrderLine",
+            JsonSerializer.Serialize(new { itemId, Quantity = Normalize(quantity), UnitPrice = Normalize(unitPrice) }), o => o.AddLine(itemId, quantity, unitPrice),
+            itemId != Guid.Empty && LineValuesValid(quantity, unitPrice), ct);
+
+    public Task<OrderOperation> ChangeOrderLine(Guid commandId, Guid orderId, Guid lineId, decimal quantity,
+        decimal unitPrice, CancellationToken ct = default) => Edit(commandId, orderId, "ChangeOrderLine",
+            JsonSerializer.Serialize(new { lineId, Quantity = Normalize(quantity), UnitPrice = Normalize(unitPrice) }), o => o.ChangeLine(lineId, quantity, unitPrice),
+            lineId != Guid.Empty && LineValuesValid(quantity, unitPrice), ct);
+
+    private Task<OrderOperation> Edit(Guid commandId, Guid orderId, string operation, string request,
+        Action<SalesOrder> edit, bool validValues, CancellationToken ct) => Run(async session =>
+    {
+        await RequirePermission(operation, orderId, ct);
+        var prior = await Previous(session, commandId, orderId, operation, request, ct);
+        if (prior is not null) return prior;
+        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var evaluation = Decide(operation, ("state", order.Status == OrderStatus.Draft), ("values", validValues));
+        edit(order);
+        await session.Sales.SaveChangesAsync(ct);
+        return await Record(session, commandId, orderId, operation, request, order.Status, order.Status, evaluation, ct);
+    }, ct);
+
+    public Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "SubmitOrder", "", ct);
+    public Task<OrderOperation> ReviseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "ReviseOrder", "", ct);
+    public Task<OrderOperation> CancelOrder(Guid commandId, Guid orderId, string reason, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "CancelOrder", Reason(reason), ct);
+    public Task<OrderOperation> CloseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "CloseOrder", "", ct);
+
+    private Task<OrderOperation> OrderCommand(Guid commandId, Guid orderId, string operation, string request,
+        CancellationToken ct) => Run(async session =>
+    {
+        // A retry must still be authorized. Denied attempts do not reveal documents or prior command receipts.
+        await RequirePermission(operation, orderId, ct);
+        var prior = await Previous(session, commandId, orderId, operation, request, ct);
+        if (prior is not null) return prior;
+        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var before = order.Status;
+        var evaluation = await EvaluateOrder(session, order, operation, true, ct);
+        if (evaluation.Outcome is "accepted" or "rejected")
+            order.Submit(evaluation.Steps.Single(s => s.Id == "customer_active").State == DecisionState.Passed, true);
+        if (evaluation.Outcome == "revised") order.Revise();
+        if (evaluation.Outcome == "cancelled") order.Cancel();
+        if (evaluation.Outcome == "closed") order.Close();
+        // Touch even unchanged/blocked orders: the history is tied to the version that was evaluated.
+        order.Version = Guid.NewGuid();
+        session.Sales.Entry(order).Property(o => o.Version).IsModified = true;
+        await session.Sales.SaveChangesAsync(ct);
+        return await Record(session, commandId, orderId, operation, request, before, order.Status, evaluation, ct);
+    }, ct);
+
+    public Task<OrderPreview> ExplainOrder(Guid orderId, string operation, CancellationToken ct = default) => Run(async session =>
+    {
+        await RequirePermission("ReadOrder", orderId, ct);
+        var permitted = await authorizer.IsAllowed(operation, orderId, ct);
+        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        return new OrderPreview(orderId, order.Version, timeProvider.GetUtcNow(), operation,
+            await EvaluateOrder(session, order, operation, permitted, ct));
+    }, ct);
+
+    private static async Task<DecisionEvaluation> EvaluateOrder(AccountingSession session, SalesOrder order,
+        string operation, bool permitted, CancellationToken ct)
+    {
+        if (operation == "PrepareInvoice")
+            return (await EvaluatePreparation(session, order, null, permitted, ct)).Evaluation;
+        if (operation == "SubmitOrder")
+        {
+            // Do not read customer facts after an authorization/state gate has already failed.
+            var active = permitted && order.Status == OrderStatus.Draft
+                && await session.Customers.Customers.Where(c => c.Id == order.CustomerId).Select(c => c.IsActive).SingleAsync(ct);
+            return order.EvaluateSubmission(active, permitted);
+        }
+        var graph = OrderGraph(operation);
+        var stateValid = operation switch
+        {
+            "ReviseOrder" => order.Status == OrderStatus.Rejected,
+            "CancelOrder" => order.Status is OrderStatus.Draft or OrderStatus.Rejected or OrderStatus.Accepted,
+            "CloseOrder" => order.Status == OrderStatus.Accepted,
+            _ => false
+        };
+        if (!permitted || !stateValid || operation == "ReviseOrder")
+            return graph.Evaluate(id => id == "permitted" ? permitted : stateValid);
+        var activeInvoices = await session.Receivables.Invoices.Where(i => i.SalesOrderId == order.Id
+            && i.Status != DocumentStatus.Cancelled).Include(i => i.Lines).ToListAsync(ct);
+        var allPosted = order.Lines.Count > 0 && !activeInvoices.Any(i => i.Status == DocumentStatus.Draft)
+            && order.Lines.All(l => activeInvoices.Where(i => i.Status == DocumentStatus.Posted)
+                .SelectMany(i => i.Lines).Where(il => il.SalesOrderLineId == l.Id).Sum(il => il.Quantity) == l.Quantity);
+        return graph.Evaluate(id => id switch
+        {
+            "permitted" => permitted,
+            "state" => stateValid,
+            "downstream" => operation == "CancelOrder" ? activeInvoices.Count == 0 : allPosted,
+            _ => throw new InvalidOperationException("Unknown order decision.")
+        });
+    }
+
+    public static DecisionGraph OrderGraph(string operation)
+    {
+        if (operation == "SubmitOrder") return SalesOrder.SubmissionGraph;
+        var (state, outcome, downstream) = operation switch
+        {
+            "ReviseOrder" => ("Order is rejected?", "revised", (string?)null),
+            "CancelOrder" => ("Order is draft, rejected or accepted?", "cancelled", "No draft or posted invoices?"),
+            "CloseOrder" => ("Order is accepted?", "closed", "All quantities posted and no draft invoices?"),
+            _ => throw new ArgumentException("Unknown order operation.", nameof(operation))
+        };
+        var nodes = new List<DecisionNode>
+        {
+            new("permitted", "Actor may perform this operation?", "state", "denied"),
+            new("state", state, downstream is null ? outcome : "downstream", "blocked")
+        };
+        if (downstream is not null) nodes.Add(new("downstream", downstream, outcome, "blocked"));
+        return new(operation, 1, "permitted", nodes.AsReadOnly(), Array.AsReadOnly(new DecisionOutcome[]
+        {
+            new(outcome, outcome), new("denied", "Permission denied; unchanged"), new("blocked", "Preconditions not satisfied; unchanged")
+        }));
+    }
+
+    public Task<OrderOperation> CancelDraftInvoice(Guid commandId, Guid invoiceId, string reason,
+        CancellationToken ct = default) => Run(async session =>
+    {
+        await RequirePermission("CancelDraftInvoice", invoiceId, ct);
+        var request = JsonSerializer.Serialize(new { invoiceId, reason = Reason(reason) });
+        var invoice = await session.Receivables.Invoices.Include(i => i.Lines).SingleAsync(i => i.Id == invoiceId, ct);
+        var prior = await Previous(session, commandId, invoice.SalesOrderId, "CancelDraftInvoice", request, ct);
+        if (prior is not null) return prior;
+        var evaluation = RequireReady("CancelDraftInvoice", await EvaluateInvoice(session, invoice, "CancelDraftInvoice", true, ct));
+        invoice.Cancel(timeProvider.GetUtcNow(), Actor(), reason);
+        await session.Receivables.SaveChangesAsync(ct);
+        var order = await session.Sales.SalesOrders.SingleAsync(o => o.Id == invoice.SalesOrderId, ct);
+        return await Record(session, commandId, order.Id, "CancelDraftInvoice", request, order.Status, order.Status,
+            evaluation, ct);
+    }, ct);
+
+    public Task<IReadOnlyList<OrderOperation>> OrderHistory(Guid orderId, CancellationToken ct = default) => Run<IReadOnlyList<OrderOperation>>(async session =>
+    {
+        await RequirePermission("ReadOrder", orderId, ct);
+        return await session.Sales.Operations.AsNoTracking().Where(o => o.SalesOrderId == orderId).OrderBy(o => o.Sequence).ToListAsync(ct);
+    }, ct);
+
+    private async Task RequirePermission(string operation, Guid id, CancellationToken ct)
+    {
+        if (!await authorizer.IsAllowed(operation, id, ct)) throw new UnauthorizedAccessException($"Permission denied: {operation}.");
+    }
+
+    private async Task<OrderOperation?> Previous(AccountingSession session, Guid id, Guid orderId, string operation, string request, CancellationToken ct)
+    {
+        var previous = await session.Sales.Operations.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id, ct);
+        if (previous is not null && (previous.SalesOrderId != orderId || previous.Operation != operation
+            || previous.Request != request || previous.Actor != Actor()))
+            throw new InvalidOperationException("Command ID belongs to a different request or actor.");
+        return previous;
+    }
+
+    private async Task<OrderOperation> Record(AccountingSession session, Guid id, Guid orderId, string operation,
+        string request, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, CancellationToken ct)
+    {
+        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var evidence = JsonSerializer.Serialize(new
+        {
+            order.CustomerId, order.OrderDate,
+            Lines = order.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitPrice })
+        });
+        var record = new OrderOperation(id, orderId, operation, request, Actor(), timeProvider.GetUtcNow(), before, after,
+            evaluation, order.Version, evidence);
+        session.Sales.Add(record);
+        await session.Sales.SaveChangesAsync(ct);
+        return record;
+    }
+
+    private static string Normalize(decimal value) => value.ToString("G29", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static bool LineValuesValid(decimal quantity, decimal price) => quantity > 0 && quantity <= 999999999999999.9999m
+        && price >= 0 && price <= 999999999999999.9999m && decimal.Round(quantity, 4) == quantity && decimal.Round(price, 4) == price;
+
+    private static string Reason(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > 1000) throw new ArgumentException("Reason must fit 1000 characters.");
+        return reason;
+    }
+}

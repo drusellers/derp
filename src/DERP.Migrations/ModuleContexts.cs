@@ -3,7 +3,10 @@ using DERP.Customers;
 using DERP.GL;
 using DERP.IAM;
 using DERP.Inventory;
+using DERP.Locations;
+using DERP.Stock;
 using DERP.Sales;
+using DERP.Receivables;
 using DERP.Purchasing;
 using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
@@ -31,9 +34,12 @@ public static class ModuleContexts
         new CustomersDbContext(Options<CustomersDbContext>(CustomersDbContext.Schema, connectionString)),
         new VendorsDbContext(Options<VendorsDbContext>(VendorsDbContext.Schema, connectionString)),
         new InventoryDbContext(Options<InventoryDbContext>(InventoryDbContext.Schema, connectionString)),
+        new LocationsDbContext(Options<LocationsDbContext>(LocationsDbContext.Schema, connectionString)),
+        new StockDbContext(Options<StockDbContext>(StockDbContext.Schema, connectionString)),
         new GlDbContext(Options<GlDbContext>(GlDbContext.Schema, connectionString)),
         new SalesDbContext(Options<SalesDbContext>(SalesDbContext.Schema, connectionString)),
         new PurchasingDbContext(Options<PurchasingDbContext>(PurchasingDbContext.Schema, connectionString)),
+        new ReceivablesDbContext(Options<ReceivablesDbContext>(ReceivablesDbContext.Schema, connectionString)),
     ];
 }
 
@@ -67,6 +73,18 @@ public sealed class InventoryContextFactory : IDesignTimeDbContextFactory<Invent
         new(ModuleContexts.Options<InventoryDbContext>(InventoryDbContext.Schema));
 }
 
+public sealed class LocationsContextFactory : IDesignTimeDbContextFactory<LocationsDbContext>
+{
+    public LocationsDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<LocationsDbContext>(LocationsDbContext.Schema));
+}
+
+public sealed class StockContextFactory : IDesignTimeDbContextFactory<StockDbContext>
+{
+    public StockDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<StockDbContext>(StockDbContext.Schema));
+}
+
 public sealed class SalesContextFactory : IDesignTimeDbContextFactory<SalesDbContext>
 {
     public SalesDbContext CreateDbContext(string[] args) =>
@@ -77,6 +95,12 @@ public sealed class PurchasingContextFactory : IDesignTimeDbContextFactory<Purch
 {
     public PurchasingDbContext CreateDbContext(string[] args) =>
         new(ModuleContexts.Options<PurchasingDbContext>(PurchasingDbContext.Schema));
+}
+
+public sealed class ReceivablesContextFactory : IDesignTimeDbContextFactory<ReceivablesDbContext>
+{
+    public ReceivablesDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<ReceivablesDbContext>(ReceivablesDbContext.Schema));
 }
 
 public sealed class GlContextFactory : IDesignTimeDbContextFactory<GlDbContext>

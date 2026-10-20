@@ -1,0 +1,73 @@
+# DERP.Stock
+
+Quantity-only inventory ledger in PostgreSQL `stock.movements`. Inventory owns items and their stocking units; Locations owns places; Stock owns posted quantity documents.
+
+## Operations
+
+```csharp
+// Supply a host-owned NpgsqlDataSource for the same database as the module contexts,
+// an ICurrentActor, TimeProvider and explicit resource-aware IOperationAuthorizer.
+var stock = new StockOperations(dataSource, actor, TimeProvider.System, authorizer);
+
+// Keep caller-generated command IDs across retries; use a new ID for a new intent.
+await stock.Receive(receiptId, itemId, mainId, 10m, date, "Opening stock");
+await stock.Issue(issueId, itemId, mainId, 3m, date, "Consumed");
+var quantity = await stock.OnHand(itemId, mainId); // 7
+
+await stock.Transfer(transferId, itemId, mainId, otherId, 2m, date, "Move stock");
+// MAIN = 5, OTHER = 2. Total remains 7.
+await stock.Adjust(adjustmentId, itemId, otherId, -0.5m, date, "Count correction");
+```
+
+`Adjust` accepts a **signed delta**, not a replacement count. All quantities are in the item's one stocking unit; there are no conversions or integer-only EA rules. Zero, excess precision and out-of-range quantities are rejected without rounding. Quantities fit numeric(19,4); receipts, issues and transfers require positive values.
+
+`AddDerpStock(options => options.ConnectionString = connectionString)` registers the audited read context and scoped StockOperations. The host must also register NpgsqlDataSource and IOperationAuthorizer. Both must target the same database/permission model; no permissive default authorizer is provided. The supplied data source remains host-owned.
+
+## Posting and on-hand
+
+- Every successful command immediately creates one immutable posted document. No draft lifecycle, mutable balance field, editable posted quantity or deletion operation.
+- Receipt: destination gains quantity. Issue: source loses quantity. Adjustment: destination changes by signed quantity.
+- Transfer: one record carries distinct source/destination UUIDs and a single quantity. Both effects exist together; no intermediate in-transit stock or independently posted transfer legs.
+- On-hand is the sum of incoming quantities minus outgoing quantities for an item/location. No rows means zero. It is **current posted on-hand across all business dates**, not an as-of report or available-to-promise quantity.
+- MovementDate is a business date; CreatedAt is the actual UTC posting instant. Backdating does not reconstruct or validate historical daily availability. No fiscal cutoff, future-date restriction or valuation is implied.
+- Negative on-hand is rejected by the posting boundary, including issues, transfers and negative adjustments.
+- Incoming stock requires an active destination. Issues, outgoing transfers and negative adjustments can drain inactive locations. Deactivation does not erase stock or history.
+- Cross-schema restricted FKs retain referenced items/locations. Codes/numbers are editable; relations use UUIDs.
+
+## Decisions, authorization and history
+
+Following [decision graphs](../../docs/decision-graphs.md), `PostingGraph` version 1 drives execution, `Explain(StockRequest)` and Mermaid export:
+
+1. Item exists.
+2. Required locations exist.
+3. Any incoming location is active.
+4. Sufficient stock exists for any reduction.
+
+`Explain` writes nothing and reserves nothing. It returns the evaluation time, item version and observed source/destination balances. Execution always checks again. A StockBlockedException exposes the failed/not-evaluated trace; denied operations throw before loading business facts. Invalid request shape and dependency failures remain errors, not business rejections.
+
+The authorizer receives Receipt/Issue/Adjustment/Transfer plus the item and every affected location UUID, including on retries. ReadStock protects on-hand and linked history resources; ReadStockHistory also checks the command UUID.
+
+A movement is its own successful command receipt: caller UUID, canonical request fields, actor/time, unit snapshot, definition version and JSON evidence containing the evaluated path, item number/name/version, source/destination code/name and pre-movement balances. `History(commandId)` returns that record rather than re-evaluating today's masters. Blocked/denied attempts are not persisted as stock documents. Definition versions must be retained when semantics change.
+
+## Transactions and concurrency
+
+Each command uses fresh contexts, one connection and one PostgreSQL READ COMMITTED transaction. A command-ID advisory lock serializes duplicate requests; an item-row FOR UPDATE lock serializes all supported quantity writers for that item. Location rows are locked FOR SHARE in deterministic UUID order to stabilize incoming eligibility. Availability is read **after** the item lock, so a competing withdrawal sees committed predecessor movements instead of overspending a stale balance.
+
+A successful receipt and its evidence commit together. Same ID/request/actor returns the original record; changed arguments or actor are rejected. Deadlocks/serialization failures retry the entire operation at most three times with fresh contexts, never a failed SaveChanges against stale tracked state. Coarse per-item locking deliberately favors clarity over warehouse-scale throughput.
+
+## Persistence limits
+
+Normal StockDbContext saves reject edits/deletes and inserts outside StockOperations. Deployment migrations additionally install a trigger rejecting UPDATE, DELETE and TRUNCATE of posted movements. PostgreSQL constraints enforce valid movement shape, quantities, code format, required fields and FKs.
+
+**Direct INSERT is not a supported business operation:** SQL/bulk inserts can bypass authorization, availability locks, unit matching, audit stamping and decision evidence. Database numeric scale can round direct inputs. Restrict database credentials; do not expose ledger CRUD as PGRest business operations. A database owner can also disable triggers; these protections are not a security boundary against administrators.
+
+Apply deployment migrations; EnsureCreated does not install custom triggers. No PO receiving, sales fulfillment, reservations, lots/serials, costing, GL, BOMs, reversals or HTTP endpoints are included. Adjustments are explicit new count corrections with reasons, not edits to prior documents or a linked reversal workflow.
+
+## Tests
+
+```bash
+dotnet test tests/DERP.Stock.Tests
+dotnet test tests/DERP.Migrations.Tests
+```
+
+PostgreSQL tests create and drop only uniquely named `derp_stock_test_<uuid>` databases. Override host/login with DERP_STOCK_TEST_POSTGRES_CONNECTION_STRING; its database component is ignored. The login needs CREATE/DROP DATABASE permission. Tests apply actual migrations, including custom triggers, and cover concurrency, atomic failure, idempotency, authorization, evidence, migration down/up and legacy-unit backfill.

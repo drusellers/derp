@@ -50,12 +50,12 @@ Use AddDerpCustomers so shared auditing and version updates are enabled. Concurr
 ## Module boundaries
 
 - Customers owns customer identity, names, primary contact details and active status.
-- Sales will reference CustomerId on orders.
-- Receivables will reference the same CustomerId for billing accounts and customer documents. It owns payment terms, credit policy, invoice/receipt applications and balances.
+- Sales references CustomerId on orders.
+- Receivables references the same CustomerId for invoices and receipts and owns applications/derived balances. Future billing terms and credit policy also belong there.
 - GL remains concerned with accounts and postings, not customer-master maintenance.
 - New business workflows should check active status. Inactivation must not prevent collecting existing invoices or inspecting history.
 - Future order/invoice documents should snapshot legal/contact/address details as needed, so editing the master does not rewrite historical documents.
-- Add cross-schema foreign keys and shared lookup contracts when the consuming modules exist. No dependency on Sales, Receivables, IAM or GL implementations is introduced here.
+- Sales and Receivables enforce cross-schema customer FKs. No dependency on Sales, Receivables, IAM or GL implementations is introduced here.
 
 This initial slice is single-company. Addresses (bill-to/ship-to), multiple contacts, tax identifiers, customer classes and account hierarchies are deferred. No payment terms, credit limits, balances, customer merge workflow or customer-specific HTTP endpoints are added.
 
@@ -70,4 +70,4 @@ dotnet test tests/DERP.Customers.Tests
 
 Integration tests **recreate** `derp_customers_test` on localhost:54329 with user/password `derp`. Override with `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING`, pointing only to a disposable test database.
 
-See [the accounting flow](../../docs/accounting-flow.md) for future Sales/Receivables integration.
+See [the accounting flow](../../docs/accounting-flow.md) for Sales/Receivables integration.

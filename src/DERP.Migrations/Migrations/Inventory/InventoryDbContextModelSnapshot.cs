@@ -72,6 +72,14 @@ namespace DERP.Migrations.Migrations.Inventory
                         .HasColumnType("numeric(19,4)")
                         .HasColumnName("standard_price");
 
+                    b.Property<string>("StockingUnit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("EA")
+                        .HasColumnName("stocking_unit");
+
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid")
@@ -90,6 +98,8 @@ namespace DERP.Migrations.Migrations.Inventory
                             t.HasCheckConstraint("ck_items_number", "item_number ~ '^[A-Z0-9][A-Z0-9._-]{0,49}$'");
 
                             t.HasCheckConstraint("ck_items_standard_price", "standard_price >= 0 AND standard_price <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_items_stocking_unit", "stocking_unit ~ '^[A-Z0-9][A-Z0-9._-]{0,9}$'");
                         });
                 });
 #pragma warning restore 612, 618

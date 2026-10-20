@@ -1,0 +1,38 @@
+using DERP.Data;
+using DERP.Abstractions;
+using System.Text.Json;
+
+namespace DERP.Sales;
+
+public enum OrderStatus { Draft, Accepted, Rejected, Cancelled, Closed }
+
+/// <summary>Immutable command receipt. Kept with its order, in the same transaction as its effects.</summary>
+public sealed class OrderOperation : Entity<Guid>
+{
+    private OrderOperation() { }
+    public OrderOperation(Guid id, Guid orderId, string operation, string request, string actor,
+        DateTimeOffset at, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, Guid orderVersion, string evidenceJson, int definitionVersion = 1)
+    {
+        if (id == Guid.Empty || orderId == Guid.Empty) throw new ArgumentException("Command and order IDs are required.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        if (actor.Length > 200) throw new ArgumentException("Actor must fit 200 characters.");
+        Id = id; SalesOrderId = orderId; Operation = operation; Request = request; Actor = actor;
+        At = at.ToUniversalTime(); Before = before; After = after; DefinitionVersion = definitionVersion;
+        Outcome = evaluation.Outcome; TraceJson = JsonSerializer.Serialize(evaluation);
+        OrderVersion = orderVersion; EvidenceJson = evidenceJson;
+    }
+    public long Sequence { get; private set; }
+    public Guid OrderVersion { get; private set; }
+    public string EvidenceJson { get; private set; } = string.Empty;
+    public Guid SalesOrderId { get; private set; }
+    public string Operation { get; private set; } = string.Empty;
+    public string Request { get; private set; } = string.Empty;
+    public string Actor { get; private set; } = string.Empty;
+    public DateTimeOffset At { get; private set; }
+    public OrderStatus Before { get; private set; }
+    public OrderStatus After { get; private set; }
+    public int DefinitionVersion { get; private set; }
+    public string Outcome { get; private set; } = string.Empty;
+    public string TraceJson { get; private set; } = string.Empty;
+    public DecisionEvaluation Evaluation() => JsonSerializer.Deserialize<DecisionEvaluation>(TraceJson)!;
+}

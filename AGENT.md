@@ -68,11 +68,27 @@ The initial provider is a local identity store. Keep the model open for future p
 
 ### Inventory
 
-`DERP.Inventory` owns the item master in PostgreSQL schema `inventory`: stable UUID, editable unique item number (zero-padded PostgreSQL sequence default), name, optional description and nonnegative standard price (numeric(19,4)). Future order lines reference ItemId and snapshot agreed prices; standard price is not inventory cost. Keep this slice simple: no quantities, warehouses, movements or valuation yet. Use `AddDerpInventory` for shared audit/concurrency behavior. See `src/DERP.Inventory/README.md`.
+`DERP.Inventory` owns the item master in PostgreSQL schema `inventory`: stable UUID, editable unique item number (zero-padded PostgreSQL sequence default), name, optional description and nonnegative standard price (numeric(19,4)). Future order lines reference ItemId and snapshot agreed prices; standard price is not inventory cost. Items have one immutable StockingUnit (EA default, selected at creation); no unit conversions. Quantity documents belong in DERP.Stock; no mutable item balance or valuation. Use `AddDerpInventory` for shared audit/concurrency behavior. See `src/DERP.Inventory/README.md`.
+
+### Locations
+
+`DERP.Locations` owns the flat inventory location master in schema `locations`: stable UUID, editable unique code (zero-padded sequence default), name and active status. Stock records reference LocationId, never the editable code. Normal EF saves reject deletion; deactivate instead. Use `AddDerpLocations` for shared audit/concurrency. No quantities, movements, hierarchy, valuation or HTTP endpoints yet. See `src/DERP.Locations/README.md`.
+
+### Stock
+
+`DERP.Stock` owns immutable posted receipts, issues, signed-delta adjustments and single-record balanced transfers in `stock.movements`. StockOperations is the authorized/idempotent posting boundary; derive current on-hand from movements. Negative stock is blocked using per-item row locks inside READ COMMITTED transactions. Inactive locations can be drained but cannot receive stock. Retain unit/master-label snapshots, versioned graph evaluations and pre-movement balances with each document. Deployment triggers prohibit movement UPDATE/DELETE/TRUNCATE and stocking-unit changes. SQL INSERT bypasses workflow checks; do not expose stock CRUD. No costing, GL, PO receiving, fulfillment, reservations or HTTP endpoints. See `src/DERP.Stock/README.md`.
 
 ### Sales
 
-`DERP.Sales` owns basic sales order headers and lines in schema `sales`. Headers reference customer UUIDs; lines reference item UUIDs and snapshot agreed unit prices. Cross-schema FKs restrict master deletion; order deletion cascades to lines. Key-only master mappings are excluded from Sales migrations. Use `AddDerpSales` for audit/concurrency. Order workflows, active-customer eligibility checks, fulfillment and invoicing are deferred. See `src/DERP.Sales/README.md`.
+`DERP.Sales` owns basic sales order headers and lines in schema `sales`. Headers reference customer UUIDs; lines reference item UUIDs and snapshot agreed unit prices. Cross-schema FKs restrict master deletion; order deletion cascades to lines. Key-only master mappings are excluded from Sales migrations. Use `AddDerpSales` for audit/concurrency. Sales owns a Draft/Accepted/Rejected/Cancelled/Closed lifecycle and versioned immutable order-operation receipts. Submission checks active customers and nonempty lines; accepted content is frozen. Fulfillment remains deferred. `DERP.Accounting` prepares Receivables invoices from orders and coordinates GL posting. See `src/DERP.Sales/README.md`.
+
+### Receivables and Accounting
+
+`DERP.Receivables` owns invoices/lines, receipts and receipt applications in schema `receivables`. A posted invoice is the receivable; applications derive settlement, not another GL entry. Amounts use numeric(19,2), with per-line extension rounding away from zero from numeric(19,4) quantity/price. `DERP.Accounting.SalesAccounting` is the cross-module integration boundary: fresh contexts, shared serializable PostgreSQL transaction, common audit interceptor, bounded whole-operation retries, atomic document/GL posting and stable caller UUIDs for idempotency. It supports split invoicing, partial applications, as-of statements and AR reconciliation. One company/currency/control account, service revenue only; no tax, fulfillment, credits/reversals or HTTP endpoints. Draft invoice cancellation releases reserved quantities; posted documents cannot be cancelled. Do not expose direct entity posting/EF CRUD as business operations. See both module READMEs.
+
+### Explainable business operations
+
+Follow `docs/decision-graphs.md` when adding or changing lifecycle/workflow behavior, including future purchase orders. Model clear verbs over module-owned documents. Use the same versioned decision definition for execution and graph export; separate current previews, recorded history and document lineage. Keep predicates free of effects, authorize resources explicitly, record evidence atomically, and preserve retry/concurrency boundaries. Do not add a generic workflow designer or combine lifecycle, fulfillment, billing and settlement into one status enum. Purchasing should reuse this pattern, not Sales rules/tables.
 
 ### Purchasing
 
@@ -119,8 +135,8 @@ Initial module roadmap:
    - Core accounting foundation for the ERP.
    - Chart of accounts, journals, posting, periods, balances, audit trails.
 2. Sales and Receivables Management
-   - Sales owns basic order headers/lines in PostgreSQL schema `sales`; lifecycle workflows are planned.
-   - Receivables Management owns invoices, credit memos, receipts and applications in schema `receivables` (planned).
+   - Sales owns order headers/lines, the order lifecycle and immutable operation receipts in PostgreSQL schema `sales`; see `docs/decision-graphs.md`.
+   - Receivables Management owns invoices, receipts and applications in schema `receivables`; credit memos and billing settings remain planned. `DERP.Accounting` integrates the first order-to-cash loop.
    - Orders lead to invoices; posting invoices creates receivables and balanced GL journal entries. Ordinary sales orders do not themselves post to GL.
    - Preserve source documents and references across modules; see `docs/accounting-flow.md`.
 3. Subscriptions
@@ -155,4 +171,4 @@ Manufacturing ERP ideas are welcome, but the long-term design should also suppor
 
 ## Current Status
 
-The repository has bootstrap projects for `DERP.Abstractions`, `DERP.Data`, `DERP.Configuration`, `DERP.IAM`, and `DERP.Web`, plus initial `DERP.Customers`, `DERP.Vendors`, `DERP.Inventory`, `DERP.Sales`, `DERP.Purchasing` and `DERP.GL` class libraries and NUnit tests. GL owns schema `gl`, accounts, journal entries and postings; see `src/DERP.GL/README.md` for persistence guard boundaries and deferred features. Continue building the common PGRest-inspired platform capability and keep new modules dependent on abstractions/common capabilities rather than implementation assemblies.
+The repository has bootstrap projects for `DERP.Abstractions`, `DERP.Data`, `DERP.Configuration`, `DERP.IAM`, and `DERP.Web`, plus initial `DERP.Customers`, `DERP.Vendors`, `DERP.Inventory`, `DERP.Sales`, `DERP.Purchasing`, `DERP.GL`, `DERP.Receivables` and `DERP.Accounting` class libraries and NUnit tests. GL owns schema `gl`, accounts, journal entries and postings; see `src/DERP.GL/README.md` for persistence guard boundaries and deferred features. Continue building the common PGRest-inspired platform capability and keep new modules dependent on abstractions/common capabilities rather than implementation assemblies.

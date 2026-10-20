@@ -84,7 +84,7 @@ The initial implementation supports a local identity store. The model separates 
 
 ## Customers
 
-`DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID surrogate key, editable unique `customer_number` (sequence-generated and zero-padded by default), name, primary contact details and active/inactive status. Sales orders reference this customer identity; future Receivables documents will share it. Billing terms, credit policy and balances belong in Receivables, not the customer master.
+`DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID surrogate key, editable unique `customer_number` (sequence-generated and zero-padded by default), name, primary contact details and active/inactive status. Sales orders and Receivables documents reference this same customer identity. Billing terms, credit policy and balances belong in Receivables, not the customer master.
 
 See [DERP.Customers](src/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
 
@@ -96,13 +96,21 @@ See [DERP.Vendors](src/DERP.Vendors/README.md). Basic purchase orders are implem
 
 ## Inventory
 
-`DERP.Inventory` owns the initial item master in schema `inventory`: UUID primary key, editable unique `item_number` with zero-padded sequence defaults, name, description and standard price. Sales order lines reference the item UUID and snapshot the agreed price. Stock tracking and valuation are deferred.
+`DERP.Inventory` owns the initial item master in schema `inventory`: UUID primary key, editable unique `item_number` with zero-padded sequence defaults, name, description and standard price. Sales order lines reference the item UUID and snapshot the agreed price. Each item has one immutable stocking unit (EA by default). Stock tracking is implemented in DERP.Stock; valuation remains deferred.
 
 See [DERP.Inventory](src/DERP.Inventory/README.md).
 
+## Locations
+
+`DERP.Locations` owns the flat inventory location master in `locations.locations`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; location hierarchies remain deferred. See [DERP.Locations](src/DERP.Locations/README.md).
+
+## Stock
+
+`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic location transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. No costing, GL, PO receiving or sales fulfillment yet. See [DERP.Stock](src/DERP.Stock/README.md).
+
 ## Sales
 
-`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/DERP.Sales/README.md). Order workflows, invoicing and GL posting are deferred.
+`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; fulfillment remains deferred. See the [decision-graph design and future PO guidance](docs/decision-graphs.md). [DERP.Accounting](src/DERP.Accounting/README.md) now prepares invoices and coordinates Receivables/GL posting.
 
 ## Purchasing
 
@@ -176,7 +184,7 @@ See [DERP.GL](src/DERP.GL/README.md) and the [Sales → Receivables → GL desig
 
 ### 2. Sales and Receivables Management
 
-Sales owns basic order headers and lines in `sales`; order lifecycle is future work. The planned Receivables module will own `receivables` for customer invoices, credit memos, receipts and applications. Orders lead to invoices; posting invoices establishes receivables and balanced GL journal entries. Orders themselves do not ordinarily affect GL.
+Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/DERP.Accounting/README.md) implements the first untaxed service-sale loop: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Credit memos, tax, fulfillment and HTTP operations remain deferred.
 
 Likely concepts:
 
@@ -202,7 +210,7 @@ Likely concepts:
 
 ## Database Migrations
 
-Initial migrations for Configuration, IAM, Customers, Vendors, Inventory, GL, Sales and Purchasing are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
+Migrations for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing and Receivables are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
 
 ```bash
 dotnet tool restore

@@ -11,16 +11,17 @@ public sealed class Item : Entity<Guid>
     private Item() { }
 
     /// <summary>The public number is assigned by PostgreSQL on insert.</summary>
-    public Item(string name, decimal standardPrice = 0m, string? description = null)
+    public Item(string name, decimal standardPrice = 0m, string? description = null, string stockingUnit = "EA")
     {
         Rename(name);
+        StockingUnit = NormalizeStockingUnit(stockingUnit);
         ChangeStandardPrice(standardPrice);
         ChangeDescription(description);
         Id = Guid.NewGuid();
     }
 
-    public Item(string number, string name, decimal standardPrice = 0m, string? description = null)
-        : this(name, standardPrice, description)
+    public Item(string number, string name, decimal standardPrice = 0m, string? description = null, string stockingUnit = "EA")
+        : this(name, standardPrice, description, stockingUnit)
     {
         ChangeNumber(number);
     }
@@ -30,6 +31,18 @@ public sealed class Item : Entity<Guid>
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
     public decimal StandardPrice { get; private set; }
+    /// <summary>One immutable stocking unit; quantities are never implicitly converted.</summary>
+    public string StockingUnit { get; private set; } = "EA";
+
+    public static string NormalizeStockingUnit(string unit)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(unit);
+        var value = unit.Trim().ToUpperInvariant();
+        if (value.Length > 10 || !IsLetterOrDigit(value[0])
+            || value.Any(c => !IsLetterOrDigit(c) && c is not ('.' or '_' or '-')))
+            throw new ArgumentException("Stocking unit must be an ASCII code of up to 10 characters.", nameof(unit));
+        return value;
+    }
 
     public static string NormalizeNumber(string number)
     {

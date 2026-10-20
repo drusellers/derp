@@ -1,5 +1,6 @@
 using DERP.Customers;
 using DERP.Inventory;
+using DERP.Locations;
 using DERP.Sales;
 using DERP.Purchasing;
 using DERP.Vendors;
@@ -22,7 +23,7 @@ public sealed class MigrationModelTests
             {
                 Assert.Multiple(() =>
                 {
-                    Assert.That(context.Database.GetMigrations().Count(), Is.EqualTo(1), context.GetType().Name);
+                    Assert.That(context.Database.GetMigrations(), Is.Not.Empty, context.GetType().Name);
                     Assert.That(context.Database.HasPendingModelChanges(), Is.False, context.GetType().Name);
                 });
             }
@@ -70,7 +71,7 @@ public sealed class MigrationPostgresTests
                     }
                     else
                         await context.Database.MigrateAsync();
-                    Assert.That((await context.Database.GetAppliedMigrationsAsync()).Count(), Is.EqualTo(1), context.GetType().Name);
+                    Assert.That(await context.Database.GetAppliedMigrationsAsync(), Is.EquivalentTo(context.Database.GetMigrations()), context.GetType().Name);
                     Assert.That(await context.Database.GetPendingMigrationsAsync(), Is.Empty, context.GetType().Name);
                 }
             }
@@ -81,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('configuration', 'IAM', 'customers', 'vendors', 'inventory', 'gl', 'sales', 'purchasing')
+                  AND table_schema IN ('configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -95,10 +96,34 @@ public sealed class MigrationPostgresTests
                 "customers.customers", "customers.__EFMigrationsHistory",
                 "vendors.vendors", "vendors.__EFMigrationsHistory",
                 "inventory.items", "inventory.__EFMigrationsHistory",
+                "locations.locations", "locations.__EFMigrationsHistory",
+                "stock.movements", "stock.__EFMigrationsHistory",
                 "gl.accounts", "gl.journal_entries", "gl.postings", "gl.__EFMigrationsHistory",
-                "sales.sales_orders", "sales.sales_order_lines", "sales.__EFMigrationsHistory",
+                "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
+                "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",
+                "receivables.receipt_applications", "receivables.__EFMigrationsHistory",
                 "purchasing.purchase_orders", "purchasing.purchase_order_lines", "purchasing.__EFMigrationsHistory",
             }));
+
+            var locations = contexts.OfType<LocationsDbContext>().Single();
+            var location = new Location("Main warehouse");
+            locations.Add(location);
+            await locations.SaveChangesAsync();
+            Assert.That(location.Code, Is.EqualTo("000001"));
+            var locationId = location.Id;
+            location.ChangeCode(" main ");
+            location.Rename("Main stockroom");
+            location.Deactivate();
+            await locations.SaveChangesAsync();
+            locations.ChangeTracker.Clear();
+            var storedLocation = await locations.Locations.SingleAsync();
+            Assert.Multiple(() =>
+            {
+                Assert.That(storedLocation.Id, Is.EqualTo(locationId));
+                Assert.That(storedLocation.Code, Is.EqualTo("MAIN"));
+                Assert.That(storedLocation.Name, Is.EqualTo("Main stockroom"));
+                Assert.That(storedLocation.IsActive, Is.False);
+            });
 
             var vendors = contexts.OfType<VendorsDbContext>().Single();
             var vendor = new Vendor("Migration vendor");

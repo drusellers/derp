@@ -17,6 +17,8 @@ internal sealed class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOr
         builder.HasIndex(e => e.Number).IsUnique();
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
         builder.Property(e => e.OrderDate).HasColumnName("order_date");
+        builder.Property(e => e.Status).HasColumnName("status");
+        builder.ToTable(t => t.HasCheckConstraint("ck_sales_orders_status", "status BETWEEN 0 AND 4"));
         builder.HasOne<CustomerReference>().WithMany().HasForeignKey(e => e.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(e => e.Lines).WithOne().HasForeignKey(e => e.SalesOrderId)

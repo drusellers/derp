@@ -9,11 +9,14 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | CustomersDbContext | customers | customers |
 | VendorsDbContext | vendors | vendors |
 | InventoryDbContext | inventory | items |
+| LocationsDbContext | locations | locations |
+| StockDbContext | stock | movements |
 | GlDbContext | gl | accounts, journal_entries, postings |
-| SalesDbContext | sales | sales_orders, sales_order_lines |
+| SalesDbContext | sales | sales_orders, sales_order_lines, order_operations |
 | PurchasingDbContext | purchasing | purchase_orders, purchase_order_lines |
+| ReceivablesDbContext | receivables | invoices, invoice_lines, receipts, receipt_applications |
 
-Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data and DERP.Abstractions do not own tables; Receivables is not implemented yet. Sales references Customers and Inventory; Purchasing references Vendors and Inventory through cross-schema foreign keys. Apply the master modules before their consumers.
+Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers and Inventory; Purchasing references Vendors and Inventory through cross-schema foreign keys. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
 
 ## Review SQL without changing a database
 
@@ -26,7 +29,7 @@ dotnet run --project src/DERP.Migrations -- script
 
 This does not connect to PostgreSQL. It writes idempotent SQL to:
 
-- `artifacts/migrations/all.sql`: all eight modules, in application order.
+- `artifacts/migrations/all.sql`: all eleven modules, in application order.
 - `artifacts/migrations/<ContextName>.sql`: individual module scripts.
 
 Generated SQL is ignored by git; migrations and snapshots are checked-in source. Optional output directory:
@@ -80,6 +83,8 @@ Useful psql commands:
 \d customers.customers
 \d vendors.vendors
 \d inventory.items
+\d locations.locations
+\d stock.movements
 \d sales.sales_orders
 \d sales.sales_order_lines
 \d purchasing.purchase_orders
@@ -109,11 +114,15 @@ Review both Up and Down, regenerate SQL, and run tests. Design-time factories di
 
 The business contexts do not automatically discover the deployment migrations assembly at runtime. Use this runner; if another host performs migrations, configure both the migrations assembly and schema-specific history table consistently with ModuleContexts. Do not call Migrate on a normally registered module context expecting it to find these migrations.
 
+## Stock migration notes
+
+The Inventory StockingUnit migration adds `stocking_unit` with EA backfill for existing items, a code check and a trigger preventing later unit changes. Review legacy units before adopting quantity tracking; non-EA legacy items require an explicit migration plan. InitialStock creates cross-schema item/location FKs and a trigger rejecting movement UPDATE/DELETE/TRUNCATE. These triggers are migration SQL, not EnsureCreated model conventions. Down migrations remove the triggers/functions as well as their tables/columns; do not roll back a ledger with valuable data.
+
 ## Existing databases and tests
 
 These are **initial** migrations reflecting the current model, not upgrades from old EnsureCreated schemas. In particular, Customers starts with customer_number and its sequence; it does not rename an older number column. Existing tables with no migration history will conflict with the initial CREATE TABLE operations. Back up any valuable data and plan a deliberate baseline/data migration; do not fake history entries or drop tables to force this through.
 
-Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply all eight modules twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
+Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply all eleven modules twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
 
 ```bash
 dotnet test tests/DERP.Migrations.Tests

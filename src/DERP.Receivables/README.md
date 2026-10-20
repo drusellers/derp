@@ -1,0 +1,44 @@
+# DERP.Receivables
+
+Customer subledger in PostgreSQL schema `receivables`:
+
+- `invoices`: customer UUID/name snapshot, source sales order, invoice/due dates, rounded total, Draft/Posted/Cancelled state, accounting date and GL journal link, plus draft cancellation actor/time/reason.
+- `invoice_lines`: source order-line/item UUIDs, item-name snapshot, quantity, agreed price and rounded amount.
+- `receipts`: customer UUID, receipt date, amount, external reference, Draft/Posted state, accounting date and GL journal link.
+- `receipt_applications`: immutable allocations of a receipt to an invoice, with amount and effective application date.
+
+Invoices and receipts have independent sequence-generated public numbers. Their caller-provided UUIDs support workflow retries. Customers, items, orders/order lines and journals are referenced through real cross-schema FKs; key-only mappings do not own those tables. Apply the master, GL and Sales migrations first.
+
+## Accounting meaning
+
+The posted invoice **is** the receivable; there is no additional receivable record. A posted receipt is a customer credit, even before application. Settlement state and open amounts are derived from applications rather than stored as mutable balances or a Paid status.
+
+- Invoice: debit AR, credit revenue.
+- Receipt: debit cash, credit AR.
+- Application: no additional journal.
+- Net customer balance: open invoice amounts minus unapplied posted receipts.
+
+The [Accounting workflow](../DERP.Accounting/README.md) is the supported cross-module posting/preparation boundary. It creates each posted document and posted journal atomically. Do not expose entity Post methods or unrestricted EF CRUD as a posting API.
+
+## Precision and persistence guards
+
+Quantities/prices fit `numeric(19,4)` without implicit rounding. Round each extended line amount to two decimals using `MidpointRounding.AwayFromZero`, then sum the rounded lines. Totals, receipts, applications and GL amounts fit `numeric(19,2)`. Zero-valued lines are allowed, but a posted invoice must have a positive total.
+
+Normal `ReceivablesDbContext.SaveChanges`:
+
+- Rejects document deletion and edits/deletion of lines and applications.
+- Rejects changes to posted invoice/receipt and cancelled invoice content. Application-only changes touch parent version/audit fields without changing accounting content.
+- Validates complete invoice lines against the header total.
+- Requires applications between posted documents of the same customer, dated on/after both accounting dates.
+- Prevents applications exceeding either invoice remaining due or receipt unapplied amount.
+- Updates both parent concurrency tokens for applications; concurrent allocations cannot silently merge.
+
+Use `AddDerpReceivables` for standalone context audit/concurrency interceptors. The Accounting workflow supplies the same interceptor to its own fresh transactional contexts. Load complete Lines before appending to or posting an invoice.
+
+PostgreSQL enforces FKs, unique numbers/source-line combinations/journal links, positive amounts, line calculations and consistent posting metadata. Cross-row totals, application rules and content immutability are **application-level**, not triggers. Preparation validates order-line ownership and billable quantities in the Accounting workflow, not in generic EF persistence. Direct SQL, bulk operations and direct construction of a posted document can bypass workflow-level guarantees; they must not be exposed as business APIs.
+
+Draft invoices can be cancelled through `SalesAccounting.CancelDraftInvoice`; their lines remain as history but no longer reserve order quantities. Posted invoices cannot be cancelled. See [decision graphs](../../docs/decision-graphs.md) for the workflow/visualization pattern.
+
+No credit memos, reversals, standalone invoices, customer terms/credit settings, billing addresses, tax, discounts, multicurrency, aging buckets or HTTP endpoints yet. Draft invoices reserve quantities until posted or explicitly cancelled.
+
+Deployment migration/snapshot: `src/DERP.Migrations/Migrations/Receivables/`. Domain tests: `tests/DERP.Receivables.Tests/`. Real PostgreSQL workflow/guard/concurrency tests: `tests/DERP.Accounting.Tests/`.
