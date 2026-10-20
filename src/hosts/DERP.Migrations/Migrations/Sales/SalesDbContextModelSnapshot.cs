@@ -27,6 +27,24 @@ namespace DERP.Migrations.Migrations.Sales
 
             modelBuilder.HasSequence("sales_order_number_seq", "sales");
 
+            modelBuilder.Entity("DERP.Sales.BillToReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("bill_tos", "customers", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("DERP.Sales.CustomerReference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -244,6 +262,14 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("BillToId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_to_id");
+
+                    b.Property<string>("BillToSnapshotJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("bill_to_snapshot_json");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -252,6 +278,10 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("created_by");
+
+                    b.Property<Guid?>("CurrentTaxCalculationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_tax_calculation_id");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid")
@@ -278,9 +308,41 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("date")
                         .HasColumnName("order_date");
 
+                    b.Property<Guid?>("ShipToId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ship_to_id");
+
+                    b.Property<string>("ShipToSnapshotJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ship_to_snapshot_json");
+
+                    b.Property<decimal>("ShippingAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("shipping_amount");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("tax_amount");
+
+                    b.Property<bool>("TaxRequired")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tax_required");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("total");
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
@@ -294,8 +356,16 @@ namespace DERP.Migrations.Migrations.Sales
                     b.HasIndex("Number")
                         .IsUnique();
 
+                    b.HasIndex("BillToId", "CustomerId");
+
+                    b.HasIndex("CurrentTaxCalculationId", "Id");
+
+                    b.HasIndex("ShipToId", "CustomerId");
+
                     b.ToTable("sales_orders", "sales", t =>
                         {
+                            t.HasCheckConstraint("ck_order_financial_totals", "subtotal >= 0 AND shipping_amount >= 0 AND tax_amount >= 0 AND total = subtotal + shipping_amount + tax_amount AND total <> 'NaN'::numeric AND (current_tax_calculation_id IS NOT NULL OR tax_amount = 0)");
+
                             t.HasCheckConstraint("ck_sales_orders_number", "btrim(order_number) <> ''");
 
                             t.HasCheckConstraint("ck_sales_orders_status", "status BETWEEN 0 AND 4");
@@ -367,6 +437,184 @@ namespace DERP.Migrations.Migrations.Sales
                             t.HasCheckConstraint("ck_sales_order_lines_price", "unit_price >= 0 AND unit_price <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_sales_order_lines_quantity", "quantity > 0 AND quantity <> 'NaN'::numeric");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Sales.SalesOrderTax", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CalculationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Jurisdiction")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("jurisdiction");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(12, 8)
+                        .HasColumnType("numeric(12,8)")
+                        .HasColumnName("rate");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_id");
+
+                    b.Property<Guid?>("SalesOrderLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_line_id");
+
+                    b.Property<string>("TaxType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tax_type");
+
+                    b.Property<decimal>("TaxableAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("taxable_amount");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalculationId", "SalesOrderId");
+
+                    b.HasIndex("SalesOrderLineId", "SalesOrderId");
+
+                    b.ToTable("sales_orders_tax", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_order_tax_values", "amount >= 0 AND amount <> 'NaN'::numeric AND taxable_amount >= 0 AND taxable_amount <> 'NaN'::numeric AND rate BETWEEN 0 AND 1");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Sales.SalesOrderTaxCalculation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("InputFingerprint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("input_fingerprint");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderCalculationId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider_calculation_id");
+
+                    b.Property<string>("ProviderVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider_version");
+
+                    b.Property<string>("RequestJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("request_json");
+
+                    b.Property<string>("ResponseJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("response_json");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_id");
+
+                    b.Property<bool>("Simulated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("simulated");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("total");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalesOrderId");
+
+                    b.ToTable("sales_order_tax_calculations", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_tax_calculation_total", "total >= 0 AND total <> 'NaN'::numeric");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Sales.ShipToReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ship_tos", "customers", t =>
+                        {
+                            t.ExcludeFromMigrations();
                         });
                 });
 
@@ -531,6 +779,24 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("DERP.Sales.BillToReference", null)
+                        .WithMany()
+                        .HasForeignKey("BillToId", "CustomerId")
+                        .HasPrincipalKey("Id", "CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.Sales.SalesOrderTaxCalculation", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentTaxCalculationId", "Id")
+                        .HasPrincipalKey("Id", "SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.Sales.ShipToReference", null)
+                        .WithMany()
+                        .HasForeignKey("ShipToId", "CustomerId")
+                        .HasPrincipalKey("Id", "CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("DERP.Sales.SalesOrderLine", b =>
@@ -545,6 +811,31 @@ namespace DERP.Migrations.Migrations.Sales
                         .WithMany("Lines")
                         .HasForeignKey("SalesOrderId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.Sales.SalesOrderTax", b =>
+                {
+                    b.HasOne("DERP.Sales.SalesOrderTaxCalculation", null)
+                        .WithMany()
+                        .HasForeignKey("CalculationId", "SalesOrderId")
+                        .HasPrincipalKey("Id", "SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Sales.SalesOrderLine", null)
+                        .WithMany()
+                        .HasForeignKey("SalesOrderLineId", "SalesOrderId")
+                        .HasPrincipalKey("Id", "SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DERP.Sales.SalesOrderTaxCalculation", b =>
+                {
+                    b.HasOne("DERP.Sales.SalesOrder", null)
+                        .WithMany()
+                        .HasForeignKey("SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

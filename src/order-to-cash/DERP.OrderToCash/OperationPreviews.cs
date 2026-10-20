@@ -20,18 +20,26 @@ public sealed partial class SalesAccounting
         var lineIds = order.Lines.Select(l => l.Id).ToArray();
         var billed = await rm.InvoiceLines.Where(l => lineIds.Contains(l.SalesOrderLineId)
                 && rm.Invoices.Any(i => i.Id == l.InvoiceId && i.Status != DocumentStatus.Cancelled))
-            .GroupBy(l => l.SalesOrderLineId).Select(g => new { Id = g.Key, Quantity = g.Sum(l => l.Quantity) })
-            .ToDictionaryAsync(g => g.Id, g => g.Quantity, ct);
+            .GroupBy(l => l.SalesOrderLineId).Select(g => new { Id = g.Key, Quantity = g.Sum(l => l.Quantity), Amount = g.Sum(l => l.Amount) })
+            .ToDictionaryAsync(g => g.Id, ct);
         var selection = quantities is null || quantities.Count > 0 && !quantities.Keys.Except(lineIds).Any();
         var selected = order.Lines.Where(l => quantities is null || quantities.ContainsKey(l.Id))
-            .Select(l => new SelectedOrderLine(l, quantities is null ? l.Quantity - billed.GetValueOrDefault(l.Id) : quantities.GetValueOrDefault(l.Id)))
+            .Select(l => new SelectedOrderLine(l, quantities is null ? l.Quantity - (billed.GetValueOrDefault(l.Id)?.Quantity ?? 0) : quantities.GetValueOrDefault(l.Id)))
             .Where(l => quantities is not null || l.Quantity != 0).ToArray();
         var evaluation = graph.Evaluate(id => id switch
         {
             "permitted" => permitted,
             "state" => order.Status == OrderStatus.Accepted,
             "selection" => selection,
-            "quantity" => selected.Length > 0 && selected.All(l => l.Quantity > 0 && l.Quantity <= l.Line.Quantity - billed.GetValueOrDefault(l.Line.Id)),
+            "quantity" => selected.Length > 0 && selected.All(l => l.Quantity > 0 && l.Quantity <= l.Line.Quantity - (billed.GetValueOrDefault(l.Line.Id)?.Quantity ?? 0)),
+            "rounding" => selected.All(l =>
+            {
+                var reserved = billed.GetValueOrDefault(l.Line.Id);
+                var remainingQuantity = l.Line.Quantity - (reserved?.Quantity ?? 0);
+                var remainingAmount = RoundMoney(l.Line.Quantity * l.Line.UnitPrice) - (reserved?.Amount ?? 0);
+                var amount = RoundMoney(l.Quantity * l.Line.UnitPrice);
+                return amount <= remainingAmount && (l.Quantity == remainingQuantity ? amount == remainingAmount : remainingAmount > amount || l.Line.UnitPrice == 0);
+            }),
             _ => throw new InvalidOperationException("Unknown preparation decision.")
         });
         return new(evaluation, selected);
@@ -43,12 +51,15 @@ public sealed partial class SalesAccounting
         if (operation is not ("PostInvoice" or "CancelDraftInvoice")) throw new ArgumentException("Unknown invoice operation.", nameof(operation));
         var accountsValid = operation == "PostInvoice" && permitted && invoice.Status == DocumentStatus.Draft
             && await AccountsValid(session, ct);
+        var chargeAccounts = accountsValid && await ChargeAccountsValid(session, invoice, ct);
         return OperationGraph(operation).Evaluate(id => id switch
         {
             "permitted" => permitted,
             "state" => invoice.Status == DocumentStatus.Draft,
-            "total" => invoice.Lines.Count > 0 && invoice.Total > 0 && invoice.Lines.Sum(l => l.Amount) == invoice.Total,
+            "total" => invoice.Lines.Count > 0 && invoice.Total > 0 && invoice.Lines.Sum(l => l.Amount) == invoice.Subtotal
+                && invoice.Taxes.Sum(t => t.Amount) == invoice.TaxAmount && invoice.Total == invoice.Subtotal + invoice.ShippingAmount + invoice.TaxAmount,
             "accounts" => accountsValid,
+            "charge_accounts" => chargeAccounts,
             _ => throw new InvalidOperationException("Unknown invoice decision.")
         });
     }

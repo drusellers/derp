@@ -1,6 +1,6 @@
 # DERP.Migrations
 
-Standalone EF Core deployment project for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing, Receivables and Payables. Stock is applied after Inventory/Locations; Sales after Customers/Inventory; Purchasing after Vendors/Inventory/Locations/Stock/GL; Payables after Purchasing. Existing POs backfill as drafts; no historical receipts or accrual journals are fabricated.
+Standalone EF Core deployment project for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing, Receivables, Payables, Planning and FunctionalDesign. FunctionalDesign retains interviews and operation evidence; it does not seed answers or settings. Planning follows Purchasing and retains purchase proposals, demand/PO allocations and command evidence. Stock is applied after Inventory/Locations; Sales after Customers/Inventory; Purchasing after Vendors/Inventory/Locations/Stock/GL; Payables after Purchasing. Existing POs backfill as drafts; no historical receipts or accrual journals are fabricated.
 
 ```bash
 # Generate review SQL without database access:

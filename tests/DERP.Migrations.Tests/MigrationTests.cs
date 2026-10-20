@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables')
+                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -91,18 +91,20 @@ public sealed class MigrationPostgresTests
                     actualTables.Add(reader.GetString(0));
             Assert.That(actualTables, Is.EquivalentTo(new[]
             {
+                "planning.__EFMigrationsHistory", "planning.purchase_proposals", "planning.proposal_operations", "planning.proposal_scopes", "planning.proposal_allocations",
+                "functional_design.__EFMigrationsHistory", "functional_design.sessions", "functional_design.operations",
                 "system.__EFMigrationsHistory",
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",
                 "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
-                "customers.customers", "customers.__EFMigrationsHistory",
+                "customers.customers", "customers.ship_tos", "customers.bill_tos", "customers.__EFMigrationsHistory",
                 "vendors.vendors", "vendors.__EFMigrationsHistory",
                 "inventory.items", "inventory.item_measurement_profiles", "inventory.__EFMigrationsHistory",
                 "locations.locations", "locations.__EFMigrationsHistory",
                 "stock.movements", "stock.__EFMigrationsHistory",
                 "gl.accounts", "gl.journal_entries", "gl.postings", "gl.__EFMigrationsHistory",
-                "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
+                "sales.sales_order_tax_calculations", "sales.sales_orders_tax", "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
                 "sales.line_schedules", "sales.shipments", "sales.shipment_lines",
-                "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",
+                "receivables.invoice_taxes", "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",
                 "receivables.receipt_applications", "receivables.__EFMigrationsHistory",
                 "purchasing.purchase_orders", "purchasing.purchase_order_lines", "purchasing.__EFMigrationsHistory",
                 "purchasing.purchase_receipts", "purchasing.purchase_receipt_lines", "purchasing.purchase_operations",
@@ -291,7 +293,7 @@ public sealed class MigrationPostgresTests
             // Roll back only the index migration; business data and shared extensions survive.
             var customerMigrator = customers.GetService<IMigrator>();
             var previous = customers.Database.GetMigrations().First();
-            var latest = customers.Database.GetMigrations().Last();
+            var latest = customers.Database.GetMigrations().Single(m => m.EndsWith("_CustomerSearch"));
             var rollback = customerMigrator.GenerateScript(latest, previous);
             Assert.That(rollback, Does.Not.Contain("DROP EXTENSION"));
             await customers.Database.ExecuteSqlRawAsync(rollback);

@@ -150,6 +150,7 @@ public sealed partial class CliApp
             .SingleOrDefaultAsync(sh => sh.Id == Nonempty(p.GetValue(shipmentId)), ct) ?? throw new KeyNotFoundException("Shipment was not found.")));
         shipments.Subcommands.Add(showShipment);
         group.Subcommands.Add(shipments);
+        AddSalesTaxCommands(group, orders, options);
         return group;
     }
 }

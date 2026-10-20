@@ -1,0 +1,45 @@
+@page "/order-to-cash/orders/{id:guid}/charges"
+@model DERP.Web.Pages.OrderToCash.Orders.ChargesModel
+@{ ViewData["Title"] = "Delivery, freight and tax"; }
+<h1>Delivery, freight and tax</h1>
+<p>Need help with posting accounts or tax settings? <a asp-page="/FunctionalDesign/Index">Start a functional-design interview</a>.</p>
+<div asp-validation-summary="All"></div>
+@if (Model.BlockedDecision is { } blocked) { <ul>@foreach (var step in blocked.Steps) { <li>@step.Explanation — @step.State</li> }</ul> }
+@if (Model.History is { } history && Model.Addresses is { } addresses)
+{
+    var order = history.Order;
+    <p>Order @order.Number · @order.Status · Subtotal @order.Subtotal · Shipping @order.ShippingAmount · Tax @order.TaxAmount · Total @order.Total</p>
+    <p>Tax required: @order.TaxRequired · Current calculation: @order.CurrentTaxCalculationId</p>
+    <p><a asp-page="/MasterData/Customers/Addresses" asp-route-id="@order.CustomerId">Manage customer's bill-to and ship-to addresses</a></p>
+    @if (order.Status == DERP.Sales.OrderStatus.Draft)
+    {
+        <form method="post" asp-page-handler="Delivery" autocomplete="off">
+            <input asp-for="DeliveryCommandId" type="hidden" />
+            <label>Ship-to <select asp-for="ShipToId" autocomplete="off"><option value="">Select destination</option>
+                @foreach (var a in addresses.ShipTos.Where(a => a.IsActive)) { <option value="@a.Id">@a.Code · @a.Address().City</option> }
+            </select></label>
+            <label>Bill-to <select asp-for="BillToId" autocomplete="off"><option value="">Not selected</option>
+                @foreach (var a in addresses.BillTos.Where(a => a.IsActive)) { <option value="@a.Id">@a.Code · @a.Address().City</option> }
+            </select></label>
+            <label>Shipping charge <input asp-for="ShippingAmount" type="number" min="0" step="0.01" autocomplete="off" /></label>
+            <button>Save delivery and invalidate prior tax</button>
+        </form>
+        <form method="post" asp-page-handler="Calculate" autocomplete="off">
+            <input asp-for="TaxCommandId" type="hidden" /><button>Calculate tax</button>
+        </form>
+        <p>Saving delivery or changing order lines requires a fresh calculation before acceptance. Stub results are simulated, not real tax compliance.</p>
+    }
+    <details><summary>Snapshotted ship-to / bill-to</summary><pre>@order.ShipToSnapshotJson</pre><pre>@order.BillToSnapshotJson</pre></details>
+    <h2>Retained calculations and provenance</h2>
+    @foreach (var calculation in history.Calculations)
+    {
+        <h3>@calculation.Provider / @calculation.ProviderVersion · @calculation.Total @(calculation.Id == order.CurrentTaxCalculationId ? "(current)" : "(historical)")</h3>
+        <p>Simulated: @calculation.Simulated · Provider ID @calculation.ProviderCalculationId · @calculation.CreatedAt / @calculation.CreatedBy</p>
+        <table><thead><tr><th>Line / shipping</th><th>Jurisdiction</th><th>Type</th><th>Taxable</th><th>Rate</th><th>Tax</th></tr></thead><tbody>
+        @foreach (var tax in history.Taxes.Where(t => t.CalculationId == calculation.Id))
+        { <tr><td>@(tax.SalesOrderLineId?.ToString() ?? "Shipping")</td><td>@tax.Jurisdiction</td><td>@tax.TaxType</td><td>@tax.TaxableAmount</td><td>@tax.Rate</td><td>@tax.Amount</td></tr> }
+        </tbody></table>
+        <details><summary>Input and provider evidence</summary><pre>@calculation.RequestJson</pre><pre>@calculation.ResponseJson</pre><p>Fingerprint: @calculation.InputFingerprint</p></details>
+    }
+    <a asp-page="Details" asp-route-id="@order.Id">Back to sales order</a>
+}

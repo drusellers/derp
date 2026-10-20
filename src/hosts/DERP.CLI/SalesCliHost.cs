@@ -50,14 +50,19 @@ public sealed partial class CliApp
             await using var source = NpgsqlDataSource.Create(connectionString);
             var context = new SalesCliContext(scope.ServiceProvider);
             var mappings = accounts ? await context.Accounts(options, parse, ct) : new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty);
+            var taxRates = await context.Setting("Tax:Stub:Rates", options, parse, ct);
+            var taxable = await context.Setting("Tax:Stub:ShippingTaxable", options, parse, ct);
+            context.Addresses = new CustomerAddressOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             context.Workflow = new SalesAccounting(source, mappings, TimeProvider.System,
-                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
+                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer(), DERP.Tax.StubTaxProvider.FromJson(taxRates, taxable is null || bool.Parse(taxable)));
             return await action(context, parse, ct);
         });
     }
 
     private sealed class SalesCliContext(IServiceProvider services)
     {
+        public CustomerAddressOperations Addresses { get; set; } = null!;
+        public CustomersDbContext Customers => services.GetRequiredService<CustomersDbContext>();
         public SalesAccounting Workflow { get; set; } = null!;
         public SalesDbContext So => services.GetRequiredService<SalesDbContext>();
         public ReceivablesDbContext Ar => services.GetRequiredService<ReceivablesDbContext>();
@@ -88,6 +93,14 @@ public sealed partial class CliApp
             return (await services.GetRequiredService<LocationsDbContext>().Locations.AsNoTracking().SingleOrDefaultAsync(l => l.Code == key, ct))?.Id
                 ?? throw new KeyNotFoundException("Location was not found.");
         }
+        public async Task<string?> Setting(string name, SalesCliOptions options, ParseResult p, CancellationToken ct)
+        {
+            var environment = ConfigurationScope(p.GetValue(options.Environment));
+            var key = ConfigurationKeys.NormalizeKey(name);
+            return await services.GetRequiredService<ConfigurationDbContext>().ConfigurationEntries.AsNoTracking()
+                .Where(e => e.NormalizedKey == key && e.IsActive && (e.EnvironmentName == "" || e.EnvironmentName == environment))
+                .OrderByDescending(e => e.EnvironmentName == environment).Select(e => e.Value).FirstOrDefaultAsync(ct);
+        }
         public async Task<AccountingAccounts> Accounts(SalesCliOptions options, ParseResult p, CancellationToken ct)
         {
             var environment = ConfigurationScope(p.GetValue(options.Environment));
@@ -111,7 +124,12 @@ public sealed partial class CliApp
             var rows = await services.GetRequiredService<GlDbContext>().Accounts.AsNoTracking().Where(a => ids.Contains(a.Id)).ToListAsync(ct);
             if (rows.Count != 3 || rows.Any(a => !a.IsActive || a.Type != (a.Id == ids[1] ? AccountType.Revenue : AccountType.Asset)))
                 throw new ArgumentException("Sales requires three distinct active accounts: Receivables/Cash assets and Revenue revenue.");
-            return new(ids[0], ids[1], ids[2]);
+            async Task<Guid> Optional(string name)
+            {
+                var number = await Setting("Sales:Accounts:" + name, options, p, ct);
+                return string.IsNullOrWhiteSpace(number) ? Guid.Empty : (await AccountAsync(services.GetRequiredService<GlDbContext>(), number, ct)).Id;
+            }
+            return new(ids[0], ids[1], ids[2], await Optional("TaxPayable"), await Optional("ShippingRevenue"));
         }
     }
 

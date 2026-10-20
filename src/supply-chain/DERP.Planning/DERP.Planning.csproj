@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../../procure-to-pay/DERP.Purchasing/DERP.Purchasing.csproj" />
     <ProjectReference Include="../DERP.Stock/DERP.Stock.csproj" />

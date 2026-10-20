@@ -34,7 +34,7 @@ public sealed class SalesOrderLine : Entity<Guid>
         UnitPrice = unitPrice;
     }
 
-    private static void ValidateAmount(decimal value, bool positive, string parameter)
+    internal static void ValidateAmount(decimal value, bool positive, string parameter)
     {
         if (value < 0 || (positive && value == 0) || value > 999999999999999.9999m
             || decimal.Round(value, 4) != value)

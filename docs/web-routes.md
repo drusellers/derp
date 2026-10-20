@@ -88,14 +88,16 @@ process constructor inputs, not new business setup tables.
 - PO details include a read-only schedule preview alongside schedule execution and current logistics.
 
 See [planning interfaces](planning-interfaces.md) for CLI/HTTP equivalents and antiforgery requirements.
-No reservations, proposals or automatic buying.
+`/planning/proposals` adds intent-aware inquiry, explicit refresh, multi-selection buyer conversion and
+`/planning/proposals/{id}` retained decisions/SO/PO lineage. See [purchase proposals](purchase-proposals.md).
+No reservations or automatic buying.
 
 ## Still deferred
 
 - Standalone shipment/physical receipt collections and detail pages.
 - Custom split invoice selections, multi-line logistics forms and packaged measurement maintenance.
 - Statements/reconciliations UI and posting-account setup screens.
-- Standalone supply-chain on-hand/movement inquiry pages and purchase proposals.
+- Standalone supply-chain on-hand/movement inquiry pages.
 - Production authentication/authorization; no login work is a prerequisite for current local modeling.
 
 See [source organization](../src/README.md) and [business setup](../src/configuration-data/README.md).

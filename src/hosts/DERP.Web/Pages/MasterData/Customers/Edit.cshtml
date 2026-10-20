@@ -1,6 +1,7 @@
 @page "/master-data/customers/{id:guid}"
 @model DERP.Web.Pages.MasterData.Customers.EditModel
 @{ ViewData["Title"] = Model.Id is null ? "New customer" : Model.Input.Name; }
+@if (Model.Id is { } customerId) { <p><a asp-page="Addresses" asp-route-id="@customerId">Bill-to and ship-to addresses</a></p> }
 <p><a asp-page="./Index">Customers</a></p>
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>

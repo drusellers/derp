@@ -51,6 +51,10 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasColumnType("date")
                         .HasColumnName("accounting_date");
 
+                    b.Property<string>("BillToSnapshotJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("bill_to_snapshot_json");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
@@ -126,9 +130,32 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasColumnType("uuid")
                         .HasColumnName("sales_order_id");
 
+                    b.Property<string>("ShipToSnapshotJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ship_to_snapshot_json");
+
+                    b.Property<decimal>("ShippingAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("shipping_amount");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("tax_amount");
+
+                    b.Property<Guid?>("TaxCalculationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tax_calculation_id");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(19, 2)
@@ -152,8 +179,12 @@ namespace DERP.Migrations.Migrations.Receivables
 
                     b.HasIndex("SalesOrderId");
 
+                    b.HasIndex("TaxCalculationId");
+
                     b.ToTable("invoices", "receivables", t =>
                         {
+                            t.HasCheckConstraint("ck_invoice_charge_totals", "subtotal >= 0 AND shipping_amount >= 0 AND tax_amount >= 0 AND total = subtotal + shipping_amount + tax_amount");
+
                             t.HasCheckConstraint("ck_invoice_number_seq_number", "btrim(number) <> ''");
 
                             t.HasCheckConstraint("ck_invoices_cancellation", "(status = 2 AND cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL AND btrim(cancelled_by) <> '' AND cancellation_reason IS NOT NULL AND btrim(cancellation_reason) <> '')\nOR (status <> 2 AND cancelled_at IS NULL AND cancelled_by IS NULL AND cancellation_reason IS NULL)");
@@ -251,6 +282,61 @@ namespace DERP.Migrations.Migrations.Receivables
                             t.HasCheckConstraint("ck_invoice_lines_description", "btrim(description) <> ''");
 
                             t.HasCheckConstraint("ck_invoice_lines_values", "line_number > 0 AND quantity > 0 AND quantity <> 'NaN'::numeric AND unit_price >= 0 AND unit_price <> 'NaN'::numeric AND amount >= 0 AND amount <> 'NaN'::numeric AND amount = round(quantity * unit_price, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Receivables.InvoiceTax", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("SalesOrderTaxId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_tax_id");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalesOrderTaxId");
+
+                    b.HasIndex("InvoiceId", "SalesOrderTaxId")
+                        .IsUnique();
+
+                    b.ToTable("invoice_taxes", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_invoice_tax_amount", "amount >= 0 AND amount <> 'NaN'::numeric");
                         });
                 });
 
@@ -467,6 +553,34 @@ namespace DERP.Migrations.Migrations.Receivables
                         });
                 });
 
+            modelBuilder.Entity("DERP.Receivables.TaxCalculationReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("sales_order_tax_calculations", "sales", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Receivables.TaxReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("sales_orders_tax", "sales", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("DERP.Receivables.Invoice", b =>
                 {
                     b.HasOne("DERP.Receivables.CustomerReference", null)
@@ -485,6 +599,11 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasForeignKey("SalesOrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("DERP.Receivables.TaxCalculationReference", null)
+                        .WithMany()
+                        .HasForeignKey("TaxCalculationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("DERP.Receivables.InvoiceLine", b =>
@@ -504,6 +623,21 @@ namespace DERP.Migrations.Migrations.Receivables
                     b.HasOne("DERP.Receivables.OrderLineReference", null)
                         .WithMany()
                         .HasForeignKey("SalesOrderLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.Receivables.InvoiceTax", b =>
+                {
+                    b.HasOne("DERP.Receivables.Invoice", null)
+                        .WithMany("Taxes")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Receivables.TaxReference", null)
+                        .WithMany()
+                        .HasForeignKey("SalesOrderTaxId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -540,6 +674,8 @@ namespace DERP.Migrations.Migrations.Receivables
             modelBuilder.Entity("DERP.Receivables.Invoice", b =>
                 {
                     b.Navigation("Lines");
+
+                    b.Navigation("Taxes");
                 });
 #pragma warning restore 612, 618
         }

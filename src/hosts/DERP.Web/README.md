@@ -112,11 +112,22 @@ There is no persisted generic setup entity or posting-account setup screen yet.
 
 `/planning/shortages` exposes current snapshot shortage inquiry, completeness issues, coverage and supplier timing.
 `/procure-to-pay/supplier-items` provides lead-time setup/inquiry. PO details include schedule execution and
-read-only scheduling previews. No proposals, reservations or automatic buying.
+read-only scheduling previews. `/planning/proposals` adds explicit recommendation refresh, buyer multi-selection
+and atomic draft PO conversion; `/planning/proposals/{id}` retains demand/PO lineage and recorded decisions.
+See [purchase proposals](../../../docs/purchase-proposals.md) for API calls, CLI examples and the required
+Planning migration. No reservations or automatic buying.
 
 See [planning interfaces](../../../docs/planning-interfaces.md) for all routes, JSON bodies, CLI equivalents
 and the antiforgery cookie/header flow required for PUT/POST HTTP operations. These endpoints retain the
 local `web-dev` actor and permissive authorizer; they are not production-secured.
+
+## Sales tax and shipping
+
+Customer edit links to bill-to/ship-to maintenance. Sales-order details link to delivery/freight/tax setup and retained calculation history. Invoice totals and GL include allocated charges. See [sales tax and shipping](../../../docs/sales-tax-and-shipping.md) for configuration, migrations and API/CLI calls. The initial tax provider is simulated, not TaxJar/Avalara.
+
+## Functional design interviews
+
+`/functional-design` guides configuration decisions, prerequisite checks, Markdown question/answer exchange and explicit reviewed application. `/api/functional-design` exposes the same domain workflow. Apply the FunctionalDesign migration first. See [functional design](../../../docs/functional-design.md); initial scope is sales tax, shipping and posting accounts. Database configuration is not runtime/production certification.
 
 ## API endpoints
 

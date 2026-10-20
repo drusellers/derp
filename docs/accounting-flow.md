@@ -44,7 +44,7 @@ The [Inventory item master](../src/master-data/DERP.Inventory/README.md) provide
 
 ## Worked example
 
-Conceptual example: a $100 sale plus $10 tax, billed on account. Tax and credit memos are not implemented in the first slice:
+Conceptual example: a $100 sale plus $10 tax, billed on account. Sales tax is now implemented through a pluggable provider boundary (initially simulated); credit memos remain deferred:
 
 | Event | Debit | Credit |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ See [DERP.GL](../src/finance/DERP.GL/README.md) for the implemented model and li
 
 ## Implemented first slice
 
-See [Receivables](../src/order-to-cash/DERP.Receivables/README.md) and [Accounting](../src/order-to-cash/DERP.OrderToCash/README.md). The first loop is an untaxed service sale: order → draft invoice → posted invoice/journal → posted receipt/journal → partial/full application. Split invoicing retains order-line links; drafts also reserve billable quantities. Preparation snapshots customer/item names and agreed order prices. Round each line extension to two decimals, away from zero, then sum rounded lines.
+See [Receivables](../src/order-to-cash/DERP.Receivables/README.md) and [Accounting](../src/order-to-cash/DERP.OrderToCash/README.md). The loop supports explicit sales tax and freight: order → draft invoice → posted invoice/journal → posted receipt/journal → partial/full application. Split invoicing retains order-line links; drafts also reserve billable quantities. Preparation snapshots customer/item names and agreed order prices. Round each line extension to two decimals, away from zero, then sum rounded lines.
 
 Next slices:
 

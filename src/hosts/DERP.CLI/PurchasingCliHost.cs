@@ -52,6 +52,7 @@ public sealed partial class CliApp
             var context = new PurchasingCliContext(scope.ServiceProvider);
             var mappings = accounts ? await context.Accounts(options, parse, ct) : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
             context.Planning = new DERP.Planning.PlanningOperations(source, TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
+            context.Proposals = new DERP.Planning.PurchaseProposalOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             context.Workflow = new PurchasingAccounting(source, mappings, TimeProvider.System,
                 new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             return await action(context, parse, ct);
@@ -62,6 +63,7 @@ public sealed partial class CliApp
     {
         public PurchasingAccounting Workflow { get; set; } = null!;
         public DERP.Planning.PlanningOperations Planning { get; set; } = null!;
+        public DERP.Planning.PurchaseProposalOperations Proposals { get; set; } = null!;
         public PurchasingDbContext Po => services.GetRequiredService<PurchasingDbContext>();
         public PayablesDbContext Ap => services.GetRequiredService<PayablesDbContext>();
         public async Task<PurchaseOrder> Order(Guid id, CancellationToken ct) =>

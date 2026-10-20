@@ -36,7 +36,7 @@ public sealed class SalesParsingTests
 
 [TestFixture]
 [NonParallelizable]
-public sealed class SalesCommandPostgresTests
+public sealed partial class SalesCommandPostgresTests
 {
     private const string Date = "2026-10-20";
     private string databaseName = null!;

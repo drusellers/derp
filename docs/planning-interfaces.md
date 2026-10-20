@@ -1,8 +1,9 @@
 # Planning interfaces
 
 Shortage inquiry, PO scheduling/previews and supplier-item lead-time maintenance are available through
-CLI, JSON HTTP operations and Razor Pages. They use existing Planning/Purchasing boundaries; no purchase
-proposals, reservations, automatic buying or background engine are introduced. No new migrations.
+CLI, JSON HTTP operations and Razor Pages. They use the Planning/Purchasing boundaries. The subsequent [purchase proposals](purchase-proposals.md)
+workflow adds explicit persisted refresh and draft PO conversion through all three interfaces, with a new
+Planning migration. No reservations, automatic buying or background engine.
 
 ## CLI
 
@@ -96,4 +97,4 @@ missing schedules and missing eligible suppliers surface as issues rather than i
 Supplier order-by dates use calendar days, with no purchase price or preferred vendor inferred.
 
 See [fulfillment and planning](fulfillment-and-planning.md) for netting and authorization semantics,
-and [PO proposals](po-proposals-next.md) for the intentionally deferred follow-on.
+and [purchase proposals](purchase-proposals.md) for the implemented buyer-reviewed follow-on.

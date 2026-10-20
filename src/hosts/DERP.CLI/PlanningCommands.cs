@@ -6,7 +6,7 @@ public sealed partial class CliApp
 {
     private Command Planning()
     {
-        var group = new Command("planning", "Current advisory planning; no reservations, proposals or automatic buying.");
+        var group = new Command("planning", "Current planning and buyer-reviewed purchase proposals; no automatic buying.");
         var options = new PurchasingCliOptions();
         options.AddTo(group);
         var item = Required("--item", "Item public number.");
@@ -16,6 +16,7 @@ public sealed partial class CliApp
         BindPurchasing(preview, options, false, async (s, p, ct) => new(await s.Planning.PreviewShortages(
             await s.Item(p.GetValue(item)!, ct), await s.Location(p.GetValue(location)!, ct), Date(p.GetValue(date)!), ct)));
         group.Subcommands.Add(preview);
+        AddPurchaseProposals(group, options);
         return group;
     }
 

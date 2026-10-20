@@ -166,9 +166,13 @@ public sealed partial class SalesAccountingTests
     public async Task Fulfillment_migration_down_up_does_not_invent_legacy_schedules_or_shipments()
     {
         var migrator = Sales.GetService<IMigrator>();
-        var prior = Sales.Database.GetMigrations().SkipLast(1).Last();
+        // Roll back dependent invoice tax FKs before changing Sales; never use CASCADE.
+        var rmMigrator = Rm.GetService<IMigrator>();
+        await rmMigrator.MigrateAsync(Rm.Database.GetMigrations().Single(m => m.EndsWith("_InvoiceCancellation")));
+        var prior = Sales.Database.GetMigrations().Single(m => m.EndsWith("_OrderLifecycle"));
         await migrator.MigrateAsync(prior);
         await migrator.MigrateAsync();
+        await rmMigrator.MigrateAsync();
         Assert.That(await Sales.LineSchedules.CountAsync(), Is.Zero);
         Assert.That(await Sales.Shipments.CountAsync(), Is.Zero);
         Assert.That(await Sales.SalesOrders.CountAsync(), Is.EqualTo(1));

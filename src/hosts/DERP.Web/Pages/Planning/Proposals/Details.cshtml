@@ -1,0 +1,33 @@
+@page "/planning/proposals/{id:guid}"
+@model DERP.Web.Pages.Planning.Proposals.DetailsModel
+@{ ViewData["Title"] = "Purchase proposal"; }
+<h1>Purchase proposal</h1>
+<div asp-validation-summary="All"></div>
+@if (Model.Detail is { } detail)
+{
+    var p = detail.Proposal;
+    <p>@p.Id · Need @p.NeedDate · Quantity @p.Quantity · Converted @p.ConvertedQuantity · Superseded @p.Superseded</p>
+    <p>Item @p.ItemId / location @p.LocationId / version @p.Version</p>
+    <h2>SO demand coverage</h2>
+    <ul>@foreach (var link in p.Coverage())
+    {
+        <li><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@link.OrderId">SO @link.OrderId</a> / line @link.LineId: @link.Quantity</li>
+    }</ul>
+    <h2>Converted PO lineage</h2>
+    <ul>@foreach (var link in detail.Allocations)
+    {
+        <li><a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@link.PurchaseOrderId">PO @link.PurchaseOrderId</a> / line @link.PurchaseOrderLineId: @link.Quantity
+            <details><summary>Allocated demand</summary><pre>@link.CoverageJson</pre></details></li>
+    }</ul>
+    <h2>Recorded command history</h2>
+    @foreach (var operation in detail.History)
+    {
+        var result = operation.Result();
+        <h3>@operation.Operation — @result.Evaluation.Outcome</h3>
+        <p>@operation.CreatedAt / @operation.Actor / command @operation.Id / @result.Evaluation.GraphId v@result.Evaluation.DefinitionVersion</p>
+        <ul>@foreach (var step in result.Evaluation.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
+        <details><summary>Retained execution evidence (not today's facts)</summary><pre>@operation.EvidenceJson</pre></details>
+    }
+    <details><summary>Original planning evidence</summary><pre>@p.EvidenceJson</pre></details>
+}
+<a asp-page="Index">Purchase planning workspace</a>

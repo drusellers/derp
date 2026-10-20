@@ -7,7 +7,8 @@ public sealed partial class SalesAccounting
     public static DecisionGraph OperationGraph(string operation, int? version = null)
     {
         if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder") return OrderGraph(operation, version);
-        if (version is not (null or 1)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
+        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" ? 2 : 1;
+        if (version is not null && (version < 1 || version > currentVersion)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
             "ScheduleOrderLine" => [("state", "Order is draft or accepted?"), ("line", "Line belongs to order?"),
@@ -15,6 +16,8 @@ public sealed partial class SalesAccounting
             "ShipOrder" => [("state", "Order is accepted?"), ("selection", "Positive selected quantities belong to order?"),
                 ("remaining", "Quantities do not exceed unshipped demand?"), ("date", "Shipment date is on or after order date?"),
                 ("stock", "Selected locations exist and pooled item/location stock covers the selection?")],
+            "SetOrderDelivery" => [("state", "Order is draft?"), ("addresses", "Active addresses belong to this customer?"), ("values", "Shipping charge is valid?")],
+            "CalculateOrderTax" => [("state", "Order is draft?"), ("inputs", "Delivery and nonempty lines are configured?"), ("current", "Order still matches the quoted version?")],
             "CreateOrder" => [("valid", "Order ID and date are valid?"), ("customer", "Customer exists?")],
             "AddOrderLine" or "ChangeOrderLine" => [("state", "Order is draft?"), ("values", "Line quantities and price are valid?")],
             "PrepareInvoice" => [("state", "Order is accepted?"), ("selection", "Selected lines belong to this order?"),
@@ -28,11 +31,15 @@ public sealed partial class SalesAccounting
                 ("date", "Application is on or after both accounting dates?"), ("amount", "Positive application fits both available balances?")],
             _ => throw new ArgumentException("Unknown business operation.", nameof(operation))
         };
+        if (operation == "PostInvoice" && (version ?? currentVersion) >= 2)
+            checks = checks.Append(("charge_accounts", "Tax payable and freight revenue mappings are valid when charged?")).ToArray();
+        if (operation == "PrepareInvoice" && (version ?? currentVersion) >= 2)
+            checks = checks.Append(("rounding", "Split line amounts reconcile without overbilling or stranding pennies?")).ToArray();
         var success = Success(operation);
         var nodes = new List<DecisionNode> { new("permitted", "Actor may perform this operation?", checks[0].Id, "denied") };
         for (var index = 0; index < checks.Length; index++)
             nodes.Add(new(checks[index].Id, checks[index].Label, index + 1 == checks.Length ? success : checks[index + 1].Id, "blocked"));
-        return new(operation, 1, "permitted", nodes.AsReadOnly(), Array.AsReadOnly(new DecisionOutcome[]
+        return new(operation, version ?? currentVersion, "permitted", nodes.AsReadOnly(), Array.AsReadOnly(new DecisionOutcome[]
         {
             new(success, success), new("denied", "Permission denied; unchanged"), new("blocked", "Preconditions not satisfied; unchanged")
         }));
@@ -40,6 +47,7 @@ public sealed partial class SalesAccounting
 
     private static string Success(string operation) => operation switch
     {
+        "SetOrderDelivery" => "delivery_set", "CalculateOrderTax" => "calculated",
         "ShipOrder" => "shipped", "ScheduleOrderLine" => "scheduled",
         "CreateOrder" => "created", "AddOrderLine" or "ChangeOrderLine" => "edited",
         "PrepareInvoice" => "prepared", "CancelDraftInvoice" => "cancelled", "RecordReceipt" => "recorded",

@@ -39,6 +39,6 @@ PostgreSQL enforces FKs, unique numbers/source-line combinations/journal links, 
 
 Draft invoices can be cancelled through `SalesAccounting.CancelDraftInvoice`; their lines remain as history but no longer reserve order quantities. Posted invoices cannot be cancelled. See [decision graphs](../../../docs/decision-graphs.md) for the workflow/visualization pattern.
 
-No credit memos, reversals, standalone invoices, customer terms/credit settings, billing addresses, tax, discounts, multicurrency, aging buckets or HTTP endpoints yet. Draft invoices reserve quantities until posted or explicitly cancelled.
+No credit memos, reversals, standalone invoices, customer terms/credit settings, discounts, multicurrency, aging buckets or HTTP endpoints yet. Draft invoices reserve quantities until posted or explicitly cancelled. Invoice headers now snapshot addresses and include freight/tax; `invoice_taxes` retains source-component allocations with cancellation/remainder handling. See [sales tax and shipping](../../../docs/sales-tax-and-shipping.md).
 
 Deployment migration/snapshot: `src/hosts/DERP.Migrations/Migrations/Receivables/`. Domain tests: `tests/DERP.Receivables.Tests/`. Real PostgreSQL workflow/guard/concurrency tests: `tests/DERP.Accounting.Tests/`.

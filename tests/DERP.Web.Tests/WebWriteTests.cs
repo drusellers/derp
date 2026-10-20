@@ -11,7 +11,7 @@ using Npgsql;
 namespace DERP.Web.Tests;
 
 [NonParallelizable]
-public sealed class WebWriteTests
+public sealed partial class WebWriteTests
 {
     private string connectionString = null!;
     private DerpWebApiTests.DerpWebApplicationFactory factory = null!;

@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace DERP.OrderToCash;
 
-public sealed record AccountingAccounts(Guid Receivables, Guid Revenue, Guid Cash);
+public sealed record AccountingAccounts(Guid Receivables, Guid Revenue, Guid Cash, Guid TaxPayable = default, Guid ShippingRevenue = default);
 public sealed record OpenInvoice(Guid InvoiceId, string Number, DateOnly DueDate, decimal Original, decimal Remaining);
 public sealed record UnappliedReceipt(Guid ReceiptId, string Number, decimal Original, decimal Remaining);
 public sealed record CustomerStatement(IReadOnlyList<OpenInvoice> Invoices, IReadOnlyList<UnappliedReceipt> Receipts)
@@ -23,7 +23,7 @@ public sealed record ReceivablesReconciliation(DateOnly AsOf, decimal Subledger,
 /// <summary>Single-company, untaxed service sales. See docs/accounting-flow.md.</summary>
 public sealed partial class SalesAccounting(
     NpgsqlDataSource dataSource, AccountingAccounts accounts, TimeProvider timeProvider, ICurrentActor currentActor,
-    IOperationAuthorizer authorizer)
+    IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider? taxProvider = null)
 {
     /// <summary>Null quantities bills all remaining quantities. Draft invoices reserve billable quantities too.
     /// Reuse the caller-generated invoice ID when retrying the same request.</summary>
@@ -59,6 +59,7 @@ public sealed partial class SalesAccounting(
             var item = await session.Inventory.Items.SingleAsync(i => i.Id == line.ItemId, ct);
             invoice.AddLine(line.Id, item.Id, item.Name, selectedLine.Quantity, line.UnitPrice);
         }
+        await AllocateCharges(session, order, invoice, ct);
         // SaveChanges rejects empty invoices. Inactive customers may still be billed for existing orders.
         rm.Add(invoice);
         await rm.SaveChangesAsync(ct);
@@ -79,7 +80,9 @@ public sealed partial class SalesAccounting(
         var evaluation = RequireReady("PostInvoice", await EvaluateInvoice(session, invoice, "PostInvoice", true, ct));
         var journal = new JournalEntry(accountingDate, $"Invoice {invoice.Number}", "receivables", invoice.Id.ToString());
         journal.AddPosting(accounts.Receivables, invoice.Total, 0);
-        journal.AddPosting(accounts.Revenue, 0, invoice.Total);
+        if (invoice.Subtotal > 0) journal.AddPosting(accounts.Revenue, 0, invoice.Subtotal);
+        if (invoice.TaxAmount > 0) journal.AddPosting(accounts.TaxPayable, 0, invoice.TaxAmount);
+        if (invoice.ShippingAmount > 0) journal.AddPosting(accounts.ShippingRevenue, 0, invoice.ShippingAmount);
         var now = timeProvider.GetUtcNow();
         var actor = Actor();
         journal.Post(now, actor);

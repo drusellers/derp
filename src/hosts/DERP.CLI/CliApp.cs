@@ -40,6 +40,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(Purchasing());
         root.Subcommands.Add(Planning());
         root.Subcommands.Add(DataLoad());
+        root.Subcommands.Add(FunctionalDesign());
         root.Subcommands.Add(Payables());
         root.Subcommands.Add(Sales());
         root.Subcommands.Add(Receivables());
@@ -115,6 +116,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
                 new CliOutput(output).Write(new { exception.Message, exception.Evaluation }, parse.GetValue(json));
                 return 2;
             }
+            catch (DERP.Tax.TaxProviderException) { return Failure(parse, 5, "Tax provider failed; no new tax calculation was applied. Check provider configuration before retrying."); }
             catch (DecisionEvaluationException) { return Failure(parse, 5, "Decision evaluation failed due to a dependency error; no business acceptance/rejection was recorded."); }
             catch (UnauthorizedAccessException) { return Failure(parse, 2, "Operation denied."); }
             catch (DbUpdateConcurrencyException) { return Failure(parse, 4, "The document changed. Reload it before retrying."); }

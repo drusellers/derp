@@ -89,6 +89,10 @@ Ranking is BM25 score descending then UUID ascending for deterministic ties. Sco
 
 Requires the PostgreSQL image and System bootstrap migration described in [database migrations](../../../docs/database-migrations.md), then the Customers `CustomerSearch` migration. The unique customer-number index remains in place. No runtime LLM tool or HTTP search endpoint is introduced.
 
+## Bill-to and ship-to addresses
+
+Customer-owned `ship_tos` / `bill_tos` retain UUIDs, customer-scoped codes, postal JSON, active status and audit/concurrency versions. `CustomerAddressOperations` provides authorized list and version-checked setup; deactivate rather than delete. Sales uses composite address/customer FKs and snapshots postal data, so master edits never silently alter accepted documents. See [sales tax and shipping](../../../docs/sales-tax-and-shipping.md) for API/UI/CLI and migration instructions.
+
 ## Module boundaries
 
 - Customers owns customer identity, names, primary contact details and active status.

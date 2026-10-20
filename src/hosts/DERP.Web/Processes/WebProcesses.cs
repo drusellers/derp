@@ -9,15 +9,16 @@ namespace DERP.Web.Processes;
 
 /// <summary>Host composition only. Transaction and business rules remain in each process coordinator.</summary>
 public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configuration, GlDbContext gl,
-    TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer)
+    TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider)
 {
     public async Task<SalesAccounting> Sales(bool posting, CancellationToken ct)
     {
         var accounts = posting
             ? new AccountingAccounts(await Account("Sales:Accounts:Receivables", ct),
-                await Account("Sales:Accounts:Revenue", ct), await Account("Sales:Accounts:Cash", ct))
+                await Account("Sales:Accounts:Revenue", ct), await Account("Sales:Accounts:Cash", ct),
+                await OptionalAccount("Sales:Accounts:TaxPayable", ct), await OptionalAccount("Sales:Accounts:ShippingRevenue", ct))
             : new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty);
-        return new(source, accounts, clock, actor, authorizer);
+        return new(source, accounts, clock, actor, authorizer, taxProvider);
     }
 
     public async Task<PurchasingAccounting> Purchasing(bool posting, CancellationToken ct)
@@ -29,6 +30,8 @@ public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configu
             : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
         return new(source, accounts, clock, actor, authorizer);
     }
+
+    private Task<Guid> OptionalAccount(string key, CancellationToken ct) => string.IsNullOrWhiteSpace(configuration[key]) ? Task.FromResult(Guid.Empty) : Account(key, ct);
 
     private async Task<Guid> Account(string key, CancellationToken ct)
     {

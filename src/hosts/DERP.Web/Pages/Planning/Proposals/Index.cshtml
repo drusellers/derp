@@ -1,0 +1,73 @@
+@page "/planning/proposals"
+@model DERP.Web.Pages.Planning.Proposals.IndexModel
+@{ ViewData["Title"] = "Purchase proposals"; }
+<h1>Purchase proposals</h1>
+<p>Explicit refresh → buyer review → draft purchase order. Recommendations do not reserve stock. Accepted orders are never silently changed.</p>
+<div asp-validation-summary="All"></div>
+<form method="get" autocomplete="off">
+    <label>Item <input asp-for="ItemNumber" autocomplete="off" /></label>
+    <label>Location <input asp-for="LocationCode" autocomplete="off" /></label>
+    <label>Planning date <input asp-for="PlanningDate" type="date" autocomplete="off" /></label>
+    <label><input asp-for="IncludeSuperseded" autocomplete="off" /> Include superseded history</label>
+    <button type="submit">Review current plan</button>
+</form>
+@if (Model.OperationPreview is { } preview)
+{
+    <h2>@preview.Operation: @preview.Evaluation.Outcome</h2>
+    <p>@preview.GraphId v@preview.DefinitionVersion · @preview.EvaluatedAt · advisory only</p>
+    <ul>@foreach (var step in preview.Evaluation.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
+}
+@if (Model.BlockedDecision is { } blocked)
+{
+    <h2>Operation blocked</h2>
+    <ul>@foreach (var step in blocked.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
+}
+@if (Model.Plan is { } plan)
+{
+    <h2>Current facts</h2>
+    <p>Evaluated @plan.Snapshot.EvaluatedAt. Complete: @plan.Snapshot.IsComplete. Stock/accepted-PO shortage: @plan.Snapshot.Calculation.TotalShortage.
+        Uncovered after pending converted draft intent: <strong>@plan.Calculation.TotalShortage</strong>.</p>
+    <ul>@foreach (var issue in plan.Snapshot.Issues) { <li>@issue.Code: @issue.Explanation (@issue.DocumentId)</li> }</ul>
+    <h3>Buyer exceptions (no PO changes made)</h3>
+    <ul>@foreach (var exception in plan.Exceptions) { <li>@exception.Code: @exception.Explanation · @exception.SourceId · @exception.Quantity</li> }</ul>
+    <p>Eligible vendors (UUID / calendar-day lead time):</p>
+    <ul>@foreach (var supplier in plan.Snapshot.Suppliers) { <li>@supplier.VendorId / @supplier.CalendarDays days</li> }</ul>
+    <form method="post" autocomplete="off">
+        <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
+        <input type="hidden" asp-for="RefreshCommandId" />
+        <button asp-page-handler="PreviewRefresh">Preview refresh</button>
+        <button asp-page-handler="Refresh">Refresh recommendations</button>
+        <p>Refresh supersedes uncommitted remainders, retaining old evidence and all PO links. Resolve incomplete inputs first.</p>
+    </form>
+    <h2>Retained recommendations</h2>
+    <table><thead><tr><th>Proposal</th><th>Need date</th><th>Quantity</th><th>Converted</th><th>Remaining</th><th>Superseded</th></tr></thead><tbody>
+    @foreach (var proposal in Model.Documents)
+    {
+        <tr><td><a asp-page="Details" asp-route-id="@proposal.Id">@proposal.Id</a></td><td>@proposal.NeedDate</td><td>@proposal.Quantity</td><td>@proposal.ConvertedQuantity</td><td>@proposal.Remaining</td><td>@proposal.Superseded</td></tr>
+    }
+    </tbody></table>
+    @if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Math.Max(0, Model.Offset - 50))">Previous</a> }
+    @if (Model.Documents.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
+    @if (Model.Rows.Count > 0)
+    {
+        <h2>Convert buyer selections</h2>
+        <p>Select compatible recommendations for one vendor. Explicit agreed purchase costs are required; item selling price is never used. Quantities may be partial.</p>
+        <form method="post" autocomplete="off">
+            <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
+            <input type="hidden" asp-for="ConvertCommandId" /><input type="hidden" asp-for="Offset" />
+            <label>Vendor number <input asp-for="VendorNumber" autocomplete="off" /></label>
+            <label>PO date <input asp-for="OrderDate" type="date" autocomplete="off" /></label>
+            <table><thead><tr><th>Select / proposal</th><th>Quantity</th><th>Agreed unit cost</th></tr></thead><tbody>
+            @for (var i = 0; i < Model.Rows.Count; i++)
+            {
+                <tr><td><input asp-for="Rows[i].Selected" autocomplete="off" aria-label="Select proposal" /> @Model.Rows[i].ProposalId
+                    <input type="hidden" asp-for="Rows[i].ProposalId" /><input type="hidden" asp-for="Rows[i].Version" /></td>
+                    <td><input asp-for="Rows[i].Quantity" type="number" min="0.0001" step="0.0001" autocomplete="off" /></td>
+                    <td><input asp-for="Rows[i].UnitCost" type="number" min="0" step="0.0001" autocomplete="off" /></td></tr>
+            }
+            </tbody></table>
+            <button asp-page-handler="PreviewConvert">Preview conversion</button>
+            <button asp-page-handler="Convert">Create draft PO</button>
+        </form>
+    }
+}

@@ -9,6 +9,9 @@ namespace DERP.CLI.Tests;
 
 public sealed class PurchasingParsingTests
 {
+    [TestCase("planning", "proposals", "--help")]
+    [TestCase("planning", "proposals", "convert", "--help")]
+    [TestCase("planning", "proposals", "refresh", "--help")]
     [TestCase("planning", "shortages", "--help")]
     [TestCase("purchasing", "order", "schedule", "--help")]
     [TestCase("purchasing", "order", "preview-schedule", "--help")]
@@ -85,6 +88,39 @@ public sealed class PurchasingCommandPostgresTests
             }
             await admin.DisposeAsync();
         }
+    }
+
+    [Test]
+    public async Task Proposal_CLI_refresh_preview_convert_and_history_share_the_domain_boundary()
+    {
+        await Ok("purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "2");
+        await Ok("customer", "create", "--number", "BUYER", "--name", "Customer");
+        var order = Id();
+        await Ok("sales", "order", "create", "--id", order, "--command-id", Id(), "--customer", "BUYER", "--date", Date);
+        await Ok("sales", "order", "add-line", order, "--command-id", Id(), "--item", "WIDGET", "--quantity", "8", "--unit-price", "10");
+        var line = (await Ok("sales", "order", "show", order)).GetProperty("lines")[0].GetProperty("id").GetString()!;
+        await Ok("sales", "order", "submit", order, "--command-id", Id());
+        await Ok("sales", "order", "schedule", order, "--line", line, "--location", "MAIN", "--need-date", "2026-10-23", "--command-id", Id());
+        var scope = new[] { "--item", "WIDGET", "--location", "MAIN", "--date", Date };
+        await Ok(["planning", "proposals", "preview-refresh", .. scope]);
+        string[] refresh = ["planning", "proposals", "refresh", "--command-id", Id(), .. scope];
+        await Ok(refresh); await Ok(refresh);
+        var rows = await Ok("planning", "proposals", "list", "--item", "WIDGET", "--location", "MAIN");
+        Assert.That(rows.GetArrayLength(), Is.EqualTo(1));
+        var id = rows[0].GetProperty("id").GetString()!;
+        var input = JsonSerializer.Serialize(new[] { new { proposalId = id, version = rows[0].GetProperty("version").GetGuid(), quantity = 8, unitCost = 2.5m } });
+        string[] args = ["--command-id", Id(), "--vendor", "SUPPLY", "--order-date", Date, "--file", "-", .. scope];
+        var preview = await Run(["planning", "proposals", "preview-convert", .. args], input);
+        Assert.That(preview.Code, Is.Zero, preview.Error);
+        var converted = await Run(["planning", "proposals", "convert", .. args], input);
+        Assert.That(converted.Code, Is.Zero, converted.Error);
+        Assert.That((await Run(["planning", "proposals", "convert", .. args], input)).Output, Is.EqualTo(converted.Output));
+        var po = JsonDocument.Parse(converted.Output).RootElement.GetProperty("purchaseOrderId").GetString()!;
+        Assert.That((await Ok("purchasing", "order", "show", po)).GetProperty("lines")[0].GetProperty("unitCost").GetDecimal(), Is.EqualTo(2.5m));
+        var detail = await Ok("planning", "proposals", "show", id);
+        Assert.That(detail.GetProperty("allocations").GetArrayLength(), Is.EqualTo(1));
+        Assert.That((await Ok(["planning", "proposals", "preview", .. scope])).GetProperty("calculation").GetProperty("totalShortage").GetDecimal(), Is.Zero);
+        Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
     }
 
     [Test]

@@ -14,6 +14,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<ShipmentLine> ShipmentLines => Set<ShipmentLine>();
     internal bool Fulfillment { get; set; }
+    internal bool Charges { get; set; }
+    public DbSet<SalesOrderTaxCalculation> TaxCalculations => Set<SalesOrderTaxCalculation>();
+    public DbSet<SalesOrderTax> Taxes => Set<SalesOrderTax>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +29,26 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
             b.ToTable(table, schema, t => t.ExcludeFromMigrations());
             b.HasKey("Id"); b.Property<Guid>("Id").HasColumnName("id").ValueGeneratedNever();
         }
+        AddressReference<ShipToReference>("ship_tos");
+        AddressReference<BillToReference>("bill_tos");
+        void AddressReference<T>(string table) where T : class
+        {
+            var b = modelBuilder.Entity<T>();
+            b.ToTable(table, "customers", t => t.ExcludeFromMigrations());
+            b.HasKey("Id"); b.Property<Guid>("Id").HasColumnName("id").ValueGeneratedNever();
+            b.Property<Guid>("CustomerId").HasColumnName("customer_id"); b.HasAlternateKey("Id", "CustomerId");
+        }
+        var header = modelBuilder.Entity<SalesOrder>();
+        header.HasOne<ShipToReference>().WithMany().HasForeignKey(e => new { e.ShipToId, e.CustomerId }).HasPrincipalKey("Id", "CustomerId").OnDelete(DeleteBehavior.Restrict);
+        header.HasOne<BillToReference>().WithMany().HasForeignKey(e => new { e.BillToId, e.CustomerId }).HasPrincipalKey("Id", "CustomerId").OnDelete(DeleteBehavior.Restrict);
+        header.HasOne<SalesOrderTaxCalculation>().WithMany().HasForeignKey(e => new { e.CurrentTaxCalculationId, e.Id })
+            .HasPrincipalKey(e => new { e.Id, e.SalesOrderId }).OnDelete(DeleteBehavior.Restrict);
+        foreach (var name in new[] { "ShipToId", "BillToId", "ShipToSnapshotJson", "BillToSnapshotJson", "Subtotal", "ShippingAmount", "TaxAmount", "Total", "TaxRequired", "CurrentTaxCalculationId" })
+            header.Property(name).HasColumnName(SalesTaxCalculationConfiguration.Snake(name));
+        foreach (var name in new[] { "Subtotal", "ShippingAmount", "TaxAmount", "Total" }) header.Property<decimal>(name).HasPrecision(19, 2);
+        header.Property(e => e.ShipToSnapshotJson).HasColumnType("jsonb"); header.Property(e => e.BillToSnapshotJson).HasColumnType("jsonb");
+        header.ToTable(t => t.HasCheckConstraint("ck_order_financial_totals",
+            "subtotal >= 0 AND shipping_amount >= 0 AND tax_amount >= 0 AND total = subtotal + shipping_amount + tax_amount AND total <> 'NaN'::numeric AND (current_tax_calculation_id IS NOT NULL OR tax_amount = 0)"));
         var operations = modelBuilder.Entity<OrderOperation>();
         operations.ToTable("order_operations");
         SalesColumns.Configure(operations);
@@ -65,6 +88,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ChangeTracker.DetectChanges();
+        var taxChanges = ChangeTracker.Entries().Where(e => e.Entity is SalesOrderTax or SalesOrderTaxCalculation
+            && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
+        if (taxChanges.Any(e => !Charges || e.State != EntityState.Added)) throw new InvalidOperationException("Tax evidence is immutable; calculate through SalesAccounting.");
         var fulfillment = ChangeTracker.Entries().Where(e => e.Entity is Shipment or ShipmentLine or SalesLineSchedule
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
         if (fulfillment.Any(e => !Fulfillment || (e.Entity is Shipment or ShipmentLine && e.State != EntityState.Added)))
@@ -89,6 +115,10 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
             var order = SalesOrders.Local.SingleOrDefault(o => o.Id == id)
                 ?? await SalesOrders.SingleAsync(o => o.Id == id, cancellationToken);
             var entry = Entry(order);
+            var taxTotal = order.CurrentTaxCalculationId is { } calculation
+                ? (TaxCalculations.Local.Any(c => c.Id == calculation) ? Taxes.Local.Where(t => t.CalculationId == calculation).Sum(t => t.Amount)
+                    : await Taxes.Where(t => t.CalculationId == calculation).SumAsync(t => t.Amount, cancellationToken)) : 0;
+            if (order.TaxAmount != taxTotal) throw new InvalidOperationException("Current tax detail must match the order tax amount.");
             var validTransition = stored.Status == order.Status || (stored.Status, order.Status) switch
             {
                 (OrderStatus.Draft, OrderStatus.Accepted or OrderStatus.Rejected or OrderStatus.Cancelled) => true,

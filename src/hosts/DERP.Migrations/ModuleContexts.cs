@@ -1,4 +1,5 @@
 using DERP.Configuration;
+using DERP.FunctionalDesign;
 using DERP.Customers;
 using DERP.GL;
 using DERP.IAM;
@@ -9,6 +10,7 @@ using DERP.Sales;
 using DERP.Receivables;
 using DERP.Purchasing;
 using DERP.Payables;
+using DERP.Planning;
 using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -44,7 +46,19 @@ public static class ModuleContexts
         new PurchasingDbContext(Options<PurchasingDbContext>(PurchasingDbContext.Schema, connectionString)),
         new ReceivablesDbContext(Options<ReceivablesDbContext>(ReceivablesDbContext.Schema, connectionString)),
         new PayablesDbContext(Options<PayablesDbContext>(PayablesDbContext.Schema, connectionString)),
+        new PlanningDbContext(Options<PlanningDbContext>(PlanningDbContext.Schema, connectionString)),
+        new FunctionalDesignDbContext(Options<FunctionalDesignDbContext>(FunctionalDesignDbContext.Schema, connectionString)),
     ];
+}
+
+public sealed class FunctionalDesignContextFactory : IDesignTimeDbContextFactory<FunctionalDesignDbContext>
+{
+    public FunctionalDesignDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<FunctionalDesignDbContext>(FunctionalDesignDbContext.Schema));
+}
+
+public sealed class PlanningContextFactory : IDesignTimeDbContextFactory<PlanningDbContext>
+{
+    public PlanningDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<PlanningDbContext>(PlanningDbContext.Schema));
 }
 
 public sealed class SystemContextFactory : IDesignTimeDbContextFactory<SystemDbContext>

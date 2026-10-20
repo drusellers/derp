@@ -18,6 +18,7 @@ internal sealed class PurchasingSession : IAsyncDisposable
     private readonly NpgsqlConnection connection;
     private readonly NpgsqlTransaction transaction;
     private readonly DbContext[] contexts;
+    private bool ownsTransaction = true;
 
     private PurchasingSession(NpgsqlConnection connection, NpgsqlTransaction transaction, AuditingSaveChangesInterceptor audit)
     {
@@ -64,12 +65,27 @@ internal sealed class PurchasingSession : IAsyncDisposable
         catch { await connection.DisposeAsync(); throw; }
     }
 
+    internal static async Task<PurchasingSession> Attach(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        AuditingSaveChangesInterceptor audit, CancellationToken ct)
+    {
+        var session = new PurchasingSession(connection, transaction, audit) { ownsTransaction = false };
+        try
+        {
+            foreach (var context in session.contexts) await context.Database.UseTransactionAsync(transaction, ct);
+            return session;
+        }
+        catch { await session.DisposeAsync(); throw; }
+    }
+
     internal Task Commit(CancellationToken ct) => transaction.CommitAsync(ct);
 
     public async ValueTask DisposeAsync()
     {
         foreach (var context in contexts) await context.DisposeAsync();
-        await transaction.DisposeAsync();
-        await connection.DisposeAsync();
+        if (ownsTransaction)
+        {
+            await transaction.DisposeAsync();
+            await connection.DisposeAsync();
+        }
     }
 }

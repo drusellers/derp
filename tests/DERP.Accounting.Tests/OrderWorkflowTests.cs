@@ -30,7 +30,7 @@ public sealed partial class SalesAccountingTests
         Assert.That((await Sales.SalesOrders.AsNoTracking().SingleAsync(o => o.Id == id)).Status, Is.EqualTo(OrderStatus.Draft));
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).After, Is.EqualTo(OrderStatus.Accepted));
         Assert.That((await workflow.OrderHistory(id)).Count, Is.EqualTo(5));
-        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == 1), Is.True);
+        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 2 : 1)), Is.True);
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).Outcome, Is.EqualTo("blocked"));
         Assert.CatchAsync<InvalidOperationException>(async () => await workflow.SubmitOrder(submitId, order.Id));
     }

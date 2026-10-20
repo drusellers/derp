@@ -7,7 +7,7 @@
 3. On-demand, read-only, time-phased shortage preview for one item/location.
 
 Shared stock is pooled in previews, **not reserved**. No background engine, automatic PO generation, inventory costing/COGS, return/reversal workflow or order releases are included. Shortage inquiry, purchasing schedule/previews and
-supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md); shipping HTTP endpoints remain deferred. [PO proposals are the next slice](po-proposals-next.md).
+supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md); shipping HTTP endpoints remain deferred. [Purchase proposals](purchase-proposals.md) add explicit persisted refresh and buyer-reviewed draft PO conversion across all three interfaces.
 
 ## Ownership
 
@@ -15,7 +15,7 @@ supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md);
 - Purchasing owns mutable `line_schedules` and audited `supplier_items`.
 - Stock owns the linked posted quantity issues/receipts.
 - Accounting integrates shipment posting and existing commercial/accounting commands; shipping has no GL effect.
-- `DERP.Planning` owns a pure `ShortagePolicy` and a snapshot-reading `PlanningOperations` boundary. It owns no tables.
+- `DERP.Planning` owns a pure `ShortagePolicy` and a snapshot-reading `PlanningOperations` boundary. Its proposal workflow now owns retained recommendations, allocations, command evidence and concurrency scopes in schema `planning`; ordinary shortage preview remains read-only.
 
 A line has one current location/date schedule, not multiple quantity/date releases. Partial shipments and partial PO receipts are supported independently. Scheduling accepted orders never edits agreed quantities, prices or costs. Normal EF saves reject schedule changes outside the supported commands; use restricted credentials because SQL/bulk writes bypass application workflows.
 

@@ -4,7 +4,7 @@ using DERP.Abstractions;
 namespace DERP.Sales;
 
 /// <summary>A sales document, not an invoice or a GL posting.</summary>
-public sealed class SalesOrder : Entity<Guid>
+public sealed partial class SalesOrder : Entity<Guid>
 {
     private readonly List<SalesOrderLine> lines = [];
     private SalesOrder() { }
@@ -27,6 +27,7 @@ public sealed class SalesOrder : Entity<Guid>
         "draft" => Status == OrderStatus.Draft,
         "customer_active" => customerActive,
         "has_lines" => lines.Count > 0,
+        "tax_ready" => !TaxRequired || CurrentTaxCalculationId is not null,
         _ => throw new InvalidOperationException("Unknown submission decision.")
     });
 
@@ -60,7 +61,13 @@ public sealed class SalesOrder : Entity<Guid>
     public void ChangeLine(Guid lineId, decimal quantity, decimal unitPrice)
     {
         Require(OrderStatus.Draft);
-        lines.Single(l => l.Id == lineId).Change(quantity, unitPrice);
+        var line = lines.Single(l => l.Id == lineId);
+        SalesOrderLine.ValidateAmount(quantity, true, nameof(quantity));
+        SalesOrderLine.ValidateAmount(unitPrice, false, nameof(unitPrice));
+        Money(Subtotal - decimal.Round(line.Quantity * line.UnitPrice, 2, MidpointRounding.AwayFromZero)
+            + decimal.Round(quantity * unitPrice, 2, MidpointRounding.AwayFromZero) + ShippingAmount);
+        line.Change(quantity, unitPrice);
+        Reprice();
     }
 
     private void Require(OrderStatus status)
@@ -68,7 +75,7 @@ public sealed class SalesOrder : Entity<Guid>
         if (Status != status) throw new InvalidOperationException($"Order must be {status}.");
     }
 
-    public static DecisionGraph SubmissionGraph { get; } = new("SubmitOrder", 1, "permitted",
+    public static DecisionGraph LegacySubmissionGraph { get; } = new("SubmitOrder", 1, "permitted",
         Array.AsReadOnly(new DecisionNode[]
         {
             new("permitted", "Actor may submit this order?", "draft", "denied"),
@@ -80,6 +87,9 @@ public sealed class SalesOrder : Entity<Guid>
             new("accepted", "Accept order"), new("rejected", "Reject order"),
             new("denied", "Permission denied; unchanged"), new("blocked", "Invalid state; unchanged")
         }));
+    public static DecisionGraph SubmissionGraph { get; } = new("SubmitOrder", 2, LegacySubmissionGraph.Start,
+        Array.AsReadOnly(LegacySubmissionGraph.Nodes.Select(n => n.Id == "has_lines" ? n with { Yes = "tax_ready" } : n)
+            .Append(new DecisionNode("tax_ready", "Delivery tax calculation is current?", "accepted", "blocked")).ToArray()), LegacySubmissionGraph.Outcomes);
     public Guid CustomerId { get; private set; }
     public DateOnly OrderDate { get; private set; }
     public IReadOnlyCollection<SalesOrderLine> Lines => lines.AsReadOnly();
@@ -90,7 +100,9 @@ public sealed class SalesOrder : Entity<Guid>
         Require(OrderStatus.Draft);
         var lineNumber = lines.Count == 0 ? 1 : checked(lines.Max(l => l.LineNumber) + 1);
         var line = new SalesOrderLine(Id, lineNumber, itemId, quantity, unitPrice);
+        Money(Subtotal + decimal.Round(quantity * unitPrice, 2, MidpointRounding.AwayFromZero) + ShippingAmount);
         lines.Add(line);
+        Reprice();
         return line;
     }
 }

@@ -9,6 +9,7 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
     public const string Schema = "receivables";
     protected override string? DefaultSchema => Schema;
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceTax> InvoiceTaxes => Set<InvoiceTax>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<ReceiptApplication> Applications => Set<ReceiptApplication>();
@@ -17,6 +18,8 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
     {
         Reference<CustomerReference>(model, "customers", "customers");
         Reference<OrderReference>(model, "sales", "sales_orders");
+        Reference<TaxReference>(model, "sales", "sales_orders_tax");
+        Reference<TaxCalculationReference>(model, "sales", "sales_order_tax_calculations");
         Reference<OrderLineReference>(model, "sales", "sales_order_lines");
         Reference<ItemReference>(model, "inventory", "items");
         Reference<JournalReference>(model, "gl", "journal_entries");
@@ -28,12 +31,23 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         Number(invoices, "invoice_number_seq");
         invoices.Property(e => e.CustomerName).HasMaxLength(200).IsRequired();
         invoices.Property(e => e.Total).HasPrecision(19, 2);
+        invoices.Property(e => e.Subtotal).HasPrecision(19, 2); invoices.Property(e => e.ShippingAmount).HasPrecision(19, 2); invoices.Property(e => e.TaxAmount).HasPrecision(19, 2);
         invoices.HasOne<CustomerReference>().WithMany().HasForeignKey(e => e.CustomerId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.SalesOrderId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasOne<JournalReference>().WithMany().HasForeignKey(e => e.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasIndex(e => e.JournalEntryId).IsUnique();
         invoices.HasMany(e => e.Lines).WithOne().HasForeignKey(e => e.InvoiceId).OnDelete(DeleteBehavior.Restrict);
         invoices.Navigation(e => e.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
+        invoices.HasMany(e => e.Taxes).WithOne().HasForeignKey(e => e.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        invoices.Navigation(e => e.Taxes).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        invoices.Property(e => e.ShipToSnapshotJson).HasColumnType("jsonb"); invoices.Property(e => e.BillToSnapshotJson).HasColumnType("jsonb");
+        invoices.HasOne<TaxCalculationReference>().WithMany().HasForeignKey(e => e.TaxCalculationId).OnDelete(DeleteBehavior.Restrict);
+        invoices.ToTable(t => t.HasCheckConstraint("ck_invoice_charge_totals", "subtotal >= 0 AND shipping_amount >= 0 AND tax_amount >= 0 AND total = subtotal + shipping_amount + tax_amount"));
+        var taxes = model.Entity<InvoiceTax>(); Columns(taxes, "invoice_taxes");
+        taxes.Property(e => e.Amount).HasPrecision(19, 2);
+        taxes.HasOne<TaxReference>().WithMany().HasForeignKey(e => e.SalesOrderTaxId).OnDelete(DeleteBehavior.Restrict);
+        taxes.HasIndex(e => new { e.InvoiceId, e.SalesOrderTaxId }).IsUnique();
+        taxes.ToTable(t => t.HasCheckConstraint("ck_invoice_tax_amount", "amount >= 0 AND amount <> 'NaN'::numeric"));
         PostingConstraints(invoices, "invoices", true);
         invoices.Property(e => e.CancelledBy).HasMaxLength(200);
         invoices.Property(e => e.CancellationReason).HasMaxLength(1000);
@@ -129,13 +143,14 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ChangeTracker.DetectChanges();
-        var changed = ChangeTracker.Entries().Where(e => e.Entity is Invoice or InvoiceLine or Receipt or ReceiptApplication
+        var changed = ChangeTracker.Entries().Where(e => e.Entity is Invoice or InvoiceLine or InvoiceTax or Receipt or ReceiptApplication
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
-        if (changed.Any(e => e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Entity is InvoiceLine or ReceiptApplication))
+        if (changed.Any(e => e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Entity is InvoiceLine or InvoiceTax or ReceiptApplication))
             throw new InvalidOperationException("Documents are retained; lines and applications are append-only.");
 
         var invoiceIds = changed.Where(e => e.Entity is Invoice).Select(e => ((Invoice)e.Entity).Id)
-            .Concat(changed.Where(e => e.Entity is InvoiceLine).Select(e => ((InvoiceLine)e.Entity).InvoiceId)).Distinct();
+            .Concat(changed.Where(e => e.Entity is InvoiceLine).Select(e => ((InvoiceLine)e.Entity).InvoiceId))
+            .Concat(changed.Where(e => e.Entity is InvoiceTax).Select(e => ((InvoiceTax)e.Entity).InvoiceId)).Distinct();
         foreach (var id in invoiceIds)
         {
             var invoice = Invoices.Local.SingleOrDefault(i => i.Id == id) ?? await Invoices.SingleAsync(i => i.Id == id, cancellationToken);
@@ -145,6 +160,7 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
             if (Entry(invoice).State != EntityState.Added)
             {
                 await Entry(invoice).Collection(i => i.Lines).LoadAsync(cancellationToken);
+                await Entry(invoice).Collection(i => i.Taxes).LoadAsync(cancellationToken);
                 Touch(invoice, stored!.Version);
             }
             invoice.ValidateTotal();
@@ -195,6 +211,8 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
 }
 
 internal sealed class CustomerReference { public Guid Id { get; set; } }
+internal sealed class TaxReference { public Guid Id { get; set; } }
+internal sealed class TaxCalculationReference { public Guid Id { get; set; } }
 internal sealed class OrderReference { public Guid Id { get; set; } }
 internal sealed class OrderLineReference { public Guid Id { get; set; } }
 internal sealed class ItemReference { public Guid Id { get; set; } }

@@ -1,19 +1,24 @@
 # Business setup and configuration
 
-This folder is a navigation guide, not a persistence module. Business setup belongs with the domain whose rules it controls. Technical configuration is a different concern.
+This area documents domain-owned setup and hosts [DERP.FunctionalDesign](DERP.FunctionalDesign/README.md), the versioned configuration-interview coordinator. FDD owns decisions and application evidence, not a universal setup data model. Business setup remains with the domain whose rules it controls; technical settings remain in DERP.Configuration.
 
 ## Existing concepts
 
 | Concept | Owner / implementation |
 | --- | --- |
 | Customer, vendor, item and location identities | [master-data](../master-data/): shared masters, not application settings |
-| AR/revenue/cash posting accounts | `AccountingAccounts` in [OrderToCash/SalesAccounting.cs](../order-to-cash/DERP.OrderToCash/SalesAccounting.cs) |
+| Functional design questions, decisions, prerequisites and reviewed application | [DERP.FunctionalDesign](DERP.FunctionalDesign/README.md); source Markdown plus retained interviews/history |
+| AR/revenue/cash/tax-payable/freight-revenue posting accounts | `AccountingAccounts` in [OrderToCash/SalesAccounting.cs](../order-to-cash/DERP.OrderToCash/SalesAccounting.cs) |
 | Inventory/accrual/AP/cash posting accounts | `PurchasingAccounts` in [ProcureToPay/PurchasingAccounting.cs](../procure-to-pay/DERP.ProcureToPay/PurchasingAccounting.cs) |
 | Supplier/item lead times (calendar days) | Purchasing's `SupplierItem` in [Entities/PlanningInputs.cs](../procure-to-pay/DERP.Purchasing/Entities/PlanningInputs.cs), mapped in [PlanningInputConfiguration.cs](../procure-to-pay/DERP.Purchasing/EntityFramework/PlanningInputConfiguration.cs); maintained through `PurchasingAccounting.SetSupplierItem` in [PurchasingSchedules.cs](../procure-to-pay/DERP.ProcureToPay/PurchasingSchedules.cs) |
 | Item stocking unit and packaged measurements | Inventory's [Item.cs](../master-data/DERP.Inventory/Entities/Item.cs), [ItemMeasurementProfile.cs](../master-data/DERP.Inventory/Entities/ItemMeasurementProfile.cs) and [MeasurementUnits.cs](../master-data/DERP.Inventory/MeasurementUnits.cs) |
 | Chart of accounts | [GL](../finance/DERP.GL/README.md); account identities and posting validation remain finance-owned |
 
 Posting-account records are explicit constructor inputs, **not persisted setup tables** or automatically seeded defaults. The CLI host resolves `Sales:Accounts:*` and `Purchasing:Accounts:*` configuration values (GL public account numbers, with optional environment/flag overrides) into these inputs; this is host wiring, not new domain setup entities. See the [order-to-cash](../../docs/cli-order-to-cash.md) and [purchase-to-pay](../../docs/cli-purchase-to-pay.md) CLI walkthroughs. Keep account choices consistent across workflow instances. Item units and measurement rules remain with item invariants; they are not a detached generic configuration catalog.
+
+## Guided configuration (FDD)
+
+Open `/functional-design`, or use `fdd` in the CLI. The first interview guides sales tax/shipping/posting choices, validates chart/account/customer ship-to prerequisites, then previews exact scoped setting changes for explicit application. Missing data is a blocker with supported setup/loader guidance, not a request to fabricate masters. See [functional design](../../docs/functional-design.md). Every newly configurable feature should ship question/mapping coverage using the [authoring checklist](../../docs/prompts/functional-design-questionnaire.md).
 
 ## Example company datasets
 

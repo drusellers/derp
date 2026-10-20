@@ -8,6 +8,7 @@ public enum DocumentStatus { Draft, Posted, Cancelled }
 public sealed class Invoice : Entity<Guid>
 {
     private readonly List<InvoiceLine> lines = [];
+    private readonly List<InvoiceTax> taxes = [];
     private Invoice() { }
 
     public Invoice(Guid id, Guid customerId, string customerName, Guid salesOrderId,
@@ -31,6 +32,13 @@ public sealed class Invoice : Entity<Guid>
     public Guid SalesOrderId { get; private set; }
     public DateOnly InvoiceDate { get; private set; }
     public DateOnly DueDate { get; private set; }
+    public decimal Subtotal { get; private set; }
+    public decimal ShippingAmount { get; private set; }
+    public decimal TaxAmount { get; private set; }
+    public Guid? TaxCalculationId { get; private set; }
+    public string? ShipToSnapshotJson { get; private set; }
+    public string? BillToSnapshotJson { get; private set; }
+    public IReadOnlyCollection<InvoiceTax> Taxes => taxes.AsReadOnly();
     public decimal Total { get; private set; }
     public DocumentStatus Status { get; private set; }
     public DateOnly? AccountingDate { get; private set; }
@@ -63,7 +71,19 @@ public sealed class Invoice : Entity<Guid>
         var total = checked(Total + line.Amount);
         Rules.Money(total, false);
         lines.Add(line);
+        Subtotal += line.Amount;
         Total = total;
+    }
+
+    public void SetCharges(decimal shipping, Guid? calculationId, string? shipTo, string? billTo, IEnumerable<InvoiceTax> allocations)
+    {
+        if (Status != DocumentStatus.Draft || taxes.Count != 0) throw new InvalidOperationException("Charges are frozen after preparation.");
+        Rules.Money(shipping, false);
+        var selected = allocations.ToArray();
+        if (selected.Any(t => t.InvoiceId != Id)) throw new ArgumentException("Tax allocations belong to another invoice.");
+        taxes.AddRange(selected); ShippingAmount = shipping; TaxAmount = taxes.Sum(t => t.Amount);
+        TaxCalculationId = calculationId; ShipToSnapshotJson = shipTo; BillToSnapshotJson = billTo;
+        Total = Subtotal + shipping + TaxAmount; Rules.Money(Total, false);
     }
 
     public void Post(Guid journalEntryId, DateOnly accountingDate, DateTimeOffset postedAt, string postedBy)
@@ -82,7 +102,7 @@ public sealed class Invoice : Entity<Guid>
 
     internal void ValidateTotal()
     {
-        if (lines.Count == 0 || lines.Sum(l => l.Amount) != Total)
+        if (lines.Count == 0 || lines.Sum(l => l.Amount) != Subtotal || taxes.Sum(t => t.Amount) != TaxAmount || Subtotal + ShippingAmount + TaxAmount != Total)
             throw new InvalidOperationException("Load the complete invoice; its lines must match the total.");
     }
 }

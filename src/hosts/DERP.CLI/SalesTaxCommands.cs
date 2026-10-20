@@ -1,0 +1,64 @@
+using System.CommandLine;
+using DERP.Customers;
+using Microsoft.EntityFrameworkCore;
+
+namespace DERP.CLI;
+
+public sealed partial class CliApp
+{
+    private async Task<SaveCustomerAddress> AddressInput(string path, CancellationToken ct)
+    {
+        var json = path == "-" ? await input.ReadToEndAsync(ct) : await File.ReadAllTextAsync(path, ct);
+        return System.Text.Json.JsonSerializer.Deserialize<SaveCustomerAddress>(json, CliOutput.JsonOptions)
+            ?? throw new ArgumentException("An address request is required.");
+    }
+    private void AddSalesTaxCommands(Command sales, Command orders, SalesCliOptions options)
+    {
+        var addresses = new Command("address", "Customer-owned bill-to and ship-to setup; deactivate rather than delete.");
+        foreach (var verb in new[] { "list", "set-ship-to", "set-bill-to" })
+        {
+            var customer = Required("--customer", "Customer number.");
+            var file = Required("--file", "SaveCustomerAddress JSON: id, code, address, isActive, optional version. '-' for stdin.");
+            var command = new Command(verb) { customer };
+            if (verb != "list") command.Options.Add(file);
+            BindSales(command, options, verb != "list", async (s, p, ct) =>
+            {
+                var customerId = await s.Customer(p.GetValue(customer)!, ct);
+                return verb == "list" ? new(await s.Addresses.List(customerId, ct))
+                    : new(await s.Addresses.Save(customerId, verb == "set-ship-to", await AddressInput(p.GetValue(file)!, ct), ct));
+            });
+            addresses.Subcommands.Add(command);
+        }
+        sales.Subcommands.Add(addresses);
+        foreach (var verb in new[] { "delivery", "calculate-tax", "tax" })
+        {
+            var id = new Argument<Guid>("order-id");
+            var commandId = CallerId("--command-id");
+            var ship = Required("--ship-to", "Ship-to code belonging to the order customer.");
+            var bill = new Option<string?>("--bill-to");
+            var freight = new Option<decimal>("--shipping") { Required = true };
+            var command = new Command(verb) { id };
+            if (verb != "tax") command.Options.Add(commandId);
+            if (verb == "delivery") { command.Options.Add(ship); command.Options.Add(bill); command.Options.Add(freight); }
+            BindSales(command, options, verb != "tax", async (s, p, ct) =>
+            {
+                var orderId = Nonempty(p.GetValue(id));
+                if (verb == "tax") return new(await s.Workflow.TaxHistory(orderId, ct));
+                if (verb == "calculate-tax") return new(await s.Workflow.CalculateOrderTax(Nonempty(p.GetValue(commandId)), orderId, ct));
+                var order = await s.Order(orderId, ct);
+                var code = Customer.NormalizeNumber(p.GetValue(ship)!);
+                var shipId = await s.Customers.ShipTos.Where(a => a.CustomerId == order.CustomerId && a.Code == code).Select(a => (Guid?)a.Id).SingleOrDefaultAsync(ct)
+                    ?? throw new KeyNotFoundException("Ship-to code was not found.");
+                Guid? billId = null;
+                if (p.GetValue(bill) is { } billCode)
+                {
+                    var key = Customer.NormalizeNumber(billCode);
+                    billId = await s.Customers.BillTos.Where(a => a.CustomerId == order.CustomerId && a.Code == key).Select(a => (Guid?)a.Id).SingleOrDefaultAsync(ct)
+                        ?? throw new KeyNotFoundException("Bill-to code was not found.");
+                }
+                return new(await s.Workflow.SetOrderDelivery(Nonempty(p.GetValue(commandId)), orderId, shipId, billId, p.GetValue(freight), ct));
+            });
+            orders.Subcommands.Add(command);
+        }
+    }
+}

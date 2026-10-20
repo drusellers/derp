@@ -35,6 +35,22 @@ public sealed class PlanningOperations(NpgsqlDataSource dataSource, TimeProvider
         await Require("ReadSupplierItems", itemId, ct);
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        await using (var readOnly = new NpgsqlCommand("SET TRANSACTION READ ONLY", connection, transaction))
+            await readOnly.ExecuteNonQueryAsync(ct);
+        var preview = await PreviewInTransaction(connection, transaction, itemId, locationId, planningDate, ct);
+        await transaction.CommitAsync(ct);
+        return preview;
+    }
+
+    // Proposal commands use the very same facts/netting inside their serializable write transaction.
+    internal async Task<ShortagePreview> PreviewInTransaction(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid itemId, Guid locationId, DateOnly planningDate, CancellationToken ct)
+    {
+        await Require("ReadPlanning", itemId, ct);
+        await Require("ReadPlanning", locationId, ct);
+        await Require("ReadStock", itemId, ct);
+        await Require("ReadStock", locationId, ct);
+        await Require("ReadSupplierItems", itemId, ct);
         DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>().UseNpgsql(connection).Options;
         await using var inventory = new InventoryDbContext(Options<InventoryDbContext>());
         await using var locations = new LocationsDbContext(Options<LocationsDbContext>());
@@ -47,7 +63,6 @@ public sealed class PlanningOperations(NpgsqlDataSource dataSource, TimeProvider
             context.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
             await context.Database.UseTransactionAsync(transaction, ct);
         }
-        await stock.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
         var item = await inventory.Items.SingleOrDefaultAsync(i => i.Id == itemId, ct)
             ?? throw new KeyNotFoundException("Item was not found.");
         var location = await locations.Locations.SingleOrDefaultAsync(l => l.Id == locationId, ct)
@@ -132,7 +147,6 @@ public sealed class PlanningOperations(NpgsqlDataSource dataSource, TimeProvider
         var preview = new ShortagePreview(itemId, item.Number, item.StockingUnit, locationId, planningDate, evaluatedAt,
             item.Version, location.Version, onHand, movements.Select(m => new StockEvidence(m.Id, m.Version)).ToArray(),
             supply.ToArray(), suppliers, calculation, issues);
-        await transaction.CommitAsync(ct);
         return preview;
     }
 

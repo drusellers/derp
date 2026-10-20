@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
+    <ProjectReference Include="../../platform/DERP.Tax/DERP.Tax.csproj" />
+    <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
+    <EmbeddedResource Include="Definitions/*.md" />
+  </ItemGroup>
+</Project>

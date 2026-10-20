@@ -2,6 +2,9 @@
 @model DERP.Web.Pages.OrderToCash.Invoices.DetailsModel
 @{ ViewData["Title"] = "Customer invoice " + Model.Invoice.Number; }
 <h1>@ViewData["Title"]</h1>
+<p>Subtotal @Model.Invoice.Subtotal · Shipping @Model.Invoice.ShippingAmount · Tax @Model.Invoice.TaxAmount</p>
+<p><a asp-page="/OrderToCash/Orders/Charges" asp-route-id="@Model.Invoice.SalesOrderId">Source tax provenance</a></p>
+<details><summary>Invoice tax allocations</summary><ul>@foreach (var tax in Model.Invoice.Taxes) { <li>Source component @tax.SalesOrderTaxId · @tax.Amount</li> }</ul></details>
 <p>@Model.Invoice.CustomerName · @Model.Invoice.Status · Total @Model.Invoice.Total.ToString("N2") · Unapplied balance @Model.Remaining.ToString("N2")</p>
 <p>Invoice date @Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd") · Due @Model.Invoice.DueDate.ToString("yyyy-MM-dd")</p>
 <p><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Invoice.SalesOrderId">Source order</a></p>

@@ -128,10 +128,10 @@ public sealed partial class SalesAccounting
 
     public static DecisionGraph OrderGraph(string operation, int? version = null)
     {
-        var currentVersion = operation is "CloseOrder" or "CancelOrder" ? 2 : 1;
+        var currentVersion = operation is "CloseOrder" or "CancelOrder" or "SubmitOrder" ? 2 : 1;
         var selectedVersion = version ?? currentVersion;
         if (selectedVersion < 1 || selectedVersion > currentVersion) throw new ArgumentException("Unknown sales graph version.", nameof(version));
-        if (operation == "SubmitOrder") return SalesOrder.SubmissionGraph;
+        if (operation == "SubmitOrder") return selectedVersion == 1 ? SalesOrder.LegacySubmissionGraph : SalesOrder.SubmissionGraph;
         var (state, outcome, downstream) = operation switch
         {
             "ReviseOrder" => ("Order is rejected?", "revised", (string?)null),
@@ -203,7 +203,8 @@ public sealed partial class SalesAccounting
             .Include(s => s.Lines).OrderBy(s => s.Id).ToListAsync(ct);
         var evidence = JsonSerializer.Serialize(new
         {
-            order.CustomerId, order.OrderDate,
+            order.CustomerId, order.OrderDate, order.ShipToId, order.BillToId, order.ShipToSnapshotJson, order.BillToSnapshotJson,
+            order.Subtotal, order.ShippingAmount, order.TaxAmount, order.Total, order.CurrentTaxCalculationId,
             Lines = order.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitPrice }),
             Schedules = schedules.Select(s => new { s.SalesOrderLineId, s.LocationId, s.NeedDate, s.Version }),
             Shipments = shipments.Select(s => new { s.Id, s.ShipmentDate, Lines = s.Lines.Select(l =>

@@ -7,16 +7,18 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | SystemDbContext | system | none (database extensions and migration history only) |
 | ConfigurationDbContext | configuration | configuration_entries |
 | IamDbContext | IAM | users, identities |
-| CustomersDbContext | customers | customers |
+| CustomersDbContext | customers | customers, ship_tos, bill_tos |
 | VendorsDbContext | vendors | vendors |
 | InventoryDbContext | inventory | items, item_measurement_profiles |
 | LocationsDbContext | locations | locations |
 | StockDbContext | stock | movements |
 | GlDbContext | gl | accounts, journal_entries, postings |
-| SalesDbContext | sales | sales_orders, sales_order_lines, order_operations, line_schedules, shipments, shipment_lines |
+| SalesDbContext | sales | sales_orders, sales_order_lines, sales_order_tax_calculations, sales_orders_tax, order_operations, line_schedules, shipments, shipment_lines |
 | PurchasingDbContext | purchasing | purchase_orders, purchase_order_lines, purchase_receipts, purchase_receipt_lines, purchase_operations, line_schedules, supplier_items |
-| ReceivablesDbContext | receivables | invoices, invoice_lines, receipts, receipt_applications |
+| ReceivablesDbContext | receivables | invoices, invoice_lines, invoice_taxes, receipts, receipt_applications |
 | PayablesDbContext | payables | invoices, invoice_lines, payments, payment_applications, operations |
+| PlanningDbContext | planning | purchase_proposals, proposal_allocations, proposal_operations, proposal_scopes |
+| FunctionalDesignDbContext | functional_design | sessions, operations |
 
 The System context runs first and enables `vector` before `pg_search`; these are database-wide prerequisites. Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
 
@@ -41,7 +43,7 @@ dotnet run --project src/hosts/DERP.Migrations -- script
 
 This does not connect to PostgreSQL. It writes idempotent SQL to:
 
-- `artifacts/migrations/all.sql`: System plus all twelve business/platform module contexts, in application order.
+- `artifacts/migrations/all.sql`: System plus all fourteen business/platform module contexts, in application order.
 - `artifacts/migrations/<ContextName>.sql`: individual module scripts.
 
 Generated SQL is ignored by git; migrations and snapshots are checked-in source. Optional output directory:
@@ -154,13 +156,21 @@ measurements but leaves items unchanged.
 
 ## Fulfillment and planning migrations
 
-SalesFulfillment adds SO line schedules and immutable shipment headers/lines linked to Stock movements. PurchasingSchedules adds delivery schedules and supplier-item lead times. Neither fabricates legacy dates, locations or shipments. Sales must follow Locations/Stock, as the runner already does. Shipment retention triggers are installed by migrations, not EnsureCreated. Down removes shipment tables and the retention function; only exercise rollback on disposable/test data. DERP.Planning owns no schema.
+SalesFulfillment adds SO line schedules and immutable shipment headers/lines linked to Stock movements. PurchasingSchedules adds delivery schedules and supplier-item lead times. Neither fabricates legacy dates, locations or shipments. Sales must follow Locations/Stock, as the runner already does. Shipment retention triggers are installed by migrations, not EnsureCreated. Down removes shipment tables and the retention function; only exercise rollback on disposable/test data. Planning's PurchaseProposals migration now owns schema `planning`, applied after Purchasing: recommendations, immutable allocations/operation evidence and item/location concurrency fences. No legacy proposals are fabricated. Retention triggers protect history, links and original recommendation evidence. Down removes these tables and triggers; use only with disposable data. See [purchase proposals](purchase-proposals.md).
+
+## Sales tax, shipping and customer addresses
+
+CustomerAddresses creates `customers.ship_tos` / `bill_tos`. SalesOrderTaxAndShipping follows it with customer-owned composite FKs, snapshotted addresses, order totals, tax calculation batches and `sales_orders_tax` provenance. InvoiceTaxAndShipping adds invoice charge totals, address snapshots and immutable source-tax allocations. Monetary fields are numeric(19,2); rates numeric(12,8). Existing order subtotals are derived from rounded lines; existing invoice subtotals retain their totals. Tax/freight start at zero, and no addresses or historical tax determinations are invented. Deferred constraints enforce header/detail sums and charge allocation limits. Downgrade dependent Receivables changes before Sales, and Sales before customer addresses. See [sales tax and shipping](sales-tax-and-shipping.md).
+
+## Functional design interviews
+
+FunctionalDesign creates schema `functional_design`, applied after the existing module contexts. Sessions retain immutable definition Markdown/hash/version/scope and current answer snapshots; append-only operations retain decisions and applied plan evidence. Application shares a SERIALIZABLE transaction with the existing configuration context. SQL triggers retain interviews/history and prohibit silent identity/definition/scope changes. No questionnaire answers, business data or configuration are auto-seeded by migrations. See [functional design](functional-design.md).
 
 ## Existing databases and tests
 
 These are **initial** migrations reflecting the current model, not upgrades from old EnsureCreated schemas. In particular, Customers starts with customer_number and its sequence; it does not rename an older number column. Existing tables with no migration history will conflict with the initial CREATE TABLE operations. Back up any valuable data and plan a deliberate baseline/data migration; do not fake history entries or drop tables to force this through.
 
-Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply System and all twelve module contexts twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
+Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply System and all fourteen module contexts twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
 
 ```bash
 dotnet test tests/DERP.Migrations.Tests

@@ -120,7 +120,7 @@ See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
 
 ## Fulfillment and planning
 
-Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. [Planning interfaces](docs/planning-interfaces.md) expose shortage inquiry, PO scheduling/previews and supplier lead-time setup through CLI, HTTP operations and Web. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/supply-chain/DERP.Planning/README.md) and the [PO proposals follow-on](docs/po-proposals-next.md).
+Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. [Planning interfaces](docs/planning-interfaces.md) expose shortage inquiry, PO scheduling/previews and supplier lead-time setup through CLI, HTTP operations and Web. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/supply-chain/DERP.Planning/README.md) and [purchase proposals](docs/purchase-proposals.md): explicit refresh, buyer review and atomic draft PO conversion through API, UI and CLI.
 
 ## Sales
 
@@ -147,6 +147,10 @@ Planned concerns:
 - Metadata or discovery endpoints where useful.
 - Authorization and business-rule hooks.
 - A foundation reusable by every future ERP module.
+
+## Guided configuration (Functional Design Documents)
+
+`DERP.FunctionalDesign` provides versioned Markdown configuration interviews, question/answer import/export, prerequisite checks and reviewed atomic application through API/UI/CLI. Start at `/functional-design` or `fdd definitions`; initial coverage guides sales tax, shipping and posting accounts without inventing missing data or activating unavailable providers. See [functional design](docs/functional-design.md). New configurable features must include questionnaire/mapping coverage.
 
 ## Web Host and Configuration
 
@@ -225,7 +229,7 @@ See [DERP.GL](src/finance/DERP.GL/README.md) and the [Sales → Receivables → 
 
 ### 2. Sales and Receivables Management
 
-Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/order-to-cash/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/order-to-cash/DERP.OrderToCash/README.md) implements the first untaxed service-sale loop: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos, tax, COGS and HTTP operations remain deferred.
+Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/order-to-cash/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/order-to-cash/DERP.OrderToCash/README.md) implements the order-to-cash loop with provider-backed sales tax and manual freight: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos and COGS remain deferred. Customer addresses, freight, tax provenance, split allocation and API/UI/CLI are described in [sales tax and shipping](docs/sales-tax-and-shipping.md).
 
 Likely concepts:
 

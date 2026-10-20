@@ -15,6 +15,10 @@
     <Project Path="src/order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
     <Project Path="src/order-to-cash/DERP.Sales/DERP.Sales.csproj" />
   </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/configuration-data/">
+    <Project Path="src/configuration-data/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
+  </Folder>
   <Folder Name="/src/finance/">
     <Project Path="src/finance/DERP.GL/DERP.GL.csproj" />
   </Folder>
@@ -27,6 +31,7 @@
     <Project Path="src/platform/DERP.Configuration/DERP.Configuration.csproj" />
     <Project Path="src/platform/DERP.Data/DERP.Data.csproj" />
     <Project Path="src/platform/DERP.IAM/DERP.IAM.csproj" />
+    <Project Path="src/platform/DERP.Tax/DERP.Tax.csproj" />
   </Folder>
   <Folder Name="/src/integrations/">
     <Project Path="src/integrations/DERP.EDI/DERP.EDI.csproj" />
@@ -45,6 +50,7 @@
     <Project Path="tests/DERP.Data.Tests/DERP.Data.Tests.csproj" />
     <Project Path="tests/DERP.DataLoader.Tests/DERP.DataLoader.Tests.csproj" />
     <Project Path="tests/DERP.EDI.Tests/DERP.EDI.Tests.csproj" />
+    <Project Path="tests/DERP.FunctionalDesign.Tests/DERP.FunctionalDesign.Tests.csproj" />
     <Project Path="tests/DERP.GL.Tests/DERP.GL.Tests.csproj" />
     <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />
     <Project Path="tests/DERP.Inventory.Tests/DERP.Inventory.Tests.csproj" />

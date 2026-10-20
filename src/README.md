@@ -5,11 +5,11 @@ DERP is organized by shared ERP capabilities and end-to-end business processes, 
 | Folder | Projects / responsibility |
 | --- | --- |
 | [master-data](master-data/) | Customers, Vendors, Inventory (item master), Locations: shared identities used across processes |
-| [configuration-data](configuration-data/README.md) | Navigation guide to domain-owned business setup; not a separate assembly |
+| [configuration-data](configuration-data/README.md) | Domain-owned setup guide; FunctionalDesign owns Markdown interviews, decisions, prerequisites and reviewed configuration application |
 | [procure-to-pay](procure-to-pay/) | Purchasing owns POs/receipts; Payables owns vendor invoices/payments; ProcureToPay coordinates lifecycle, receiving, billing and settlement |
-| [order-to-cash](order-to-cash/) | Sales owns SOs/shipments; Receivables owns invoices/receipts; OrderToCash coordinates lifecycle, shipping, billing and settlement |
+| [order-to-cash](order-to-cash/) | Sales owns SOs/shipments/tax evidence; Receivables owns invoices/receipts/charge allocations; OrderToCash coordinates lifecycle, shipping, billing and settlement |
 | [finance](finance/) | GL owns accounts, journals and postings |
-| [supply-chain](supply-chain/) | Stock owns quantity movements; Planning owns read-only shortage previews |
+| [supply-chain](supply-chain/) | Stock owns quantity movements; Planning owns shortage previews and buyer-reviewed purchase proposals |
 | [platform](platform/) | Abstractions, Data, Configuration and IAM: common contracts and runtime capabilities |
 | [integrations](integrations/) | EDI: generic X12 codec and partner profiles; DataLoader: strict JSON data-directory validation and atomic setup loading |
 | [hosts](hosts/) | Web, CLI and Migrations: entry points and composition |

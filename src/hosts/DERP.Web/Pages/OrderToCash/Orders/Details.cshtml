@@ -3,6 +3,8 @@
 @{ ViewData["Title"] = "Sales order " + Model.Order.Number; }
 <p><a asp-page="./Index">Sales orders</a></p>
 <h1>@ViewData["Title"]</h1>
+<p><a asp-page="Charges" asp-route-id="@Model.Order.Id">Delivery, freight and tax</a></p>
+<p>Subtotal @Model.Order.Subtotal · Shipping @Model.Order.ShippingAmount · Tax @Model.Order.TaxAmount · Total @Model.Order.Total</p>
 <p>@Model.PartnerName · @Model.Order.OrderDate.ToString("yyyy-MM-dd") · Lifecycle: <strong>@Model.Order.Status</strong></p>
 <p>Billing: @Model.Flow.Billing · Settlement: @Model.Flow.Settlement · Fulfillment: @Model.Fulfillment.Progress</p>
 <div asp-validation-summary="All" role="alert"></div>

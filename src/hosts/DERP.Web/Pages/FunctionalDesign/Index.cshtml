@@ -1,0 +1,19 @@
+@page "/functional-design"
+@model DERP.Web.Pages.FunctionalDesign.IndexModel
+@{ ViewData["Title"] = "Functional design"; }
+<h1>Functional design documents</h1>
+<p>Answer → validate prerequisites → review configuration differences → explicitly apply. Answers alone change no settings. Never enter credentials or secrets.</p>
+<div asp-validation-summary="All"></div>
+<h2>Start an interview</h2>
+<form method="post" autocomplete="off">
+    <input asp-for="CommandId" type="hidden" /><input asp-for="SessionId" type="hidden" />
+    <label>Name <input asp-for="Name" autocomplete="off" /></label>
+    <label>Questionnaire <select asp-for="DefinitionId" autocomplete="off">@foreach (var d in Model.Definitions) { <option value="@d.Header.Id">@d.Header.Title</option> }</select></label>
+    <label>Definition version <input asp-for="DefinitionVersion" type="number" min="1" autocomplete="off" /></label>
+    <label>Database configuration environment (blank = global) <input asp-for="EnvironmentName" autocomplete="off" /></label>
+    <button>Create draft FDD</button>
+</form>
+<h2>Retained interviews</h2>
+<ul>@foreach (var s in Model.Sessions) { <li><a asp-page="Details" asp-route-id="@s.Id">@s.Name</a> — @s.DefinitionId v@s.DefinitionVersion · Scope: @(s.EnvironmentName == "" ? "global" : s.EnvironmentName) · @s.Status</li> }</ul>
+@if (Model.Offset > 0) { <a asp-route-Offset="@(Math.Max(0, Model.Offset - 50))">Previous</a> }
+@if (Model.Sessions.Count == 50) { <a asp-route-Offset="@(Model.Offset + 50)">Next</a> }

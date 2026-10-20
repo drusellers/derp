@@ -7,6 +7,7 @@ namespace DERP.Web.Tests;
 
 public sealed class PlanningHttpTests
 {
+    [TestCase("/planning/proposals")]
     [TestCase("/planning/shortages")]
     [TestCase("/procure-to-pay/supplier-items")]
     public async Task Empty_planning_forms_render_without_database_inquiry(string path)

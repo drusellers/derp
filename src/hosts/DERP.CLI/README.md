@@ -256,7 +256,17 @@ semantics, preview/atomicity guarantees, skip diagnostics and unknown commit out
 `purchasing supplier-item list` / `set` expose existing read-only planning and purchasing boundaries.
 See [planning interfaces](../../../docs/planning-interfaces.md) for examples, completeness warnings,
 calendar-day lead times, HTTP equivalents and web pages. These commands need no GL account mappings.
-No proposals, reservations or automatic buying.
+`planning proposals` adds preview, refresh, list/show, buyer conversion and offline graph discovery.
+See [purchase proposals](../../../docs/purchase-proposals.md) for JSON selections and retry semantics.
+No reservations or automatic buying.
+
+## Sales tax, addresses and freight
+
+`sales address list|set-ship-to|set-bill-to`, `sales order delivery|calculate-tax|tax` expose the same address/tax boundaries as the web/API. Existing invoice commands include allocated charges and separate GL credits. See [sales tax and shipping](../../../docs/sales-tax-and-shipping.md) for JSON files, stub-rate configuration and account mappings.
+
+## Functional design interviews
+
+`fdd definitions|definition|operations|graph` are offline. `fdd create|list|show|export|answer|import|preview|apply` operate on retained interviews; import/save do not configure anything. Apply requires a reviewed fingerprint and interview version. Export is raw question/answer Markdown by default. See [functional design](../../../docs/functional-design.md) for examples and limitations.
 
 ## Stock
 

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.10">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -21,5 +22,8 @@
     <ProjectReference Include="../../order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../../procure-to-pay/DERP.Purchasing/DERP.Purchasing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\configuration-data\DERP.FunctionalDesign\DERP.FunctionalDesign.csproj" />
   </ItemGroup>
 </Project>

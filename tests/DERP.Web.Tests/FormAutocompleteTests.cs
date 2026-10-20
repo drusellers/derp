@@ -12,7 +12,7 @@ public sealed class FormAutocompleteTests
         Assert.That(root, Is.Not.Null);
         var pages = Path.Combine(root!.FullName, "src", "hosts", "DERP.Web", "Pages");
         var count = 0;
-        foreach (var area in new[] { "MasterData", "Finance", "OrderToCash", "ProcureToPay", "Planning" })
+        foreach (var area in new[] { "MasterData", "Finance", "OrderToCash", "ProcureToPay", "Planning", "FunctionalDesign" })
         foreach (var file in Directory.EnumerateFiles(Path.Combine(pages, area), "*.cshtml", SearchOption.AllDirectories))
         {
             var source = File.ReadAllText(file);

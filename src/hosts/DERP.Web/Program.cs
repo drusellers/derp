@@ -58,7 +58,15 @@ builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
+builder.Services.AddScoped<DERP.Planning.PurchaseProposalOperations>();
 builder.Services.AddScoped<PlanningWorkspace>();
+builder.Services.AddScoped<DERP.FunctionalDesign.FunctionalDesignOperations>();
+builder.Services.AddScoped<DERP.Customers.CustomerAddressOperations>();
+builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    return DERP.Tax.StubTaxProvider.FromJson(config["Tax:Stub:Rates"], config.GetValue("Tax:Stub:ShippingTaxable", true));
+});
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
@@ -158,6 +166,9 @@ app.UseStaticFiles();
 app.MapRazorPages();
 app.MapDerpApi();
 app.MapPlanningApi();
+app.MapSalesTaxApi();
+app.MapFunctionalDesignApi();
+app.MapPurchaseProposalApi();
 app.MapDerpSystemEndpoints();
 
 app.Run();
