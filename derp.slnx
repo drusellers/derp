@@ -30,6 +30,7 @@
   </Folder>
   <Folder Name="/src/integrations/">
     <Project Path="src/integrations/DERP.EDI/DERP.EDI.csproj" />
+    <Project Path="src/integrations/DERP.DataLoader/DERP.DataLoader.csproj" />
   </Folder>
   <Folder Name="/src/hosts/">
     <Project Path="src/hosts/DERP.CLI/DERP.CLI.csproj" />
@@ -42,6 +43,7 @@
     <Project Path="tests/DERP.Configuration.Tests/DERP.Configuration.Tests.csproj" />
     <Project Path="tests/DERP.Customers.Tests/DERP.Customers.Tests.csproj" />
     <Project Path="tests/DERP.Data.Tests/DERP.Data.Tests.csproj" />
+    <Project Path="tests/DERP.DataLoader.Tests/DERP.DataLoader.Tests.csproj" />
     <Project Path="tests/DERP.EDI.Tests/DERP.EDI.Tests.csproj" />
     <Project Path="tests/DERP.GL.Tests/DERP.GL.Tests.csproj" />
     <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />

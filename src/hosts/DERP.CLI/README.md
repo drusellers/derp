@@ -234,6 +234,30 @@ The CLI resolves three active, distinct GL public account numbers from `Sales:Ac
 
 Previews are advisory and read-only. Invoice preparation preview checks quantities/state, not invoice/due dates; invoice validate checks state/total/accounts, not accounting-date policy. Receipt posting/application preview APIs do not currently exist and are not invented by the CLI. The coordinator has no posting-date chronology/fiscal-period policy; application dates are checked against both accounting dates. Use sensible dates. Blocked/rejected lifecycle commands can retain evidence and advance order versions; retries with the same command ID replay that outcome, so corrected intentions need a new command ID. Blocked/rejected results exit 2 with decisions on stdout. Applications allocate cash without another journal. No unpost/delete/credit/reversal/returns or bank transmission is exposed.
 
+## Data-directory loader
+
+`data-load validate [directory]` is offline; `data-load preview [directory]` reads a target snapshot;
+`data-load run [directory] --actor LABEL` atomically loads it. Default directory is `./data` and default
+mode is `upsert`; `--mode insert-only|update-only` skips existing/missing targets respectively.
+Optional `--environment` selects the exact posting-configuration scope; omitted means global.
+No implicit migration/reset/deletion. Example:
+
+```sh
+mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+```
+
+The [DataLoader DLL](../../integrations/DERP.DataLoader/README.md) owns the JSON contract, validation,
+one-time batched reference resolution and orchestration—not this CLI. See its README for patch
+semantics, preview/atomicity guarantees, skip diagnostics and unknown commit outcomes.
+
+## Planning and purchasing setup
+
+`planning shortages`, `purchasing order schedule` / `preview-schedule`, and
+`purchasing supplier-item list` / `set` expose existing read-only planning and purchasing boundaries.
+See [planning interfaces](../../../docs/planning-interfaces.md) for examples, completeness warnings,
+calendar-day lead times, HTTP equivalents and web pages. These commands need no GL account mappings.
+No proposals, reservations or automatic buying.
+
 ## Stock
 
 See the [Stock CLI walkthrough](../../../docs/cli-stock.md). Stock owns current posted quantities, not GL/costing. No account mapping is needed. Integrated PO receiving and SO shipping still belong to their process commands.

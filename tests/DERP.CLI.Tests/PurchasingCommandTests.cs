@@ -9,6 +9,11 @@ namespace DERP.CLI.Tests;
 
 public sealed class PurchasingParsingTests
 {
+    [TestCase("planning", "shortages", "--help")]
+    [TestCase("purchasing", "order", "schedule", "--help")]
+    [TestCase("purchasing", "order", "preview-schedule", "--help")]
+    [TestCase("purchasing", "supplier-item", "set", "--help")]
+    [TestCase("purchasing", "supplier-item", "list", "--help")]
     [TestCase("purchasing", "--help")]
     [TestCase("purchasing", "order", "--help")]
     [TestCase("ap", "invoice", "--help")]
@@ -80,6 +85,36 @@ public sealed class PurchasingCommandPostgresTests
             }
             await admin.DisposeAsync();
         }
+    }
+
+    [Test]
+    public async Task Planning_setup_scheduling_and_shortages_use_supported_boundaries()
+    {
+        await Ok("purchasing", "supplier-item", "set", "--vendor", "supply", "--item", "widget", "--lead-time-days", "3");
+        await Ok("purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "5");
+        var links = await Ok("purchasing", "supplier-item", "list", "--item", "WIDGET");
+        Assert.That(links.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(links[0].GetProperty("leadTimeDays").GetInt32(), Is.EqualTo(5));
+        Assert.That((await Run(["purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "-1"])).Code, Is.EqualTo(2));
+        var (order, line) = await Order();
+        await Ok("purchasing", "order", "submit", order, "--command-id", Id());
+        var before = await Ok("purchasing", "order", "show", order);
+        await Ok("purchasing", "order", "preview-schedule", order, "--line", line, "--location", "MAIN", "--expected-date", Date, "--actor", "");
+        Assert.That((await Ok("purchasing", "order", "show", order)).GetProperty("version").GetGuid(), Is.EqualTo(before.GetProperty("version").GetGuid()));
+        var incomplete = await Ok("planning", "shortages", "--item", "WIDGET", "--location", "MAIN", "--date", Date);
+        Assert.That(incomplete.GetProperty("isComplete").GetBoolean(), Is.False);
+        Assert.That(incomplete.GetProperty("issues")[0].GetProperty("code").GetString(), Is.EqualTo("UnscheduledSupply"));
+        var command = Id();
+        for (var i = 0; i < 2; i++) await Ok("purchasing", "order", "schedule", order, "--line", line,
+            "--location", "MAIN", "--expected-date", Date, "--command-id", command);
+        var preview = await Ok("planning", "shortages", "--item", "WIDGET", "--location", "MAIN", "--date", Date);
+        Assert.That(preview.GetProperty("isComplete").GetBoolean(), Is.True);
+        Assert.That(preview.GetProperty("supply")[1].GetProperty("quantity").GetDecimal(), Is.EqualTo(10));
+        var overdue = await Ok("planning", "shortages", "--item", "WIDGET", "--location", "MAIN", "--date", "2026-10-21");
+        Assert.That(overdue.GetProperty("issues")[0].GetProperty("code").GetString(), Is.EqualTo("UnavailableIncomingSupply"));
+        Assert.That((await Run(["planning", "shortages", "--item", "MISSING", "--location", "MAIN", "--date", Date])).Code, Is.EqualTo(3));
+        Assert.That(await Stock.Movements.CountAsync(), Is.Zero);
+        Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
     }
 
     [Test]

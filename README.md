@@ -19,7 +19,7 @@ Browse the [ERP source map](src/README.md): shared masters, procure-to-pay, orde
 
 ## Test Companies
 
-[Test companies](test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-companies/v23/README.md), an online t-shirt retailer. These are setup files and documentation only; an executable loader is deferred.
+[Test companies](test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-companies/v23/README.md), an online t-shirt retailer. [DERP.DataLoader](src/integrations/DERP.DataLoader/README.md) validates and atomically loads their setup through `data-load` CLI commands, with batched public-key resolution and insert-only/update-only/upsert modes.
 
 ## Architecture Direction
 
@@ -120,7 +120,7 @@ See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
 
 ## Fulfillment and planning
 
-Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/supply-chain/DERP.Planning/README.md) and the [PO proposals follow-on](docs/po-proposals-next.md).
+Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. [Planning interfaces](docs/planning-interfaces.md) expose shortage inquiry, PO scheduling/previews and supplier lead-time setup through CLI, HTTP operations and Web. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/supply-chain/DERP.Planning/README.md) and the [PO proposals follow-on](docs/po-proposals-next.md).
 
 ## Sales
 
@@ -175,7 +175,7 @@ System log endpoints:
 
 ## Command-Line Interface
 
-`DERP.CLI` uses System.CommandLine and Spectre.Console. It exposes shared masters/configuration, `gl` accounting, `purchasing`/`ap` purchase-to-pay, `sales`/`ar` order-to-cash, and `stock` quantity movements/inquiry. Sales, Purchasing and Stock also expose offline `operations` discovery and versioned `graph` export as Mermaid or JSON. See the [CLI backlog](TODO.md) for deferred planning/purchasing scheduling and item-measurement commands.
+`DERP.CLI` uses System.CommandLine and Spectre.Console. It exposes shared masters/configuration, `gl` accounting, `purchasing`/`ap` purchase-to-pay, `sales`/`ar` order-to-cash, and `stock` quantity movements/inquiry. Sales, Purchasing and Stock also expose offline `operations` discovery and versioned `graph` export as Mermaid or JSON. Planning/purchasing scheduling, lead-time setup and shortage inquiry are available across CLI, HTTP and Web; see [planning interfaces](docs/planning-interfaces.md). See the [CLI backlog](TODO.md) for deferred item-measurement commands.
 
 ```bash
 dotnet run --project src/hosts/DERP.CLI -- gl --help
@@ -271,15 +271,30 @@ Do not apply initial migrations over old EnsureCreated tables. See [database mig
 
 The repository has bootstrap projects for shared abstractions, data access, database-backed configuration, IAM, and the web API host, plus initial Customers, Vendors, Inventory, Sales, Purchasing and General Ledger class libraries and tests.
 
-Expected development commands:
+To initialize this workspace and see the UI (Docker must be running):
 
 ```bash
-mise run postgres
-dotnet restore
+mise run init                      # start/wait for PostgreSQL, create DB if missing, apply migrations
+mise run web                       # open http://localhost:5263
+```
+
+To load the example company explicitly after init:
+
+```bash
+mise run cli -- data-load validate test-companies/v23/data --json
+mise run cli -- data-load preview test-companies/v23/data --json
+mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+```
+
+Init is safe to rerun: it does not reset data or seed a demo company. Database isolation is per checkout/worktree,
+not branch name; switching branches in the same directory reuses the database. Migrations and web startup
+restore/build their projects through `dotnet run`. The initial UI has no business data until you create it or explicitly load a dataset.
+
+Other development commands:
+
+```bash
 dotnet build
-mise run db:migrate
 mise run test                      # isolated databases, including concurrent worktrees
-mise run web                       # http://localhost:5263
 ```
 
 The compose file builds a Debian-based PostgreSQL 18 image with pg_search 0.26.2 and pgvector 0.8.2. Build/start it with `docker compose up -d --build --wait postgres`. The old Alpine volume was intentionally reset for development bootstrap; [reset instructions](docker/postgres/README.md) are destructive and only for disposable data. It runs on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Vendor tests recreate database `derp_vendors_test`; set `DERP_VENDORS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
@@ -289,6 +304,7 @@ The compose file builds a Debian-based PostgreSQL 18 image with pg_search 0.26.2
 All checkouts share container `derp-postgres` and volume `derp_derp_postgres_data`. Mise defaults to a stable `derp_<checkout>_<path-hash>` database per checkout, independent of branch name. No selection file is required:
 
 ```bash
+mise run init                       # start PostgreSQL, create/migrate worktree database
 mise run db:create                  # empty worktree database
 mise run db:connection              # .NET connection string (no Docker required)
 mise run db:list

@@ -2,7 +2,8 @@
 
 Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, including system logging at
 `/api/system/logs`. Kubernetes health probes retain existing root paths. No duplicate JSON aliases at
-browser routes. Business JSON resources/commands still await the common PGRest/operation boundary.
+browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
+full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).
 
 ## Local dev/test mode
 
@@ -79,12 +80,22 @@ Before receiving/posting, configure existing GL public account numbers under `Sa
 Missing mappings render form feedback, not invented defaults. Posting-account records remain explicit
 process constructor inputs, not new business setup tables.
 
+## Planning and purchasing setup
+
+- `/planning/shortages`: current snapshot inquiry by item/location/planning date, completeness warnings,
+  time-phased coverage/shortages, supplier timing and evidence.
+- `/procure-to-pay/supplier-items`: paged supplier-link inquiry and calendar-day lead-time maintenance.
+- PO details include a read-only schedule preview alongside schedule execution and current logistics.
+
+See [planning interfaces](planning-interfaces.md) for CLI/HTTP equivalents and antiforgery requirements.
+No reservations, proposals or automatic buying.
+
 ## Still deferred
 
 - Standalone shipment/physical receipt collections and detail pages.
 - Custom split invoice selections, multi-line logistics forms and packaged measurement maintenance.
-- Statements/reconciliations UI, supplier/item setup and posting-account setup screens.
-- Supply-chain on-hand/movement/shortage inquiry pages and purchase proposals.
+- Statements/reconciliations UI and posting-account setup screens.
+- Standalone supply-chain on-hand/movement inquiry pages and purchase proposals.
 - Production authentication/authorization; no login work is a prerequisite for current local modeling.
 
 See [source organization](../src/README.md) and [business setup](../src/configuration-data/README.md).

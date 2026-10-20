@@ -21,13 +21,20 @@ public sealed class CliOutput(TextWriter output)
             output.WriteLine(JsonSerializer.Serialize(value, JsonOptions));
             return;
         }
-        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        Render(CreateConsole(output), JsonSerializer.SerializeToElement(value, JsonOptions));
+    }
+
+    internal static IAnsiConsole CreateConsole(TextWriter writer)
+    {
+        var terminal = ReferenceEquals(writer, Console.Out) && !Console.IsOutputRedirected
+            || ReferenceEquals(writer, Console.Error) && !Console.IsErrorRedirected;
+        var color = terminal && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"));
+        return AnsiConsole.Create(new AnsiConsoleSettings
         {
-            Ansi = AnsiSupport.No,
-            ColorSystem = ColorSystemSupport.NoColors,
-            Out = new AnsiConsoleOutput(output)
+            Ansi = color ? AnsiSupport.Detect : AnsiSupport.No,
+            ColorSystem = color ? ColorSystemSupport.Detect : ColorSystemSupport.NoColors,
+            Out = new AnsiConsoleOutput(writer)
         });
-        Render(console, JsonSerializer.SerializeToElement(value, JsonOptions));
     }
 
     private static void Render(IAnsiConsole console, JsonElement value)

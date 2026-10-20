@@ -44,6 +44,9 @@ public static class DerpApiEndpoints
                 ["self"] = new("/api"),
                 ["status"] = new("/api/status"),
                 ["schema"] = new("/api/schema"),
+                ["planningShortages"] = new("/api/planning/shortages"),
+                ["supplierItems"] = new("/api/purchasing/supplier-items"),
+                ["antiforgery"] = new("/api/antiforgery"),
                 ["live"] = new("/livez"),
                 ["ready"] = new("/readyz"),
             });
@@ -80,7 +83,11 @@ public static class DerpApiEndpoints
                     "links",
                     "error",
                     "camelCase"),
-                []),
+                [
+                    new("shortages", "/api/planning/shortages", "GET itemId, locationId, planningDate. Current advisory snapshot, including isComplete/issues."),
+                    new("supplier-items", "/api/purchasing/supplier-items", "GET itemId, limit (1–1000, default 100), offset; PUT /{vendorId}/{itemId} with leadTimeDays."),
+                    new("purchase-line-schedule", "/api/purchasing/orders/{orderId}/lines/{lineId}/schedule", "POST commandId, locationId, expectedDate. POST /preview is advisory and needs no commandId. Retain commandId for retries.")
+                ]),
             new Dictionary<string, ApiLink>
             {
                 ["self"] = new("/api/schema"),

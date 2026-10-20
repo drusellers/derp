@@ -1,0 +1,31 @@
+@page "/procure-to-pay/supplier-items"
+@model DERP.Web.Pages.ProcureToPay.SupplierItemsModel
+@{ ViewData["Title"] = "Supplier item lead times"; }
+<h1>Supplier item lead times</h1>
+<p>Calendar days (0–3650). No purchase prices, preferred vendors, quantity conversions or automatic buying.</p>
+<p><a asp-page="/Planning/Shortages">Shortage planning</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="get" class="editor">
+    <label>Item number <input asp-for="ItemNumber" required /></label>
+    <button type="submit">Show supplier links</button>
+</form>
+<table>
+    <caption>Supplier links for @Model.ItemNumber (includes inactive vendors)</caption>
+    <thead><tr><th>Vendor</th><th>Active</th><th>Calendar days</th></tr></thead>
+    <tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr><td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a></td><td>@row.VendorIsActive</td><td>@row.LeadTimeDays</td></tr>
+    }
+    </tbody>
+</table>
+@if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-Offset="@Math.Max(0, Model.Offset - 50)">Previous</a> }
+@if (Model.Rows.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
+<h2>Set supplier lead time</h2>
+<p>Creates or updates the vendor/item link through Purchasing. Active vendor required. This is audited master-data maintenance, not an immutable command receipt.</p>
+<form method="post" class="editor">
+    <label>Item number <input asp-for="ItemNumber" required /></label>
+    <label>Vendor number <input asp-for="Input.VendorNumber" required /></label>
+    <label>Lead time in calendar days <input asp-for="Input.LeadTimeDays" type="number" min="0" max="3650" required /></label>
+    <button type="submit">Save lead time</button>
+</form>

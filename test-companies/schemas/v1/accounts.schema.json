@@ -14,7 +14,7 @@
     },
     "items": {
       "type": "array",
-      "description": "Initial-load records. Public keys (or supplier/item pairs) must be unique; checked by the loader.",
+      "description": "Setup records for insert-only/update-only/upsert loading. Public keys (or supplier/item pairs) must be unique; checked by the loader. Omitted optional fields preserve existing values on update; explicit null clears.",
       "items": {
         "type": "object",
         "additionalProperties": false,

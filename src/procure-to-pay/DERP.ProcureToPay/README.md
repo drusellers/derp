@@ -33,7 +33,7 @@ Receipt posting debits Inventory / credits ReceivedNotInvoiced; invoice posting 
 
 `Operations`, `OperationGraph`, `OrderActions`, `ExplainOrder`, `ExplainReceiving`, `ExplainPreparation`, `ExplainInvoice`, `ExplainPayment`, `ExplainApplication`, `OrderHistory`, `PayablesHistory` and `OrderLineage` provide discovery, current previews, historical evidence and provenance. See [purchase-to-pay](../../../docs/purchase-to-pay.md) for transaction/retry details, strict matching, rounding, authorization, migrations and limits.
 
-Receipt accruals are implemented, **not full inventory costing**: valued issues, FIFO/average costing and COGS remain deferred. There are no purchasing/payables HTTP endpoints.
+Receipt accruals are implemented, **not full inventory costing**: valued issues, FIFO/average costing and COGS remain deferred. Purchasing schedule/previews and supplier-item setup have [HTTP, CLI and Web interfaces](../../../docs/planning-interfaces.md); other purchasing/payables HTTP endpoints remain deferred.
 
 
 ## Inspection contracts
@@ -43,7 +43,7 @@ Sales and Purchasing return `DERP.Abstractions.OperationPreview` from inspection
 
 ## Scheduling and planning inputs
 
-`SchedulePurchaseOrderLine` changes logistics separately from accepted commercial content. `SetSupplierItem` maintains audited calendar-day lead times in Purchasing. Planning reads a coherent snapshot without writing; see [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
+`SchedulePurchaseOrderLine` changes logistics separately from accepted commercial content. `SetSupplierItem` maintains audited calendar-day lead times in Purchasing through shared `SupplierItemSetup` rules. `SupplierItemSetup.SetInTransaction` accepts a caller-owned transaction and a batch, performs resource authorization and bounded batched validation, preserves the internal planning-write guard and never commits the caller transaction. DataLoader uses this boundary for atomic setup imports; ordinary `SetSupplierItem` retains its existing transaction/retry wrapper. `SupplierItems` provides bounded, authorized inquiry (including inactive vendor visibility) without command locks. Planning reads a coherent snapshot without writing; see [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
 
 Run:
 

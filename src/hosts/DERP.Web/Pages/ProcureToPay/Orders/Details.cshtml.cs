@@ -19,6 +19,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     public IReadOnlyList<PurchaseOperation> History { get; private set; } = [];
     public PurchaseFlow Flow { get; private set; } = null!;
     public IReadOnlyList<PurchaseLineSchedule> Schedules { get; private set; } = [];
+    public OperationPreview? SchedulePreview { get; private set; }
     [BindProperty] public CommandInput Input { get; set; } = new();
     public sealed class CommandInput
     {
@@ -72,6 +73,8 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                 case "Revise": await workflow.RevisePurchaseOrder(Input.CommandId, id, ct); break;
                 case "Cancel": await workflow.CancelPurchaseOrder(Input.CommandId, id, Input.Reason ?? "", ct); break;
                 case "Close": await workflow.ClosePurchaseOrder(Input.CommandId, id, ct); break;
+                case "PreviewSchedule":
+                    SchedulePreview = await workflow.ExplainPurchaseOrderLineSchedule(id, Line(), await Location(), Date(), ct); break;
                 case "Schedule":
                     await workflow.SchedulePurchaseOrderLine(Input.CommandId, id, Line(), await Location(), Date(), ct); break;
                 case "Receive":
@@ -84,6 +87,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                 default: throw new ArgumentException("Unknown order action.");
             }
         });
+        if (saved && SchedulePreview is not null) return Page();
         if (saved) return InvoiceId is { } invoiceId
             ? RedirectToPage("/ProcureToPay/Invoices/Details", new { id = invoiceId })
             : RedirectToPage(new { id });
@@ -103,7 +107,8 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         Actions = await workflow.OrderActions(id, ct);
         History = await workflow.OrderHistory(id, ct);
         Flow = await workflow.OrderLineage(id, ct);
-        Schedules = await db.LineSchedules.AsNoTracking().Where(s => ids.Contains(s.PurchaseOrderLineId)).ToListAsync(ct);
+        var lineIds = Order.Lines.Select(l => l.Id).ToArray();
+        Schedules = await db.LineSchedules.AsNoTracking().Where(s => lineIds.Contains(s.PurchaseOrderLineId)).ToListAsync(ct);
         return true;
     }
 }

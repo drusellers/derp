@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />

@@ -17,7 +17,7 @@ Posting-account records are explicit constructor inputs, **not persisted setup t
 
 ## Example company datasets
 
-The [test-company data convention](../../test-companies/README.md) captures portable JSON setup inputs using public master keys, starting with [v23](../../test-companies/v23/README.md). The files follow the ownership boundaries above; they are not new persistence modules or automatic seeds. No importer exists yet. v23 starts with purchased finished shirts and records in-house printing and print-on-demand fulfillment as future scenarios.
+The [test-company data convention](../../test-companies/README.md) captures portable JSON setup inputs using public master keys, starting with [v23](../../test-companies/v23/README.md). The files follow the ownership boundaries above; they are not new persistence modules or automatic seeds. [DERP.DataLoader](../integrations/DERP.DataLoader/README.md) explicitly loads these files through CLI `data-load` commands in one transaction. Posting mappings populate existing Sales/Purchasing host-configuration keys (account numbers, not UUIDs); no domain setup table or company/currency record is introduced. v23 starts with purchased finished shirts and records in-house printing and print-on-demand fulfillment as future scenarios.
 
 ## Future business setup
 

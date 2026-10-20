@@ -54,6 +54,11 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
     SerilogConfiguration.Configure(loggerConfiguration, context.Configuration, context.HostingEnvironment, logLevelSwitches));
 
 builder.Services.AddProblemDetails();
+// Keep malformed/missing JSON and query values as 400s in Development too.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
+builder.Services.AddScoped<PlanningWorkspace>();
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
@@ -152,6 +157,7 @@ app.UseRouting();
 app.UseStaticFiles();
 app.MapRazorPages();
 app.MapDerpApi();
+app.MapPlanningApi();
 app.MapDerpSystemEndpoints();
 
 app.Run();

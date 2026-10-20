@@ -140,6 +140,7 @@ public sealed partial class CliApp
                 : new(await s.Workflow.ReconcileReceiving(Date(p.GetValue(asOf)!), ct)), accounts: verb == "reconcile-receiving");
             group.Subcommands.Add(report);
         }
+        AddPurchasingPlanning(group, orders, options);
         return group;
     }
 }

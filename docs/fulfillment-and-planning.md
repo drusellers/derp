@@ -6,7 +6,8 @@
 2. Explicit SO need dates/fulfillment locations, PO expected dates/receiving locations, and supplier-item calendar-day lead times.
 3. On-demand, read-only, time-phased shortage preview for one item/location.
 
-Shared stock is pooled in previews, **not reserved**. No background engine, automatic PO generation, inventory costing/COGS, return/reversal workflow, order releases or HTTP endpoints are included. [PO proposals are the next slice](po-proposals-next.md).
+Shared stock is pooled in previews, **not reserved**. No background engine, automatic PO generation, inventory costing/COGS, return/reversal workflow or order releases are included. Shortage inquiry, purchasing schedule/previews and
+supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md); shipping HTTP endpoints remain deferred. [PO proposals are the next slice](po-proposals-next.md).
 
 ## Ownership
 

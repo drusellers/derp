@@ -1,6 +1,6 @@
 # Test companies
 
-Named, fictional businesses for thinking through DERP and eventually loading repeatable setup data. Start with [v23](v23/README.md), an online t-shirt retailer.
+Named, fictional businesses for thinking through DERP and loading repeatable setup data with [DERP.DataLoader](../src/integrations/DERP.DataLoader/README.md). Start with [v23](v23/README.md), an online t-shirt retailer.
 
 These are business datasets, not .NET test projects. Each company lives in `<company-code>/`, with a business narrative in `README.md` and portable inputs in `data/`. DERP currently supports one company per database; these are alternative datasets, not multi-tenant Company records.
 
@@ -25,18 +25,18 @@ JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase prope
 | `postingAccounts` / `posting-accounts.json` | Object | `orderToCash`, `procureToPay` (objects described below) |
 | `supplierItems` / `supplier-items.json` | Object with `items` array | `vendorNumber`, `itemNumber` (strings), `leadTimeDays` (integer) |
 
-Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null). Item optional field: `description` (string or null). Omission/null means no optional value for initial creation, not an instruction for future updates. Required fields cannot be null. Unknown fields are not extensions to the ERP model; revise the contract explicitly when needed.
+Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null). Item optional field: `description` (string or null). On creation, omission/null means no optional value. On updates, omission preserves the stored value and explicit null clears it. Required fields cannot be null. Unknown fields are not extensions to the ERP model; revise the contract explicitly when needed.
 
 ### Field constraints and identity
 
 - Master numbers and location codes are unique within their collection, uppercase ASCII matching `^[A-Z0-9][A-Z0-9._-]{0,49}$`. Names are nonblank, trimmed, at most 200 characters. Customer/vendor contact names are at most 200, emails 320, phones 50 characters. Use synthetic contacts and reserved example domains.
 - Account numbers are unique nonblank trimmed strings of at most 50 characters (GL does not impose the master-number character rule). `type` is exactly `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`.
-- `standardPrice` is a nonnegative selling-price default fitting numeric(19,4), at most 999999999999999.9999 with at most four decimal places. It is **not purchase cost or inventory valuation**. Future loaders must use decimal arithmetic, not binary floating-point persistence.
+- `standardPrice` is a nonnegative selling-price default fitting numeric(19,4), at most 999999999999999.9999 with at most four decimal places. It is **not purchase cost or inventory valuation**. The loader validates raw number tokens exactly before decimal persistence, without binary floating-point arithmetic.
 - `stockingUnit` matches `^[A-Z0-9][A-Z0-9._-]{0,9}$` and is immutable after creation. v23 uses `EA`; separate size/color combinations are separate items, not a new variants subsystem. Items have no active flag.
 - Supplier/item pairs are unique; both public-key references must resolve. Lead times are calendar days, integer 0–3650. They are not prices, preferred-vendor policy or purchase orders.
 - Company fields are descriptive metadata, not an existing persisted Company entity. `currencyCode` is a three-uppercase-letter example assumption, not multi-currency configuration.
 
-Use public keys in files, never preassigned database UUIDs. A future loader resolves these keys to stable UUIDs before invoking domain behavior; relationships in PostgreSQL still target UUIDs. Dataset references are initial-load lookups, not permission to renumber persisted masters.
+Use public keys in files, never preassigned database UUIDs. The loader batch-resolves public keys once at the start of each database attempt, before invoking domain behavior; relationships in PostgreSQL still target UUIDs. Input keys identify records, not permission to renumber persisted masters.
 
 ### Posting accounts
 
@@ -45,7 +45,7 @@ Use public keys in files, never preassigned database UUIDs. A future loader reso
 - `orderToCash`: `receivables` (Asset), `revenue` (Revenue), `cash` (Asset).
 - `procureToPay`: `inventory` (Asset), `receivedNotInvoiced` (Liability), `payables` (Liability), `cash` (Asset).
 
-Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They are **not persisted setup tables or DERP.Configuration keys**. See [business setup ownership](../src/configuration-data/README.md).
+Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../src/configuration-data/README.md).
 
 ## Editor schemas and validation
 
@@ -67,9 +67,9 @@ Collection documents use this envelope (including items themselves):
 }
 ```
 
-Use the corresponding schema for each file, not the item schema for other collections. `$schema` is optional for loaders but recommended for hand editing. Schemas reject unknown properties at every record/object level, require contract fields and constrain keys, lengths, enums, prices and lead times. The manifest requires every known type exactly once. The envelope is part of the proposed version-1 contract; there is no released loader to migrate.
+Use the corresponding schema for each file, not the item schema for other collections. `$schema` is optional for loaders but recommended for hand editing. Schemas reject unknown properties at every record/object level, require contract fields and constrain keys, lengths, enums, prices and lead times. The manifest requires every known type exactly once. The envelope is the version-1 contract consumed by the loader.
 
-Schema validation does **not** enforce public-key/pair uniqueness, unique manifest paths, dependency order, folder/profile agreement, reference resolution, account role types/active status or matching cash roles. Duplicate JSON property names must be rejected while parsing, before schema validation. These remain future loader responsibilities. Decimal-aware validation is necessary for exact price bounds/multiples; editor validators using binary floating point can disagree near boundaries. Schema references are editor hints, not permission for a future loader to fetch arbitrary schemas: select trusted local schemas by format version and manifest type.
+Schema validation does **not** enforce public-key/pair uniqueness, unique manifest paths, dependency order, folder/profile agreement, reference resolution, account role types/active status or matching cash roles. Duplicate JSON property names must be rejected while parsing, before schema validation. The C# loader enforces these rules in addition to JSON shape validation. Decimal-aware validation is necessary for exact price bounds/multiples; editor validators using binary floating point can disagree near boundaries. Schema references are editor hints only. The loader never fetches them; runtime validation is implemented in C# and tested against version-1 inputs.
 
 Run the repeatable schema tests (no database or .NET host needed):
 
@@ -81,15 +81,25 @@ python3 -m venv /tmp/derp-schema-venv
 
 ## Loading boundaries
 
-**No importer exists for this format yet.** Existing CLI commands do not consume these manifests or bulk-load these files. This change defines inputs, not automatic seeding, runtime loader validation, migrations or an executable loading guarantee.
+[DERP.DataLoader](../src/integrations/DERP.DataLoader/README.md) owns directory parsing, validation, batched public-key resolution and atomic dependency-ordered loading; the CLI is a thin host:
 
-A future loader must reject unknown format versions, duplicate keys/types/property names and unresolved references before writes; process dependencies in manifest order; and use domain constructors/operations with an explicit database and actor. Supplier-item maintenance belongs through `PurchasingAccounting.SetSupplierItem`. No direct SQL inserts that bypass workflow rules.
+```sh
+mise run init
+mise run cli -- data-load validate test-companies/v23/data --json
+mise run cli -- data-load preview test-companies/v23/data --json
+mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run web
+```
 
-Repeat-load/update and conflict policies are deferred to importer design. Never infer destructive resets, deletion, renumbering or overwrite behavior. Do not store database credentials here. Runtime configuration, IAM, payment terms, fiscal periods, opening balances and transactions are outside version 1. Stock and journals must eventually be created through supported posting boundaries, not fixture balance fields.
+Default mode is `upsert`; `--mode insert-only` skips existing records, and `--mode update-only` skips missing records. Eligible unchanged records retain UUID/audit versions. Updates apply required editable fields; omitted optional fields preserve, explicit null clears. No deletion, renumbering or immutable field changes. Missing/incompatible references after applying a mode fail the complete transaction.
+
+Writes require an explicit migrated database and actor. Masters use domain constructors/methods; supplier setup uses the same authorized Purchasing rules through its caller-owned transaction boundary. Posting mappings write existing host configuration keys. All stages commit together or roll back together; preview is read-only/advisory and execution rechecks current facts. See the loader README for diagnostics, scopes, retry and unknown-commit-outcome behavior.
+
+No automatic seeding, database creation/migration/reset, company/currency entities, HTTP uploads or opening transactions are introduced. Do not store credentials here. General runtime configuration, IAM, payment terms, fiscal periods, opening balances and transactions remain outside version 1. Stock and journals must be created through supported posting boundaries, not fixture balance fields.
 
 ## Review and validate with jq
 
-Run from the repository root. These are focused checks for the v23 example, not a complete reusable schema validator. jq number checks are a review aid; exact numeric(19,4) validation remains a future decimal-aware loader responsibility.
+Run from the repository root. These are focused checks for the v23 example, not a complete reusable schema validator. jq number checks are a review aid; the C# loader performs exact numeric(19,4) validation independently.
 
 ```sh
 D=test-companies/v23/data

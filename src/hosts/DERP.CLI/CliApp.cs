@@ -38,6 +38,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(Locations());
         root.Subcommands.Add(Configuration());
         root.Subcommands.Add(Purchasing());
+        root.Subcommands.Add(Planning());
+        root.Subcommands.Add(DataLoad());
         root.Subcommands.Add(Payables());
         root.Subcommands.Add(Sales());
         root.Subcommands.Add(Receivables());
@@ -81,7 +83,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
     }
 
     private void BindHost(Command command, bool writes,
-        Func<string, string, ParseResult, CancellationToken, Task<CommandResult>> action)
+        Func<string, string, ParseResult, CancellationToken, Task<CommandResult>> action,
+        Action<CommandResult, ParseResult>? renderHuman = null)
     {
         command.SetAction(async (parse, ct) =>
         {
@@ -94,9 +97,12 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
                 if (writes && (string.IsNullOrWhiteSpace(actorId) || actorId.Length > 200))
                     throw new ArgumentException("Writes require --actor or DERP_ACTOR (1–200 characters).");
                 var result = await action(connectionString, actorId ?? "cli-read-only", parse, ct);
-                new CliOutput(output).Write(result.Value, parse.GetValue(json));
+                if (!parse.GetValue(json) && renderHuman is not null) renderHuman(result, parse);
+                else new CliOutput(output).Write(result.Value, parse.GetValue(json));
                 return result.ExitCode;
             }
+            catch (DERP.DataLoader.DataLoadOutcomeUnknownException exception) { return Failure(parse, 5, exception.Message); }
+            catch (DERP.DataLoader.DataLoadException exception) { return DataLoadFailure(parse, exception); }
             catch (OperationCanceledException) { return Failure(parse, 130, "Command cancelled."); }
             catch (KeyNotFoundException exception) { return Failure(parse, 3, exception.Message); }
             catch (DERP.Abstractions.OperationBlockedException exception)

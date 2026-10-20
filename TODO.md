@@ -2,11 +2,7 @@
 
 Deferred CLI work (the existing procure-to-pay and order-to-cash command groups remain available):
 
-- [ ] Planning and purchasing scheduling/setup CLI
-  - Expose existing shortage previews by item/location/planning date, with incomplete-data and overdue-supply warnings.
-  - Add PO line scheduling and its read-only preview alongside the existing sales scheduling commands.
-  - Maintain supplier/item calendar-day lead times through the supported purchasing boundary.
-  - Keep shortage inquiry read-only; do not invent reservations, automatic buying or PO proposals not yet implemented.
+- [x] Planning and purchasing scheduling/setup CLI, HTTP operations and web UI — see [planning interfaces](docs/planning-interfaces.md). Shortage inquiry remains read-only; no proposals or automatic buying.
 - [ ] Item packaged measurements CLI
   - Inspect/add/update/remove existing packaged measurement profiles through item-domain methods.
   - Require explicit represented stocking quantity, dimensions/length unit and gross weight/mass unit.

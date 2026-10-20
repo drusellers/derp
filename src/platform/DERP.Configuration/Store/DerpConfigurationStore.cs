@@ -4,45 +4,49 @@ namespace DERP.Configuration;
 
 public sealed class DerpConfigurationStore(ConfigurationDbContext context) : IDerpConfigurationStore
 {
-    public async Task SetAsync(DerpConfigurationValue value, CancellationToken cancellationToken = default)
+    public Task SetAsync(DerpConfigurationValue value, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(value);
+        return SetManyAsync([value], cancellationToken);
+    }
 
-        var key = RequireValue(value.Key, nameof(value.Key));
-        var normalizedKey = ConfigurationKeys.NormalizeKey(key);
-        var environmentName = ConfigurationKeys.NormalizeEnvironmentName(value.EnvironmentName);
-        var contentType = RequireValue(value.ContentType, nameof(value.ContentType));
-
-        var entry = await context.ConfigurationEntries
-            .IgnoreQueryFilters()
-            .SingleOrDefaultAsync(
-                candidate => candidate.NormalizedKey == normalizedKey && candidate.EnvironmentName == environmentName,
-                cancellationToken);
-
-        if (entry is null)
+    /// <summary>Batch upsert in the supplied context/transaction; one lookup, never one query per key.</summary>
+    public async Task SetManyAsync(IReadOnlyList<DerpConfigurationValue> values, CancellationToken cancellationToken = default)
+    {
+        if (values.Count == 0) return;
+        var prepared = values.Select(value => new
         {
-            entry = new ConfigurationEntry
+            Value = value,
+            Key = RequireValue(value.Key, nameof(value.Key)),
+            Normalized = ConfigurationKeys.NormalizeKey(RequireValue(value.Key, nameof(value.Key))),
+            Environment = ConfigurationKeys.NormalizeEnvironmentName(value.EnvironmentName),
+            Type = RequireValue(value.ContentType, nameof(value.ContentType))
+        }).ToArray();
+        if (prepared.Select(v => (v.Normalized, v.Environment)).Distinct().Count() != prepared.Length)
+            throw new ArgumentException("Configuration keys/scopes must be unique within a batch.");
+        var keys = prepared.Select(v => v.Normalized).ToArray();
+        var environments = prepared.Select(v => v.Environment).Distinct().ToArray();
+        var entries = await context.ConfigurationEntries.IgnoreQueryFilters()
+            .Where(e => keys.Contains(e.NormalizedKey) && environments.Contains(e.EnvironmentName)).ToListAsync(cancellationToken);
+        var byKey = entries.ToDictionary(e => (e.NormalizedKey, e.EnvironmentName));
+        foreach (var item in prepared)
+        {
+            if (!byKey.TryGetValue((item.Normalized, item.Environment), out var entry))
             {
-                Id = Guid.NewGuid(),
-                Key = key,
-                NormalizedKey = normalizedKey,
-                EnvironmentName = environmentName,
-            };
-
-            context.ConfigurationEntries.Add(entry);
+                entry = new ConfigurationEntry { Id = Guid.NewGuid() };
+                context.ConfigurationEntries.Add(entry);
+            }
+            entry.Key = item.Key;
+            entry.NormalizedKey = item.Normalized;
+            entry.EnvironmentName = item.Environment;
+            entry.Value = item.Value.Value;
+            entry.ContentType = item.Type;
+            entry.Description = item.Value.Description;
+            entry.IsActive = true;
+            entry.IsDeleted = false;
+            entry.DeletedAt = null;
+            entry.DeletedBy = null;
         }
-
-        entry.Key = key;
-        entry.NormalizedKey = normalizedKey;
-        entry.EnvironmentName = environmentName;
-        entry.Value = value.Value;
-        entry.ContentType = contentType;
-        entry.Description = value.Description;
-        entry.IsActive = true;
-        entry.IsDeleted = false;
-        entry.DeletedAt = null;
-        entry.DeletedBy = null;
-
         await context.SaveChangesAsync(cancellationToken);
     }
 

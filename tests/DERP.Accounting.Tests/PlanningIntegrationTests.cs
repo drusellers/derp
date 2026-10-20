@@ -34,6 +34,48 @@ public sealed partial class PurchasingAccountingTests
     }
 
     [Test]
+    public async Task Supplier_setup_enlists_in_caller_transaction_and_rolls_back_without_weakening_guards()
+    {
+        await using var connection = await source.OpenConnectionAsync();
+        await using (var transaction = await connection.BeginTransactionAsync())
+        {
+            var setup = new SupplierItemSetup(new FixedTime(), new Actor("batch"), new Allow());
+            var rows = await setup.SetInTransaction(transaction, [new(vendor.Id, item.Id, 5)]);
+            Assert.That(rows.Single().CreatedBy, Is.EqualTo("batch"));
+            Assert.That((await setup.SetInTransaction(transaction, [new(vendor.Id, item.Id, 5)])).Single().Version,
+                Is.EqualTo(rows.Single().Version), "Unchanged batches do not rewrite audit/version.");
+            Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+                await new SupplierItemSetup(new FixedTime(), new Actor("batch"), new Deny("SetSupplierItem"))
+                    .SetInTransaction(transaction, [new(vendor.Id, item.Id, 6)]));
+            await transaction.RollbackAsync();
+        }
+        Assert.That(await Po.SupplierItems.CountAsync(), Is.Zero);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 3);
+        var row = await Po.SupplierItems.SingleAsync();
+        Po.Entry(row).Property(l => l.LeadTimeDays).CurrentValue = 6;
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await Po.SaveChangesAsync());
+    }
+
+    [Test]
+    public async Task Supplier_item_inquiry_is_bounded_authorized_and_retains_inactive_vendor_visibility()
+    {
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 3);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 7);
+        var rows = await workflow.SupplierItems(item.Id);
+        Assert.That(rows.Count, Is.EqualTo(1));
+        Assert.That(rows[0].LeadTimeDays, Is.EqualTo(7));
+        Assert.That(rows[0].VendorNumber, Is.EqualTo(vendor.Number));
+        Assert.That(rows[0].VendorIsActive, Is.True);
+        Assert.That(await workflow.SupplierItems(item.Id, 1, 1), Is.Empty);
+        Assert.ThrowsAsync<ArgumentException>(async () => await workflow.SupplierItems(item.Id, 0));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Make(new Deny("ReadSupplierItems")).SupplierItems(item.Id));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Make(new Deny("ReadVendor")).SupplierItems(item.Id));
+        vendor.Deactivate(); await contexts.OfType<DERP.Vendors.VendorsDbContext>().Single().SaveChangesAsync();
+        Assert.That((await workflow.SupplierItems(item.Id)).Single().VendorIsActive, Is.False);
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.SetSupplierItem(vendor.Id, item.Id, 1));
+    }
+
+    [Test]
     public async Task Preview_combines_sales_orders_net_receipts_and_shipments_without_writes_or_duplicate_supply()
     {
         await workflow.SetSupplierItem(vendor.Id, item.Id, 2);

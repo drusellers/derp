@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using DERP.GL;
 using DERP.Migrations;
@@ -283,6 +285,119 @@ public sealed class WebWriteTests
         }));
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Configure Purchasing:Accounts:Inventory"));
         Assert.That(await Get(payment), Does.Contain("Draft"));
+    }
+
+    [Test]
+    public async Task Planning_web_and_http_support_setup_previews_scheduling_replay_and_incomplete_inputs()
+    {
+        var vendorPath = await Master("vendors", "PLAN-V", "Planning vendor");
+        var itemPath = await Master("items", "PLAN-I", "Planning item");
+        var locationPath = await Master("locations", "PLAN-L", "Planning location");
+        Guid MasterId(string path) => Guid.Parse(Regex.Match(path, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value);
+        var itemId = MasterId(itemPath);
+        var vendorId = MasterId(vendorPath);
+        var locationId = MasterId(locationPath);
+        const string setup = "/procure-to-pay/supplier-items";
+        using (var saved = await Post(setup, new()
+        {
+            ["ItemNumber"] = "PLAN-I", ["Input.VendorNumber"] = "PLAN-V", ["Input.LeadTimeDays"] = "3",
+        })) await AssertRedirect(saved);
+        Assert.That(await Get(setup + "?ItemNumber=PLAN-I"), Does.Contain("PLAN-V"));
+        using (var invalid = await Post(setup, new()
+        {
+            ["ItemNumber"] = "PLAN-I", ["Input.VendorNumber"] = "PLAN-V", ["Input.LeadTimeDays"] = "-1",
+        })) Assert.That(await invalid.Content.ReadAsStringAsync(), Does.Contain("between 0 and 3650"));
+
+        var purchase = await Create("/procure-to-pay/orders/new", new()
+        {
+            ["Input.PartnerNumber"] = "PLAN-V", ["Input.Date"] = "2026-01-15",
+        });
+        await OrderAction(purchase, "AddLine", new() { ["Input.ItemNumber"] = "PLAN-I", ["Input.Quantity"] = "4", ["Input.Price"] = "10" });
+        await OrderAction(purchase, "Submit");
+        await Master("customers", "PLAN-C", "Planning customer");
+        var sale = await Create("/order-to-cash/orders/new", new()
+        {
+            ["Input.PartnerNumber"] = "PLAN-C", ["Input.Date"] = "2026-01-15",
+        });
+        await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "PLAN-I", ["Input.Quantity"] = "8", ["Input.Price"] = "20" });
+        await OrderAction(sale, "Submit");
+        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = "PLAN-L" });
+        var shortagePath = $"/api/planning/shortages?itemId={itemId}&locationId={locationId}&planningDate=2026-01-15";
+        using (var result = await client.GetFromJsonAsync<JsonDocument>(shortagePath))
+            Assert.That(result!.RootElement.GetProperty("data").GetProperty("isComplete").GetBoolean(), Is.False);
+        Assert.That(await Get("/planning/shortages?ItemNumber=PLAN-I&LocationCode=PLAN-L&PlanningDate=2026-01-15"),
+            Does.Contain("UnscheduledSupply"));
+
+        await using var db = new DERP.Purchasing.PurchasingDbContext(ModuleContexts.Options<DERP.Purchasing.PurchasingDbContext>("purchasing", connectionString));
+        var orderId = Guid.Parse(purchase.Split('/').Last());
+        var lineId = await db.PurchaseOrderLines.Where(l => l.PurchaseOrderId == orderId).Select(l => l.Id).SingleAsync();
+        var schedulePath = $"/api/purchasing/orders/{orderId}/lines/{lineId}/schedule";
+        var request = new { commandId = Guid.NewGuid(), locationId, expectedDate = "2026-01-15" };
+        // Unsafe requests require both the cookie and header token, even in local dev/test mode.
+        using (var noToken = await client.PostAsJsonAsync(schedulePath, request))
+            Assert.That(noToken.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        using (var tokens = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
+            client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", tokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
+        try
+        {
+            using (var preview = await client.PostAsJsonAsync(schedulePath + "/preview", request))
+            {
+                Assert.That(preview.StatusCode, Is.EqualTo(HttpStatusCode.OK), await preview.Content.ReadAsStringAsync());
+                Assert.That(await db.LineSchedules.AnyAsync(l => l.Id == lineId), Is.False);
+            }
+            using (var browserPreview = await Post(purchase, new()
+            {
+                ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "PreviewSchedule",
+                ["Input.LineNumber"] = "1", ["Input.LocationCode"] = "PLAN-L", ["Input.Date"] = "2026-01-15",
+            }))
+                Assert.That(await browserPreview.Content.ReadAsStringAsync(), Does.Contain("Advisory only; no schedule changed"));
+            using (var blockedPreview = await client.PostAsJsonAsync(schedulePath + "/preview", new { locationId, expectedDate = "2026-01-14" }))
+            {
+                Assert.That(blockedPreview.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                using var result = JsonDocument.Parse(await blockedPreview.Content.ReadAsStringAsync());
+                Assert.That(result.RootElement.GetProperty("data").GetProperty("evaluation").GetProperty("outcome").GetString(), Is.EqualTo("blocked"));
+            }
+            using (var blocked = await client.PostAsJsonAsync(schedulePath, new { commandId = Guid.NewGuid(), locationId, expectedDate = "2026-01-14" }))
+            {
+                Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+                Assert.That(blocked.Content.Headers.ContentType!.MediaType, Is.EqualTo("application/problem+json"));
+                using var result = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
+                Assert.That(result.RootElement.GetProperty("evaluation").GetProperty("outcome").GetString(), Is.EqualTo("blocked"));
+            }
+            using (var missingOrder = await client.PostAsJsonAsync($"/api/purchasing/orders/{Guid.NewGuid()}/lines/{lineId}/schedule/preview", request))
+                Assert.That(missingOrder.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            for (var i = 0; i < 2; i++)
+            {
+                using var saved = await client.PostAsJsonAsync(schedulePath, request);
+                Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK), await saved.Content.ReadAsStringAsync());
+            }
+            Assert.That(await db.LineSchedules.CountAsync(l => l.Id == lineId), Is.EqualTo(1));
+            Assert.That(await Get(purchase), Does.Contain("Expected 2026-01-15"));
+            using (var changed = await client.PostAsJsonAsync(schedulePath, new { request.commandId, locationId, expectedDate = "2026-01-16" }))
+                Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            using (var supplier = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = 5 }))
+                Assert.That(supplier.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            using (var invalid = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = -1 }))
+                Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            using (var missing = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { }))
+                Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await missing.Content.ReadAsStringAsync());
+            using (var links = await client.GetFromJsonAsync<JsonDocument>($"/api/purchasing/supplier-items?itemId={itemId}"))
+                Assert.That(links!.RootElement.GetProperty("data")[0].GetProperty("leadTimeDays").GetInt32(), Is.EqualTo(5));
+            using (var complete = await client.GetFromJsonAsync<JsonDocument>(shortagePath))
+            {
+                var data = complete!.RootElement.GetProperty("data");
+                Assert.That(data.GetProperty("isComplete").GetBoolean(), Is.True);
+                Assert.That(data.GetProperty("calculation").GetProperty("totalShortage").GetDecimal(), Is.EqualTo(4));
+            }
+            var planningHtml = await Get("/planning/shortages?ItemNumber=PLAN-I&LocationCode=PLAN-L&PlanningDate=2026-01-15");
+            Assert.That(planningHtml, Does.Contain("EXPEDITE required"));
+            Assert.That(planningHtml, Does.Contain("PurchaseOrderLine"));
+            using (var missing = await client.GetAsync($"/api/planning/shortages?itemId={Guid.NewGuid()}&locationId={locationId}&planningDate=2026-01-15"))
+                Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            using (var invalid = await client.GetAsync($"/api/purchasing/supplier-items?itemId={itemId}&limit=0"))
+                Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        }
+        finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
     }
 
     private async Task<string> Master(string kind, string? number, string name) => await Create($"/master-data/{kind}/new", new()

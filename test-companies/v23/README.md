@@ -25,7 +25,19 @@ We want to explore **all three models over time**, not choose one permanently:
 
 ## What these files do not do
 
-There is **no importer yet**. The manifest is a proposed loading input standard, not a CLI command or automatic seed. Company metadata and posting-account mappings do not create new persisted setup tables.
+Load the setup explicitly (not an automatic seed):
+
+```sh
+mise run init
+mise run cli -- data-load validate test-companies/v23/data --json
+mise run cli -- data-load preview test-companies/v23/data --json
+mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run web
+```
+
+Open http://localhost:5263. Default upsert is repeatable; insert-only/update-only modes are also supported.
+See [loader behavior](../../src/integrations/DERP.DataLoader/README.md). Company metadata creates no
+company/currency entity; posting mappings populate existing host configuration keys, not new domain setup tables.
 
 There are no opening balances, stock quantities, orders, shipments, invoices, payments or journals here. Begin any future transaction scenario from separately loaded setup and use supported domain posting operations. Setup alone leaves stock and financial balances at zero in a fresh database.
 

@@ -11,7 +11,7 @@ DERP is organized by shared ERP capabilities and end-to-end business processes, 
 | [finance](finance/) | GL owns accounts, journals and postings |
 | [supply-chain](supply-chain/) | Stock owns quantity movements; Planning owns read-only shortage previews |
 | [platform](platform/) | Abstractions, Data, Configuration and IAM: common contracts and runtime capabilities |
-| [integrations](integrations/) | EDI: generic X12 codec and partner profiles |
+| [integrations](integrations/) | EDI: generic X12 codec and partner profiles; DataLoader: strict JSON data-directory validation and atomic setup loading |
 | [hosts](hosts/) | Web, CLI and Migrations: entry points and composition |
 
 ## Placement and dependency rules

@@ -35,6 +35,7 @@ Prepare invoice selects all remaining received quantities. Date means need/expec
         <option value="AddLine">Add draft line</option><option value="ChangeLine">Change draft line</option>
         <option value="Submit">Submit</option><option value="Revise">Revise rejected order</option>
         <option value="Cancel">Cancel</option><option value="Close">Close</option>
+        <option value="PreviewSchedule">Preview line schedule (read-only)</option>
         <option value="Schedule">Schedule line</option><option value="Receive">Receive line quantity</option>
         <option value="PrepareInvoice">Prepare remaining invoice</option>
     </select></label>
@@ -49,6 +50,13 @@ Prepare invoice selects all remaining received quantities. Date means need/expec
     <label>Cancellation reason <input asp-for="Input.Reason" /></label>
     <button type="submit">Execute operation</button>
 </form>
+@if (Model.SchedulePreview is { } preview)
+{
+    <section><h2>Schedule preview · @preview.Evaluation.Outcome</h2>
+        <p>Advisory only; no schedule changed. Graph @preview.GraphId v@preview.DefinitionVersion</p>
+        <ul>@foreach (var step in preview.Evaluation.Steps) { <li>@step.State · @step.Explanation</li> }</ul>
+    </section>
+}
 <h2>Current action previews</h2>
 <p class="muted">Advisory evaluations of current facts. Commands always recheck.</p>
 @foreach (var action in Model.Actions)

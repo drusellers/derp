@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.ProcureToPay;
 
+public sealed record SupplierItemInfo(Guid VendorId, Guid ItemId, string VendorNumber, string VendorName,
+    bool VendorIsActive, int LeadTimeDays, Guid Version);
+
 public sealed partial class PurchasingAccounting
 {
     private static DecisionGraph ScheduleGraph => new("SchedulePurchaseOrderLine", 1, "permitted",
@@ -55,18 +58,28 @@ public sealed partial class PurchasingAccounting
             await EvaluatePurchaseSchedule(s, order, lineId, locationId, expectedDate, permitted, ct));
     }, ct);
 
+    public Task<IReadOnlyList<SupplierItemInfo>> SupplierItems(Guid itemId, int limit = 100, int offset = 0,
+        CancellationToken ct = default) => Run<IReadOnlyList<SupplierItemInfo>>(async s =>
+    {
+        if (itemId == Guid.Empty || limit is < 1 or > 1000 || offset < 0)
+            throw new ArgumentException("Item, limit 1–1000 and nonnegative offset are required.");
+        await Require("ReadSupplierItems", itemId, ct);
+        if (!await s.Inventory.Items.AnyAsync(i => i.Id == itemId, ct))
+            throw new KeyNotFoundException("Item was not found.");
+        var links = await s.Purchasing.SupplierItems.AsNoTracking().Where(l => l.ItemId == itemId)
+            .OrderBy(l => l.VendorId).Skip(offset).Take(limit).ToListAsync(ct);
+        foreach (var link in links) await Require("ReadVendor", link.VendorId, ct);
+        var ids = links.Select(l => l.VendorId).ToArray();
+        var vendors = await s.Vendors.Vendors.AsNoTracking().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        return links.Select(l => new SupplierItemInfo(l.VendorId, l.ItemId, vendors[l.VendorId].Number,
+            vendors[l.VendorId].Name, vendors[l.VendorId].IsActive, l.LeadTimeDays, l.Version)).ToArray();
+    }, ct);
+
     /// <summary>Audited master-data upsert. Lead time is calendar days, not a business-day calendar.</summary>
     public Task<SupplierItem> SetSupplierItem(Guid vendorId, Guid itemId, int leadTimeDays, CancellationToken ct = default) => Run(async s =>
     {
-        await Require("SetSupplierItem", vendorId, ct);
-        await Require("SetSupplierItem", itemId, ct);
-        if (!await s.Vendors.Vendors.AnyAsync(v => v.Id == vendorId && v.IsActive, ct)
-            || !await s.Inventory.Items.AnyAsync(i => i.Id == itemId, ct))
-            throw new InvalidOperationException("An active vendor and existing item are required.");
-        var row = await s.Purchasing.SupplierItems.SingleOrDefaultAsync(l => l.VendorId == vendorId && l.ItemId == itemId, ct);
-        if (row is null) { row = new SupplierItem(vendorId, itemId, leadTimeDays); s.Purchasing.Add(row); }
-        else row.SetLeadTime(leadTimeDays);
-        await s.Purchasing.SaveChangesAsync(ct);
-        return row;
+        var rows = await new SupplierItemSetup(timeProvider, currentActor, authorizer)
+            .Apply(s.Vendors, s.Inventory, s.Purchasing, [new(vendorId, itemId, leadTimeDays)], ct);
+        return rows[0];
     }, ct);
 }

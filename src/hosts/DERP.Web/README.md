@@ -103,6 +103,16 @@ silently select the first account. Domain posting evaluations validate account t
 See [order-to-cash](../../../docs/cli-order-to-cash.md) and [purchase-to-pay](../../../docs/cli-purchase-to-pay.md).
 There is no persisted generic setup entity or posting-account setup screen yet.
 
+## Planning and purchasing setup
+
+`/planning/shortages` exposes current snapshot shortage inquiry, completeness issues, coverage and supplier timing.
+`/procure-to-pay/supplier-items` provides lead-time setup/inquiry. PO details include schedule execution and
+read-only scheduling previews. No proposals, reservations or automatic buying.
+
+See [planning interfaces](../../../docs/planning-interfaces.md) for all routes, JSON bodies, CLI equivalents
+and the antiforgery cookie/header flow required for PUT/POST HTTP operations. These endpoints retain the
+local `web-dev` actor and permissive authorizer; they are not production-secured.
+
 ## API endpoints
 
 Current bootstrap endpoints:

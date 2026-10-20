@@ -8,8 +8,12 @@ ASPNETCORE_ENVIRONMENT = "Development"
 description = "Start the local PostgreSQL dependency."
 run = "bash scripts/local-db.sh postgres"
 
+[tasks.init]
+description = "Initialize this workspace: start PostgreSQL, create its database if missing, and apply migrations (no reset or seed)."
+run = "bash scripts/local-db.sh migrate"
+
 [tasks.web]
-description = "Run DERP.Web on http://localhost:5263."
+description = "Run DERP.Web on http://localhost:5263 (run init first)."
 run = "bash scripts/local-db.sh web"
 
 [tasks.cli]

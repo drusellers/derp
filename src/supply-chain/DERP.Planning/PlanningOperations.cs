@@ -48,8 +48,10 @@ public sealed class PlanningOperations(NpgsqlDataSource dataSource, TimeProvider
             await context.Database.UseTransactionAsync(transaction, ct);
         }
         await stock.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
-        var item = await inventory.Items.SingleAsync(i => i.Id == itemId, ct);
-        var location = await locations.Locations.SingleAsync(l => l.Id == locationId, ct);
+        var item = await inventory.Items.SingleOrDefaultAsync(i => i.Id == itemId, ct)
+            ?? throw new KeyNotFoundException("Item was not found.");
+        var location = await locations.Locations.SingleOrDefaultAsync(l => l.Id == locationId, ct)
+            ?? throw new KeyNotFoundException("Location was not found.");
         var evaluatedAt = timeProvider.GetUtcNow();
         var issues = new List<PlanningIssue>();
         var movements = await stock.Movements.Where(m => m.ItemId == itemId

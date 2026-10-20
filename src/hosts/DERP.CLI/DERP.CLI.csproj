@@ -10,6 +10,7 @@
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
     <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
     <ProjectReference Include="../../supply-chain/DERP.Stock/DERP.Stock.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
     <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
@@ -19,5 +20,6 @@
     <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
     <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
     <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
+    <ProjectReference Include="../../integrations/DERP.DataLoader/DERP.DataLoader.csproj" />
   </ItemGroup>
 </Project>

@@ -108,10 +108,12 @@ public sealed partial class PurchasingAccounting(NpgsqlDataSource dataSource, Pu
         return await authorizer.IsAllowed(verb, id, ct) ? null : Denied(verb);
     }
 
-    private static Task<PurchaseOrder> InspectOrder(PurchasingSession s, Guid id, CancellationToken ct) =>
-        s.Purchasing.PurchaseOrders.AsNoTracking().Include(o => o.Lines).SingleAsync(o => o.Id == id, ct);
+    private static async Task<PurchaseOrder> InspectOrder(PurchasingSession s, Guid id, CancellationToken ct) =>
+        await s.Purchasing.PurchaseOrders.AsNoTracking().Include(o => o.Lines).SingleOrDefaultAsync(o => o.Id == id, ct)
+            ?? throw new KeyNotFoundException("Purchase order was not found.");
 
-    private static Task<PurchaseOrder> Order(PurchasingSession s, Guid id, CancellationToken ct) =>
-        s.Purchasing.PurchaseOrders.FromSqlInterpolated($"SELECT * FROM purchasing.purchase_orders WHERE id = {id} FOR UPDATE")
-            .Include(o => o.Lines).SingleAsync(ct);
+    private static async Task<PurchaseOrder> Order(PurchasingSession s, Guid id, CancellationToken ct) =>
+        await s.Purchasing.PurchaseOrders.FromSqlInterpolated($"SELECT * FROM purchasing.purchase_orders WHERE id = {id} FOR UPDATE")
+            .Include(o => o.Lines).SingleOrDefaultAsync(ct)
+            ?? throw new KeyNotFoundException("Purchase order was not found.");
 }
