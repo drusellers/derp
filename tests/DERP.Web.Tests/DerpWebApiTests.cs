@@ -277,7 +277,7 @@ public sealed class DerpWebApiTests
                 throw new DirectoryNotFoundException("Could not find the derp solution root.");
             }
 
-            return Path.Combine(directory.FullName, "src", "DERP.Web");
+            return Path.Combine(directory.FullName, "src", "hosts", "DERP.Web");
         }
     }
 }

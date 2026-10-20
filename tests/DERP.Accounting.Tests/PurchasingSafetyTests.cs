@@ -11,6 +11,9 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
+using DERP.OrderToCash;
+using DERP.ProcureToPay;
+
 namespace DERP.Accounting.Tests;
 
 public sealed partial class PurchasingAccountingTests

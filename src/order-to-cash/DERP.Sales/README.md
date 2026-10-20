@@ -1,0 +1,34 @@
+# DERP.Sales
+
+Basic sales-order persistence in PostgreSQL schema `sales`:
+
+- `sales_orders`: UUID, sequence-generated zero-padded unique order number, customer UUID and order date.
+- `sales_order_lines`: UUID, order UUID, positive line number, inventory item UUID, positive quantity and nonnegative agreed unit price.
+- Quantity and price use `numeric(19,4)`; domain methods reject excess precision/range instead of silently rounding.
+- Both tables use shared audit columns and optimistic concurrency through `AddDerpSales`.
+- Orders have Draft/Accepted/Rejected/Cancelled/Closed lifecycle states. `order_operations` stores immutable command receipts with sequence, actor/time, before/after state, definition/order versions, request, trace and evidence snapshots.
+
+Real database foreign keys target `customers.customers(id)` and `inventory.items(id)`, never editable master numbers. Key-only reference mappings are excluded from Sales migrations; Sales does not own or modify master data. Apply Customers, Inventory, Locations and Stock migrations first (the standalone runner already does this). Referenced masters cannot be deleted. Deleting an unprocessed draft cascades to its lines; non-draft orders and operation history are retained, and receipts restrict order deletion.
+
+```csharp
+services.AddDerpSales(options => options.ConnectionString = connectionString);
+
+var order = new SalesOrder(customerId, new DateOnly(2026, 10, 20));
+order.AddLine(itemId, quantity: 2.5m, unitPrice: 12.3456m);
+db.SalesOrders.Add(order);
+await db.SaveChangesAsync(); // assigns order.Number
+```
+
+Prices are explicit snapshots: changing an item's standard price does not change existing lines. Load the complete Lines collection before adding lines to an existing order; numbering is unique within each order. Concurrent additions of the same line number fail the database unique constraint and require reload/retry.
+
+Empty drafts are allowed; submission checks authorization, draft state, active customer and nonempty lines through an executable versioned decision graph. Rejected orders must be explicitly revised before editing; accepted/historical content is frozen. `DERP.OrderToCash.SalesAccounting` supplies CreateOrder/AddOrderLine/ChangeOrderLine/SubmitOrder/ReviseOrder/CancelOrder/CloseOrder commands, previews, action discovery and retained history. Closing requires full posted billing and shipping, not payment; cancellation requires no active invoices or shipments. Direct entity/EF access is not a supported business-operation API. Sales owns posted shipment documents and line schedules; Stock movements are posted through the Accounting integration boundary. No discounts, taxes, currency conversion or accounting writes belong to this module. See [decision-graph style and future reuse](../../../docs/decision-graphs.md). [DERP.OrderToCash](../DERP.OrderToCash/README.md) prepares Receivables invoices from these orders, supports split quantities, prevents overbilling and coordinates atomic posting into GL. Invoice rounding is defined there; orders themselves remain non-accounting documents. Once invoiced, source order/line FKs prevent their deletion. Raw SQL bypasses application auditing/concurrency and PostgreSQL may round excess numeric scale.
+
+## Fulfillment and planning
+
+`SalesAccounting.ScheduleOrderLine` sets one current need date/location in `line_schedules`, separately from frozen agreed terms. `ShipOrder` atomically posts immutable `shipments`/`shipment_lines`, Stock issues and versioned evidence; `Fulfillment` derives remaining demand and lineage. No COGS, persistent reservations or returns. Deployment triggers retain shipments; raw INSERT is not a supported API. Legacy documents get no invented schedules or shipments. Close/Cancel use definition v2 with v1 retained. See [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
+
+## Future consideration: releases
+
+We may want to support sales-order **releases** later: scheduled quantities and delivery dates against an order line, allowing one order commitment to be fulfilled in multiple releases. This is a future design consideration, not part of the current model or a committed implementation.
+
+Deployment migration/snapshot: `src/hosts/DERP.Migrations/Migrations/Sales/`. Unit/model tests: `tests/DERP.Sales.Tests/`. Cross-module PostgreSQL tests in `tests/DERP.Migrations.Tests/` exercise both EF migrations and idempotent SQL in disposable databases.

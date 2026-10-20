@@ -1,0 +1,27 @@
+# Source map
+
+DERP is organized by shared ERP capabilities and end-to-end business processes, not technical layers.
+
+| Folder | Projects / responsibility |
+| --- | --- |
+| [master-data](master-data/) | Customers, Vendors, Inventory (item master), Locations: shared identities used across processes |
+| [configuration-data](configuration-data/README.md) | Navigation guide to domain-owned business setup; not a separate assembly |
+| [procure-to-pay](procure-to-pay/) | Purchasing owns POs/receipts; Payables owns vendor invoices/payments; ProcureToPay coordinates lifecycle, receiving, billing and settlement |
+| [order-to-cash](order-to-cash/) | Sales owns SOs/shipments; Receivables owns invoices/receipts; OrderToCash coordinates lifecycle, shipping, billing and settlement |
+| [finance](finance/) | GL owns accounts, journals and postings |
+| [supply-chain](supply-chain/) | Stock owns quantity movements; Planning owns read-only shortage previews |
+| [platform](platform/) | Abstractions, Data, Configuration and IAM: common contracts and runtime capabilities |
+| [integrations](integrations/) | EDI: generic X12 codec and partner profiles |
+| [hosts](hosts/) | Web, CLI and Migrations: entry points and composition |
+
+## Placement and dependency rules
+
+- Shared customer/vendor/item/location identities belong in master data, not a process-specific copy.
+- Document modules retain their entities, invariants, schemas and migrations. A grouping folder is not a new dependency boundary or database schema.
+- `DERP.OrderToCash.SalesAccounting` and `DERP.ProcureToPay.PurchasingAccounting` own cross-module transactions. Neither process coordinator depends on the other or the other process's document modules.
+- GL, Stock and master data are shared capabilities; do not place them exclusively inside either commercial process.
+- Business setup stays with its domain owner; technical application settings remain in `DERP.Configuration`. See the [setup guide](configuration-data/README.md).
+- Shared contracts belong in `DERP.Abstractions`; shared infrastructure belongs in platform modules. Do not introduce generic frameworks just to connect folders.
+- Tests remain flat under `../tests`; `DERP.Accounting.Tests` exercises both process coordinators and their integrations.
+
+Existing project names/namespaces remain stable except that the former `DERP.Accounting` assembly is replaced by [DERP.OrderToCash](order-to-cash/DERP.OrderToCash/README.md) and [DERP.ProcureToPay](procure-to-pay/DERP.ProcureToPay/README.md). Their shared `ProcessOperation` and `OperationBlockedException` contracts live in Abstractions. No database changes accompany this source reorganization.

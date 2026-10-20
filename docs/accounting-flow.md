@@ -12,7 +12,7 @@ These are DERP design choices informed by Great Plains, not a reproduction of GP
 | Receivables Management | DERP.Receivables | receivables | Invoices, receipts and applications; billing settings and credit memos remain planned |
 | General Ledger (GL) | DERP.GL | gl | Chart of accounts, journal entries and postings |
 
-Customers, the Inventory item master, basic Sales orders, the GL foundation and the first Receivables accounting loop are implemented. `DERP.Accounting` coordinates order invoicing, invoice/receipt posting, partial applications and as-of reconciliation; see [its usage and limits](../src/DERP.Accounting/README.md). Schemas express ownership within one PostgreSQL database; they are not separate services or automatic security boundaries.
+Customers, the Inventory item master, basic Sales orders, the GL foundation and the first Receivables accounting loop are implemented. `DERP.OrderToCash` coordinates order invoicing, invoice/receipt posting, partial applications and as-of reconciliation; see [its usage and limits](../src/order-to-cash/DERP.OrderToCash/README.md). Schemas express ownership within one PostgreSQL database; they are not separate services or automatic security boundaries.
 
 The business flow is:
 
@@ -38,9 +38,9 @@ An ordinary sales order creates no receivable or GL entry. Shipping and billing 
 
 Receivables tracks *which customer owes what*. GL tracks balances by account, not individual unpaid invoices. Receipt applications connect receipts to invoices, support partial settlements, and create no additional GL entry: recognizing the cash receipt already did that. Posted unapplied receipts reduce net customer debt and GL AR immediately; applications only allocate that credit. Write-offs and credit memos remain future work.
 
-The [Customers module](../src/DERP.Customers/README.md) owns the shared customer master. Sales orders and receivables documents reference its stable UUID CustomerId, rather than keeping independent customer identities or referencing the editable customer number. See [master-data identity](master-data-identity.md) for the surrogate/public-key distinction. Keep sales-specific settings in Sales and billing/accounting settings (payment terms, credit policy, balances) in Receivables. Inactive customers remain available for historical documents and collecting existing invoices; new-order workflows should check active status. Snapshot document details where later master-data changes must not alter history.
+The [Customers module](../src/master-data/DERP.Customers/README.md) owns the shared customer master. Sales orders and receivables documents reference its stable UUID CustomerId, rather than keeping independent customer identities or referencing the editable customer number. See [master-data identity](master-data-identity.md) for the surrogate/public-key distinction. Keep sales-specific settings in Sales and billing/accounting settings (payment terms, credit policy, balances) in Receivables. Inactive customers remain available for historical documents and collecting existing invoices; new-order workflows should check active status. Snapshot document details where later master-data changes must not alter history.
 
-The [Inventory item master](../src/DERP.Inventory/README.md) provides the other Sales prerequisite: ItemId, editable item number, name, description and standard price. Order lines reference ItemId and snapshot their agreed unit price, rather than changing when the master price changes. Stock owns quantity movements/on-hand and Sales owns linked quantity-only shipments. Inventory costing and COGS remain future work. See [fulfillment and planning](fulfillment-and-planning.md).
+The [Inventory item master](../src/master-data/DERP.Inventory/README.md) provides the other Sales prerequisite: ItemId, editable item number, name, description and standard price. Order lines reference ItemId and snapshot their agreed unit price, rather than changing when the master price changes. Stock owns quantity movements/on-hand and Sales owns linked quantity-only shipments. Inventory costing and COGS remain future work. See [fulfillment and planning](fulfillment-and-planning.md).
 
 ## Worked example
 
@@ -60,7 +60,7 @@ This example assumes revenue is earned at billing. Subscriptions may instead cre
 ## Integration rules
 
 - Each module owns its writes; Sales and Receivables do not construct arbitrary GL table rows.
-- `DERP.Accounting.SalesAccounting` posts the receivable document and its balanced GL journal atomically in one serializable PostgreSQL transaction. Failure of either save leaves neither side posted. Invoice preparation is a separate, non-accounting operation.
+- `DERP.OrderToCash.SalesAccounting` posts the receivable document and its balanced GL journal atomically in one serializable PostgreSQL transaction. Failure of either save leaves neither side posted. Invoice preparation is a separate, non-accounting operation.
 - The workflow explicitly shares one connection/transaction across fresh EF contexts, including common audit interceptors. Independent SaveChanges calls alone are not atomic.
 - The initial GL source key is unique on (source module, source document ID). Retries must retrieve the existing journal rather than post twice.
 - This slice allows one journal per source document. If a document later produces several accounting events, introduce an event identity before relaxing that constraint.
@@ -70,11 +70,11 @@ This example assumes revenue is earned at billing. Subscriptions may instead cre
 
 ## GL foundation
 
-See [DERP.GL](../src/DERP.GL/README.md) for the implemented model and limits.
+See [DERP.GL](../src/finance/DERP.GL/README.md) for the implemented model and limits.
 
 ## Implemented first slice
 
-See [Receivables](../src/DERP.Receivables/README.md) and [Accounting](../src/DERP.Accounting/README.md). The first loop is an untaxed service sale: order → draft invoice → posted invoice/journal → posted receipt/journal → partial/full application. Split invoicing retains order-line links; drafts also reserve billable quantities. Preparation snapshots customer/item names and agreed order prices. Round each line extension to two decimals, away from zero, then sum rounded lines.
+See [Receivables](../src/order-to-cash/DERP.Receivables/README.md) and [Accounting](../src/order-to-cash/DERP.OrderToCash/README.md). The first loop is an untaxed service sale: order → draft invoice → posted invoice/journal → posted receipt/journal → partial/full application. Split invoicing retains order-line links; drafts also reserve billable quantities. Preparation snapshots customer/item names and agreed order prices. Round each line extension to two decimals, away from zero, then sum rounded lines.
 
 Next slices:
 

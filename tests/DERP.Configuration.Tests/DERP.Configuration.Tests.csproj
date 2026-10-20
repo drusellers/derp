@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DERP.Configuration\DERP.Configuration.csproj" />
+    <ProjectReference Include="../../src/platform/DERP.Configuration/DERP.Configuration.csproj" />
   </ItemGroup>
 
 </Project>

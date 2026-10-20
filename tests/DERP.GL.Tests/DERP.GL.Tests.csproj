@@ -12,6 +12,6 @@
     <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
     <Using Include="NUnit.Framework" />
-    <ProjectReference Include="../../src/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../src/finance/DERP.GL/DERP.GL.csproj" />
   </ItemGroup>
 </Project>

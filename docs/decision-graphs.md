@@ -77,7 +77,7 @@ Preparing an invoice has no accounting effect. Posting it atomically creates the
 
 ### Contracts and definitions
 
-`src/DERP.Abstractions/BusinessOperations.cs` contains:
+`src/platform/DERP.Abstractions/BusinessOperations.cs` contains:
 
 - `IOperationAuthorizer`: host-supplied, resource-aware permission checks, separate from auditing identity.
 - `DecisionGraph`, `DecisionNode`, `DecisionOutcome`: neutral, versioned definitions with explicit branches.
@@ -143,7 +143,7 @@ Denied operations throw before reading/disclosing business data and do not write
 
 ### Transactions and concurrency
 
-`DERP.Accounting` coordinates fresh module contexts on one shared transaction, with the existing bounded whole-operation retry policy. Sales and non-receiving Purchasing operations use SERIALIZABLE; Purchasing receiving uses READ COMMITTED with explicit PO/Stock locks as explained in [purchase-to-pay](purchase-to-pay.md). Inspection does not take command row locks. Never retry one failed `SaveChanges` against stale tracked state.
+`DERP.OrderToCash` and `DERP.ProcureToPay` coordinate fresh module contexts on one shared transaction, with the existing bounded whole-operation retry policy. Sales and non-receiving Purchasing operations use SERIALIZABLE; Purchasing receiving uses READ COMMITTED with explicit PO/Stock locks as explained in [purchase-to-pay](purchase-to-pay.md). Inspection does not take command row locks. Never retry one failed `SaveChanges` against stale tracked state.
 
 Sales persistence guards freeze non-draft content, validate lifecycle transitions, retain non-draft orders, and touch the parent order's concurrency token on line edits. Receivables preserves cancelled invoices and freezes cancelled/posted content. Normal EF guards are application protections; raw SQL, bulk writes, or direct domain construction can bypass workflow checks and must not be exposed as business APIs.
 

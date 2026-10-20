@@ -1,0 +1,12 @@
+[
+  {
+    "code": "MAIN",
+    "name": "Main Fulfillment Stockroom",
+    "isActive": true
+  },
+  {
+    "code": "OVERFLOW",
+    "name": "Overflow Storage",
+    "isActive": true
+  }
+]

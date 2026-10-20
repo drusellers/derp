@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "companyCode": "v23",
+  "files": [
+    {
+      "type": "company",
+      "path": "company.json"
+    },
+    {
+      "type": "customers",
+      "path": "customers.json"
+    },
+    {
+      "type": "vendors",
+      "path": "vendors.json"
+    },
+    {
+      "type": "items",
+      "path": "items.json"
+    },
+    {
+      "type": "locations",
+      "path": "locations.json"
+    },
+    {
+      "type": "accounts",
+      "path": "accounts.json"
+    },
+    {
+      "type": "postingAccounts",
+      "path": "posting-accounts.json"
+    },
+    {
+      "type": "supplierItems",
+      "path": "supplier-items.json"
+    }
+  ]
+}

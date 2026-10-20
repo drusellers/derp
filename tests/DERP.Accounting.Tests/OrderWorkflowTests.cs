@@ -3,6 +3,9 @@ using DERP.Receivables;
 using DERP.Sales;
 using Microsoft.EntityFrameworkCore;
 
+using DERP.OrderToCash;
+using DERP.ProcureToPay;
+
 namespace DERP.Accounting.Tests;
 
 public sealed partial class SalesAccountingTests

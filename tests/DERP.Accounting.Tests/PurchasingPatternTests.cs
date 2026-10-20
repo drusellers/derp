@@ -2,6 +2,9 @@ using DERP.Abstractions;
 using DERP.Payables;
 using Microsoft.EntityFrameworkCore;
 
+using DERP.OrderToCash;
+using DERP.ProcureToPay;
+
 namespace DERP.Accounting.Tests;
 
 public sealed partial class PurchasingAccountingTests

@@ -1,25 +1,40 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/DERP.Abstractions/DERP.Abstractions.csproj" />
-    <Project Path="src/DERP.Accounting/DERP.Accounting.csproj" />
-    <Project Path="src/DERP.CLI/DERP.CLI.csproj" />
-    <Project Path="src/DERP.Configuration/DERP.Configuration.csproj" />
-    <Project Path="src/DERP.Customers/DERP.Customers.csproj" />
-    <Project Path="src/DERP.Data/DERP.Data.csproj" />
-    <Project Path="src/DERP.EDI/DERP.EDI.csproj" />
-    <Project Path="src/DERP.GL/DERP.GL.csproj" />
-    <Project Path="src/DERP.IAM/DERP.IAM.csproj" />
-    <Project Path="src/DERP.Inventory/DERP.Inventory.csproj" />
-    <Project Path="src/DERP.Locations/DERP.Locations.csproj" />
-    <Project Path="src/DERP.Migrations/DERP.Migrations.csproj" />
-    <Project Path="src/DERP.Payables/DERP.Payables.csproj" />
-    <Project Path="src/DERP.Planning/DERP.Planning.csproj" />
-    <Project Path="src/DERP.Purchasing/DERP.Purchasing.csproj" />
-    <Project Path="src/DERP.Receivables/DERP.Receivables.csproj" />
-    <Project Path="src/DERP.Sales/DERP.Sales.csproj" />
-    <Project Path="src/DERP.Stock/DERP.Stock.csproj" />
-    <Project Path="src/DERP.Vendors/DERP.Vendors.csproj" />
-    <Project Path="src/DERP.Web/DERP.Web.csproj" />
+  <Folder Name="/src/master-data/">
+    <Project Path="src/master-data/DERP.Customers/DERP.Customers.csproj" />
+    <Project Path="src/master-data/DERP.Inventory/DERP.Inventory.csproj" />
+    <Project Path="src/master-data/DERP.Locations/DERP.Locations.csproj" />
+    <Project Path="src/master-data/DERP.Vendors/DERP.Vendors.csproj" />
+  </Folder>
+  <Folder Name="/src/procure-to-pay/">
+    <Project Path="src/procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <Project Path="src/procure-to-pay/DERP.Payables/DERP.Payables.csproj" />
+    <Project Path="src/procure-to-pay/DERP.Purchasing/DERP.Purchasing.csproj" />
+  </Folder>
+  <Folder Name="/src/order-to-cash/">
+    <Project Path="src/order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <Project Path="src/order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
+    <Project Path="src/order-to-cash/DERP.Sales/DERP.Sales.csproj" />
+  </Folder>
+  <Folder Name="/src/finance/">
+    <Project Path="src/finance/DERP.GL/DERP.GL.csproj" />
+  </Folder>
+  <Folder Name="/src/supply-chain/">
+    <Project Path="src/supply-chain/DERP.Planning/DERP.Planning.csproj" />
+    <Project Path="src/supply-chain/DERP.Stock/DERP.Stock.csproj" />
+  </Folder>
+  <Folder Name="/src/platform/">
+    <Project Path="src/platform/DERP.Abstractions/DERP.Abstractions.csproj" />
+    <Project Path="src/platform/DERP.Configuration/DERP.Configuration.csproj" />
+    <Project Path="src/platform/DERP.Data/DERP.Data.csproj" />
+    <Project Path="src/platform/DERP.IAM/DERP.IAM.csproj" />
+  </Folder>
+  <Folder Name="/src/integrations/">
+    <Project Path="src/integrations/DERP.EDI/DERP.EDI.csproj" />
+  </Folder>
+  <Folder Name="/src/hosts/">
+    <Project Path="src/hosts/DERP.CLI/DERP.CLI.csproj" />
+    <Project Path="src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
+    <Project Path="src/hosts/DERP.Web/DERP.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DERP.Accounting.Tests/DERP.Accounting.Tests.csproj" />

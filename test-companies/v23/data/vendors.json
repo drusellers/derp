@@ -1,0 +1,18 @@
+[
+  {
+    "number": "VEND-THREAD",
+    "name": "Threadline Finished Apparel",
+    "contactName": "Sam Taylor",
+    "email": "sales@threadline.example",
+    "phone": null,
+    "isActive": true
+  },
+  {
+    "number": "VEND-INK",
+    "name": "Inkworks Finished Tees",
+    "contactName": "Casey Reed",
+    "email": "sales@inkworks.example",
+    "phone": null,
+    "isActive": true
+  }
+]

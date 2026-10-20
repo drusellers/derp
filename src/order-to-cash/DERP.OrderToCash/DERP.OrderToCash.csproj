@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
+    <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
+    <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
+    <ProjectReference Include="../../order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
+    <ProjectReference Include="../../supply-chain/DERP.Stock/DERP.Stock.csproj" />
+    <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+  </ItemGroup>
+</Project>

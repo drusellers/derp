@@ -1,6 +1,6 @@
 # PostgreSQL migrations
 
-Initial EF Core migrations and snapshots for all implemented persistent modules live in `src/DERP.Migrations/Migrations/`. The standalone runner does not boot the web host or its database-backed configuration provider.
+Initial EF Core migrations and snapshots for all implemented persistent modules live in `src/hosts/DERP.Migrations/Migrations/`. The standalone runner does not boot the web host or its database-backed configuration provider.
 
 | Context | Module schema | Business tables |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ From the repository root:
 
 ```bash
 dotnet tool restore
-dotnet run --project src/DERP.Migrations -- script
+dotnet run --project src/hosts/DERP.Migrations -- script
 ```
 
 This does not connect to PostgreSQL. It writes idempotent SQL to:
@@ -47,7 +47,7 @@ This does not connect to PostgreSQL. It writes idempotent SQL to:
 Generated SQL is ignored by git; migrations and snapshots are checked-in source. Optional output directory:
 
 ```bash
-dotnet run --project src/DERP.Migrations -- script /tmp/derp-sql
+dotnet run --project src/hosts/DERP.Migrations -- script /tmp/derp-sql
 ```
 
 ## Apply when ready
@@ -57,7 +57,7 @@ dotnet run --project src/DERP.Migrations -- script /tmp/derp-sql
 ```bash
 docker compose up -d postgres
 export ConnectionStrings__Derp='Host=localhost;Port=54329;Database=derp_review;Username=derp;Password=derp'
-dotnet run --project src/DERP.Migrations -- update
+dotnet run --project src/hosts/DERP.Migrations -- update
 ```
 
 The runner requires this explicit environment variable and prints the host/database target. It can create a missing database if the login has permission (the Compose login does). It does not reset/drop existing databases. Running again applies only pending migrations.
@@ -65,7 +65,7 @@ The runner requires this explicit environment variable and prints the host/datab
 The same environment variable selects the database when running DERP.Web. Its YAML currently defaults to `derp_test`, which is used by destructive tests; use the explicit review connection instead:
 
 ```bash
-dotnet run --project src/DERP.Web
+dotnet run --project src/hosts/DERP.Web
 ```
 
 Alternatively, create the database yourself and apply the reviewed SQL with a PostgreSQL client. For the Compose instance:
@@ -116,8 +116,8 @@ The repository-local dotnet-ef tool is pinned to 10.0.10, matching EF Core. Alwa
 
 ```bash
 dotnet ef migrations add AddCustomerAddresses \
-  --project src/DERP.Migrations \
-  --startup-project src/DERP.Migrations \
+  --project src/hosts/DERP.Migrations \
+  --startup-project src/hosts/DERP.Migrations \
   --context CustomersDbContext \
   --output-dir Migrations/Customers
 ```

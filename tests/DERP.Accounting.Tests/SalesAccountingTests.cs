@@ -8,6 +8,9 @@ using DERP.Sales;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
+using DERP.OrderToCash;
+using DERP.ProcureToPay;
+
 namespace DERP.Accounting.Tests;
 
 [NonParallelizable]

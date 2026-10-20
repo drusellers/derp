@@ -11,8 +11,9 @@
     <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
     <Using Include="NUnit.Framework" />
-    <ProjectReference Include="../../src/DERP.Migrations/DERP.Migrations.csproj" />
-    <ProjectReference Include="../../src/DERP.Accounting/DERP.Accounting.csproj" />
-    <ProjectReference Include="../../src/DERP.Planning/DERP.Planning.csproj" />
+    <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
+    <ProjectReference Include="../../src/order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <ProjectReference Include="../../src/procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../src/supply-chain/DERP.Planning/DERP.Planning.csproj" />
   </ItemGroup>
 </Project>

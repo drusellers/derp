@@ -1,0 +1,13 @@
+{
+  "orderToCash": {
+    "receivables": "1100",
+    "revenue": "4000",
+    "cash": "1000"
+  },
+  "procureToPay": {
+    "inventory": "1200",
+    "receivedNotInvoiced": "2100",
+    "payables": "2000",
+    "cash": "1000"
+  }
+}

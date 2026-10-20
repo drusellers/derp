@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DERP.Data\DERP.Data.csproj" />
+    <ProjectReference Include="../../src/platform/DERP.Data/DERP.Data.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,105 @@
+# Test companies
+
+Named, fictional businesses for thinking through DERP and eventually loading repeatable setup data. Start with [v23](v23/README.md), an online t-shirt retailer.
+
+These are business datasets, not .NET test projects. Each company lives in `<company-code>/`, with a business narrative in `README.md` and portable inputs in `data/`. DERP currently supports one company per database; these are alternative datasets, not multi-tenant Company records.
+
+## Version 1 JSON contract
+
+JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase properties, string enums and numeric prices (not quoted amounts). Collection files contain top-level arrays; metadata and posting mappings contain objects. No comments, duplicate JSON property names, database UUIDs, audit fields or concurrency versions.
+
+`data/manifest.json` is an object with required fields:
+
+- `formatVersion`: integer `1`.
+- `companyCode`: nonempty string matching the folder name and company profile.
+- `files`: ordered array of `{ "type": "...", "path": "..." }` objects. Paths are unique filenames relative to `data/`, with no absolute paths or parent traversal. Types are unique and drawn from the table below. Include every listed type exactly once, in dependency order: profile, independent masters/accounts, then referencing setup.
+
+| Type / conventional filename | Shape | Required fields |
+| --- | --- | --- |
+| `company` / `company.json` | Object | `code`, `name`, `description`, `currencyCode` (strings) |
+| `customers` / `customers.json` | Array | `number`, `name` (strings), `isActive` (boolean) |
+| `vendors` / `vendors.json` | Array | Same as customers |
+| `items` / `items.json` | Array | `number`, `name`, `stockingUnit` (strings), `standardPrice` (number) |
+| `locations` / `locations.json` | Array | `code`, `name` (strings), `isActive` (boolean) |
+| `accounts` / `accounts.json` | Array | `number`, `name`, `type` (strings), `isActive` (boolean) |
+| `postingAccounts` / `posting-accounts.json` | Object | `orderToCash`, `procureToPay` (objects described below) |
+| `supplierItems` / `supplier-items.json` | Array | `vendorNumber`, `itemNumber` (strings), `leadTimeDays` (integer) |
+
+Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null). Item optional field: `description` (string or null). Omission/null means no optional value for initial creation, not an instruction for future updates. Required fields cannot be null. Unknown fields are not extensions to the ERP model; revise the contract explicitly when needed.
+
+### Field constraints and identity
+
+- Master numbers and location codes are unique within their collection, uppercase ASCII matching `^[A-Z0-9][A-Z0-9._-]{0,49}$`. Names are nonblank, trimmed, at most 200 characters. Customer/vendor contact names are at most 200, emails 320, phones 50 characters. Use synthetic contacts and reserved example domains.
+- Account numbers are unique nonblank trimmed strings of at most 50 characters (GL does not impose the master-number character rule). `type` is exactly `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`.
+- `standardPrice` is a nonnegative selling-price default fitting numeric(19,4), at most 999999999999999.9999 with at most four decimal places. It is **not purchase cost or inventory valuation**. Future loaders must use decimal arithmetic, not binary floating-point persistence.
+- `stockingUnit` matches `^[A-Z0-9][A-Z0-9._-]{0,9}$` and is immutable after creation. v23 uses `EA`; separate size/color combinations are separate items, not a new variants subsystem. Items have no active flag.
+- Supplier/item pairs are unique; both public-key references must resolve. Lead times are calendar days, integer 0–3650. They are not prices, preferred-vendor policy or purchase orders.
+- Company fields are descriptive metadata, not an existing persisted Company entity. `currencyCode` is a three-uppercase-letter example assumption, not multi-currency configuration.
+
+Use public keys in files, never preassigned database UUIDs. A future loader resolves these keys to stable UUIDs before invoking domain behavior; relationships in PostgreSQL still target UUIDs. Dataset references are initial-load lookups, not permission to renumber persisted masters.
+
+### Posting accounts
+
+`posting-accounts.json` contains account-number strings:
+
+- `orderToCash`: `receivables` (Asset), `revenue` (Revenue), `cash` (Asset).
+- `procureToPay`: `inventory` (Asset), `receivedNotInvoiced` (Liability), `payables` (Liability), `cash` (Asset).
+
+Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They are **not persisted setup tables or DERP.Configuration keys**. See [business setup ownership](../src/configuration-data/README.md).
+
+## Loading boundaries
+
+**No importer exists for this format yet.** Existing CLI commands do not consume these manifests or bulk-load these files. This change defines inputs, not automatic seeding, JSON Schema validation, migrations or an executable loading guarantee.
+
+A future loader must reject unknown format versions, duplicate keys/types/property names and unresolved references before writes; process dependencies in manifest order; and use domain constructors/operations with an explicit database and actor. Supplier-item maintenance belongs through `PurchasingAccounting.SetSupplierItem`. No direct SQL inserts that bypass workflow rules.
+
+Repeat-load/update and conflict policies are deferred to importer design. Never infer destructive resets, deletion, renumbering or overwrite behavior. Do not store database credentials here. Runtime configuration, IAM, payment terms, fiscal periods, opening balances and transactions are outside version 1. Stock and journals must eventually be created through supported posting boundaries, not fixture balance fields.
+
+## Review and validate with jq
+
+Run from the repository root. These are focused checks for the v23 example, not a complete reusable schema validator. jq number checks are a review aid; exact numeric(19,4) validation remains a future decimal-aware loader responsibility.
+
+```sh
+D=test-companies/v23/data
+for file in "$D"/*.json; do jq -e . "$file" >/dev/null || exit 1; done
+jq -r '.files[].path' "$D/manifest.json" | while IFS= read -r file; do
+  test -f "$D/$file" || exit 1
+done
+
+jq -e 'length == (map(.number) | unique | length)' "$D/customers.json"
+jq -e 'length == (map(.number) | unique | length)' "$D/vendors.json"
+jq -e 'length == (map(.number) | unique | length)' "$D/accounts.json"
+jq -e 'length == (map(.code) | unique | length)' "$D/locations.json"
+jq -e 'length == 12 and
+  length == (map(.number) | unique | length) and
+  all(.[]; .stockingUnit == "EA" and
+    (.standardPrice | type == "number" and . >= 0 and
+      . <= 999999999999999.9999 and (. * 10000 | round) == (. * 10000)))' "$D/items.json"
+jq -e 'all(.[]; .isActive | type == "boolean")' "$D/customers.json" "$D/vendors.json" "$D/locations.json"
+jq -e 'all(.[]; (.isActive | type == "boolean") and
+  (.type | IN("Asset", "Liability", "Equity", "Revenue", "Expense")))' "$D/accounts.json"
+
+jq -en --slurpfile vendors "$D/vendors.json" --slurpfile items "$D/items.json" \
+  --slurpfile suppliers "$D/supplier-items.json" '
+  $suppliers[0] as $s |
+  ($s | length) == ($s | map([.vendorNumber, .itemNumber]) | unique | length) and
+  all($s[]; . as $r |
+    (.leadTimeDays | type == "number" and . == floor and . >= 0 and . <= 3650) and
+    any($vendors[0][]; .number == $r.vendorNumber) and
+    any($items[0][]; .number == $r.itemNumber)) and
+  all($items[0][]; .number as $n | any($s[]; .itemNumber == $n))'
+
+jq -en --slurpfile accounts "$D/accounts.json" --slurpfile posting "$D/posting-accounts.json" '
+  def valid($n; $t): any($accounts[0][]; .number == $n and .type == $t and .isActive == true);
+  $posting[0] as $p |
+  valid($p.orderToCash.receivables; "Asset") and
+  valid($p.orderToCash.revenue; "Revenue") and
+  valid($p.orderToCash.cash; "Asset") and
+  valid($p.procureToPay.inventory; "Asset") and
+  valid($p.procureToPay.receivedNotInvoiced; "Liability") and
+  valid($p.procureToPay.payables; "Liability") and
+  valid($p.procureToPay.cash; "Asset") and
+  $p.orderToCash.cash == $p.procureToPay.cash'
+```
+
+For quick exploration: `jq '.[] | {number, name, standardPrice}' "$D/items.json"` or `jq '.procureToPay' "$D/posting-accounts.json"`.

@@ -13,6 +13,6 @@
     <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
     <Using Include="NUnit.Framework" />
-    <ProjectReference Include="../../src/DERP.Purchasing/DERP.Purchasing.csproj" />
+    <ProjectReference Include="../../src/procure-to-pay/DERP.Purchasing/DERP.Purchasing.csproj" />
   </ItemGroup>
 </Project>

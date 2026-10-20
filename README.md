@@ -13,6 +13,14 @@ This is not intended to become a production ERP. It is a learning project for ex
 - Embed a controlled JavaScript scripting engine using Jint.
 - Model traditional ERP ideas while also considering SaaS business models.
 
+## Source Organization
+
+Browse the [ERP source map](src/README.md): shared masters, procure-to-pay, order-to-cash, finance, supply chain, platform, integrations and hosts. The [business setup guide](src/configuration-data/README.md) distinguishes domain-owned setup from technical application configuration.
+
+## Test Companies
+
+[Test companies](test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-companies/v23/README.md), an online t-shirt retailer. These are setup files and documentation only; an executable loader is deferred.
+
 ## Architecture Direction
 
 The project will be built around shared platform capabilities and independently understandable business modules.
@@ -86,45 +94,45 @@ The initial implementation supports a local identity store. The model separates 
 
 `DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID surrogate key, editable unique `customer_number` (sequence-generated and zero-padded by default), name, primary contact details and active/inactive status. Sales orders and Receivables documents reference this same customer identity. Billing terms, credit policy and balances belong in Receivables, not the customer master.
 
-See [DERP.Customers](src/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
+See [DERP.Customers](src/master-data/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
 
-Customer full-text search uses ParadeDB pg_search through the official EF Core provider. Start with `db.Customers.SearchCustomers(text).Take(20).ToListAsync(ct)`; it defaults to active customers and ranks matches across number/name/contact fields. For direct `EF.Functions.MatchAny/MatchAll/Score` examples and matching semantics, see [Customers search](src/DERP.Customers/README.md#search-with-pg_search).
+Customer full-text search uses ParadeDB pg_search through the official EF Core provider. Start with `db.Customers.SearchCustomers(text).Take(20).ToListAsync(ct)`; it defaults to active customers and ranks matches across number/name/contact fields. For direct `EF.Functions.MatchAny/MatchAll/Score` examples and matching semantics, see [Customers search](src/master-data/DERP.Customers/README.md#search-with-pg_search).
 
 ## Vendors
 
 `DERP.Vendors` owns the supplier master in `vendors.vendors`: stable UUID, editable unique sequence-generated vendor number, name, primary contact details and active status. Purchase orders and Payables documents share `VendorId`. Payment terms, balances and payments belong in Payables, not this master.
 
-See [DERP.Vendors](src/DERP.Vendors/README.md). Purchasing, physical receiving and Payables are implemented; see [purchase-to-pay](docs/purchase-to-pay.md).
+See [DERP.Vendors](src/master-data/DERP.Vendors/README.md). Purchasing, physical receiving and Payables are implemented; see [purchase-to-pay](docs/purchase-to-pay.md).
 
 ## Inventory
 
 `DERP.Inventory` owns the initial item master in schema `inventory`: UUID primary key, editable unique `item_number` with zero-padded sequence defaults, name, description and standard price. Sales order lines reference the item UUID and snapshot the agreed price. Each item has one immutable stocking unit (EA by default). Stock tracking is implemented in DERP.Stock; valuation remains deferred.
 
-See [DERP.Inventory](src/DERP.Inventory/README.md).
+See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
 
 ## Locations
 
-`DERP.Locations` owns the flat inventory location master in `locations.locations`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; location hierarchies remain deferred. See [DERP.Locations](src/DERP.Locations/README.md).
+`DERP.Locations` owns the flat inventory location master in `locations.locations`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; location hierarchies remain deferred. See [DERP.Locations](src/master-data/DERP.Locations/README.md).
 
 ## Stock
 
-`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic location transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. Stock itself remains quantity-only; Accounting now integrates PO receiving and receipt accrual GL. Quantity-only sales fulfillment is implemented through SalesAccounting; full inventory costing/COGS remain deferred. See [DERP.Stock](src/DERP.Stock/README.md).
+`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic location transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. Stock itself remains quantity-only; Accounting now integrates PO receiving and receipt accrual GL. Quantity-only sales fulfillment is implemented through SalesAccounting; full inventory costing/COGS remain deferred. See [DERP.Stock](src/supply-chain/DERP.Stock/README.md).
 
 ## Fulfillment and planning
 
-Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/DERP.Planning/README.md) and the [PO proposals follow-on](docs/po-proposals-next.md).
+Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/supply-chain/DERP.Planning/README.md) and the [PO proposals follow-on](docs/po-proposals-next.md).
 
 ## Sales
 
-`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; quantity-only shipments and mutable logistics schedules are implemented. See the [decision-graph design guide](docs/decision-graphs.md) and [reusable workflow implementation/review prompt](docs/prompts/decision-graph-pattern.md). [DERP.Accounting](src/DERP.Accounting/README.md) now prepares invoices and coordinates Receivables/GL posting.
+`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/order-to-cash/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; quantity-only shipments and mutable logistics schedules are implemented. See the [decision-graph design guide](docs/decision-graphs.md) and [reusable workflow implementation/review prompt](docs/prompts/decision-graph-pattern.md). [DERP.OrderToCash](src/order-to-cash/DERP.OrderToCash/README.md) now prepares invoices and coordinates Receivables/GL posting.
 
 ## Purchasing
 
-`DERP.Purchasing` owns `purchasing.purchase_orders` and `purchasing.purchase_order_lines`: vendor/item UUID foreign keys, generated order numbers, order dates, quantities and agreed unit-cost snapshots. See [DERP.Purchasing](src/DERP.Purchasing/README.md). PO lifecycle and physical receipts are implemented, with atomic Stock/accrual posting through Accounting.
+`DERP.Purchasing` owns `purchasing.purchase_orders` and `purchasing.purchase_order_lines`: vendor/item UUID foreign keys, generated order numbers, order dates, quantities and agreed unit-cost snapshots. See [DERP.Purchasing](src/procure-to-pay/DERP.Purchasing/README.md). PO lifecycle and physical receipts are implemented, with atomic Stock/accrual posting through Accounting.
 
 ## Payables
 
-`DERP.Payables` owns receipt-matched vendor invoices, payments and applications. `PurchasingAccounting` coordinates receipt accruals, AP/GL posting, vendor settlement and as-of AP/received-not-invoiced reconciliation. See [DERP.Payables](src/DERP.Payables/README.md) and [purchase-to-pay](docs/purchase-to-pay.md). Full inventory costing, taxes, variances and corrective documents remain deferred.
+`DERP.Payables` owns receipt-matched vendor invoices, payments and applications. `PurchasingAccounting` coordinates receipt accruals, AP/GL posting, vendor settlement and as-of AP/received-not-invoiced reconciliation. See [DERP.Payables](src/procure-to-pay/DERP.Payables/README.md) and [purchase-to-pay](docs/purchase-to-pay.md). Full inventory costing, taxes, variances and corrective documents remain deferred.
 
 ## Common PGRest Capability
 
@@ -167,13 +175,13 @@ System log endpoints:
 
 ## Command-Line Interface
 
-`DERP.CLI` uses System.CommandLine and Spectre.Console. General Ledger commands live under `gl`: account management, draft journals (including atomic JSON/stdin entry), validation/posting, account balances/ledgers and trial balance.
+`DERP.CLI` uses System.CommandLine and Spectre.Console. It exposes shared masters/configuration, `gl` accounting, `purchasing`/`ap` purchase-to-pay, `sales`/`ar` order-to-cash, and `stock` quantity movements/inquiry. Sales, Purchasing and Stock also expose offline `operations` discovery and versioned `graph` export as Mermaid or JSON. See the [CLI backlog](TODO.md) for deferred planning/purchasing scheduling and item-measurement commands.
 
 ```bash
-dotnet run --project src/DERP.CLI -- gl --help
+dotnet run --project src/hosts/DERP.CLI -- gl --help
 ```
 
-Select a database explicitly with `ConnectionStrings__Derp` (or `--connection`); writes require `DERP_ACTOR` (or `--actor`). This is a trusted direct-database administration tool; actor labels are not authentication. See [DERP.CLI](src/DERP.CLI/README.md) for commands, JSON input/output, exit codes and safety boundaries.
+Select a database explicitly with `ConnectionStrings__Derp` (or `--connection`); writes require `DERP_ACTOR` (or `--actor`). This is a trusted direct-database administration tool; actor labels are not authentication. See [DERP.CLI](src/hosts/DERP.CLI/README.md) for commands, JSON input/output, exit codes and safety boundaries.
 
 ## EDI X12
 
@@ -181,12 +189,12 @@ Select a database explicitly with `ConnectionStrings__Derp` (or `--connection`);
 file-based trading-partner profiles. Drive it through `DERP.CLI edi`:
 
 ```bash
-dotnet run --project src/DERP.CLI -- edi --help
+dotnet run --project src/hosts/DERP.CLI -- edi --help
 ```
 
 No database or network connection is required. Document-specific schemas and ERP
 processing are future work; VAN/FTP delivery is explicitly deferred.
-See [DERP.EDI](src/DERP.EDI/README.md) for sample files and the X12 document checklist.
+See [DERP.EDI](src/integrations/DERP.EDI/README.md) for sample files and the X12 document checklist.
 
 ## Scripting
 
@@ -213,11 +221,11 @@ The first business module. General Ledger is the accounting foundation for most 
 
 The initial `DERP.GL` module owns PostgreSQL schema `gl`: chart of accounts, journal entries containing multiple debit/credit postings, Draft → Posted validation, audit columns and concurrency guards. CLI inquiry includes as-of balances, account ledgers and trial balance; fiscal periods and HTTP reporting remain future work.
 
-See [DERP.GL](src/DERP.GL/README.md) and the [Sales → Receivables → GL design](docs/accounting-flow.md).
+See [DERP.GL](src/finance/DERP.GL/README.md) and the [Sales → Receivables → GL design](docs/accounting-flow.md).
 
 ### 2. Sales and Receivables Management
 
-Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/DERP.Accounting/README.md) implements the first untaxed service-sale loop: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos, tax, COGS and HTTP operations remain deferred.
+Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/order-to-cash/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/order-to-cash/DERP.OrderToCash/README.md) implements the first untaxed service-sale loop: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos, tax, COGS and HTTP operations remain deferred.
 
 Likely concepts:
 
@@ -243,18 +251,18 @@ Likely concepts:
 
 ## Database Migrations
 
-System bootstrap migrations enable vector and pg_search first. Migrations for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing and Receivables are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
+System bootstrap migrations enable vector and pg_search first. Migrations for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing and Receivables are in `src/hosts/DERP.Migrations/`. Generate review SQL without changing a database:
 
 ```bash
 dotnet tool restore
-dotnet run --project src/DERP.Migrations -- script
+dotnet run --project src/hosts/DERP.Migrations -- script
 ```
 
 Review `artifacts/migrations/all.sql`. When ready, apply to a new local database:
 
 ```bash
 export ConnectionStrings__Derp='Host=localhost;Port=54329;Database=derp_review;Username=derp;Password=derp'
-dotnet run --project src/DERP.Migrations -- update
+dotnet run --project src/hosts/DERP.Migrations -- update
 ```
 
 Do not apply initial migrations over old EnsureCreated tables. See [database migrations](docs/database-migrations.md) for inspection commands, existing-database cautions and adding migrations.
@@ -277,7 +285,7 @@ The compose file builds a Debian-based PostgreSQL 18 image with pg_search 0.26.2
 Run the API host with:
 
 ```bash
-dotnet run --project src/DERP.Web
+dotnet run --project src/hosts/DERP.Web
 ```
 
 ## Design Biases

@@ -11,19 +11,19 @@ run = "docker compose up -d postgres"
 [tasks.web]
 description = "Run DERP.Web on http://localhost:5263."
 depends = ["postgres"]
-run = "dotnet run --project src/DERP.Web --launch-profile http"
+run = "dotnet run --project src/hosts/DERP.Web --launch-profile http"
 
 [tasks.cli]
 description = "Run DERP.CLI with forwarded arguments; database commands require an explicit connection."
 raw = true
-run = "dotnet run --project src/DERP.CLI --"
+run = "dotnet run --project src/hosts/DERP.CLI --"
 
 [tasks."db:sql"]
 description = "Generate idempotent migration SQL for review (no database access)."
-run = "dotnet run --project src/DERP.Migrations -- script"
+run = "dotnet run --project src/hosts/DERP.Migrations -- script"
 
 [tasks."db:update"]
 env = { ConnectionStrings__Derp = "Host=localhost;Port=54329;Database=derp_test;Username=derp;Password=derp" }
 description = "Apply all module migrations; requires explicit ConnectionStrings__Derp."
 depends = ["postgres"]
-run = "dotnet run --project src/DERP.Migrations -- update"
+run = "dotnet run --project src/hosts/DERP.Migrations -- update"

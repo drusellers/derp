@@ -1,0 +1,50 @@
+[
+  {
+    "number": "1000",
+    "name": "Cash",
+    "type": "Asset",
+    "isActive": true
+  },
+  {
+    "number": "1100",
+    "name": "Accounts Receivable",
+    "type": "Asset",
+    "isActive": true
+  },
+  {
+    "number": "1200",
+    "name": "Inventory",
+    "type": "Asset",
+    "isActive": true
+  },
+  {
+    "number": "2000",
+    "name": "Accounts Payable",
+    "type": "Liability",
+    "isActive": true
+  },
+  {
+    "number": "2100",
+    "name": "Received Not Invoiced",
+    "type": "Liability",
+    "isActive": true
+  },
+  {
+    "number": "3000",
+    "name": "Owner Equity",
+    "type": "Equity",
+    "isActive": true
+  },
+  {
+    "number": "4000",
+    "name": "Sales Revenue",
+    "type": "Revenue",
+    "isActive": true
+  },
+  {
+    "number": "5000",
+    "name": "Operating Expenses",
+    "type": "Expense",
+    "isActive": true
+  }
+]

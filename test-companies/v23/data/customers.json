@@ -1,0 +1,26 @@
+[
+  {
+    "number": "CUST-AVERY",
+    "name": "Avery Morgan",
+    "contactName": "Avery Morgan",
+    "email": "avery@example.com",
+    "phone": null,
+    "isActive": true
+  },
+  {
+    "number": "CUST-JORDAN",
+    "name": "Jordan Lee",
+    "contactName": "Jordan Lee",
+    "email": "jordan@example.com",
+    "phone": null,
+    "isActive": true
+  },
+  {
+    "number": "CUST-RILEY",
+    "name": "Riley Parker",
+    "contactName": "Riley Parker",
+    "email": "riley@example.com",
+    "phone": null,
+    "isActive": true
+  }
+]

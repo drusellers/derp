@@ -4,6 +4,9 @@ using DERP.Purchasing;
 using DERP.Sales;
 using System.Text.Json;
 
+using DERP.OrderToCash;
+using DERP.ProcureToPay;
+
 namespace DERP.Accounting.Tests;
 
 public sealed class DecisionContractTests
