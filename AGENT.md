@@ -52,6 +52,10 @@ Required provider order for hosts:
 
 The database provider supports polling reloads; `IOptionsMonitor<T>` can observe changes and new `IOptionsSnapshot<T>` scopes should see reloaded values.
 
+### Settings screens
+
+Configuration is storage, not the user interface. Provide purpose-built, business-readable screens for routine settings maintenance (email: `/settings/email`). Keep technical values in DERP.Configuration, key names/validation in the owning capability, and Razor adapters thin over typed authorized/audited/atomic settings operations. Share owner validation and DerpConfigurationStore persistence with FDD; do not create hidden interviews for ordinary saves or expose arbitrary key editing. Show scope/inheritance/runtime override limits, reject stale snapshots, preserve unrelated values and antiforgery. FDD remains guided setup and decision history. Follow `docs/settings-screens.md` for the pattern.
+
 ### Functional design documents (FDD)
 
 `DERP.FunctionalDesign` under `src/configuration-data` owns versioned Markdown configuration interviews, typed draft answers, explicit prerequisite checks, reviewed plans and immutable decision/application receipts in schema `functional_design`. Domain setup remains with its owner; technical settings remain in Configuration. Initial coverage is sales tax/shipping/posting; API/UI/CLI share the same boundary. See `docs/functional-design.md`.

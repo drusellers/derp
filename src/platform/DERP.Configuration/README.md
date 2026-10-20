@@ -52,6 +52,12 @@ dotnet run --project src/hosts/DERP.CLI -- config get FeatureFlags:NewLedgerPost
 
 Configure an explicit database connection and an actor for writes. Omitted environment means global; environment names are case-sensitive. `get --effective` resolves only database values (environment then global), not later host environment/CLI providers. Values are plaintext; use `--stdin` to avoid putting sensitive values in command arguments. List and mutation output omit values; get reveals them. See [CLI documentation](../../hosts/DERP.CLI/README.md#database-configuration) for replacement, fallback, reload and safety semantics.
 
+## Email transport
+
+Email settings belong here, not in host appsettings: `Email:Provider` (`null` or `filesystem`) and
+conditional `Email:Directory` (absolute path). Use the **How do you send email?** FDD for reviewed application,
+or the configuration CLI. See [DERP.Email](../DERP.Email/README.md) for runtime behavior and usage.
+
 ## Migrations
 
 Initial deployment migrations live in `DERP.Migrations`, with history in `configuration.__EFMigrationsHistory`. See [database migrations](../../../docs/database-migrations.md) for the shared runner and review SQL. Migrate before starting hosts that require database-backed configuration.

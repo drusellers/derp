@@ -16,6 +16,20 @@ The subsystem is `DERP.FunctionalDesign` under `src/configuration-data`. It owns
 history in PostgreSQL schema `functional_design`. Configuration still belongs to `DERP.Configuration`; GL,
 customer addresses and other business setup remain owned by their existing modules.
 
+For everyday settings maintenance, use purpose-built screens such as `/settings/email`.
+They share capability-owned validation and database configuration persistence without creating interviews or
+rewriting retained FDD decisions. See [settings screens](settings-screens.md); re-preview an interview after direct edits.
+
+## Email sending questionnaire
+
+[How do you send email?](../src/configuration-data/DERP.FunctionalDesign/Definitions/email-sending.md)
+(`email-sending` v1) selects deliberate discard (`null`) or local `.eml` output (`filesystem`).
+It maps only `Email:Provider` and the conditional absolute `Email:Directory` in DERP.Configuration;
+SMTP is a recorded unsupported intention that blocks apply. Existing directory values/answers remain
+when switching away from filesystem. No host appsettings, files or test emails are written by the interview.
+Email setup does not depend on Sales posting prerequisites. See [email infrastructure](../src/platform/DERP.Email/README.md)
+for runtime reload, overrides, filesystem permissions and usage.
+
 ## First questionnaire
 
 Source: [`Definitions/sales-tax-and-posting.md`](../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md).
@@ -65,13 +79,14 @@ This is simulated tax, not a jurisdiction-specific legal determination.
 ```
 ````
 
-Supported kinds: `single`, `multiple`, `boolean`, `reference`, `essay`, `json`.
+Supported kinds: `single`, `multiple`, `boolean`, `reference`, `essay`, `json`, `text`.
+Text is bounded single-line input for explicit technical settings, not an essay or an inferred decision.
 Choice options have stable IDs/labels. References use exact public account/customer numbers, never ranked
 search guesses; customer keys normalize to uppercase while GL account-number case is preserved. `when`
 conditions match earlier active answers exactly; forward/cyclic dependencies are rejected.
 
 Bindings are **compiled, whitelisted, versioned handlers**, not arbitrary keys, scripts, SQL or executable
-Markdown. Version 1 supports only the documented sales/tax mapping and prerequisite checks. New capability
+Markdown. Binding version 1 supports the documented sales/tax mappings and prerequisite checks, plus explicit email provider/directory bindings. New capability
 bindings require reviewed code and tests. Unknown bindings, metadata fields, duplicate JSON properties,
 invalid types/options and unsupported document/binding versions are rejected. Documents are bounded to one
 million characters, 100 questions/answer blocks, bounded JSON depth and bounded individual answers.

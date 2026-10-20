@@ -30,6 +30,7 @@
     <Project Path="src/platform/DERP.Abstractions/DERP.Abstractions.csproj" />
     <Project Path="src/platform/DERP.Configuration/DERP.Configuration.csproj" />
     <Project Path="src/platform/DERP.Data/DERP.Data.csproj" />
+    <Project Path="src/platform/DERP.Email/DERP.Email.csproj" />
     <Project Path="src/platform/DERP.IAM/DERP.IAM.csproj" />
     <Project Path="src/platform/DERP.Tax/DERP.Tax.csproj" />
   </Folder>
@@ -50,6 +51,7 @@
     <Project Path="tests/DERP.Data.Tests/DERP.Data.Tests.csproj" />
     <Project Path="tests/DERP.DataLoader.Tests/DERP.DataLoader.Tests.csproj" />
     <Project Path="tests/DERP.EDI.Tests/DERP.EDI.Tests.csproj" />
+    <Project Path="tests/DERP.Email.Tests/DERP.Email.Tests.csproj" />
     <Project Path="tests/DERP.FunctionalDesign.Tests/DERP.FunctionalDesign.Tests.csproj" />
     <Project Path="tests/DERP.GL.Tests/DERP.GL.Tests.csproj" />
     <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />

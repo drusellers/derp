@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DERP.Configuration;
+using DERP.Email;
 using DERP.Abstractions;
 using DERP.Web.Development;
 using DERP.Data;
@@ -53,6 +54,8 @@ builder.Services.AddSingleton(logLevelSwitches);
 builder.Host.UseSerilog((context, loggerConfiguration) =>
     SerilogConfiguration.Configure(loggerConfiguration, context.Configuration, context.HostingEnvironment, logLevelSwitches));
 
+builder.Services.AddDerpEmail(builder.Configuration);
+builder.Services.AddScoped<EmailSettingsOperations>();
 builder.Services.AddProblemDetails();
 // Keep malformed/missing JSON and query values as 400s in Development too.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);

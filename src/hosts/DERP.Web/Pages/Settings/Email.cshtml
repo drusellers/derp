@@ -1,0 +1,46 @@
+@page "/settings/email"
+@model DERP.Web.Pages.Settings.EmailModel
+@using DERP.Email
+@{ ViewData["Title"] = "Email settings"; }
+<h1>Email settings</h1>
+<p>Choose what DERP does when it sends email. Neither available provider delivers mail to recipients.</p>
+<p>Saving updates database settings for <strong>@Model.Scope</strong> only, overriding global defaults for this environment.
+    Other environments and unrelated settings are unchanged.</p>
+@if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Current is { } current)
+{
+    <form method="post" class="editor" autocomplete="off">
+        <input asp-for="Input.ExpectedVersion" type="hidden" />
+        <label asp-for="Input.Provider">Email delivery</label>
+        <select asp-for="Input.Provider" aria-describedby="provider-help" autocomplete="off">
+            @if (!EmailOptions.ValidProvider(Model.Input.Provider))
+            {
+                <option value="@Model.Input.Provider">Unsupported saved/submitted provider — choose an available option</option>
+            }
+            <option value="null">Do nothing — discard email</option>
+            <option value="filesystem">Save .eml files for inspection</option>
+            <option value="smtp" disabled>SMTP — not implemented yet</option>
+        </select>
+        <p id="provider-help">Do nothing deliberately discards messages. Save .eml files writes readable email files on the server, not the browser's computer.</p>
+        <label asp-for="Input.Directory">Server output directory (filesystem only)</label>
+        <input asp-for="Input.Directory" maxlength="4096" aria-describedby="directory-help" autocomplete="off" spellcheck="false" />
+        <p id="directory-help">Use an absolute server path, for example /tmp/derp-email. The server creates missing directories when sending.
+            It needs write access. Use a private directory outside the web root; manage retention and container mounts separately.
+            Saving with Do nothing preserves the previously stored directory and ignores this field.</p>
+        <button type="submit">Save email settings</button>
+    </form>
+    <h2>Current database settings</h2>
+    <dl>
+        <dt>Provider</dt><dd>@current.Provider.Value · source: @DERP.Web.Pages.Settings.EmailModel.Source(current.Provider)</dd>
+        <dt>Directory</dt><dd>@(current.Directory.Value.Length == 0 ? "Not configured" : current.Directory.Value) · source: @DERP.Web.Pages.Settings.EmailModel.Source(current.Directory)</dd>
+    </dl>
+    <h2>Running host</h2>
+    <p>Provider: <strong>@Model.RuntimeProvider</strong>.
+        @if (Model.RuntimeProvider == "filesystem") { <span>Directory: @Model.RuntimeDirectory.</span> }
+    </p>
+}
+<p class="muted">Database changes are audited, not a delivery verification. Hosts reload periodically (normally within 30 seconds);
+    environment variables or command-line overrides can take precedence over database settings.
+    No files or test emails are created by saving this form.</p>
+<p><a asp-page="/FunctionalDesign/Index">Guided setup and decision history (FDD)</a></p>

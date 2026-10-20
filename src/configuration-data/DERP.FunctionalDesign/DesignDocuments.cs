@@ -81,7 +81,7 @@ public static class DesignDocuments
             if (blocks.Count != 1) throw new ArgumentException("Every question needs one fdd-question metadata block.");
             var q = Parse<DesignQuestion>(blocks[0].Groups[1].Value);
             if (q.Id != section.Groups[1].Value || !Id(q.Id) || questions.Any(p => p.Id == q.Id)
-                || q.Kind is not ("single" or "multiple" or "boolean" or "reference" or "essay" or "json")
+                || q.Kind is not ("single" or "multiple" or "boolean" or "reference" or "essay" or "json" or "text")
                 || !DesignBindings.Known(q.Binding) || !DesignBindings.KindMatches(q.Binding, q.Kind)
                 || q.When?.Any(c => c is null || !questions.Any(p => p.Id == c.QuestionId) || c.Value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null) == true)
                 throw new ArgumentException("Invalid/duplicate question, binding or forward/cyclic condition.");
@@ -110,6 +110,7 @@ public static class DesignDocuments
                 && answer.Value.EnumerateArray().All(v => v.ValueKind == JsonValueKind.String && question.Options!.Any(o => o.Id == v.GetString()))
                 && answer.Value.EnumerateArray().Select(v => v.GetString()).Distinct().Count() == answer.Value.GetArrayLength(),
             "reference" => answer.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(answer.Value.GetString()) && answer.Value.GetString()!.Length <= 50,
+            "text" => answer.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(answer.Value.GetString()) && answer.Value.GetString()!.Length <= 4096 && !answer.Value.GetString()!.Any(char.IsControl),
             "essay" => answer.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(answer.Value.GetString()) && answer.Value.GetString()!.Length <= 10000,
             "json" => answer.Value.ValueKind == JsonValueKind.Array && answer.Value.GetArrayLength() <= 100,
             _ => false

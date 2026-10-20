@@ -127,6 +127,10 @@ Customer edit links to bill-to/ship-to maintenance. Sales-order details link to 
 
 ## Functional design interviews
 
+`/settings/email` provides everyday provider/directory editing backed by DERP.Configuration, with scope/source
+visibility, shared typed validation, audited atomic writes and stale-form protection. FDD is a separate guided-setup
+flow, not a prerequisite for routine settings edits. See [settings screens](../../../docs/settings-screens.md).
+
 `/functional-design` guides configuration decisions, prerequisite checks, Markdown question/answer exchange and explicit reviewed application. `/api/functional-design` exposes the same domain workflow. Apply the FunctionalDesign migration first. See [functional design](../../../docs/functional-design.md); initial scope is sales tax, shipping and posting accounts. Database configuration is not runtime/production certification.
 
 ## API endpoints

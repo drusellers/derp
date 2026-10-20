@@ -129,13 +129,14 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
     private async Task<DesignFacts> Facts(Session s, DesignSession session, bool command, CancellationToken ct)
     {
         await Require("ReadFunctionalDesignFacts", session.Id, ct); await Require("ReadConfiguration", Guid.Empty, ct);
-        var keys = DesignBindings.ConfigurationKeys.Select(ConfigurationKeys.NormalizeKey).ToArray();
+        var definition = Definition(session);
+        var keys = DesignBindings.ConfigurationKeysFor(definition).Select(ConfigurationKeys.NormalizeKey).ToArray();
         var scopes = new[] { "", session.EnvironmentName }.Distinct().ToArray();
         var config = command
             ? await s.Configuration.ConfigurationEntries.FromSqlInterpolated($"SELECT * FROM configuration.configuration_entries WHERE normalized_key = ANY({keys}) AND environment_name = ANY({scopes}) ORDER BY id FOR SHARE")
                 .IgnoreQueryFilters().AsNoTracking().ToListAsync(ct)
             : await s.Configuration.ConfigurationEntries.IgnoreQueryFilters().AsNoTracking().Where(c => keys.Contains(c.NormalizedKey) && scopes.Contains(c.EnvironmentName)).ToListAsync(ct);
-        var definition = Definition(session); var answers = session.Answers().ToDictionary(a => a.QuestionId);
+        var answers = session.Answers().ToDictionary(a => a.QuestionId);
         var active = DesignDocuments.Active(definition, session.Answers());
         var references = definition.Questions.Where(q => q.Kind == "reference" && active.Contains(q.Id) && answers.ContainsKey(q.Id)).ToArray();
         var accountNumbers = references.Where(q => q.Reference == "gl-account").Select(q => answers[q.Id].Value.GetString()!)

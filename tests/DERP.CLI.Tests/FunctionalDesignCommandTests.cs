@@ -8,6 +8,7 @@ public sealed class FunctionalDesignParsingTests
 {
     [TestCase("definitions")]
     [TestCase("definition", "sales-tax-and-posting")]
+    [TestCase("definition", "email-sending")]
     [TestCase("graph", "ApplyDesign")]
     [TestCase("operations")]
     public async Task Catalog_and_graphs_are_offline(params string[] command)

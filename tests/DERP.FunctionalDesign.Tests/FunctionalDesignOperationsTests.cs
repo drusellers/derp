@@ -54,6 +54,39 @@ public sealed class FunctionalDesignOperationsTests
     private static ApplyDesign ApplyRequest(DesignPlan plan) => new(Guid.NewGuid(), plan.SessionVersion, plan.Fingerprint);
 
     [Test]
+    public async Task Email_application_is_scoped_reviewed_idempotent_and_independent_of_sales_setup()
+    {
+        // Broken unrelated Sales configuration must not block an email interview.
+        await Set("Sales:Accounts:Receivables", "missing-account");
+        await Set("Email:Directory", "/tmp/retained-global-email");
+        var interview = await Service().Create(new(Guid.NewGuid(), Guid.NewGuid(), "Email", "email-sending", 1, "Development"));
+        var directory = Path.Combine(Path.GetTempPath(), "derp-fdd-no-write-" + Guid.NewGuid().ToString("N"));
+        var saved = await Service().SaveAnswers(interview.SessionId, new(Guid.NewGuid(), interview.Version,
+            [DesignDocumentTests.Answer("email-provider", "filesystem"), DesignDocumentTests.Answer("email-directory", directory)]));
+        var plan = await Service().Preview(interview.SessionId);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes.Count, Is.EqualTo(2));
+        Assert.That(plan.Changes.Single(c => c.Key == "Email:Directory").BeforeEffectiveValue, Is.EqualTo("/tmp/retained-global-email"));
+        Assert.That(await Config.ConfigurationEntries.CountAsync(), Is.EqualTo(2));
+        await Set("Email:Directory", "/tmp/concurrent-change", "Development");
+        Assert.ThrowsAsync<OperationBlockedException>(() => Service().Apply(interview.SessionId, ApplyRequest(plan)));
+        plan = await Service().Preview(interview.SessionId);
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("WriteConfiguration").Apply(interview.SessionId, ApplyRequest(plan)));
+        var request = ApplyRequest(plan);
+        var applied = await Service().Apply(interview.SessionId, request);
+        Assert.That((await Service().Apply(interview.SessionId, request)).Version, Is.EqualTo(applied.Version));
+        Assert.That(await Config.ConfigurationEntries.AsNoTracking().Where(c => c.EnvironmentName == "Development" && c.Key == "Email:Directory").Select(c => c.Value).SingleAsync(), Is.EqualTo(directory));
+        Assert.That(Directory.Exists(directory), Is.False);
+
+        // Switching to null preserves the inactive directory answer/config, but stops filesystem delivery.
+        await Service().SaveAnswers(interview.SessionId, new(Guid.NewGuid(), applied.Version, [DesignDocumentTests.Answer("email-provider", "null")]));
+        var nullPlan = await Service().Preview(interview.SessionId);
+        Assert.That(nullPlan.Changes.Single().Value, Is.EqualTo("null"));
+        await Service().Apply(interview.SessionId, ApplyRequest(nullPlan));
+        Assert.That(await Config.ConfigurationEntries.AsNoTracking().CountAsync(c => c.EnvironmentName == "Development"), Is.EqualTo(2));
+    }
+
+    [Test]
     public async Task Interview_names_and_environment_scopes_are_safe_bounded_metadata()
     {
         Assert.ThrowsAsync<ArgumentException>(async () => await Service().Create(new(Guid.NewGuid(), Guid.NewGuid(), "bad\nname", "sales-tax-and-posting", 1)));

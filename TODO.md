@@ -1,3 +1,7 @@
+# Infrastructure backlog
+
+- [ ] Implement SMTP email transport behind `IEmailSender`, with TLS, secret references, timeouts/cancellation and delivery-failure tests. Extend the email FDD with supported mappings/prerequisites; do not store credentials in interview answers. SMTP selection is blocked until implemented.
+
 # CLI backlog
 
 Deferred CLI work (the existing procure-to-pay and order-to-cash command groups remain available):

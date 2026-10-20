@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DERP.Configuration;
 using DERP.GL;
+using DERP.Email;
 using DERP.Tax;
 
 namespace DERP.FunctionalDesign;
@@ -28,9 +29,12 @@ public static class DesignBindings
     };
     public static IReadOnlyList<string> ConfigurationKeys => roles.Values.Select(r => r.Key)
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable";
+    public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id == "email-sending"
+        ? [EmailOptions.ProviderKey, EmailOptions.DirectoryKey] : ConfigurationKeys;
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "email-provider" => kind == "single", "email-directory" => kind == "text",
         "review-note" => kind == "essay", "intended-use" => kind == "multiple", "chart-loaded" or "manual-shipping" or "shipping-taxable" => kind == "boolean",
         "customer-ship-to" => kind == "reference", "tax-provider" => kind == "single", "stub-rates" => kind == "json", _ => false
     };
@@ -68,6 +72,16 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "email-provider":
+                    var provider = answer.Value.GetString();
+                    if (EmailOptions.ValidProvider(provider)) Change(q, EmailOptions.ProviderKey, provider!);
+                    else items.Add(new(q.Id, "blocked", "SMTP is not implemented. Record intent only; no provider setting is written."));
+                    break;
+                case "email-directory":
+                    var directory = answer.Value.GetString();
+                    if (EmailOptions.ValidDirectory(directory)) Change(q, EmailOptions.DirectoryKey, directory!);
+                    else items.Add(new(q.Id, "blocked", "Supply an absolute, single-line directory (at most 4096 characters). Verify runtime mount and write access separately.", "Email:Directory"));
+                    break;
                 case "review-note":
                     items.Add(new(q.Id, answer.Reviewed && !string.IsNullOrWhiteSpace(answer.Notes) ? "decision" : "manual-review",
                         "Retained essay only. Explicit review with rationale is required; it never becomes guessed configuration.")); break;
@@ -100,23 +114,26 @@ public static class DesignBindings
                 case "shipping-taxable": Change(q, "Tax:Stub:ShippingTaxable", answer.Value.GetBoolean() ? "true" : "false"); break;
             }
         }
-        // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
-        var resolved = roles.Values.Select(role => new { role.Key, role.Type,
-            Number = changes.SingleOrDefault(c => c.Key == role.Key)?.Value ?? Effective(role.Key)?.Value.Trim() }).Where(r => !string.IsNullOrWhiteSpace(r.Number)).ToArray();
-        if (resolved.Select(r => r.Number).Distinct(StringComparer.Ordinal).Count() != resolved.Length)
-            items.Add(new("posting-roles", "blocked", "All configured sales posting roles must be distinct, including preserved optional mappings."));
-        foreach (var role in resolved)
-            if (!facts.References.Any(r => r.Kind == "gl-account" && r.Number == role.Number && r.IsActive && r.AccountType == role.Type))
-                items.Add(new("posting-roles", "blocked", $"Preserved/proposed mapping {role.Key} must reference an active {role.Type} account.", role.Key, "/finance/accounts"));
-        var cash = resolved.SingleOrDefault(r => r.Key == "Sales:Accounts:Cash")?.Number;
-        var purchasingCash = Effective("Purchasing:Accounts:Cash")?.Value.Trim();
-        if (cash is not null && purchasingCash is not null && cash != purchasingCash)
-            items.Add(new("shared-cash", "blocked", "Sales and Purchasing Cash mappings must agree. Resolve Purchasing setup explicitly; this questionnaire does not silently change it."));
-        var newAr = resolved.SingleOrDefault(r => r.Key == "Sales:Accounts:Receivables")?.Number;
-        if (facts.UsedArAccounts.Any(number => number != newAr))
-            items.Add(new("control-account", "blocked", "The existing AR control account has posted activity. Changing it needs an explicit accounting migration/reconciliation plan."));
-        if (changes.Any(c => c.Key.StartsWith("Tax:", StringComparison.Ordinal) && c.Action != "Unchanged"))
-            items.Add(new("tax-calculation-refresh", "decision", "Tax settings affect subsequent calculations only. Explicitly review/recalculate affected draft orders; accepted orders and posted invoices are not re-rated."));
+        if (definition.Header.Id != "email-sending")
+        {
+            // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
+            var resolved = roles.Values.Select(role => new { role.Key, role.Type,
+                Number = changes.SingleOrDefault(c => c.Key == role.Key)?.Value ?? Effective(role.Key)?.Value.Trim() }).Where(r => !string.IsNullOrWhiteSpace(r.Number)).ToArray();
+            if (resolved.Select(r => r.Number).Distinct(StringComparer.Ordinal).Count() != resolved.Length)
+                items.Add(new("posting-roles", "blocked", "All configured sales posting roles must be distinct, including preserved optional mappings."));
+            foreach (var role in resolved)
+                if (!facts.References.Any(r => r.Kind == "gl-account" && r.Number == role.Number && r.IsActive && r.AccountType == role.Type))
+                    items.Add(new("posting-roles", "blocked", $"Preserved/proposed mapping {role.Key} must reference an active {role.Type} account.", role.Key, "/finance/accounts"));
+            var cash = resolved.SingleOrDefault(r => r.Key == "Sales:Accounts:Cash")?.Number;
+            var purchasingCash = Effective("Purchasing:Accounts:Cash")?.Value.Trim();
+            if (cash is not null && purchasingCash is not null && cash != purchasingCash)
+                items.Add(new("shared-cash", "blocked", "Sales and Purchasing Cash mappings must agree. Resolve Purchasing setup explicitly; this questionnaire does not silently change it."));
+            var newAr = resolved.SingleOrDefault(r => r.Key == "Sales:Accounts:Receivables")?.Number;
+            if (facts.UsedArAccounts.Any(number => number != newAr))
+                items.Add(new("control-account", "blocked", "The existing AR control account has posted activity. Changing it needs an explicit accounting migration/reconciliation plan."));
+            if (changes.Any(c => c.Key.StartsWith("Tax:", StringComparison.Ordinal) && c.Action != "Unchanged"))
+                items.Add(new("tax-calculation-refresh", "decision", "Tax settings affect subsequent calculations only. Explicitly review/recalculate affected draft orders; accepted orders and posted invoices are not re-rated."));
+        }
         var fingerprint = DesignDocuments.Hash(JsonSerializer.Serialize(new
         {
             session.Id, session.Version, session.DefinitionHash, facts.Database, facts.Server, session.EnvironmentName, session.AnswersJson,

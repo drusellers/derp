@@ -3,6 +3,10 @@
 Use this checklist whenever implementing a feature that introduces business configuration, provider selection,
 durable defaults/policy, posting-account selection or required setup data.
 
+FDD guides setup, but it is not the everyday settings editor. For routine maintenance, add a purpose-built
+screen using the same owner validation and configuration persistence; see [settings screens](../settings-screens.md).
+Direct edits must not rewrite FDD history, and both paths must detect stale configuration snapshots.
+
 ## Required deliverables
 
 - [ ] Identify the domain that owns each setting/master/prerequisite; do not move it into FunctionalDesign.

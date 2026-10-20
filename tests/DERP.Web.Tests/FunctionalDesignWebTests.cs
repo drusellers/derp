@@ -10,6 +10,39 @@ namespace DERP.Web.Tests;
 public sealed partial class WebWriteTests
 {
     [Test]
+    public async Task Email_interview_UI_saves_text_and_applies_only_after_review_without_creating_files()
+    {
+        var path = await Create("/functional-design", new()
+        {
+            ["CommandId"] = Guid.NewGuid().ToString(), ["SessionId"] = Guid.NewGuid().ToString(), ["Name"] = "Email setup",
+            ["DefinitionId"] = "email-sending", ["DefinitionVersion"] = "1",
+        });
+        var directory = Path.Combine(Path.GetTempPath(), "derp-web-email-" + Guid.NewGuid().ToString("N"));
+        foreach (var (question, value) in new[] { ("email-provider", "filesystem"), ("email-directory", directory) })
+        {
+            var html = await Get(path);
+            Assert.That(html, Does.Contain("How do you send email?"));
+            using var saved = await Post(path + "?handler=Answer", new()
+            {
+                ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Version"] = Hidden(html, "Input.Version"),
+                ["Input.QuestionId"] = question, ["Input.Value"] = value,
+            });
+            await AssertRedirect(saved);
+        }
+        using var planResponse = await client.GetFromJsonAsync<JsonDocument>($"/api/functional-design/sessions/{path.Split('/').Last()}/plan");
+        var plan = planResponse!.RootElement.GetProperty("data");
+        Assert.That(plan.GetProperty("canApply").GetBoolean(), Is.True);
+        using (var applied = await Post(path + "?handler=Apply", new()
+        {
+            ["ApplyCommandId"] = Guid.NewGuid().ToString(),
+            ["ExpectedVersion"] = plan.GetProperty("sessionVersion").GetString()!,
+            ["PlanFingerprint"] = plan.GetProperty("fingerprint").GetString()!,
+        })) await AssertRedirect(applied);
+        Assert.That(await Get(path), Does.Contain("DatabaseConfigured"));
+        Assert.That(Directory.Exists(directory), Is.False);
+    }
+
+    [Test]
     public async Task Functional_design_UI_and_API_keep_answers_draft_until_reviewed_atomic_application()
     {
         await using (var db = new GlDbContext(ModuleContexts.Options<GlDbContext>("gl", connectionString)))
@@ -72,7 +105,9 @@ public sealed class FunctionalDesignHttpTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory(); using var client = factory.CreateClient();
         using var definitions = await client.GetFromJsonAsync<JsonDocument>("/api/functional-design/definitions");
-        Assert.That(definitions!.RootElement.GetProperty("data").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(definitions!.RootElement.GetProperty("data").GetArrayLength(), Is.EqualTo(2));
+        using var email = await client.GetFromJsonAsync<JsonDocument>("/api/functional-design/definitions/email-sending/1");
+        Assert.That(email!.RootElement.GetProperty("data").GetProperty("markdown").GetString(), Does.Contain("How do you send email?"));
         using var missing = await client.GetAsync("/api/functional-design/definitions/sales-tax-and-posting/99");
         Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         using var unsafeRequest = await client.PostAsJsonAsync("/api/functional-design/sessions", new { });
