@@ -50,6 +50,61 @@ Pass `stockingUnit: "KG"` (or `EA`, `FT`, etc.) when creating an item. Codes are
 
 Choose the unit at creation. There is no unit-change method, normal EF saves reject changes, and deployment migrations install a PostgreSQL trigger preventing changes even through SQL. This avoids silently reinterpreting old quantities. The StockingUnit migration backfills existing items to **EA**; review legacy item semantics before using stock operations. Non-EA legacy data needs an explicit migration plan, not a unit PATCH. EnsureCreated tests do not install custom triggers.
 
+## Packaged measurement profiles
+
+An item can have no measurements (unknown), or packaged measurement profiles in
+`inventory.item_measurement_profiles`. Each profile describes the **outer bounding
+box and gross weight, including packaging**, of a specific quantity in the item's
+immutable stocking UOM. For example, 12 EA in a package is not a new CASE unit or a
+quantity conversion. Do not multiply a single-item box's dimensions by twelve.
+
+```csharp
+var item = new Item("Widget", stockingUnit: "EA");
+var package = item.AddPackagedMeasurements(
+    quantity: 12m,
+    height: 120m, width: 80m, length: 200m, dimensionUnit: LengthUnit.Millimeter,
+    weight: 450m, weightUnit: MassUnit.Gram);
+db.Items.Add(item);
+await db.SaveChangesAsync();
+
+var volume = package.BoundingVolume; // 1,920,000
+var volumeUnit = package.BoundingVolumeUnit; // CubicMillimeter
+var cubicMeters = package.BoundingVolumeIn(VolumeUnit.CubicMeter); // 0.00192
+var kilograms = package.WeightIn(MassUnit.Kilogram); // 0.45
+```
+
+- Scope is explicit: `ItemPresentation.Packaged`. Bare/loose presentations are not
+  implemented. One profile per item/presentation/quantity; multiple quantities are
+  allowed. Alternate packaging for the same quantity is deferred.
+- All three dimensions and weight are required and positive. Missing measurements
+  are represented by no profile, not zeroes or invented defaults. Partial profiles
+  are not supported in this slice.
+- Supported length units: millimeter, centimeter, meter, inch, foot. Supported mass
+  units: gram, kilogram, avoirdupois ounce and pound. All three dimensions share one
+  explicit length unit; weight has its own explicit mass unit.
+- Measurements fit numeric(10,4), up to 999999.9999; quantity fits positive
+  numeric(19,4). Domain methods reject precision/range loss instead of rounding.
+- Bounding volume is derived as H × W × L in the corresponding cubic length unit;
+  it is neither persisted nor independently editable. It is not material volume,
+  liquid capacity, dimensional weight, or a carrier's rounded billable volume.
+- `MeasurementUnits` provides dimension-specific physical conversions using decimal
+  arithmetic and exact standard factors; nonterminating results have decimal
+  precision. Conversion does not rewrite stored measurements or change item quantity.
+- Load `Include(i => i.MeasurementProfiles)` before adding/removing profiles on an
+  existing item. A unique database index also rejects competing duplicate inserts.
+  Use `ChangeMeasurements(...)` to replace the complete measurement set, or
+  `item.RemoveMeasurementProfile(profileId)` to clear unknown/obsolete measurements.
+- Profiles have independent audit/concurrency fields. Normal EF saves prohibit
+  changing a profile's item, presentation or represented quantity; remove/recreate
+  to change scope. Measurements remain editable defaults, not shipment history.
+  Future shipment drafts must snapshot their own actual package measurements.
+- Profiles cascade when an otherwise deletable item is deleted. Raw SQL/bulk writes
+  bypass domain/audit/scope guards; database checks still enforce supported scope,
+  units and positive finite measurements. PostgreSQL may round excess numeric scale.
+
+No GP-style UOM schedules, packaging hierarchy, automatic cartonization, freight
+shopping, shipping intent or shipment/Stock operations are introduced.
+
 ## Sales boundary and deferred scope
 
 Future Sales order lines should reference Item.Id and snapshot the agreed name/description/unit price. StandardPrice is a default selling price, not inventory cost or a live link that rewrites existing orders.

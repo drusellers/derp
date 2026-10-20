@@ -1,4 +1,5 @@
 using DERP.Data;
+using DERP.Abstractions;
 
 namespace DERP.Purchasing;
 
@@ -17,7 +18,59 @@ public sealed class PurchaseOrder : Entity<Guid>
         OrderDate = orderDate;
     }
 
+    public PurchaseOrderStatus Status { get; private set; }
     public string Number { get; private set; } = string.Empty;
+
+    public static DecisionGraph LegacySubmissionGraph { get; } = new("SubmitPurchaseOrder", 1, "draft",
+        Array.AsReadOnly(new DecisionNode[]
+        {
+            new("draft", "Purchase order is draft?", "vendor", "blocked"),
+            new("vendor", "Vendor is active for new commitments?", "lines", "rejected"),
+            new("lines", "Purchase order has lines?", "accepted", "rejected")
+        }), Array.AsReadOnly(new DecisionOutcome[]
+        {
+            new("accepted", "Accept purchase order"), new("rejected", "Reject purchase order"), new("blocked", "Invalid state")
+        }));
+
+    public static DecisionGraph SubmissionGraph { get; } = new("SubmitPurchaseOrder", 2, "permitted",
+        Array.AsReadOnly(new[] { new DecisionNode("permitted", "Actor may submit this purchase order?", LegacySubmissionGraph.Start, "denied") }
+            .Concat(LegacySubmissionGraph.Nodes).ToArray()),
+        Array.AsReadOnly(LegacySubmissionGraph.Outcomes.Append(new DecisionOutcome("denied", "Permission denied; unchanged")).ToArray()));
+
+    public DecisionEvaluation EvaluateSubmission(bool vendorActive, bool permitted = true) => SubmissionGraph.Evaluate(id => id switch
+    {
+        "permitted" => permitted,
+        "draft" => Status == PurchaseOrderStatus.Draft,
+        "vendor" => vendorActive,
+        "lines" => lines.Count > 0,
+        _ => throw new InvalidOperationException("Unknown purchasing decision.")
+    });
+
+    public DecisionEvaluation Submit(bool vendorActive, bool permitted = true)
+    {
+        var result = EvaluateSubmission(vendorActive, permitted);
+        if (result.Outcome == "accepted") Status = PurchaseOrderStatus.Accepted;
+        if (result.Outcome == "rejected") Status = PurchaseOrderStatus.Rejected;
+        return result;
+    }
+
+    public void Revise() { Require(PurchaseOrderStatus.Rejected); Status = PurchaseOrderStatus.Draft; }
+    public void Close() { Require(PurchaseOrderStatus.Accepted); Status = PurchaseOrderStatus.Closed; }
+    public void Cancel()
+    {
+        if (Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted or PurchaseOrderStatus.Rejected))
+            throw new InvalidOperationException("Purchase order cannot be cancelled in this state.");
+        Status = PurchaseOrderStatus.Cancelled;
+    }
+    public void ChangeLine(Guid lineId, decimal quantity, decimal unitCost)
+    {
+        Require(PurchaseOrderStatus.Draft);
+        lines.Single(l => l.Id == lineId).Change(quantity, unitCost);
+    }
+    private void Require(PurchaseOrderStatus status)
+    {
+        if (Status != status) throw new InvalidOperationException($"Purchase order must be {status}.");
+    }
     public Guid VendorId { get; private set; }
     public DateOnly OrderDate { get; private set; }
     public IReadOnlyCollection<PurchaseOrderLine> Lines => lines.AsReadOnly();
@@ -25,6 +78,7 @@ public sealed class PurchaseOrder : Entity<Guid>
     /// <summary>Pass the agreed unit cost explicitly; item master changes must not change this snapshot.</summary>
     public PurchaseOrderLine AddLine(Guid itemId, decimal quantity, decimal unitCost)
     {
+        Require(PurchaseOrderStatus.Draft);
         var lineNumber = lines.Count == 0 ? 1 : checked(lines.Max(l => l.LineNumber) + 1);
         var line = new PurchaseOrderLine(Id, lineNumber, itemId, quantity, unitCost);
         lines.Add(line);

@@ -8,6 +8,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public const string Schema = "inventory";
     protected override string? DefaultSchema => Schema;
     public DbSet<Item> Items => Set<Item>();
+    public DbSet<ItemMeasurementProfile> MeasurementProfiles => Set<ItemMeasurementProfile>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -23,6 +24,12 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     private void ValidateChanges()
     {
+        foreach (var entry in ChangeTracker.Entries<ItemMeasurementProfile>())
+            if (entry.State == EntityState.Modified &&
+                (entry.Property(p => p.ItemId).IsModified || entry.Property(p => p.Quantity).IsModified ||
+                 entry.Property(p => p.Presentation).IsModified))
+                throw new InvalidOperationException("A persisted measurement profile's scope cannot be changed; replace the profile.");
+
         foreach (var entry in ChangeTracker.Entries<Item>())
             if (entry.State == EntityState.Modified && entry.Property(i => i.StockingUnit).IsModified)
                 throw new InvalidOperationException("A persisted item's stocking unit cannot be changed.");

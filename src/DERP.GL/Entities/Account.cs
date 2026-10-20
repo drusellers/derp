@@ -26,5 +26,14 @@ public sealed class Account : Entity<Guid>
     public AccountType Type { get; private set; }
     public bool IsActive { get; private set; } = true;
 
+    public void Rename(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name.Length > 200)
+            throw new ArgumentException("Account name must not exceed 200 characters.", nameof(name));
+        Name = name.Trim();
+    }
+
+    public void Activate() => IsActive = true;
     public void Deactivate() => IsActive = false;
 }

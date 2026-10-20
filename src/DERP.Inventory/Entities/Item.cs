@@ -8,6 +8,8 @@ public sealed class Item : Entity<Guid>
     public const int NumberMaxLength = 50;
     public const int NameMaxLength = 200;
 
+    private readonly List<ItemMeasurementProfile> measurementProfiles = [];
+
     private Item() { }
 
     /// <summary>The public number is assigned by PostgreSQL on insert.</summary>
@@ -33,6 +35,27 @@ public sealed class Item : Entity<Guid>
     public decimal StandardPrice { get; private set; }
     /// <summary>One immutable stocking unit; quantities are never implicitly converted.</summary>
     public string StockingUnit { get; private set; } = "EA";
+
+    public IReadOnlyCollection<ItemMeasurementProfile> MeasurementProfiles => measurementProfiles.AsReadOnly();
+
+    /// <summary>Load existing profiles before adding; one packaged profile per represented quantity.</summary>
+    public ItemMeasurementProfile AddPackagedMeasurements(decimal quantity,
+        decimal height, decimal width, decimal length, LengthUnit dimensionUnit,
+        decimal weight, MassUnit weightUnit)
+    {
+        if (measurementProfiles.Any(p => p.Presentation == ItemPresentation.Packaged && p.Quantity == quantity))
+            throw new InvalidOperationException("A packaged measurement profile already exists for this quantity.");
+        var profile = new ItemMeasurementProfile(Id, quantity, height, width, length, dimensionUnit, weight, weightUnit);
+        measurementProfiles.Add(profile);
+        return profile;
+    }
+
+    public void RemoveMeasurementProfile(Guid profileId)
+    {
+        var profile = measurementProfiles.SingleOrDefault(p => p.Id == profileId)
+            ?? throw new InvalidOperationException("Load the profile before removing it.");
+        measurementProfiles.Remove(profile);
+    }
 
     public static string NormalizeStockingUnit(string unit)
     {

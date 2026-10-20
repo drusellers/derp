@@ -1,6 +1,6 @@
 # DERP.Vendors
 
-Shared vendor master for future Purchasing and Payables, stored in PostgreSQL `vendors.vendors`. A vendor is a supplier, not a purchase order, payable balance or IAM user.
+Shared vendor master for Purchasing and Payables, stored in PostgreSQL `vendors.vendors`. A vendor is a supplier, not a purchase order, payable balance or IAM user.
 
 ## Model
 
@@ -42,8 +42,8 @@ Normal synchronous/asynchronous EF saves reject deletion: deactivate instead. Ra
 ## Boundaries
 
 - Purchasing headers reference `VendorId`, never the editable vendor number. New-order workflows should check active status; inactivation must not hide history or block settling existing obligations.
-- [Purchasing](../DERP.Purchasing/README.md) owns basic purchase orders and agreed unit-cost snapshots, with a cross-schema FK to Vendors. Receiving and order lifecycle are deferred.
-- Payables will own vendor invoices, payment terms, balances, payments and applications. No accounting/GL posting is performed here.
+- [Purchasing](../DERP.Purchasing/README.md) owns purchase orders, agreed unit-cost snapshots, lifecycle and physical receipts, with a cross-schema FK to Vendors.
+- [Payables](../DERP.Payables/README.md) owns receipt-matched invoices, payments and applications; balances are derived and terms defaults remain deferred. Accounting coordinates posting; no GL posting is performed by the vendor master.
 - Vendor/customer masters remain separate even if the same company fills both roles; no generic party framework is introduced.
 - Addresses, multiple contacts, tax identifiers, bank details, vendor-item catalogs and vendor-specific HTTP endpoints are deferred. This slice is single-company.
 

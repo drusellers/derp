@@ -5,9 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Accounting;
 
-public sealed record DocumentPreview(Guid ResourceId, Guid Version, DateTimeOffset EvaluatedAt,
-    string Operation, DecisionEvaluation Evaluation);
-
 public sealed partial class SalesAccounting
 {
     private sealed record SelectedOrderLine(SalesOrderLine Line, decimal Quantity);
@@ -56,30 +53,30 @@ public sealed partial class SalesAccounting
         });
     }
 
-    public Task<DocumentPreview> ExplainInvoice(Guid invoiceId, string operation, CancellationToken ct = default) => Run(async session =>
+    public Task<OperationPreview> ExplainInvoice(Guid invoiceId, string operation, CancellationToken ct = default) => Run(async session =>
     {
         await RequirePermission("ReadInvoice", invoiceId, ct);
         var permitted = await authorizer.IsAllowed(operation, invoiceId, ct);
         var invoice = await session.Receivables.Invoices.Include(i => i.Lines).SingleAsync(i => i.Id == invoiceId, ct);
-        return new DocumentPreview(invoiceId, invoice.Version, timeProvider.GetUtcNow(), operation,
+        return new OperationPreview(invoiceId, invoice.Version, timeProvider.GetUtcNow(), operation,
             await EvaluateInvoice(session, invoice, operation, permitted, ct));
     }, ct);
 
-    public Task<OrderPreview> ExplainPreparation(Guid orderId, IReadOnlyDictionary<Guid, decimal>? quantities = null,
+    public Task<OperationPreview> ExplainPreparation(Guid orderId, IReadOnlyDictionary<Guid, decimal>? quantities = null,
         CancellationToken ct = default) => Run(async session =>
     {
         await RequirePermission("ReadOrder", orderId, ct);
         var permitted = await authorizer.IsAllowed("PrepareInvoice", orderId, ct);
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
-        return new OrderPreview(orderId, order.Version, timeProvider.GetUtcNow(), "PrepareInvoice",
+        return new OperationPreview(orderId, order.Version, timeProvider.GetUtcNow(), "PrepareInvoice",
             (await EvaluatePreparation(session, order, quantities, permitted, ct)).Evaluation);
     }, ct);
 
-    public Task<IReadOnlyList<OrderPreview>> OrderActions(Guid orderId, CancellationToken ct = default) => Run<IReadOnlyList<OrderPreview>>(async session =>
+    public Task<IReadOnlyList<OperationPreview>> OrderActions(Guid orderId, CancellationToken ct = default) => Run<IReadOnlyList<OperationPreview>>(async session =>
     {
         await RequirePermission("ReadOrder", orderId, ct);
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
-        var results = new List<OrderPreview>();
+        var results = new List<OperationPreview>();
         foreach (var operation in new[] { "SubmitOrder", "ReviseOrder", "CancelOrder", "CloseOrder", "PrepareInvoice" })
         {
             var permitted = await authorizer.IsAllowed(operation, orderId, ct);

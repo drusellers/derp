@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Accounting;
 
-public sealed record OrderPreview(Guid OrderId, Guid Version, DateTimeOffset EvaluatedAt,
-    string Operation, DecisionEvaluation Evaluation);
-
 public sealed partial class SalesAccounting
 {
     public Task<OrderOperation> CreateOrder(Guid commandId, Guid orderId, Guid customerId, DateOnly date,
@@ -80,12 +77,12 @@ public sealed partial class SalesAccounting
         return await Record(session, commandId, orderId, operation, request, before, order.Status, evaluation, ct);
     }, ct);
 
-    public Task<OrderPreview> ExplainOrder(Guid orderId, string operation, CancellationToken ct = default) => Run(async session =>
+    public Task<OperationPreview> ExplainOrder(Guid orderId, string operation, CancellationToken ct = default) => Run(async session =>
     {
         await RequirePermission("ReadOrder", orderId, ct);
         var permitted = await authorizer.IsAllowed(operation, orderId, ct);
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
-        return new OrderPreview(orderId, order.Version, timeProvider.GetUtcNow(), operation,
+        return new OperationPreview(orderId, order.Version, timeProvider.GetUtcNow(), operation,
             await EvaluateOrder(session, order, operation, permitted, ct));
     }, ct);
 
@@ -116,17 +113,24 @@ public sealed partial class SalesAccounting
         var allPosted = order.Lines.Count > 0 && !activeInvoices.Any(i => i.Status == DocumentStatus.Draft)
             && order.Lines.All(l => activeInvoices.Where(i => i.Status == DocumentStatus.Posted)
                 .SelectMany(i => i.Lines).Where(il => il.SalesOrderLineId == l.Id).Sum(il => il.Quantity) == l.Quantity);
+        var shipped = await session.Sales.ShipmentLines.Where(l => session.Sales.Shipments
+            .Any(s => s.Id == l.ShipmentId && s.SalesOrderId == order.Id)).ToListAsync(ct);
+        var fullyShipped = order.Lines.Count > 0 && order.Lines.All(l => shipped.Where(s => s.SalesOrderLineId == l.Id).Sum(s => s.Quantity) == l.Quantity);
         return graph.Evaluate(id => id switch
         {
             "permitted" => permitted,
             "state" => stateValid,
             "downstream" => operation == "CancelOrder" ? activeInvoices.Count == 0 : allPosted,
+            "fulfillment" => operation == "CancelOrder" ? shipped.Count == 0 : fullyShipped,
             _ => throw new InvalidOperationException("Unknown order decision.")
         });
     }
 
-    public static DecisionGraph OrderGraph(string operation)
+    public static DecisionGraph OrderGraph(string operation, int? version = null)
     {
+        var currentVersion = operation is "CloseOrder" or "CancelOrder" ? 2 : 1;
+        var selectedVersion = version ?? currentVersion;
+        if (selectedVersion < 1 || selectedVersion > currentVersion) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         if (operation == "SubmitOrder") return SalesOrder.SubmissionGraph;
         var (state, outcome, downstream) = operation switch
         {
@@ -140,8 +144,12 @@ public sealed partial class SalesAccounting
             new("permitted", "Actor may perform this operation?", "state", "denied"),
             new("state", state, downstream is null ? outcome : "downstream", "blocked")
         };
-        if (downstream is not null) nodes.Add(new("downstream", downstream, outcome, "blocked"));
-        return new(operation, 1, "permitted", nodes.AsReadOnly(), Array.AsReadOnly(new DecisionOutcome[]
+        var withFulfillment = selectedVersion == 2;
+        if (downstream is not null) nodes.Add(new("downstream", downstream, withFulfillment ? "fulfillment" : outcome, "blocked"));
+        if (withFulfillment) nodes.Add(new("fulfillment",
+            operation == "CancelOrder" ? "No posted shipments? Corrections require an explicit return workflow." : "All ordered quantities shipped?",
+            outcome, "blocked"));
+        return new(operation, selectedVersion, "permitted", nodes.AsReadOnly(), Array.AsReadOnly(new DecisionOutcome[]
         {
             new(outcome, outcome), new("denied", "Permission denied; unchanged"), new("blocked", "Preconditions not satisfied; unchanged")
         }));
@@ -176,6 +184,7 @@ public sealed partial class SalesAccounting
 
     private async Task<OrderOperation?> Previous(AccountingSession session, Guid id, Guid orderId, string operation, string request, CancellationToken ct)
     {
+        if (id == Guid.Empty) throw new ArgumentException("A stable caller command UUID is required.");
         var previous = await session.Sales.Operations.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id, ct);
         if (previous is not null && (previous.SalesOrderId != orderId || previous.Operation != operation
             || previous.Request != request || previous.Actor != Actor()))
@@ -187,10 +196,18 @@ public sealed partial class SalesAccounting
         string request, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, CancellationToken ct)
     {
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var lineIds = order.Lines.Select(l => l.Id).ToArray();
+        var schedules = await session.Sales.LineSchedules.AsNoTracking().Where(s => lineIds.Contains(s.SalesOrderLineId))
+            .OrderBy(s => s.SalesOrderLineId).ToListAsync(ct);
+        var shipments = await session.Sales.Shipments.AsNoTracking().Where(s => s.SalesOrderId == orderId)
+            .Include(s => s.Lines).OrderBy(s => s.Id).ToListAsync(ct);
         var evidence = JsonSerializer.Serialize(new
         {
             order.CustomerId, order.OrderDate,
-            Lines = order.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitPrice })
+            Lines = order.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitPrice }),
+            Schedules = schedules.Select(s => new { s.SalesOrderLineId, s.LocationId, s.NeedDate, s.Version }),
+            Shipments = shipments.Select(s => new { s.Id, s.ShipmentDate, Lines = s.Lines.Select(l =>
+                new { l.Id, l.SalesOrderLineId, l.ItemId, l.LocationId, l.Quantity, l.StockMovementId, l.Description, l.StockingUnit }) })
         });
         var record = new OrderOperation(id, orderId, operation, request, Actor(), timeProvider.GetUtcNow(), before, after,
             evaluation, order.Version, evidence);

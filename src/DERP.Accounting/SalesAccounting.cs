@@ -206,12 +206,12 @@ public sealed partial class SalesAccounting(
         return stored.Count == 3 && stored.All(a => required[a.Id] == a.Type);
     }
 
-    private async Task<T> Run<T>(Func<AccountingSession, Task<T>> operation, CancellationToken ct)
+    private async Task<T> Run<T>(Func<AccountingSession, Task<T>> operation, CancellationToken ct, bool shipping = false)
     {
         var audit = new AuditingSaveChangesInterceptor(timeProvider, currentActor);
         for (var attempt = 0; ; attempt++)
         {
-            await using var session = await AccountingSession.Open(dataSource, audit, ct);
+            await using var session = await AccountingSession.Open(dataSource, audit, ct, shipping);
             try
             {
                 var result = await operation(session);
@@ -231,7 +231,7 @@ public sealed partial class SalesAccounting(
         // A concurrent insert of the same caller ID can also report a unique violation rather
         // than a serialization failure. Re-read in a fresh transaction to verify the request.
         for (Exception? cause = ex; cause is not null; cause = cause.InnerException)
-            if (cause is PostgresException { SqlState: "40001" or "40P01" or "23505" }) return true;
+            if (cause is PostgresException { SqlState: "40001" or "40P01" or "23505" } || cause is DbUpdateConcurrencyException) return true;
         return false;
     }
 }

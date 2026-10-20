@@ -12,11 +12,17 @@ public sealed class OperationBlockedException(string operation, DecisionEvaluati
 
 public sealed partial class SalesAccounting
 {
-    public static DecisionGraph OperationGraph(string operation)
+    public static DecisionGraph OperationGraph(string operation, int? version = null)
     {
-        if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder") return OrderGraph(operation);
+        if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder") return OrderGraph(operation, version);
+        if (version is not (null or 1)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
+            "ScheduleOrderLine" => [("state", "Order is draft or accepted?"), ("line", "Line belongs to order?"),
+                ("schedule", "Location exists and need date is on or after order date?")],
+            "ShipOrder" => [("state", "Order is accepted?"), ("selection", "Positive selected quantities belong to order?"),
+                ("remaining", "Quantities do not exceed unshipped demand?"), ("date", "Shipment date is on or after order date?"),
+                ("stock", "Selected locations exist and pooled item/location stock covers the selection?")],
             "CreateOrder" => [("valid", "Order ID and date are valid?"), ("customer", "Customer exists?")],
             "AddOrderLine" or "ChangeOrderLine" => [("state", "Order is draft?"), ("values", "Line quantities and price are valid?")],
             "PrepareInvoice" => [("state", "Order is accepted?"), ("selection", "Selected lines belong to this order?"),
@@ -42,6 +48,7 @@ public sealed partial class SalesAccounting
 
     private static string Success(string operation) => operation switch
     {
+        "ShipOrder" => "shipped", "ScheduleOrderLine" => "scheduled",
         "CreateOrder" => "created", "AddOrderLine" or "ChangeOrderLine" => "edited",
         "PrepareInvoice" => "prepared", "CancelDraftInvoice" => "cancelled", "RecordReceipt" => "recorded",
         "PostInvoice" or "PostReceipt" => "posted", "ApplyReceipt" => "applied",
@@ -50,7 +57,7 @@ public sealed partial class SalesAccounting
 
     private static DecisionEvaluation RequireReady(string operation, DecisionEvaluation evaluation)
     {
-        if (evaluation.Outcome is "blocked" or "denied") throw new OperationBlockedException(operation, evaluation);
+        if (evaluation.Outcome != Success(operation)) throw new OperationBlockedException(operation, evaluation);
         return evaluation;
     }
 

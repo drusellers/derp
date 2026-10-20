@@ -50,39 +50,46 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
     public async Task<StockMovement> Post(StockRequest request, CancellationToken ct = default)
     {
         request = request.Canonical();
-        await Authorize(request, ct); // Also required on idempotent retries, before reading receipts.
-        var actor = Actor();
-        return await Run(async session =>
-        {
-            // Serializes identical command IDs even when they target different items.
-            await session.Stock.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock(hashtextextended({request.CommandId.ToString()}, 0))", ct);
-            var existing = await session.Stock.Movements.SingleOrDefaultAsync(m => m.Id == request.CommandId, ct);
-            if (existing is not null)
-            {
-                if (!existing.Matches(request, actor))
-                    throw new InvalidOperationException("Command ID already belongs to another request or actor.");
-                return existing;
-            }
+        await Authorize(request, ct);
+        return await Run(session => PostInTransaction(request, session.Inventory, session.Locations, session.Stock, ct), ct);
+    }
 
-            var facts = await LoadFacts(session, request, ct);
-            var evaluation = Evaluate(request, facts);
-            if (evaluation.Outcome != "posted") throw new StockBlockedException(evaluation);
-            var evidence = JsonSerializer.Serialize(new
-            {
-                GraphId = PostingGraph.Id, PostingGraph.Version, Evaluation = evaluation,
-                ItemNumber = facts.Item!.Number, ItemName = facts.Item.Name, ItemVersion = facts.Item.Version,
-                StockingUnit = facts.Item.StockingUnit,
-                SourceCode = facts.Source?.Code, SourceName = facts.Source?.Name,
-                DestinationCode = facts.Destination?.Code, DestinationName = facts.Destination?.Name,
-                facts.SourceOnHand, facts.DestinationOnHand
-            });
-            var movement = new StockMovement(request, facts.Item.StockingUnit, evidence) { CreatedBy = actor };
-            session.Stock.Posting = true;
-            session.Stock.Add(movement);
-            await session.Stock.SaveChangesAsync(ct);
-            return movement;
-        }, ct);
+    // Trusted integration enlists the same posting rules in its existing transaction.
+    // Caller owns whole-transaction commit/retry; authorization and locks remain here.
+    internal async Task<StockMovement> PostInTransaction(StockRequest request, InventoryDbContext inventory,
+        LocationsDbContext locations, StockDbContext stock, CancellationToken ct)
+    {
+        request = request.Canonical();
+        await Authorize(request, ct);
+        var actor = Actor();
+        // Serializes identical command IDs even when they target different items.
+        await stock.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({request.CommandId.ToString()}, 0))", ct);
+        var existing = await stock.Movements.SingleOrDefaultAsync(m => m.Id == request.CommandId, ct);
+        if (existing is not null)
+        {
+            if (!existing.Matches(request, actor))
+                throw new InvalidOperationException("Command ID already belongs to another request or actor.");
+            return existing;
+        }
+
+        var facts = await LoadFacts(inventory, locations, stock, request, ct);
+        var evaluation = Evaluate(request, facts);
+        if (evaluation.Outcome != "posted") throw new StockBlockedException(evaluation);
+        var evidence = JsonSerializer.Serialize(new
+        {
+            GraphId = PostingGraph.Id, PostingGraph.Version, Evaluation = evaluation,
+            ItemNumber = facts.Item!.Number, ItemName = facts.Item.Name, ItemVersion = facts.Item.Version,
+            StockingUnit = facts.Item.StockingUnit,
+            SourceCode = facts.Source?.Code, SourceName = facts.Source?.Name,
+            DestinationCode = facts.Destination?.Code, DestinationName = facts.Destination?.Name,
+            facts.SourceOnHand, facts.DestinationOnHand
+        });
+        var movement = new StockMovement(request, facts.Item.StockingUnit, evidence) { CreatedBy = actor };
+        stock.Posting = true;
+        stock.Add(movement);
+        await stock.SaveChangesAsync(ct);
+        return movement;
     }
 
     /// <summary>Advisory current facts; does not reserve stock or replay a previous command.</summary>
@@ -93,7 +100,7 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
         return await Run(async session =>
         {
             // Same locks as posting keep the availability preview coherent, but write nothing.
-            var facts = await LoadFacts(session, request, ct);
+            var facts = await LoadFacts(session.Inventory, session.Locations, session.Stock, request, ct);
             return new StockPreview(Evaluate(request, facts), timeProvider.GetUtcNow(),
                 facts.Item?.Version, facts.SourceOnHand, facts.DestinationOnHand);
         }, ct);
@@ -125,17 +132,17 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
 
     private sealed record Facts(Item? Item, Location? Source, Location? Destination, decimal SourceOnHand, decimal DestinationOnHand);
 
-    private static async Task<Facts> LoadFacts(StockSession session, StockRequest request, CancellationToken ct)
+    private static async Task<Facts> LoadFacts(InventoryDbContext inventory, LocationsDbContext locationContext, StockDbContext stock, StockRequest request, CancellationToken ct)
     {
-        var items = await session.Inventory.Items.FromSqlInterpolated(
+        var items = await inventory.Items.FromSqlInterpolated(
             $"SELECT * FROM inventory.items WHERE id = {request.ItemId} FOR UPDATE").ToListAsync(ct);
-        var locations = await session.Locations.Locations.FromSqlInterpolated($"""
+        var locations = await locationContext.Locations.FromSqlInterpolated($"""
             SELECT * FROM locations.locations
             WHERE id = {request.SourceLocationId} OR id = {request.DestinationLocationId}
             ORDER BY id FOR SHARE
             """).ToListAsync(ct);
-        var from = request.SourceLocationId is { } source ? await Balance(session.Stock, request.ItemId, source, ct) : 0;
-        var to = request.DestinationLocationId is { } destination ? await Balance(session.Stock, request.ItemId, destination, ct) : 0;
+        var from = request.SourceLocationId is { } source ? await Balance(stock, request.ItemId, source, ct) : 0;
+        var to = request.DestinationLocationId is { } destination ? await Balance(stock, request.ItemId, destination, ct) : 0;
         return new(items.SingleOrDefault(), locations.SingleOrDefault(l => l.Id == request.SourceLocationId),
             locations.SingleOrDefault(l => l.Id == request.DestinationLocationId), from, to);
     }

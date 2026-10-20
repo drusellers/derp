@@ -70,6 +70,12 @@ Initial deployment migrations and the shared runner live in `DERP.Migrations`; s
 
 Not implemented yet: fiscal periods/closing, multiple companies or currencies, account hierarchies/segments, control-account restrictions, linked reversals, journal numbers/batches, approval workflows, balances/reporting endpoints. [DERP.Accounting](../DERP.Accounting/README.md) now coordinates Sales/Receivables invoice and receipt posting with this GL context, including atomic transactions and as-of AR reconciliation.
 
+## CLI and inquiry
+
+[DERP.CLI](../DERP.CLI/README.md) exposes `gl account`, `gl journal` and `gl trial-balance` commands using System.CommandLine and Spectre.Console. It requires an explicit database connection and audit actor for writes, and never creates or migrates databases.
+
+`Account.Rename` and `Account.Activate` support account maintenance alongside deactivation. `GlJournalOperations.ValidateAsync` provides a read-only posting preview using the same balance validation as posting. `GlReports` supplies posted-only as-of balances, trial balances and account ledgers with repeatable-read snapshots and decimal arithmetic. Reports use inclusive accounting dates; signed balances are debit minus credit, with separate debit/credit balance columns. HTTP reporting endpoints and linked reversals remain deferred.
+
 ## Tests
 
 ```bash

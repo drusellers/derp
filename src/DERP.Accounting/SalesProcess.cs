@@ -25,12 +25,14 @@ public sealed partial class SalesAccounting
     /// <summary>Transport-neutral discovery. HTTP exposure belongs to the common API layer, not entity CRUD.</summary>
     public static IReadOnlyList<ProcessOperation> Operations { get; } = Array.AsReadOnly(new ProcessOperation[]
     {
+        new("ScheduleOrderLine", "Draft / Accepted order", "Line schedule", "Set need date and fulfillment location; no stock reservation"),
+        new("ShipOrder", "Accepted order", "Shipment + Stock issues", "Ship selected quantities atomically; no COGS yet"),
         new("CreateOrder", "None", "Draft order", "Capture intent; no accounting effect"),
         new("AddOrderLine", "Draft order", "Draft order", "Add agreed quantities and price"),
         new("ChangeOrderLine", "Draft order", "Draft order", "Correct an agreed line"),
         new("SubmitOrder", "Draft order", "Accepted / Rejected order", "Evaluate acceptance", OrderGraph("SubmitOrder")),
         new("ReviseOrder", "Rejected order", "Draft order", "Allow corrections", OrderGraph("ReviseOrder")),
-        new("CancelOrder", "Draft / Rejected / Accepted order", "Cancelled order", "Withdraw intent; requires no active invoices", OrderGraph("CancelOrder")),
+        new("CancelOrder", "Draft / Rejected / Accepted order", "Cancelled order", "Withdraw intent; requires no active invoices or shipments", OrderGraph("CancelOrder")),
         new("CloseOrder", "Accepted order", "Closed order", "Finish sales processing; payment not required", OrderGraph("CloseOrder")),
         new("PrepareInvoice", "Accepted order", "Draft invoice", "Snapshot order and reserve quantities"),
         new("CancelDraftInvoice", "Draft invoice", "Cancelled invoice", "Retain history and release reservations"),

@@ -1,0 +1,116 @@
+# Purchase orders, receiving, Payables and GL
+
+DERP's purchase-to-pay flow borrows Great Plains concepts, not its table layout. All modules share one PostgreSQL database; schema names denote ownership, not separate services.
+
+```text
+Accepted purchase order
+  → purchase receipt → posted Stock movements + inventory/accrual journal
+    → receipt-matched vendor invoice → posted AP + accrual/AP journal
+      ← payment application ← posted vendor payment + AP/cash journal
+```
+
+## Ownership and accounting
+
+| Module | Owns |
+| --- | --- |
+| Vendors | Shared supplier UUID, number, name, active status |
+| Inventory / Locations | Item/stocking-unit and location masters |
+| Purchasing | PO lifecycle, agreed costs, immutable physical purchase receipts and command evidence |
+| Stock | Immutable posted quantity movements; derived current on-hand |
+| Payables | Vendor invoices and receipt matches, payments, immutable applications and command evidence |
+| GL | Accounts, journals and postings |
+| Accounting | `PurchasingAccounting`, the supported cross-module command boundary |
+
+For 10 units costing $5:
+
+| Operation | Debit | Credit |
+| --- | --- | --- |
+| Create/accept PO | None | None |
+| Receive goods | Inventory $50 | Received-not-invoiced $50 |
+| Post vendor invoice | Received-not-invoiced $50 | AP $50 |
+| Post vendor payment | AP $50 | Cash $50 |
+| Apply payment | No additional journal | |
+
+A posted invoice **is** the payable. There is no additional mutable payable/balance record. Posted unapplied payments already reduce net AP; application only allocates settlement. Use “purchase receipt” for physical goods, “vendor payment” for cash, and “command receipt” for technical operation evidence.
+
+## PO lifecycle and receiving
+
+- `CreatePurchaseOrder`, `AddPurchaseOrderLine`, `ChangePurchaseOrderLine` capture draft intent with caller UUIDs and evidence.
+- `SubmitPurchaseOrder` accepts a nonempty draft for an active vendor or retains its rejection. No artificial waiting-for-approval state is introduced.
+- `RevisePurchaseOrder` returns rejected intent to draft. Accepted content is frozen.
+- `CancelPurchaseOrder` requires a reason and no purchase receipts or non-cancelled invoices.
+- `ClosePurchaseOrder` requires full receiving, full posted receipt matching, and no draft invoice. Payment is not required.
+- `ReceivePurchaseOrder` immediately posts one immutable purchase receipt, one Stock movement per order-line/location selection, and one accrual journal. There is no receipt draft/reservation.
+- Each receipt belongs to one PO; a PO may have many receipts. A receipt can contain several items and several destinations for one order line. Duplicate order-line/location selections in one request are invalid.
+- Quantities cannot exceed remaining ordered quantities. Incoming locations must be active. Existing accepted commitments may receive and invoice an inactive vendor.
+- Receipt accounting date must be on/after the order date. It also serves as the Stock movement business date. Stock's current-on-hand semantics remain unchanged; this does not reconstruct historical availability.
+
+Lifecycle, receiving progress, invoice reservations/posted billing and settlement are separate. No combined “PartiallyReceivedPartiallyPaid” status is stored.
+
+## Strict receipt matching and rounding
+
+Each vendor invoice belongs to one PO and can match several of its receipts. Lines reference the exact receipt line, PO line and item UUID. Invoice quantity/cost/item/description come from retained purchase receipts, never today's selling price. The initial API does not accept a price override, unreceived quantity, non-PO invoice or cross-PO consolidation.
+
+`PrepareVendorInvoice` accepts a receipt-line-ID/quantity dictionary. Null selects all currently unreserved received quantities; an explicit empty selection is invalid. Both drafts and posted invoices reserve receipt quantities and values. `CancelDraftVendorInvoice` retains its document and releases these reservations. Posted invoices are immutable and cannot be cancelled.
+
+Vendor invoice numbers are separate from DERP's sequence-generated document numbers. They are trimmed, case-sensitive and unique per vendor among non-cancelled invoices. A cancelled draft's external number may be reused; use a new document/command UUID.
+
+Quantities/costs fit numeric(19,4) without rounding. Money fits numeric(19,2). Receipt extensions round each selected quantity × agreed unit cost away from zero, then sum the rounded lines. For partial vendor matching:
+
+1. Subtract all non-cancelled invoice quantities/amounts from each receipt line.
+2. Allocate `round(remaining receipt value / remaining quantity × selected quantity, 2)` away from zero.
+3. If selecting the entire remaining quantity, take its exact remaining value.
+4. For a valued receipt line, a partial allocation must have positive value **and leave positive value** for the remaining quantity. Otherwise the `rounding` decision blocks the request and asks for consolidated remaining quantity. This applies even when other invoice lines make the total positive.
+
+This retains exact cost snapshots while distributing receipt-level pennies, including after a draft cancellation. For example, 3 units at $0.0033 retain $0.01: matching 1 unit would allocate $0.00, and matching 2 would consume all $0.01. Both partial selections are blocked before reserving anything; matching all 3 is safe. Rejecting zero-valued partial reservations also prevents a later draft cancellation from restoring quantity without value. The guard prevents new stranded splits; it does not repair historical posted allocations by editing or inventing money. The allocated invoice amount need not equal a separately rounded quantity × cost extension. Fully invoicing a receipt clears precisely its original accrual, not a newly calculated value. Receipt and invoice totals must be positive; zero-cost lines can accompany valued lines, but zero-only receipts/invoices are not supported. Consolidate selections when their rounded value would otherwise be zero.
+
+Posting must be on/after the invoice date and every matched receipt's accounting date. Invoice date itself may precede receipt, as a vendor can have dated its invoice before delivery; preparation still requires already posted goods receipts.
+
+## Payments and reporting
+
+- `RecordVendorPayment` records a positive draft payment for an existing vendor, including inactive vendors.
+- `PostVendorPayment` posts AP/cash atomically, dated on/after the payment date. Unapplied payments are supported.
+- `ApplyVendorPayment` requires posted documents of the same vendor, a date on/after both accounting dates, and an amount within both remaining balances. Payments may settle several invoices, and invoices may receive several payments.
+- `Statement(vendorId, asOf)` derives open invoices and unapplied payments using accounting/application dates, not creation timestamps.
+- `Reconcile(asOf)` compares all posted invoices minus posted payments with GL AP credits minus debits.
+- `ReceivedNotInvoiced(asOf)` reports receipt-line received/invoiced quantities and values. Draft reservations are not posted invoicing.
+- `ReconcileReceiving(asOf)` compares outstanding retained receipt value with GL received-not-invoiced credits minus debits.
+- `OrderLineage` is current document provenance, not an as-of report. It retains receipt-line → Stock movement, invoice match → journal, and application → payment/journal links. Independent receiving/billing/settlement projections are derived.
+
+Manual GL control-account postings are not prohibited; reconciliation exposes their differences. Four distinct active accounts are required: Inventory and Cash assets, ReceivedNotInvoiced and Payables liabilities. Keep these configured control accounts consistent across workflow instances and existing documents.
+
+## Atomicity, isolation and retries
+
+Every command uses fresh module contexts on one enlisted Npgsql connection/transaction and common audit interception. A PO row lock and aggregate version coordinate downstream operations. Posting never calls the public standalone Stock transaction from inside a purchasing transaction: an internal, trusted-assembly enlistment boundary reuses Stock's existing authorization, canonical validation, locks, availability rules and evidence generation.
+
+Receiving uses **READ COMMITTED**, locks its PO before reading remaining quantities, and holds the normal item-row locks until commit. This is important: a waiter must read the preceding Stock writer's committed movements, not an older serializable snapshot. Multi-item receipts acquire item locks in UUID order. Incoming location rows remain locked by Stock through commit; posting-account rows are share-locked to stabilize account eligibility as well. Receipt, every movement, GL journal and purchasing command evidence commit or roll back together.
+
+Other operations/reports use **SERIALIZABLE** transactions. Preparation, cancellation and invoice posting advance the PO aggregate version; applications touch both Payables parent concurrency tokens. Serialization/deadlock/concurrent unique conflicts and optimistic conflicts retry the entire transaction with fresh contexts at most three additional times. No failed tracked state is reused.
+
+Retain caller UUIDs across ambiguous responses. Same UUID/verb/resource/canonical request/actor returns prior results; changing them is an error. Null remaining selections are retained distinctly from explicit selections. Posting requires a command UUID as well as document UUID; retry that same command, rather than posting an already-posted document with a new command. Stock movement/journal child UUIDs are created inside the atomic operation and reused through the committed parent result, not supplied independently by the caller.
+
+Journal source namespaces are `purchasing.receipts`, `payables.invoices` and `payables.payments`, each with its document UUID. This avoids cross-document-type source collisions.
+
+## Explainability and persistence boundaries
+
+Follow [decision graphs](decision-graphs.md). `Operations` and `OperationGraph(verb)` provide transport-neutral discovery and executable Mermaid definitions. `OrderActions`, `ExplainOrder`, `ExplainReceiving`, `ExplainPreparation`, `ExplainInvoice`, `ExplainPayment` and `ExplainApplication` return the same `OperationPreview` contract as Sales: resource/version/time, operation, graph identity/version and evaluation. Application previews include the related payment version. They reserve nothing, and commands authorize/evaluate again. Inspection and lineage use ordinary snapshot reads, never command PO/account row locks.
+
+Read permissions permit inspection independently of execution permissions. A reader denied command permission receives a `denied` first-gate evaluation with later nodes not evaluated, without loading protected downstream facts. Missing read permission still throws. Actual denied commands throw and write no business evidence. Outcomes name predicted effects (`received`, `prepared`, `posted`, etc.), not `ready`. `OrderActions` covers lifecycle choices; use parameterized receiving/matching previews for operations needing request facts.
+
+Purchasing retains ordered immutable `purchase_operations`; Payables retains `operations`, including canonical requests, actor/time, graph version, trace and evidence. PO submission also records rejected outcomes. Blocked/denied attempts are not persisted as successful business receipts. Dependency failures propagate as errors, never policy acceptance/rejection. `OrderHistory` / `PayablesHistory` replay retained evidence, not current master data. New trace metadata and receipt versions come from the actual evaluated graph. Purchasing executes version 2 and preserves the original version 1 definitions in code: render historical evidence with `OperationGraph(verb, retainedVersion)`. Version 2 adds permission gates, named outcomes and the safe-split decision; unknown versions fail rather than falling back. Legacy evidence/posted documents are not rewritten. This is not a configurable policy engine.
+
+Resource-aware authorization is required, including on retries. Receiving additionally authorizes Stock item/location resources. Linked lineage requires access to invoices, receipts, stock item/locations and payments, not just the PO. `ReadPurchaseOrderHistory` and `ReadPayablesHistory` explicitly grant access to retained accounting evidence; hosts must not treat these as ordinary PO-summary read permissions. Aggregate reconciliations require their dedicated permission with Guid.Empty scope.
+
+Normal EF guards freeze non-draft PO content, protect line ownership and retain historical orders. Purchase receipt creation is restricted to the integration assembly; receipts/lines/history are immutable through normal saves. Payables normal EF mutations require the trusted workflow boundary; its guards additionally retain documents, validate totals, freeze posted/cancelled content, and bound applications. Stock deployment triggers still reject movement UPDATE/DELETE/TRUNCATE.
+
+These are not security boundaries against raw SQL, bulk operations, owner credentials or direct entity construction. There are no new purchasing/payables immutability triggers. Cross-schema restricted FKs, monetary/shape constraints, unique numbers and source keys remain database-enforced. Do not expose direct CRUD or status PATCH as a business API.
+
+## Deployment and limits
+
+Apply migrations through `DERP.Migrations`: Stock, GL and master schemas precede Purchasing receiving; Payables follows Purchasing. Existing POs backfill to **Draft**, not Accepted. No historical receipts or journals are fabricated. Review legacy intent and explicitly accept it before receiving. Migration downgrade drops new documents/evidence and is only suitable for disposable test databases or an explicit rollback plan.
+
+Scope: one company, one two-decimal functional currency, exact-cost receipt matching. No tax, freight, discounts, terms defaults, price variances, invoice-before-receipt posting, service/nonstock procurement, approvals, over-receipt tolerances, returns, debit/credit memos, reversals, unapplication, fiscal-period validation, multicurrency or HTTP endpoints.
+
+**Receipt accrual values are not full inventory costing.** Stock still owns quantities only. Standalone issues, adjustments and transfers have no costing/GL effects. FIFO/average cost, valued issues and COGS remain future work; inventory GL must not be claimed to reconcile to all Stock activity.
+
+See [Purchasing](../src/DERP.Purchasing/README.md), [Payables](../src/DERP.Payables/README.md) and [Accounting](../src/DERP.Accounting/README.md) for module usage. Tests create/drop only uniquely named disposable PostgreSQL databases; they never migrate/reset the configured application database.

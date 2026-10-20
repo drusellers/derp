@@ -102,6 +102,122 @@ namespace DERP.Migrations.Migrations.Inventory
                             t.HasCheckConstraint("ck_items_stocking_unit", "stocking_unit ~ '^[A-Z0-9][A-Z0-9._-]{0,9}$'");
                         });
                 });
+
+            modelBuilder.Entity("DERP.Inventory.ItemMeasurementProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DimensionUnit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("dimension_unit");
+
+                    b.Property<decimal>("Height")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
+                        .HasColumnName("height");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<decimal>("Length")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
+                        .HasColumnName("length");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Presentation")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("presentation");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
+                        .HasColumnName("weight");
+
+                    b.Property<string>("WeightUnit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("weight_unit");
+
+                    b.Property<decimal>("Width")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId", "Presentation", "Quantity")
+                        .IsUnique()
+                        .HasDatabaseName("ux_item_measurements_scope");
+
+                    b.ToTable("item_measurement_profiles", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_item_measurements_dimension_unit", "dimension_unit IN ('Millimeter', 'Centimeter', 'Meter', 'Inch', 'Foot')");
+
+                            t.HasCheckConstraint("ck_item_measurements_height", "height > 0 AND height <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_item_measurements_length", "length > 0 AND length <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_item_measurements_presentation", "presentation = 'Packaged'");
+
+                            t.HasCheckConstraint("ck_item_measurements_quantity", "quantity > 0 AND quantity <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_item_measurements_weight", "weight > 0 AND weight <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_item_measurements_weight_unit", "weight_unit IN ('Gram', 'Kilogram', 'Ounce', 'Pound')");
+
+                            t.HasCheckConstraint("ck_item_measurements_width", "width > 0 AND width <> 'NaN'::numeric");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Inventory.ItemMeasurementProfile", b =>
+                {
+                    b.HasOne("DERP.Inventory.Item", null)
+                        .WithMany("MeasurementProfiles")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.Inventory.Item", b =>
+                {
+                    b.Navigation("MeasurementProfiles");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -10,9 +10,22 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<OrderOperation> Operations => Set<OrderOperation>();
+    public DbSet<SalesLineSchedule> LineSchedules => Set<SalesLineSchedule>();
+    public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<ShipmentLine> ShipmentLines => Set<ShipmentLine>();
+    internal bool Fulfillment { get; set; }
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
+        foreach (var (type, schema, table) in new[]
+        {
+            (typeof(LocationReference), "locations", "locations"), (typeof(MovementReference), "stock", "movements")
+        })
+        {
+            var b = modelBuilder.Entity(type);
+            b.ToTable(table, schema, t => t.ExcludeFromMigrations());
+            b.HasKey("Id"); b.Property<Guid>("Id").HasColumnName("id").ValueGeneratedNever();
+        }
         var operations = modelBuilder.Entity<OrderOperation>();
         operations.ToTable("order_operations");
         SalesColumns.Configure(operations);
@@ -52,6 +65,12 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ChangeTracker.DetectChanges();
+        var fulfillment = ChangeTracker.Entries().Where(e => e.Entity is Shipment or ShipmentLine or SalesLineSchedule
+            && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
+        if (fulfillment.Any(e => !Fulfillment || (e.Entity is Shipment or ShipmentLine && e.State != EntityState.Added)))
+            throw new InvalidOperationException("Post through SalesAccounting; shipments are immutable.");
+        foreach (var shipment in ChangeTracker.Entries<Shipment>().Where(e => e.State == EntityState.Added))
+            if (shipment.Entity.Lines.Count == 0) throw new InvalidOperationException("A shipment needs lines.");
         if (ChangeTracker.Entries<OrderOperation>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Operation history is immutable.");
         var changed = ChangeTracker.Entries().Where(e => e.Entity is SalesOrder or SalesOrderLine

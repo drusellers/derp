@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace DERP.Purchasing;
+
+internal sealed class PurchaseLineScheduleConfiguration : IEntityTypeConfiguration<PurchaseLineSchedule>
+{
+    public void Configure(EntityTypeBuilder<PurchaseLineSchedule> b)
+    {
+        b.ToTable("line_schedules", t => t.HasCheckConstraint("ck_purchase_schedule_identity", "id = purchase_order_line_id"));
+        ReceivingColumns.Configure(b);
+        b.HasIndex(e => e.PurchaseOrderLineId).IsUnique();
+        b.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(e => e.PurchaseOrderLineId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<LocationReference>().WithMany().HasForeignKey(e => e.LocationId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+internal sealed class SupplierItemConfiguration : IEntityTypeConfiguration<SupplierItem>
+{
+    public void Configure(EntityTypeBuilder<SupplierItem> b)
+    {
+        b.ToTable("supplier_items", t => t.HasCheckConstraint("ck_supplier_lead_days", "lead_time_days BETWEEN 0 AND 3650"));
+        ReceivingColumns.Configure(b);
+        b.HasIndex(e => new { e.VendorId, e.ItemId }).IsUnique();
+        b.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.VendorId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -10,7 +10,21 @@ public enum DecisionState { Passed, Failed, NotEvaluated, Unknown }
 public sealed record DecisionStep(string Id, DecisionState State, string Explanation);
 public sealed record DecisionNode(string Id, string Label, string Yes, string No);
 public sealed record DecisionOutcome(string Id, string Label);
-public sealed record DecisionEvaluation(string Outcome, IReadOnlyList<DecisionStep> Steps);
+public sealed record DecisionEvaluation(string Outcome, IReadOnlyList<DecisionStep> Steps)
+{
+    // Missing metadata is allowed when reading legacy JSON, never when recording new evidence.
+    public string? GraphId { get; init; }
+    public int? DefinitionVersion { get; init; }
+}
+
+/// <summary>Advisory inspection, not execution. Resource/version/time identify the inspected snapshot.</summary>
+public sealed record OperationPreview(Guid ResourceId, Guid Version, DateTimeOffset EvaluatedAt,
+    string Operation, DecisionEvaluation Evaluation)
+{
+    public IReadOnlyDictionary<Guid, Guid> RelatedVersions { get; init; } = new Dictionary<Guid, Guid>();
+    public string GraphId => Evaluation.GraphId ?? throw new InvalidOperationException("Preview requires a graph identity.");
+    public int DefinitionVersion => Evaluation.DefinitionVersion ?? throw new InvalidOperationException("Preview requires a graph version.");
+}
 
 public sealed class DecisionEvaluationException(string graphId, DecisionEvaluation evaluation, Exception innerException)
     : Exception($"Decision evaluation failed in {graphId}.", innerException)
@@ -35,15 +49,15 @@ public sealed record DecisionGraph(string Id, int Version, string Start,
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 visited.Add(node.Id, new(node.Id, DecisionState.Unknown, node.Label));
-                throw new DecisionEvaluationException(Id, new("error", Nodes.Select(n => visited.GetValueOrDefault(n.Id)
-                    ?? new DecisionStep(n.Id, DecisionState.NotEvaluated, n.Label)).ToArray()), ex);
+                throw new DecisionEvaluationException(Id, new DecisionEvaluation("error", Nodes.Select(n => visited.GetValueOrDefault(n.Id)
+                    ?? new DecisionStep(n.Id, DecisionState.NotEvaluated, n.Label)).ToArray()) { GraphId = Id, DefinitionVersion = Version }, ex);
             }
             visited.Add(node.Id, new(node.Id, passed ? DecisionState.Passed : DecisionState.Failed, node.Label));
             next = passed ? node.Yes : node.No;
         }
         if (!Outcomes.Any(o => o.Id == next)) throw new InvalidOperationException("Unknown decision outcome.");
-        return new(next, Nodes.Select(n => visited.GetValueOrDefault(n.Id)
-            ?? new DecisionStep(n.Id, DecisionState.NotEvaluated, n.Label)).ToArray());
+        return new DecisionEvaluation(next, Nodes.Select(n => visited.GetValueOrDefault(n.Id)
+            ?? new DecisionStep(n.Id, DecisionState.NotEvaluated, n.Label)).ToArray()) { GraphId = Id, DefinitionVersion = Version };
     }
 
     public string ToMermaid()

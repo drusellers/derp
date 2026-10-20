@@ -13,5 +13,6 @@
     <Using Include="NUnit.Framework" />
     <ProjectReference Include="../../src/DERP.Migrations/DERP.Migrations.csproj" />
     <ProjectReference Include="../../src/DERP.Accounting/DERP.Accounting.csproj" />
+    <ProjectReference Include="../../src/DERP.Planning/DERP.Planning.csproj" />
   </ItemGroup>
 </Project>

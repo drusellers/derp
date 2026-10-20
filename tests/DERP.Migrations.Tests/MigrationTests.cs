@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables')
+                  AND table_schema IN ('configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -95,14 +95,19 @@ public sealed class MigrationPostgresTests
                 "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
                 "customers.customers", "customers.__EFMigrationsHistory",
                 "vendors.vendors", "vendors.__EFMigrationsHistory",
-                "inventory.items", "inventory.__EFMigrationsHistory",
+                "inventory.items", "inventory.item_measurement_profiles", "inventory.__EFMigrationsHistory",
                 "locations.locations", "locations.__EFMigrationsHistory",
                 "stock.movements", "stock.__EFMigrationsHistory",
                 "gl.accounts", "gl.journal_entries", "gl.postings", "gl.__EFMigrationsHistory",
                 "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
+                "sales.line_schedules", "sales.shipments", "sales.shipment_lines",
                 "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",
                 "receivables.receipt_applications", "receivables.__EFMigrationsHistory",
                 "purchasing.purchase_orders", "purchasing.purchase_order_lines", "purchasing.__EFMigrationsHistory",
+                "purchasing.purchase_receipts", "purchasing.purchase_receipt_lines", "purchasing.purchase_operations",
+                "purchasing.line_schedules", "purchasing.supplier_items",
+                "payables.invoices", "payables.invoice_lines", "payables.payments", "payables.payment_applications",
+                "payables.operations", "payables.__EFMigrationsHistory",
             }));
 
             var locations = contexts.OfType<LocationsDbContext>().Single();
@@ -151,8 +156,12 @@ public sealed class MigrationPostgresTests
             await customers.SaveChangesAsync();
             var inventory = contexts.OfType<InventoryDbContext>().Single();
             var item = new Item("Migration item", 12.3456m);
+            var measurements = item.AddPackagedMeasurements(12m, 120m, 80m, 200m, LengthUnit.Millimeter, 450m, MassUnit.Gram);
+            var otherMeasurements = item.AddPackagedMeasurements(1m, 1m, 2m, 3m, LengthUnit.Inch, 1m, MassUnit.Pound);
             inventory.Add(item);
             await inventory.SaveChangesAsync();
+            var storedMeasurements = await inventory.MeasurementProfiles.AsNoTracking().SingleAsync(p => p.Id == measurements.Id);
+            Assert.That(storedMeasurements.BoundingVolumeIn(VolumeUnit.CubicCentimeter), Is.EqualTo(1920m));
             Assert.Multiple(() =>
             {
                 Assert.That(customer.Number, Is.EqualTo("000001"));
@@ -189,6 +198,16 @@ public sealed class MigrationPostgresTests
                 var exception = Assert.ThrowsAsync<PostgresException>(async () => await command.ExecuteNonQueryAsync());
                 Assert.That(exception!.SqlState, Is.EqualTo(sqlState));
             }
+
+            foreach (var assignment in new[] { "height = 0", "width = -1", "length = 'NaN'",
+                         "weight = 'NaN'", "quantity = 0", "dimension_unit = 'Kilogram'",
+                         "weight_unit = 'Meter'", "presentation = 'Bare'" })
+                await Reject($"UPDATE inventory.item_measurement_profiles SET {assignment} WHERE id = '{measurements.Id}'",
+                    PostgresErrorCodes.CheckViolation);
+            await Reject($"UPDATE inventory.item_measurement_profiles SET quantity = 12 WHERE id = '{otherMeasurements.Id}'",
+                PostgresErrorCodes.UniqueViolation);
+            await Reject($"UPDATE inventory.item_measurement_profiles SET item_id = '{Guid.NewGuid()}' WHERE id = '{measurements.Id}'",
+                PostgresErrorCodes.ForeignKeyViolation);
 
             await Reject($"UPDATE sales.sales_orders SET customer_id = '{Guid.NewGuid()}' WHERE id = '{order.Id}'",
                 PostgresErrorCodes.ForeignKeyViolation);

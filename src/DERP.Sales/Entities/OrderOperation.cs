@@ -11,13 +11,16 @@ public sealed class OrderOperation : Entity<Guid>
 {
     private OrderOperation() { }
     public OrderOperation(Guid id, Guid orderId, string operation, string request, string actor,
-        DateTimeOffset at, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, Guid orderVersion, string evidenceJson, int definitionVersion = 1)
+        DateTimeOffset at, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, Guid orderVersion, string evidenceJson)
     {
         if (id == Guid.Empty || orderId == Guid.Empty) throw new ArgumentException("Command and order IDs are required.");
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         if (actor.Length > 200) throw new ArgumentException("Actor must fit 200 characters.");
         Id = id; SalesOrderId = orderId; Operation = operation; Request = request; Actor = actor;
-        At = at.ToUniversalTime(); Before = before; After = after; DefinitionVersion = definitionVersion;
+        At = at.ToUniversalTime(); Before = before; After = after;
+        if (evaluation.GraphId != operation || evaluation.DefinitionVersion is not > 0)
+            throw new ArgumentException("Evidence must identify the evaluated operation and definition version.");
+        DefinitionVersion = evaluation.DefinitionVersion.Value;
         Outcome = evaluation.Outcome; TraceJson = JsonSerializer.Serialize(evaluation);
         OrderVersion = orderVersion; EvidenceJson = evidenceJson;
     }

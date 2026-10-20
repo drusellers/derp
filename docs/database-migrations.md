@@ -8,15 +8,16 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers |
 | VendorsDbContext | vendors | vendors |
-| InventoryDbContext | inventory | items |
+| InventoryDbContext | inventory | items, item_measurement_profiles |
 | LocationsDbContext | locations | locations |
 | StockDbContext | stock | movements |
 | GlDbContext | gl | accounts, journal_entries, postings |
-| SalesDbContext | sales | sales_orders, sales_order_lines, order_operations |
-| PurchasingDbContext | purchasing | purchase_orders, purchase_order_lines |
+| SalesDbContext | sales | sales_orders, sales_order_lines, order_operations, line_schedules, shipments, shipment_lines |
+| PurchasingDbContext | purchasing | purchase_orders, purchase_order_lines, purchase_receipts, purchase_receipt_lines, purchase_operations, line_schedules, supplier_items |
 | ReceivablesDbContext | receivables | invoices, invoice_lines, receipts, receipt_applications |
+| PayablesDbContext | payables | invoices, invoice_lines, payments, payment_applications, operations |
 
-Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers and Inventory; Purchasing references Vendors and Inventory through cross-schema foreign keys. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
+Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
 
 ## Review SQL without changing a database
 
@@ -117,6 +118,19 @@ The business contexts do not automatically discover the deployment migrations as
 ## Stock migration notes
 
 The Inventory StockingUnit migration adds `stocking_unit` with EA backfill for existing items, a code check and a trigger preventing later unit changes. Review legacy units before adopting quantity tracking; non-EA legacy items require an explicit migration plan. InitialStock creates cross-schema item/location FKs and a trigger rejecting movement UPDATE/DELETE/TRUNCATE. These triggers are migration SQL, not EnsureCreated model conventions. Down migrations remove the triggers/functions as well as their tables/columns; do not roll back a ledger with valuable data.
+
+## Item measurement profiles
+
+Inventory's ItemMeasurementProfiles migration adds packaged physical measurement
+profiles with item FKs, unique item/presentation/quantity scope, explicit physical
+units and positive finite measurements. Existing items receive **no profiles**:
+unknown measurements are not backfilled with zeroes or fabricated packaging.
+Bounding volume is derived in the domain, not stored. Down drops profiles and their
+measurements but leaves items unchanged.
+
+## Fulfillment and planning migrations
+
+SalesFulfillment adds SO line schedules and immutable shipment headers/lines linked to Stock movements. PurchasingSchedules adds delivery schedules and supplier-item lead times. Neither fabricates legacy dates, locations or shipments. Sales must follow Locations/Stock, as the runner already does. Shipment retention triggers are installed by migrations, not EnsureCreated. Down removes shipment tables and the retention function; only exercise rollback on disposable/test data. DERP.Planning owns no schema.
 
 ## Existing databases and tests
 

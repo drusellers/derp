@@ -1,0 +1,22 @@
+{
+  "id": "414b9c38-c0f6-4232-9495-b724f60c48cd",
+  "code": "ACME",
+  "name": "Acme",
+  "local": {
+    "qualifier": "ZZ",
+    "interchangeId": "DERP",
+    "applicationId": "DERP"
+  },
+  "remote": {
+    "qualifier": "ZZ",
+    "interchangeId": "ACME",
+    "applicationId": "ACME"
+  },
+  "interchangeVersion": "00501",
+  "groupVersion": "005010",
+  "usageIndicator": "T",
+  "transactionSets": [
+    "850",
+    "855"
+  ]
+}

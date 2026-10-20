@@ -17,6 +17,8 @@ internal sealed class PurchaseOrderConfiguration : IEntityTypeConfiguration<Purc
         builder.HasIndex(e => e.Number).IsUnique();
         builder.Property(e => e.VendorId).HasColumnName("vendor_id");
         builder.Property(e => e.OrderDate).HasColumnName("order_date");
+        builder.Property(e => e.Status).HasColumnName("status");
+        builder.ToTable(t => t.HasCheckConstraint("ck_purchase_orders_status", "status IN (0,1,2,3,4)"));
         builder.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.VendorId)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(e => e.Lines).WithOne().HasForeignKey(e => e.PurchaseOrderId)

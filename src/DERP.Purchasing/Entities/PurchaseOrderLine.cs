@@ -26,6 +26,13 @@ public sealed class PurchaseOrderLine : Entity<Guid>
     public decimal Quantity { get; private set; }
     public decimal UnitCost { get; private set; }
 
+    internal void Change(decimal quantity, decimal unitCost)
+    {
+        ValidateAmount(quantity, true, nameof(quantity));
+        ValidateAmount(unitCost, false, nameof(unitCost));
+        Quantity = quantity; UnitCost = unitCost;
+    }
+
     private static void ValidateAmount(decimal value, bool positive, string parameter)
     {
         if (value < 0 || (positive && value == 0) || value > 999999999999999.9999m

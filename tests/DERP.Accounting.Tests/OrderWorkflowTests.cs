@@ -70,12 +70,15 @@ public sealed partial class SalesAccountingTests
     }
 
     [Test]
-    public async Task Closing_requires_posted_quantities_not_settlement_and_lineage_links_receipt_journals()
+    public async Task Closing_requires_billing_and_shipping_not_settlement_and_lineage_links_receipt_journals()
     {
         Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).Outcome, Is.EqualTo("blocked"));
         var invoice = await Prepare();
         Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).Outcome, Is.EqualTo("blocked"));
         var journal = await workflow.PostInvoice(invoice.Id, Date);
+        Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).Outcome, Is.EqualTo("blocked"));
+        var location = await SeedShippingStock(2);
+        await workflow.ShipOrder(Guid.NewGuid(), order.Id, Date, [new(line.Id, location.Id, 2)]);
         Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).After, Is.EqualTo(OrderStatus.Closed));
         Assert.CatchAsync<InvalidOperationException>(async () => await Prepare());
         var receipt = await Pay();

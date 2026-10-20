@@ -179,6 +179,99 @@ public sealed class InventoryPostgresTests
         Assert.That(exception!.SqlState, Is.EqualTo(PostgresErrorCodes.CheckViolation));
     }
 
+    [Test]
+    public async Task Measurement_profiles_round_trip_update_independently_and_detect_stale_writes()
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+        var item = new Item("Widget", stockingUnit: "EA");
+        var profile = item.AddPackagedMeasurements(12m, 120m, 80m, 200m, LengthUnit.Millimeter, 450m, MassUnit.Gram);
+        db.Add(item);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var stored = await db.Items.Include(i => i.MeasurementProfiles).SingleAsync();
+        var loaded = stored.MeasurementProfiles.Single();
+        var version = loaded.Version;
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.Quantity, Is.EqualTo(12m));
+            Assert.That(loaded.Presentation, Is.EqualTo(ItemPresentation.Packaged));
+            Assert.That(loaded.DimensionUnit, Is.EqualTo(LengthUnit.Millimeter));
+            Assert.That(loaded.WeightUnit, Is.EqualTo(MassUnit.Gram));
+            Assert.That(loaded.BoundingVolume, Is.EqualTo(1920000m));
+            Assert.That(loaded.Weight, Is.EqualTo(450m));
+            Assert.That(loaded.CreatedBy, Is.EqualTo("system"));
+        });
+
+        await using var otherScope = services.CreateAsyncScope();
+        var other = otherScope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+        var stale = await other.MeasurementProfiles.SingleAsync();
+        loaded.ChangeMeasurements(1m, 2m, 3m, LengthUnit.Foot, 4m, MassUnit.Pound);
+        await db.SaveChangesAsync();
+        Assert.That(loaded.Version, Is.Not.EqualTo(version));
+        Assert.That(loaded.ModifiedBy, Is.EqualTo("system"));
+        stale.ChangeMeasurements(1m, 1m, 1m, LengthUnit.Inch, 1m, MassUnit.Ounce);
+        Assert.ThrowsAsync<DbUpdateConcurrencyException>(async () => await other.SaveChangesAsync());
+
+        db.ChangeTracker.Clear();
+        loaded = await db.MeasurementProfiles.SingleAsync();
+        Assert.That(loaded.BoundingVolumeUnit, Is.EqualTo(VolumeUnit.CubicFoot));
+        Assert.That(loaded.BoundingVolume, Is.EqualTo(6m));
+        db.Entry(loaded).Property(p => p.Quantity).CurrentValue = 24m;
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await db.SaveChangesAsync());
+        db.ChangeTracker.Clear();
+        stored = await db.Items.Include(i => i.MeasurementProfiles).SingleAsync();
+        stored.RemoveMeasurementProfile(profile.Id);
+        await db.SaveChangesAsync();
+        Assert.That(await db.MeasurementProfiles.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Database_rejects_duplicate_measurement_scopes_and_missing_items()
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+        var item = new Item("Widget");
+        item.AddPackagedMeasurements(1m, 1m, 1m, 1m, LengthUnit.Inch, 1m, MassUnit.Pound);
+        db.Add(item);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        // An unloaded collection cannot detect duplicates; the database remains authoritative.
+        var unloaded = await db.Items.SingleAsync();
+        unloaded.AddPackagedMeasurements(1m, 2m, 2m, 2m, LengthUnit.Inch, 2m, MassUnit.Pound);
+        AssertUniqueViolation(Assert.ThrowsAsync<DbUpdateException>(async () => await db.SaveChangesAsync())!);
+        db.ChangeTracker.Clear();
+        var exception = Assert.ThrowsAsync<PostgresException>(async () =>
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE inventory.item_measurement_profiles SET item_id = {Guid.NewGuid()}"));
+        Assert.That(exception!.SqlState, Is.EqualTo(PostgresErrorCodes.ForeignKeyViolation));
+        await db.Items.ExecuteDeleteAsync();
+        Assert.That(await db.MeasurementProfiles.CountAsync(), Is.Zero);
+    }
+
+    [TestCase("height = 0")]
+    [TestCase("width = -1")]
+    [TestCase("length = 'NaN'")]
+    [TestCase("weight = 'NaN'")]
+    [TestCase("quantity = 0")]
+    [TestCase("quantity = 'NaN'")]
+    [TestCase("dimension_unit = 'Kilogram'")]
+    [TestCase("weight_unit = 'Meter'")]
+    [TestCase("presentation = 'Bare'")]
+    public async Task Database_rejects_invalid_measurement_writes(string assignment)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
+        var item = new Item("Widget");
+        item.AddPackagedMeasurements(1m, 1m, 1m, 1m, LengthUnit.Meter, 1m, MassUnit.Kilogram);
+        db.Add(item);
+        await db.SaveChangesAsync();
+        // Assignment comes only from the fixed TestCase literals above.
+        var sql = $"UPDATE inventory.item_measurement_profiles SET {assignment}";
+        var exception = Assert.ThrowsAsync<PostgresException>(async () => await db.Database.ExecuteSqlRawAsync(sql));
+        Assert.That(exception!.SqlState, Is.EqualTo(PostgresErrorCodes.CheckViolation));
+    }
+
     private static void AssertUniqueViolation(DbUpdateException exception) =>
         Assert.That(((PostgresException)exception.InnerException!).SqlState, Is.EqualTo(PostgresErrorCodes.UniqueViolation));
 }

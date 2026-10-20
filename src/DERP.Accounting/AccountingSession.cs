@@ -5,6 +5,8 @@ using DERP.GL;
 using DERP.Inventory;
 using DERP.Receivables;
 using DERP.Sales;
+using DERP.Stock;
+using DERP.Locations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -28,7 +30,10 @@ internal sealed class AccountingSession : IAsyncDisposable
         Sales = new(Options<SalesDbContext>());
         Receivables = new(Options<ReceivablesDbContext>());
         Gl = new(Options<GlDbContext>());
-        contexts = [Customers, Inventory, Sales, Receivables, Gl];
+        Stock = new(Options<StockDbContext>());
+        Locations = new(Options<LocationsDbContext>());
+        Sales.Fulfillment = true;
+        contexts = [Customers, Inventory, Locations, Stock, Sales, Receivables, Gl];
     }
 
     internal CustomersDbContext Customers { get; }
@@ -36,13 +41,15 @@ internal sealed class AccountingSession : IAsyncDisposable
     internal SalesDbContext Sales { get; }
     internal ReceivablesDbContext Receivables { get; }
     internal GlDbContext Gl { get; }
+    internal StockDbContext Stock { get; }
+    internal LocationsDbContext Locations { get; }
 
-    internal static async Task<AccountingSession> Open(NpgsqlDataSource source, AuditingSaveChangesInterceptor audit, CancellationToken ct)
+    internal static async Task<AccountingSession> Open(NpgsqlDataSource source, AuditingSaveChangesInterceptor audit, CancellationToken ct, bool shipping = false)
     {
         var connection = await source.OpenConnectionAsync(ct);
         try
         {
-            var transaction = await connection.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            var transaction = await connection.BeginTransactionAsync(shipping ? IsolationLevel.ReadCommitted : IsolationLevel.Serializable, ct);
             var session = new AccountingSession(connection, transaction, audit);
             try
             {

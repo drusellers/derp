@@ -61,7 +61,7 @@ Normal StockDbContext saves reject edits/deletes and inserts outside StockOperat
 
 **Direct INSERT is not a supported business operation:** SQL/bulk inserts can bypass authorization, availability locks, unit matching, audit stamping and decision evidence. Database numeric scale can round direct inputs. Restrict database credentials; do not expose ledger CRUD as PGRest business operations. A database owner can also disable triggers; these protections are not a security boundary against administrators.
 
-Apply deployment migrations; EnsureCreated does not install custom triggers. No PO receiving, sales fulfillment, reservations, lots/serials, costing, GL, BOMs, reversals or HTTP endpoints are included. Adjustments are explicit new count corrections with reasons, not edits to prior documents or a linked reversal workflow.
+Apply deployment migrations; EnsureCreated does not install custom triggers. `DERP.Accounting.PurchasingAccounting` now integrates PO receipts through an internal transaction-aware posting boundary that preserves these rules and authorizations; purchase receipt, all movements, accrual journal and evidence share one READ COMMITTED transaction. See [purchase-to-pay](../../docs/purchase-to-pay.md). SalesAccounting also atomically integrates quantity-only SO shipments through the transaction-aware boundary; see [fulfillment and planning](../../docs/fulfillment-and-planning.md). Stock itself remains quantity-only: no fulfillment document ownership, reservations, lots/serials, costing, GL ownership, BOMs, reversals or HTTP endpoints are included. Adjustments are explicit new count corrections with reasons, not edits to prior documents or a linked reversal workflow.
 
 ## Tests
 

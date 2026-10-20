@@ -8,6 +8,7 @@ using DERP.Stock;
 using DERP.Sales;
 using DERP.Receivables;
 using DERP.Purchasing;
+using DERP.Payables;
 using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -40,6 +41,7 @@ public static class ModuleContexts
         new SalesDbContext(Options<SalesDbContext>(SalesDbContext.Schema, connectionString)),
         new PurchasingDbContext(Options<PurchasingDbContext>(PurchasingDbContext.Schema, connectionString)),
         new ReceivablesDbContext(Options<ReceivablesDbContext>(ReceivablesDbContext.Schema, connectionString)),
+        new PayablesDbContext(Options<PayablesDbContext>(PayablesDbContext.Schema, connectionString)),
     ];
 }
 
@@ -101,6 +103,11 @@ public sealed class ReceivablesContextFactory : IDesignTimeDbContextFactory<Rece
 {
     public ReceivablesDbContext CreateDbContext(string[] args) =>
         new(ModuleContexts.Options<ReceivablesDbContext>(ReceivablesDbContext.Schema));
+}
+
+public sealed class PayablesContextFactory : IDesignTimeDbContextFactory<PayablesDbContext>
+{
+    public PayablesDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<PayablesDbContext>(PayablesDbContext.Schema));
 }
 
 public sealed class GlContextFactory : IDesignTimeDbContextFactory<GlDbContext>

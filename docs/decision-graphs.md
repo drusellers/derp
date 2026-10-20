@@ -1,5 +1,7 @@
 # Explainable business operations and decision graphs
 
+Reusable implementation/review prompt: [reinforce the decision-graph pattern](prompts/decision-graph-pattern.md).
+
 ## Decision
 
 DERP models business processing as **named commands over module-owned documents**, with explicit, versioned decision graphs for their workflow gates. The graph used to explain an operation is the graph used to evaluate it—not a separately maintained drawing.
@@ -42,8 +44,8 @@ An order has a small lifecycle: `Draft`, `Accepted`, `Rejected`, `Cancelled`, `C
 - `AddOrderLine` and `ChangeOrderLine` edit drafts.
 - `SubmitOrder` evaluates acceptance and either accepts or rejects the draft.
 - `ReviseOrder` explicitly returns a rejected order to draft before editing.
-- `CancelOrder` withdraws draft/rejected/accepted intent, provided no non-cancelled invoices exist.
-- `CloseOrder` finishes an accepted order when all quantities have been posted to invoices and no draft invoice remains. Payment is not required.
+- `CancelOrder` withdraws draft/rejected/accepted intent, provided no non-cancelled invoices or posted shipments exist.
+- `CloseOrder` finishes an accepted order when all quantities have been posted to invoices and shipped, and no draft invoice remains. Payment is not required.
 
 Do not persist a `Submitted` state unless submission genuinely waits for later human or asynchronous action. In the initial flow, accept/reject are immediate outcomes of submission. Add a waiting state and separate `AcceptOrder` / `RejectOrder` commands only when approval becomes a real domain requirement.
 
@@ -79,7 +81,8 @@ Preparing an invoice has no accounting effect. Posting it atomically creates the
 
 - `IOperationAuthorizer`: host-supplied, resource-aware permission checks, separate from auditing identity.
 - `DecisionGraph`, `DecisionNode`, `DecisionOutcome`: neutral, versioned definitions with explicit branches.
-- `DecisionEvaluation`, `DecisionStep`, `DecisionState`: execution/preview results.
+- `DecisionEvaluation`, `DecisionStep`, `DecisionState`: execution/preview results. Evaluations stamp their actual `GraphId` and `DefinitionVersion`.
+- `OperationPreview`: the common Sales/Purchasing inspection envelope, carrying `ResourceId`, `Version`, `EvaluatedAt`, `Operation`, graph identity/version and evaluation; `RelatedVersions` identifies additional documents for multi-document previews.
 - `DecisionEvaluationException`: an unknown decision trace plus the underlying evaluator failure.
 
 `SalesOrder.SubmissionGraph` lives with Sales acceptance behavior. `SalesAccounting.OrderGraph` and `OperationGraph` describe orchestration gates. `SalesAccounting.Operations` supplies discoverable verbs, source/target descriptions, effects, and graph definitions.
@@ -110,6 +113,10 @@ Decision predicates must not mutate documents, post journals, send email, reserv
 
 Current order and invoice previews share evaluation logic with execution. A preview is advisory: it does not reserve anything, grant permission, or guarantee later execution. Commands authorize and evaluate again in their own transaction. Dependency failures propagate as errors; they never silently become business rejections. Cancellation requests propagate rather than being converted into rejection traces.
 
+Sales and Purchasing inspection returns `OperationPreview`. Read permission is required before disclosing the document. If a reader lacks command permission, return a `denied` evaluation at the first permission gate, with downstream nodes `NotEvaluated`; do not fetch protected downstream facts. Actual denied commands still throw before business effects/history. Secondary Stock/receipt/payment permissions are part of authorization, not ordinary business rejection.
+
+`OrderActions` exposes current lifecycle choices in both flows. Receiving and vendor matching require selections/dates/invoice numbers, so use their dedicated parameterized previews rather than inventing facts for action discovery. Successful evaluations name the predicted business outcome (`received`, `prepared`, `posted`, etc.), not generic `ready`; the preview envelope distinguishes prediction from execution. Errors identify the exact verb. Preview, discovery and lineage queries use ordinary consistent reads, not command `FOR UPDATE` or posting-account `FOR SHARE` row locks. Keep those locks for execution.
+
 ### History, evidence, and retries
 
 `sales.order_operations` retains order-related command receipts with:
@@ -120,19 +127,23 @@ Current order and invoice previews share evaluation logic with execution. A prev
 - Definition version, resulting order version, outcome, and decision trace.
 - Customer/order-line identity, quantity, and price evidence snapshots.
 
-Submission, revision, cancellation, close, creation, editing, invoice preparation/posting, draft cancellation, and applications record order-related receipts. Receipt creation/posting also retain their existing document audit/posting metadata and are reached through application lineage; they do not currently have a separate persisted decision-receipt history.
+Submission, revision, cancellation, close, creation, editing, scheduling, shipping, invoice preparation/posting, draft cancellation, and applications record order-related receipts. Receipt creation/posting also retain their existing document audit/posting metadata and are reached through application lineage; they do not currently have a separate persisted decision-receipt history.
 
 Retried commands with the same ID must match the original request/actor; they return the original receipt, not a fresh evaluation. To try again after correcting facts, use a new command ID. Authorization is checked even on retries. Invoice preparation distinguishes “all remaining quantities” from an explicit selection and canonicalizes selection ordering/decimal formatting.
 
 Business changes and their order command receipt commit together. A history-write failure rolls back the business change. Immutable receipts are not event sourcing: current documents remain the authoritative state model.
 
-A recorded trace is not recomputed using today's customer/item master data. Preserve definition versions when changing rule meaning or branch structure; bump versions for semantic changes. Before changing a production definition, add a durable version registry/archive so old traces can render against their original graph. The initial implementation supplies version 1 definitions, not a historical-definition registry or configurable policy system.
+A recorded trace is not recomputed using today's customer/item master data. Preserve definition versions when changing rule meaning or branch structure; bump versions for semantic changes. New evidence derives its version from the evaluated definition and rejects missing/mismatched identity/version metadata; do not hardcode 1 or look up today's current definition when writing old evaluation evidence.
+
+Both accounting boundaries support `OperationGraph(verb, version)`; omit the version for the current definition. Purchasing executes version 2 (permission gates, named success outcomes and safe split rounding) and retains the original version 1 definitions for historical rendering. Sales remains version 1. Unknown versions throw; never silently render history against the current graph. Preserve the in-code archived definitions unchanged across deployments; these are versioned code definitions, not a database-configurable policy engine.
+
+Legacy trace JSON may lack the newly stamped graph metadata. Its retained receipt `Operation` and `DefinitionVersion` remain the authoritative lookup keys; missing legacy fields must not cause history to be relabeled. No existing receipts or posted allocations are rewritten.
 
 Denied operations throw before reading/disclosing business data and do not write order receipts. Invalid accounting operations return an `OperationBlockedException` with their trace, but failed accounting attempts are not currently persisted as receipts. Infrastructure failures roll back rather than leaving a misleading successful business receipt. Security/operational logging is a separate concern.
 
 ### Transactions and concurrency
 
-`DERP.Accounting` coordinates fresh module contexts on one shared serializable PostgreSQL transaction, with the existing bounded whole-operation retry policy. Never retry one failed `SaveChanges` against stale tracked state.
+`DERP.Accounting` coordinates fresh module contexts on one shared transaction, with the existing bounded whole-operation retry policy. Sales and non-receiving Purchasing operations use SERIALIZABLE; Purchasing receiving uses READ COMMITTED with explicit PO/Stock locks as explained in [purchase-to-pay](purchase-to-pay.md). Inspection does not take command row locks. Never retry one failed `SaveChanges` against stale tracked state.
 
 Sales persistence guards freeze non-draft content, validate lifecycle transitions, retain non-draft orders, and touch the parent order's concurrency token on line edits. Receivables preserves cancelled invoices and freezes cancelled/posted content. Normal EF guards are application protections; raw SQL, bulk writes, or direct domain construction can bypass workflow checks and must not be exposed as business APIs.
 
@@ -165,22 +176,22 @@ Current lineage reports current billing/settlement progress, not an accounting-d
 
 Keep web exposure in the common PGRest/business-operation boundary. Do not implement transitions as unrestricted `PATCH status`, expose evaluator nodes as remote steps, or let a browser choose and execute private domain methods based on an old preview. The command owns branching and effects.
 
-## Reusing this approach for purchase orders
+## Purchase-order adoption
 
-Purchase orders should adopt the **pattern**, not inherit Sales's states, rules, or accounting assumptions.
+Purchase orders now adopt the **pattern**, not Sales's states, rules, tables or accounting assumptions. See [purchase-to-pay](purchase-to-pay.md) for the implemented flow and boundaries.
 
-An illustrative future purchasing flow is:
+The purchasing flow is:
 
 ```text
 CreatePurchaseOrder → edit → SubmitPurchaseOrder
                                   ├─ accept
                                   └─ reject → RevisePurchaseOrder → submit
-Accepted PO → ReceivePurchaseOrder → PrepareVendorBill → PostVendorBill
+Accepted PO → ReceivePurchaseOrder → PrepareVendorInvoice → PostVendorInvoice
                                                         └─ posted Payables + GL
 RecordVendorPayment → PostVendorPayment → ApplyVendorPayment
 ```
 
-These verbs and documents are proposals, not implemented Purchasing/Payables behavior. Purchasing currently provides basic PO persistence only. For physical goods, receiving may have inventory/valuation effects, and vendor billing may require matching; do not assume the untaxed service-sales accounting model applies.
+These verbs are implemented by `PurchasingAccounting`. Physical receiving posts Stock and receipt-accrual GL atomically; vendor invoices match retained receipt quantities/costs. Full inventory costing and human approvals remain deferred. Do not assume the untaxed service-sales accounting model applies.
 
 Possible PO decisions include:
 
@@ -191,7 +202,7 @@ Possible PO decisions include:
 - Is the requested receipt quantity within the remaining permitted quantity?
 - Does a vendor bill satisfy the applicable order/receipt matching policy?
 
-When adding that slice:
+The adoption checklist remains:
 
 1. Name intent-level verbs and define real document ownership first.
 2. Keep PO lifecycle, receiving progress, billing progress, and settlement separate.
@@ -206,6 +217,6 @@ When adding that slice:
 
 ## Scope and follow-up
 
-This slice does not add physical fulfillment, stock movements, credit policy, fiscal-period rules, human approvals, a graphical UI, or HTTP business endpoints. It does not add credit memos, posted reversals, or unapplication: **posted corrections remain prohibited until explicit linked corrective-document workflows exist**. Never implement those corrections by editing/deleting posted content or cancelling a posted invoice.
+The subsequent [fulfillment/planning slice](fulfillment-and-planning.md) adds quantity-only shipments and separate mutable schedules. Close/Cancel now execute v2, retaining v1 definitions for old traces. It does not add inventory costing/COGS. The Sales lifecycle slice does not add credit policy, fiscal-period rules, human approvals, a graphical UI, or HTTP business endpoints. Purchasing now integrates physical receipts/Stock and receipt accruals as described separately. It does not add credit memos, posted reversals, or unapplication: **posted corrections remain prohibited until explicit linked corrective-document workflows exist**. Never implement those corrections by editing/deleting posted content or cancelling a posted invoice.
 
 The lifecycle migration leaves pre-existing orders as drafts. It does not silently accept historical orders. Existing invoices remain retained; reconcile and explicitly transition legacy orders under an approved migration policy before attempting new billing. Apply migrations through the standalone runner; deployment migration tests cover both EF application and idempotent SQL.

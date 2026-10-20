@@ -1,49 +1,28 @@
 # DERP.Purchasing
 
-Basic purchase-order persistence in PostgreSQL schema `purchasing`:
+PO intent and physical receiving in PostgreSQL schema `purchasing`:
 
-- `purchase_orders`: UUID, sequence-generated zero-padded unique order number, vendor UUID and order date.
-- `purchase_order_lines`: UUID, order UUID, positive line number, inventory item UUID, positive quantity and nonnegative agreed unit cost.
-- Quantity and cost use `numeric(19,4)`; domain methods reject excess precision/range rather than silently rounding.
-- Shared audit columns and optimistic-concurrency tokens are enabled through `AddDerpPurchasing`.
+- `purchase_orders` / `purchase_order_lines`: stable vendor/item UUIDs, generated public order numbers, dates, positive quantities and nonnegative agreed costs.
+- Lifecycle: Draft → Accepted/Rejected; rejected intent can be revised, unreceived intent cancelled, fully received/invoiced intent closed. Settlement is independent.
+- `purchase_receipts` / `purchase_receipt_lines`: immutable posted physical receipts, location/unit/description/cost snapshots, retained rounded value, Stock movement and GL journal links.
+- `purchase_operations`: immutable caller-command evidence, ordered sequence, actor/time, canonical request, graph version/trace and before/after lifecycle.
 
-Real database FKs target `vendors.vendors(id)` and `inventory.items(id)`, never editable master numbers. Key-only master mappings are excluded from Purchasing migrations; Purchasing does not own master tables or reference their implementation assemblies. Apply Vendors and Inventory first; the standalone migration runner already does this.
+Use `AddDerpPurchasing` for shared audit/concurrency. UUID relationships target masters, not editable public numbers. Key-only mappings establish restricted cross-schema FKs without owning master, Stock or GL tables. Apply deployment migrations through `DERP.Migrations`.
 
-Referenced vendors/items cannot be deleted. Deleting a purchase order cascades to its lines; this initial slice has no issued/posted lifecycle or document-retention guard.
+`PurchaseOrder` and its domain methods model intent; **`DERP.Accounting.PurchasingAccounting` is the supported business-operation boundary** for authorization, lifecycle checks, retries and cross-module effects. Do not expose EF CRUD or status PATCH as business operations. Accepted content is frozen; historical orders and command evidence are retained. PO-line changes advance parent concurrency tokens. Only the integration assembly can insert purchase receipts through normal saves; posted receipt content is immutable.
 
-## Usage
+Quantities/costs fit numeric(19,4) without silent rounding. An agreed purchase cost is not the Inventory standard selling price or a full inventory-costing policy. Receipt lines round extensions away from zero to numeric(19,2). Receipts have positive totals and immediately post Stock and inventory/received-not-invoiced GL together. A PO itself never posts to GL.
 
-```csharp
-services.AddDerpPurchasing(options => options.ConnectionString = connectionString);
+See [purchase-to-pay](../../docs/purchase-to-pay.md) for exact receiving/matching rules, accounting, concurrency, authorization and limits; [Accounting](../DERP.Accounting/README.md) for an end-to-end example; and [decision graphs](../../docs/decision-graphs.md) for explainability.
 
-// Resolve PurchasingDbContext in a DI scope.
-var order = new PurchaseOrder(vendorId, new DateOnly(2026, 10, 20));
-order.AddLine(itemId, quantity: 3.5m, unitCost: 7.25m);
-db.PurchaseOrders.Add(order);
-await db.SaveChangesAsync(); // assigns order.Number
-```
+The lifecycle migration leaves existing purchase orders as drafts. Review and explicitly accept legacy intent before receiving; no historical receipts/journals are invented. Existing unsupported direct persistence can create drafts, but does not enforce active-vendor eligibility. Raw SQL/bulk writes bypass application immutability and workflow checks; restrict credentials.
 
-The independent `purchasing.purchase_order_number_seq` starts at 1: `000001`, `000002`, etc. Six digits is a minimum width. Sequence gaps are allowed. Header/line UUIDs are assigned in the domain.
+`line_schedules` holds one current expected date/location per PO line, independently of frozen agreed terms. Use `SchedulePurchaseOrderLine` and its dedicated preview on PurchasingAccounting. `supplier_items` holds unique vendor/item calendar-day lead times through audited `SetSupplierItem` upserts. Existing orders have no fabricated schedules; read-only planning flags gaps. Accepted unreceived PO quantities are the only committed incoming supply, with overdue receipts explicitly flagged. See [fulfillment and planning](../../docs/fulfillment-and-planning.md) and the [PO proposal follow-on](../../docs/po-proposals-next.md).
 
-Unit cost is an explicit agreed purchase-cost snapshot, not the item's standard selling price or an inventory valuation. Master renumbering/price changes do not rewrite orders. No totals or currency/rounding policy are introduced.
-
-Load the complete `Lines` collection before adding lines to an existing order. Concurrent additions of the same line number fail the unique constraint and require reload/retry. Shared audit/version interception applies to normal EF saves; raw SQL/bulk operations bypass it and PostgreSQL may round excess numeric scale.
-
-## Boundaries
-
-This is persistence, not a purchasing workflow or HTTP API. Empty orders are allowed. A future new-order workflow must check vendor active status; FKs only check existence, so inactive vendors remain referenceable for history/imports.
-
-Approvals, status transitions, receiving, stock movements, vendor invoices, Payables, taxes/discounts, currency conversion and GL posting are deferred. A purchase order by itself does not post to GL.
-
-## Future workflow and visualization
-
-Follow [the decision-graph design guide](../../docs/decision-graphs.md) when implementing the PO lifecycle. Use clear intent-level verbs, typed versioned decision definitions shared by execution and graph export, side-effect-free previews, atomic command receipts/evidence, and retained document lineage. Keep PO lifecycle separate from receiving, billing and settlement progress. Reuse the Sales pattern—not Sales rules, statuses or receipt tables. The guide includes illustrative purchasing verbs/policies and a checklist; none of those future purchasing workflows are implemented here.
-
-Deployment migration/snapshot: `src/DERP.Migrations/Migrations/Purchasing/`. See [database migrations](../../docs/database-migrations.md).
+No human approvals, tolerances, returns/reversals, tax, multicurrency, service procurement, full inventory costing or HTTP business endpoints.
 
 ```bash
 dotnet test tests/DERP.Purchasing.Tests
+dotnet test tests/DERP.Accounting.Tests
 dotnet test tests/DERP.Migrations.Tests
 ```
-
-Unit/model tests cover construction, numeric validation and shared conventions. Cross-module migration tests cover EF application and idempotent SQL, stable references/cost snapshots, FK restrictions, constraints and cascading deletion in uniquely named disposable databases.

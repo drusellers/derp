@@ -10,5 +10,9 @@
     <ProjectReference Include="../DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../DERP.Receivables/DERP.Receivables.csproj" />
     <ProjectReference Include="../DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../DERP.Payables/DERP.Payables.csproj" />
+    <ProjectReference Include="../DERP.Purchasing/DERP.Purchasing.csproj" />
+    <ProjectReference Include="../DERP.Stock/DERP.Stock.csproj" />
+    <ProjectReference Include="../DERP.Vendors/DERP.Vendors.csproj" />
   </ItemGroup>
 </Project>
