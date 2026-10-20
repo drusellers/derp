@@ -53,6 +53,10 @@ public sealed class ConfigurationIntegrationTests
         var context = scope.ServiceProvider.GetRequiredService<ConfigurationDbContext>();
 
         await context.Database.EnsureDeletedAsync();
+        // EF's ParadeDB-configured data source and the configuration provider's
+        // direct Npgsql connections have separate pools. Invalidate both after DROP.
+        using var directConnection = new NpgsqlConnection(ConfigurationTestConnectionStrings.Default);
+        NpgsqlConnection.ClearPool(directConnection);
         await context.Database.EnsureCreatedAsync();
     }
 

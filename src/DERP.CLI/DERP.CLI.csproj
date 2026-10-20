@@ -10,6 +10,7 @@
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
     <ProjectReference Include="../DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../DERP.Accounting/DERP.Accounting.csproj" />
     <ProjectReference Include="../DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../DERP.Customers/DERP.Customers.csproj" />
     <ProjectReference Include="../DERP.Vendors/DERP.Vendors.csproj" />

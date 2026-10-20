@@ -1,44 +1,66 @@
-# pg_search integration with EF Core
+# Customer search with pg_search and EF Core
 
 ## Context
-- DERP is PostgreSQL-only, targeting PostgreSQL 18; local Compose currently uses `postgres:18-alpine` without pg_search.
-- Modules share `DERP.Data`; deployment migrations belong in `DERP.Migrations` with module-owned histories.
-- Goal: expose pg_search operations through EF Core without hiding PostgreSQL capabilities or building a general search framework.
+DERP targets PostgreSQL 18, EF Core 10.0.10 and Npgsql provider 10.0.3. The user wants ParadeDB pg_search, starting with Customers, with reusable LINQ that a coding LLM can confidently write.
+
+Confirmed first slice: plain-text matching across customer number, name, contact name, email and phone; relevance ranking; active customers by default with explicit inclusion of inactive customers. No runtime agent tool, HTTP endpoint, fuzzy/autocomplete, highlighting, advanced parser syntax or cross-module search in this slice.
 
 ## Approach
-- Confirm pg_search means ParadeDB BM25 and choose a first searchable module.
-- Reuse the official `ParadeDB.EntityFrameworkCore` integration instead of writing translators. Upstream documents version 0.4.0, `UseParadeDb()`, `EF.Functions.MatchAny/MatchAll/Score`, and `HasParadeDbIndex`. NuGet metadata includes net10.0 with Npgsql provider >=10.0.1, compatible at the dependency level with this repo's 10.0.3; runtime and migration compatibility still require tests.
-- Own extension provisioning and BM25 indexes explicitly through deployment migrations; parameterize queries.
+### Reuse the official EF integration
+- Add pinned `ParadeDB.EntityFrameworkCore` 0.4.0 to `DERP.Data`. Its NuGet metadata supports net10.0 and Npgsql >=10.0.1. Verify against the repo's exact versions before proceeding; do not upgrade unrelated dependencies.
+- Register `UseParadeDb()` inside the existing Npgsql options callback in `UseDerpDatabase`, and in `ModuleContexts.Options<T>` for design-time/migration parity. Inventory direct `UseNpgsql` callers and update contexts that exercise the search model.
+- Use upstream `EF.Functions.MatchAny`, `MatchAll` and `Score` and upstream index configuration. Do not build custom method translators, SQL generators, database wrapper functions or a second query DSL.
+- Dependency compatibility is established from metadata, not yet from restore/build/runtime tests. If the pinned package cannot support UUID scoring, nullable text, or migrations with this stack, stop and revise the plan rather than silently implementing another provider.
+
+### PostgreSQL and migration ownership
+- Keep PostgreSQL 18. Build a small Debian-based PostgreSQL 18 development image with pinned pg_search 0.26.2 and pgvector binaries, using upstream packages for the target CPU architecture. Configure `shared_preload_libraries` without losing existing entries. Verify package availability/image startup as the first implementation gate.
+- Approved feedback: the local database is disposable bootstrap data; discard the old Alpine Compose volume and initialize a fresh Debian-based volume. Preserve local port and credentials, and document the destructive reset clearly.
+- Approved feedback: enable extensions in a separate early System deployment migration, before all modules; enable vector explicitly before pg_search. Customers owns only its search index. Server binaries/preload/restart are deployment prerequisites, not things EF migrations can install.
+- Model one Customers-owned ParadeDB index containing UUID id, the five searchable fields, and is_active. Use the upstream index builder with deliberate text tokenizers; names/contact names use case-insensitive token matching, while punctuation-heavy number/email/phone behavior is documented and tested. Existing normalized-number equality remains the exact identity lookup.
+- Current upstream SQL uses `USING paradedb`; `bm25` is a compatibility alias, and old key_field examples are obsolete. Use version-matched package APIs rather than old copied DDL.
+- Keep the ordinary unique customer-number index. Represent the search index in model/snapshot so EnsureCreated and migrations agree where supported. Review generated SQL and extension placement; do not mutate the initial migration.
+- Rollback removes the customer index but retains database-wide extensions, which future modules may share. Avoid automatic extension downgrades or DROP EXTENSION CASCADE.
+
+### Small, LLM-friendly customer query surface
+- Add `SearchCustomers(text, includeInactive = false)` as an extension on `IQueryable<Customer>`, returning a server-composable ranked query with customer identity/display fields and score. This centralizes the default filter, field selection, and ordering without hiding the official lower-level LINQ operations.
+- Validate nonblank input and use plain-text matching, not a query-parser string. Combine field predicates with OR, exclude inactive customers unless requested, and order by score descending then UUID for deterministic ties. Do not materialize or cap results inside the helper; callers compose filters/projection and bounded pagination before execution.
+- Handle nullable contact fields using supported upstream semantics; avoid COALESCE expressions unless verified to preserve indexed-field recognition.
+- All query text remains parameters. No interpolated SQL fragments, string field names, or client-side evaluation. Demonstrate projection/ordering with score in SQL, not an accidental client-evaluated projection.
+- Add short copyable examples for the helper and `EF.Functions.MatchAny/MatchAll/Score`, including the required namespace, explicit inactive inclusion, cancellation and `Take(20)`. Document that term matches are not arbitrary substring/fuzzy matches and BM25 scores are query-relative.
 
 ## Files to modify
-- TBD after inspecting shared data registration, migrations and selected module.
-- `docker-compose.yml`: extension-capable PostgreSQL image, preserving PostgreSQL 18 compatibility and existing-volume safety.
+- `src/DERP.Data/DERP.Data.csproj`: official package reference.
+- `src/DERP.Data/EntityFramework/DerpDbContextOptionsBuilderExtensions.cs`: provider integration.
+- `src/DERP.Migrations/ModuleContexts.cs`: same provider configuration for migrations.
+- `src/DERP.Customers/EntityFramework/CustomerConfiguration.cs`: search index configuration.
+- New `src/DERP.Customers/Queries/CustomerSearchExtensions.cs` and result contract alongside it.
+- New Customers migration/designer under `src/DERP.Migrations/Migrations/Customers/`, plus `CustomersDbContextModelSnapshot.cs`.
+- `docker-compose.yml` and new `docker/postgres/Dockerfile`: extension-capable PostgreSQL 18 with an approved disposable-volume reset.
+- New `src/DERP.Migrations/SystemDbContext.cs` and migrations under `Migrations/System/`: early shared extension bootstrap.
+- New `tests/DERP.Customers.Tests/CustomerSearchTests.cs`: SQL translation and integration behavior.
+- `tests/DERP.Migrations.Tests/MigrationTests.cs`: extension/index and migrated-search coverage.
+- `src/DERP.Customers/README.md`, `src/DERP.Data/README.md`, `docs/database-migrations.md`, `README.md`, `AGENT.md`: setup and discoverable query conventions.
 
 ## Reuse
-- Shared `DERP.Data` context/options registration (inspect next).
-- Existing module migration and NUnit integration test conventions.
+- `UseDerpDatabase` and its Npgsql configuration callback: common provider setup.
+- `CustomerConfiguration`, `CustomersDbContext.ConfigureModel`, and existing UUID/customer-number mappings: no new search table or identity model.
+- `AddDerpCustomers` and existing audit/concurrency infrastructure: unchanged writes, with indexes maintained transactionally by PostgreSQL.
+- `CustomersPostgresTests`: customer creation/contact/activation conventions. These currently use EnsureCreated; verify the new model index is actually created, rather than assuming migration SQL runs there.
+- `MigrationPostgresTests` and `ModuleContexts`: uniquely named disposable databases, per-module histories, EF and idempotent-script application, snapshot drift checks. Use this safety pattern for new search integration fixtures instead of resetting developer databases.
+- Upstream official API/docs: https://github.com/paradedb/efcore-paradedb and https://www.paradedb.com/docs/start/configure-your-environment.
 
 ## Steps
-- [ ] Confirm scope and inspect extension/operator compatibility.
-- [ ] Provision pg_search and a module-owned BM25 index.
-- [ ] Implement the smallest composable EF query integration required.
-- [ ] Add SQL translation and real PostgreSQL integration tests; document usage and deployment.
+- [x] Verify pinned package/provider/UUID/index compatibility and provision PostgreSQL 18 + pg_search after the approved local volume reset; document reset/setup.
+- [x] Wire the official provider in runtime and design-time paths; configure and migrate the Customers search index and database extensions, with snapshot parity.
+- [x] Implement the composable customer search helper using upstream LINQ APIs and explicit matching/filtering/ranking semantics.
+- [ ] Add SQL translation, real database and migration tests; document copyable LLM-friendly examples and deployment requirements.
 
 ## Verification
-- Verify generated parameterized SQL and execute against pinned PostgreSQL/pg_search versions.
-- Check matching, scoring, ordering, pagination and relational-filter composition as selected.
-- Exercise migration application on a fresh disposable database; never reset an existing developer volume.
-
-## Confirmed scope and discoveries
-- User confirmed ParadeDB pg_search, Customers first, reusable LINQ support; API should be easy for an LLM to use.
-- Installed: .NET/EF Core 10.0.10, Npgsql provider 10.0.3.
-- `UseDerpDatabase` centralizes provider options, but migration/test contexts may configure Npgsql separately; registration must cover those paths too.
-- `CustomersDbContext.ConfigureModel` is the module hook; `CustomerConfiguration` maps UUID `id`, number/name, nullable contact name/email/phone and active status.
-- Existing customer tests use EnsureCreated, not deployment migrations. New search tests must actually install the BM25 index rather than assume it exists.
-- Official package discovered: https://github.com/paradedb/efcore-paradedb. No homegrown operator translator is needed for the first slice.
-- Current pg_search requires server-side `vector` binaries, preload configuration and per-database extension enablement (`CREATE EXTENSION pg_search CASCADE`). Migrations cannot install server binaries or restart PostgreSQL.
-- Current docs use `USING paradedb`; `bm25` is an alias, and key_field semantics changed. Pin a matching extension/package combination rather than copying older examples.
-
-## Open questions
-- Plain-text matching versus advanced query syntax, fuzzy matching and highlighting in the first slice.
-- Deployment image/volume compatibility must be verified before replacing PostgreSQL.
+- After approval: restore/build and verify resolved dependencies do not downgrade EF/Npgsql; inspect direct provider registrations.
+- On a fresh disposable database, verify PostgreSQL version, pg_search/vector versions, preload settings, index definition and successful search through the official provider.
+- Inspect ToQueryString and captured commands for parameters, expected operators/scoring, server ORDER BY/LIMIT and composed relational filters. Execute both helper and direct documented LINQ examples.
+- Cover every searchable field, case behavior, multiple tokens, nullable contacts, punctuation in identifiers/contact data, quotes/parser-like input treated as text, no matches, blank-input validation, active defaults/inactive opt-in, stable pagination and tie-breaking. Test controlled relevance ordering, not exact floating-point score constants.
+- Rename/update/deactivate customers and verify indexed results reflect committed changes. Verify exact customer-number lookup still uses its existing semantics.
+- Apply all deployment migrations twice through EF and idempotent scripts; assert extension/index existence and execute ranked customer search. Check snapshots have no pending changes; test index-only rollback/reapply on disposable data.
+- Run `dotnet test tests/DERP.Customers.Tests`, `dotnet test tests/DERP.Migrations.Tests`, then `dotnet test`. Review generated migration SQL in an isolated output directory.
+- Do not start containers, install packages, change configuration, run destructive test fixtures, or alter any database during planning. Only this markdown plan has been changed.

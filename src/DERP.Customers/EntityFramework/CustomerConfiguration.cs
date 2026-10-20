@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using ParadeDB.EntityFrameworkCore;
+using ParadeDB.EntityFrameworkCore.Extensions;
 
 namespace DERP.Customers;
 
@@ -33,5 +35,13 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.ModifiedAt).HasColumnName("modified_at");
         builder.Property(c => c.ModifiedBy).HasColumnName("modified_by");
         builder.Property(c => c.Version).HasColumnName("version");
+
+        builder.HasParadeDbIndex("ix_customers_search", c => c.Id)
+            .HasField(c => c.Number, Tokenizer.Simple())
+            .HasField(c => c.Name, Tokenizer.Simple())
+            .HasField(c => c.ContactName, Tokenizer.Simple())
+            .HasField(c => c.Email, Tokenizer.Simple())
+            .HasField(c => c.Phone, Tokenizer.Simple())
+            .HasField(c => c.IsActive);
     }
 }

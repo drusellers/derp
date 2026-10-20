@@ -62,6 +62,12 @@ The initial provider is a local identity store. Keep the model open for future p
 
 `DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID, editable unique customer number (sequence-generated and zero-padded by default), name, primary contact details and active status. Sales and Receivables should reference the same CustomerId. Keep payment terms, credit policy and balances in Receivables. Retain inactive customers for history and collections; new-order workflows should check active status. Use `AddDerpCustomers` for common audit/concurrency behavior. See `src/DERP.Customers/README.md`.
 
+### PostgreSQL search
+
+Use the official `ParadeDB.EntityFrameworkCore` provider already registered by `UseDerpDatabase`. For Customers start with `db.Customers.SearchCustomers(text).Take(20).ToListAsync(ct)`; explicit `includeInactive: true` includes inactive customers. It is a composable ranked DTO projection, not a materialized list. Plain text matches any case-insensitive token across number/name/contact fields; punctuation splits tokens, not exact whole-number/email/phone matching. Keep exact public-key equality separate. See `src/DERP.Customers/README.md` for tested `EF.Functions.MatchAny`, `MatchAll` and `Score` examples and namespace imports. Always bound results and keep predicates/scoring server-side; do not add custom translators or parser-string interpolation.
+
+`SystemDbContext` migrations in DERP.Migrations run first and own vector/pg_search enablement. Module contexts deliberately remove the provider's automatic extension annotation; modules own search indexes, not shared extension lifetime. When constructing a search-enabled context directly with UseNpgsql, also register `pg => pg.UseParadeDb()`. Use the pg_search-enabled PostgreSQL 18 Compose image; see `docker/postgres/README.md`. Runtime startup does not install extensions/migrate automatically.
+
 ### Vendors
 
 `DERP.Vendors` owns the supplier master in schema `vendors`: stable UUID, editable unique vendor number (zero-padded sequence default), name, primary contact details and active status. Purchasing and Payables reference the same VendorId, never the editable number. Retain inactive vendors for history; new-order workflows should check active status. Keep payment terms, balances and payments in Payables. Use `AddDerpVendors` for shared audit/concurrency. Normal EF saves reject deletion. See `src/DERP.Vendors/README.md`.

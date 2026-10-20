@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:18-alpine
+    build: ./docker/postgres
+    image: derp-postgres:18-pg-search-0.26.2
     container_name: derp-postgres
     environment:
       POSTGRES_DB: derp_test

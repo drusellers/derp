@@ -37,6 +37,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(Items());
         root.Subcommands.Add(Locations());
         root.Subcommands.Add(Configuration());
+        root.Subcommands.Add(Purchasing());
+        root.Subcommands.Add(Payables());
         root.Subcommands.Add(new EdiCommands(input, output, error).Create());
         gl.Subcommands.Add(Accounts());
         gl.Subcommands.Add(Journals());
@@ -59,6 +61,25 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         Func<TContext, ParseResult, CancellationToken, Task<CommandResult>> action,
         Action<IServiceCollection, Action<DerpDataOptions>> register) where TContext : DbContext
     {
+        BindHost(command, writes, async (connectionString, actorId, parse, ct) =>
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton<ICurrentActor>(new CliActor(actorId));
+            register(services, options =>
+            {
+                options.ConnectionString = connectionString;
+                // Explicit report transactions and non-idempotent writes must not be replayed automatically.
+                options.EnableRetryOnFailure = false;
+            });
+            await using var provider = services.BuildServiceProvider(validateScopes: true);
+            await using var scope = provider.CreateAsyncScope();
+            return await action(scope.ServiceProvider.GetRequiredService<TContext>(), parse, ct);
+        });
+    }
+
+    private void BindHost(Command command, bool writes,
+        Func<string, string, ParseResult, CancellationToken, Task<CommandResult>> action)
+    {
         command.SetAction(async (parse, ct) =>
         {
             try
@@ -69,22 +90,19 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
                 var actorId = parse.GetValue(actor) ?? Environment.GetEnvironmentVariable("DERP_ACTOR");
                 if (writes && (string.IsNullOrWhiteSpace(actorId) || actorId.Length > 200))
                     throw new ArgumentException("Writes require --actor or DERP_ACTOR (1–200 characters).");
-                var services = new ServiceCollection();
-                services.AddSingleton<ICurrentActor>(new CliActor(actorId ?? "cli-read-only"));
-                register(services, options =>
-                {
-                    options.ConnectionString = connectionString;
-                    // Explicit report transactions and non-idempotent writes must not be replayed automatically.
-                    options.EnableRetryOnFailure = false;
-                });
-                await using var provider = services.BuildServiceProvider(validateScopes: true);
-                await using var scope = provider.CreateAsyncScope();
-                var result = await action(scope.ServiceProvider.GetRequiredService<TContext>(), parse, ct);
+                var result = await action(connectionString, actorId ?? "cli-read-only", parse, ct);
                 new CliOutput(output).Write(result.Value, parse.GetValue(json));
                 return result.ExitCode;
             }
             catch (OperationCanceledException) { return Failure(parse, 130, "Command cancelled."); }
             catch (KeyNotFoundException exception) { return Failure(parse, 3, exception.Message); }
+            catch (DERP.Accounting.OperationBlockedException exception)
+            {
+                new CliOutput(output).Write(new { exception.Message, exception.Evaluation }, parse.GetValue(json));
+                return 2;
+            }
+            catch (DecisionEvaluationException) { return Failure(parse, 5, "Decision evaluation failed due to a dependency error; no business acceptance/rejection was recorded."); }
+            catch (UnauthorizedAccessException) { return Failure(parse, 2, "Operation denied."); }
             catch (DbUpdateConcurrencyException) { return Failure(parse, 4, "The document changed. Reload it before retrying."); }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or FormatException or JsonException or IOException or OverflowException)
             { return Failure(parse, 2, exception.Message); }

@@ -1,4 +1,7 @@
+using DERP.Migrations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -27,7 +30,11 @@ public sealed class CustomersPostgresTests
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CustomersDbContext>();
         await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        await using var system = new SystemDbContext(ModuleContexts.Options<SystemDbContext>(SystemDbContext.Schema,
+            new Npgsql.NpgsqlConnectionStringBuilder(ConnectionString) { Pooling = false }.ConnectionString));
+        await system.Database.MigrateAsync();
+        // Exercise the model-created index too, without applying Customers deployment migrations.
+        await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
     }
 
     [TearDown]

@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables')
+                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -91,6 +91,7 @@ public sealed class MigrationPostgresTests
                     actualTables.Add(reader.GetString(0));
             Assert.That(actualTables, Is.EquivalentTo(new[]
             {
+                "system.__EFMigrationsHistory",
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",
                 "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
                 "customers.customers", "customers.__EFMigrationsHistory",
@@ -149,6 +150,11 @@ public sealed class MigrationPostgresTests
                 Assert.That(storedVendor.ContactName, Is.EqualTo("Buyer contact"));
                 Assert.That(storedVendor.IsActive, Is.False);
             });
+
+            await using (var extensions = new NpgsqlCommand("SELECT count(*) FROM pg_extension WHERE extname IN ('vector', 'pg_search')", inspect))
+                Assert.That(await extensions.ExecuteScalarAsync(), Is.EqualTo(2L));
+            await using (var index = new NpgsqlCommand("SELECT indexdef FROM pg_indexes WHERE schemaname = 'customers' AND indexname = 'ix_customers_search'", inspect))
+                Assert.That(await index.ExecuteScalarAsync(), Does.Contain("USING paradedb"));
 
             var customers = contexts.OfType<CustomersDbContext>().Single();
             var customer = new Customer("Migration customer");
@@ -281,6 +287,21 @@ public sealed class MigrationPostgresTests
             Assert.That(await purchasing.PurchaseOrderLines.CountAsync(), Is.Zero);
             Assert.That(await vendors.Vendors.CountAsync(), Is.EqualTo(1));
             Assert.That(await inventory.Items.CountAsync(), Is.EqualTo(1));
+
+            // Roll back only the index migration; business data and shared extensions survive.
+            var customerMigrator = customers.GetService<IMigrator>();
+            var previous = customers.Database.GetMigrations().First();
+            var latest = customers.Database.GetMigrations().Last();
+            var rollback = customerMigrator.GenerateScript(latest, previous);
+            Assert.That(rollback, Does.Not.Contain("DROP EXTENSION"));
+            await customers.Database.ExecuteSqlRawAsync(rollback);
+            Assert.That(await customers.Customers.CountAsync(), Is.EqualTo(1));
+            await using (var extensions = new NpgsqlCommand("SELECT count(*) FROM pg_extension WHERE extname IN ('vector', 'pg_search')", inspect))
+                Assert.That(await extensions.ExecuteScalarAsync(), Is.EqualTo(2L));
+            await customers.Database.MigrateAsync();
+            var search = await customers.Customers.SearchCustomers("migration").Take(20).ToListAsync();
+            Assert.That(search.Select(h => h.Id), Is.EqualTo(new[] { customer.Id }));
+            Assert.That(search[0].Score, Is.GreaterThan(0));
         }
         finally
         {

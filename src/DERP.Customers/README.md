@@ -47,6 +47,48 @@ Normal EF saves reject deletion, but allow renumbering. Deactivate rather than d
 
 Use AddDerpCustomers so shared auditing and version updates are enabled. Concurrent edits raise DbUpdateConcurrencyException; reload and reconcile rather than silently overwriting.
 
+## Search with pg_search
+
+`SearchCustomers` is a server-composable, read-only ranked projection. It searches any token across number, name, contact name, email and phone. Inactive customers are excluded by default (ordinary DbSet queries remain unfiltered).
+
+```csharp
+using DERP.Customers;
+using Microsoft.EntityFrameworkCore;
+
+var hits = await db.Customers.SearchCustomers(text)
+    .Take(20)
+    .ToListAsync(cancellationToken);
+
+// Explicitly include inactive customers; compose relational filters before paging.
+var page = await db.Customers.SearchCustomers(text, includeInactive: true)
+    .Where(hit => hit.Email != null)
+    .Skip(20).Take(20)
+    .ToListAsync(cancellationToken);
+```
+
+For field-specific queries, use the official provider directly:
+
+```csharp
+using ParadeDB.EntityFrameworkCore.Extensions;
+
+var ranked = await db.Customers
+    .Where(c => c.IsActive && EF.Functions.MatchAny(c.Name, text))
+    .Select(c => new { c.Id, c.Number, c.Name, Score = EF.Functions.Score(c.Id) })
+    .OrderByDescending(c => c.Score).ThenBy(c => c.Id)
+    .Take(20).ToListAsync(cancellationToken);
+
+// All tokens must occur in the name (unlike MatchAny).
+var allWords = await db.Customers
+    .Where(c => c.IsActive && EF.Functions.MatchAll(c.Name, text))
+    .OrderBy(c => c.Id).Take(20).ToListAsync(cancellationToken);
+```
+
+Search text is parameterized, tokenized plain text, not ParadeDB parser syntax. Blank input is rejected by the helper. The `simple` tokenizer lowercases and splits on non-alphanumeric characters: `ACME-001` has separate `acme` and `001` tokens; email and phone punctuation likewise splits tokens. A full email/phone query can match **any** of its tokens, not just the complete contact value. There is no substring matching, fuzzy matching, prefix completion or identifier exact-match boost. For exact public-key lookup, continue using `Customer.NormalizeNumber` plus equality.
+
+Ranking is BM25 score descending then UUID ascending for deterministic ties. Scores are query-relative, not probabilities or comparable across different searches. Always apply a bounded `Take` before execution; the helper does not materialize or impose a limit. Paging is deterministic for a stable dataset, not a snapshot guarantee across concurrent updates. Nullable contacts simply contribute no matching tokens. Writes update the index transactionally; there is no separate sync worker.
+
+Requires the PostgreSQL image and System bootstrap migration described in [database migrations](../../docs/database-migrations.md), then the Customers `CustomerSearch` migration. The unique customer-number index remains in place. No runtime LLM tool or HTTP search endpoint is introduced.
+
 ## Module boundaries
 
 - Customers owns customer identity, names, primary contact details and active status.
@@ -68,6 +110,6 @@ docker compose up -d postgres
 dotnet test tests/DERP.Customers.Tests
 ```
 
-Integration tests **recreate** `derp_customers_test` on localhost:54329 with user/password `derp`. Override with `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING`, pointing only to a disposable test database.
+The search fixture creates/drops only a uniquely named disposable database and exercises the model-created index after System bootstrap. Existing master-data integration tests **recreate** `derp_customers_test` on localhost:54329 with user/password `derp`. Override with `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING`, pointing only to a disposable test database.
 
 See [the accounting flow](../../docs/accounting-flow.md) for Sales/Receivables integration.

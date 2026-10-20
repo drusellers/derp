@@ -9,6 +9,7 @@ using DERP.Stock;
 using DERP.Locations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using ParadeDB.EntityFrameworkCore.Extensions;
 
 namespace DERP.Accounting;
 
@@ -24,7 +25,7 @@ internal sealed class AccountingSession : IAsyncDisposable
         this.connection = connection;
         this.transaction = transaction;
         DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>()
-            .UseNpgsql(connection).AddInterceptors(audit).Options;
+            .UseNpgsql(connection, pg => pg.UseParadeDb()).AddInterceptors(audit).Options;
         Customers = new(Options<CustomersDbContext>());
         Inventory = new(Options<InventoryDbContext>());
         Sales = new(Options<SalesDbContext>());

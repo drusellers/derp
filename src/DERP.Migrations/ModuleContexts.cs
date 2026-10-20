@@ -12,6 +12,7 @@ using DERP.Payables;
 using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using ParadeDB.EntityFrameworkCore.Extensions;
 
 namespace DERP.Migrations;
 
@@ -24,12 +25,13 @@ public static class ModuleContexts
     public static DbContextOptions<T> Options<T>(string schema, string? connectionString = null) where T : DbContext =>
         new DbContextOptionsBuilder<T>()
             .UseNpgsql(connectionString ?? Environment.GetEnvironmentVariable("ConnectionStrings__Derp") ?? DesignTimeConnection,
-                pg => pg.MigrationsAssembly(typeof(ModuleContexts).Assembly.FullName)
+                pg => pg.UseParadeDb().MigrationsAssembly(typeof(ModuleContexts).Assembly.FullName)
                     .MigrationsHistoryTable("__EFMigrationsHistory", schema))
             .Options;
 
     public static DbContext[] CreateAll(string? connectionString = null) =>
     [
+        new SystemDbContext(Options<SystemDbContext>(SystemDbContext.Schema, connectionString)),
         new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
         new IamDbContext(Options<IamDbContext>(IamDataDefaults.Schema, connectionString)),
         new CustomersDbContext(Options<CustomersDbContext>(CustomersDbContext.Schema, connectionString)),
@@ -43,6 +45,12 @@ public static class ModuleContexts
         new ReceivablesDbContext(Options<ReceivablesDbContext>(ReceivablesDbContext.Schema, connectionString)),
         new PayablesDbContext(Options<PayablesDbContext>(PayablesDbContext.Schema, connectionString)),
     ];
+}
+
+public sealed class SystemContextFactory : IDesignTimeDbContextFactory<SystemDbContext>
+{
+    public SystemDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<SystemDbContext>(SystemDbContext.Schema));
 }
 
 public sealed class ConfigurationContextFactory : IDesignTimeDbContextFactory<ConfigurationDbContext>

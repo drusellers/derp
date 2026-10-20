@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using DERP.Customers;
+using DERP.Migrations;
 using DERP.Inventory;
 using DERP.Locations;
 using DERP.Vendors;
@@ -27,6 +28,18 @@ public sealed class MasterParsingTests
         Assert.That(error.ToString(), Is.Empty);
     }
 
+    [Test]
+    public async Task Customer_search_help_describes_options_without_a_connection()
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var code = await new CliApp(new StringReader(""), output, error).RunAsync(["customer", "search", "--help"]);
+        Assert.That(code, Is.Zero);
+        Assert.That(error.ToString(), Is.Empty);
+        Assert.That(output.ToString(), Does.Contain("text").And.Contain("--limit").And.Contain("--offset").And.Contain("--inactive"));
+    }
+
+    [TestCase("customer", "search")]
     [TestCase("item", "deactivate", "WIDGET")]
     [TestCase("customer", "delete", "ACME")]
     [TestCase("location", "create")]
@@ -58,7 +71,10 @@ public sealed class MasterPostgresTests
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CustomersDbContext>();
         await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        await using var system = new SystemDbContext(ModuleContexts.Options<SystemDbContext>(SystemDbContext.Schema,
+            new Npgsql.NpgsqlConnectionStringBuilder(ConnectionString) { Pooling = false }.ConnectionString));
+        await system.Database.MigrateAsync();
+        await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
         foreach (var context in new DbContext[]
         {
             scope.ServiceProvider.GetRequiredService<VendorsDbContext>(),
@@ -176,6 +192,56 @@ public sealed class MasterPostgresTests
         await Ok(group, "create", "--name", "Other", "--" + key, "other");
         Assert.That((await Run(group, "update", "other", "--" + key, "unique", "--name", "Not saved")).Code, Is.EqualTo(5));
         Assert.That((await Ok(group, "show", "other")).GetProperty("name").GetString(), Is.EqualTo("Other"));
+    }
+
+    [TestCase("acme")]
+    [TestCase("copper")]
+    [TestCase("alice")]
+    [TestCase("quartz")]
+    [TestCase("0198")]
+    public async Task Customer_search_matches_fields_and_returns_score_without_an_actor(string text)
+    {
+        var created = await Ok("customer", "create", "--number", "ACME-001", "--name", "Copper Works",
+            "--contact-name", "Alice", "--email", "billing@quartz.example", "--phone", "+1 555 0198");
+        var hits = await Ok("customer", "search", text, "--actor", "");
+        Assert.That(hits.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(hits[0].GetProperty("id").GetGuid(), Is.EqualTo(created.GetProperty("id").GetGuid()));
+        Assert.That(hits[0].GetProperty("score").GetSingle(), Is.GreaterThan(0));
+        Assert.That(hits[0].GetProperty("email").GetString(), Is.EqualTo("billing@quartz.example"));
+        var human = await Run("customer", "search", text, "--json", "false");
+        Assert.That(human.Code, Is.Zero, human.Error);
+        Assert.That(human.Output, Does.Contain("Copper").And.Contain("Works").And.Contain("score"));
+        Assert.That((await Ok("customer", "search", "absenttoken")).GetArrayLength(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Customer_search_ranks_pages_and_includes_inactive_only_when_requested()
+    {
+        await Ok("customer", "create", "--number", "STRONG", "--name", "copper copper copper");
+        await Ok("customer", "create", "--number", "WEAK", "--name", "copper silver bronze iron zinc");
+        await Ok("customer", "create", "--number", "INACTIVE", "--name", "copper");
+        await Ok("customer", "deactivate", "INACTIVE");
+        var all = await Ok("customer", "search", "copper");
+        Assert.That(all.GetArrayLength(), Is.EqualTo(2));
+        Assert.That(all[0].GetProperty("number").GetString(), Is.EqualTo("STRONG"));
+        Assert.That(all[0].GetProperty("score").GetSingle(), Is.GreaterThan(all[1].GetProperty("score").GetSingle()));
+        var page = await Ok("customer", "search", "copper", "--limit", "1", "--offset", "1");
+        Assert.That(page.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(page[0].GetProperty("id").GetGuid(), Is.EqualTo(all[1].GetProperty("id").GetGuid()));
+        Assert.That((await Ok("customer", "search", "copper", "--inactive")).GetArrayLength(), Is.EqualTo(3));
+        Assert.That((await Ok("customer", "search", "copper", "--offset", "10")).GetArrayLength(), Is.Zero);
+    }
+
+    [TestCase("customer", "search", " ")]
+    [TestCase("customer", "search", "test", "--limit", "0")]
+    [TestCase("customer", "search", "test", "--limit", "1001")]
+    [TestCase("customer", "search", "test", "--offset", "-1")]
+    public async Task Invalid_customer_search_returns_structured_input_error(params string[] args)
+    {
+        var result = await Run(args);
+        Assert.That(result.Code, Is.EqualTo(2));
+        Assert.That(result.Output, Is.Empty);
+        Assert.That(JsonDocument.Parse(result.Error).RootElement.GetProperty("code").GetInt32(), Is.EqualTo(2));
     }
 
     private async Task<JsonElement> Ok(params string[] args)

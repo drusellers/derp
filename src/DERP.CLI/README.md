@@ -1,6 +1,6 @@
 # DERP.CLI
 
-.NET 10 CLI using **System.CommandLine** for parsing/help and **Spectre.Console** for human-readable tables. Master data lives under `customer`, `vendor`, `item` and `location`; database configuration under `config`; General Ledger commands under `gl`; file-based X12 commands under `edi`.
+.NET 10 CLI using **System.CommandLine** for parsing/help and **Spectre.Console** for human-readable tables. Master data lives under `customer`, `vendor`, `item` and `location`; database configuration under `config`; purchase-to-pay under `purchasing` and `ap`; General Ledger commands under `gl`; file-based X12 commands under `edi`.
 
 ## Mise shortcut
 
@@ -55,12 +55,13 @@ Global options work before or after subcommands:
 - `--actor <label>` overrides `DERP_ACTOR`; required for every mutation, maximum 200 characters.
 - `--json` emits camelCase JSON with string enum values and exact decimal numbers. Human output uses Spectre tables and treats user-supplied text as text, not markup.
 
-**Security boundary:** this is a trusted local/direct-database administration host, not a remote authenticated API client. Database credentials grant access. The actor is an operator-supplied audit label, not an authenticated identity or authorization mechanism. Do not expose the executable to untrusted users with privileged credentials. No IAM login, environment-profile store or authorization policy is provided yet.
+**Security boundary:** this is a trusted local/direct-database administration host, not a remote authenticated API client. Database credentials grant access. The actor is an operator-supplied audit label, not an authenticated identity or authorization mechanism. Do not expose the executable to untrusted users with privileged credentials. No IAM login or environment-profile store is provided. Purchasing/Payables use an explicitly permissive trusted-local authorizer; this is not a remote-user authorization policy.
 
 ## Master data
 
 ```text
 customer list [--inactive] [--limit 100] [--offset 0]
+customer search <text> [--inactive] [--limit 20] [--offset 0]
 customer show <number>
 customer create --name <name> [--number <number>]
                 [--contact-name <name>] [--email <email>] [--phone <phone>]
@@ -69,7 +70,7 @@ customer update <number> [--number <new-number>] [--name <name>]
 customer activate <number>
 customer deactivate <number>
 
-vendor list/show/create/update/activate/deactivate   # same options as customer
+vendor list/show/create/update/activate/deactivate   # same master-data options as customer; no search
 
 item list [--limit 100] [--offset 0]
 item show <number>
@@ -103,6 +104,19 @@ dotnet run --project src/DERP.CLI -- customer update acme --email billing@exampl
 dotnet run --project src/DERP.CLI -- item show widget --json
 ```
 
+### Try customer search
+
+With the connection configured as above and current migrations applied:
+
+```sh
+mise run cli -- customer create --number ACME-001 --name 'Acme Copper Works' --contact-name Alice --email alice@example.com
+mise run cli -- customer search 'copper'
+mise run cli -- customer search 'acme alice' --limit 10 --json
+mise run cli -- customer search 'acme' --inactive --offset 10 --limit 10
+```
+
+Search is read-only and needs no actor. It returns customer identity/contact fields, active status and BM25 score, sorted by score descending then UUID. Any case-insensitive plain-text token can match number, name, contact name, email or phone; punctuation splits tokens, so this is not exact-number/contact lookup, substring matching or advanced parser syntax. Inactive customers are excluded unless `--inactive` is passed. Limit must be 1–1000 (default 20); offset must be nonnegative. No matches returns an empty result with exit code 0. Requires the pg_search-enabled server, System bootstrap and Customers search migration; the CLI does not install or migrate anything. See [Customers search](../DERP.Customers/README.md#search-with-pg_search).
+
 ## Database configuration
 
 ```text
@@ -131,6 +145,50 @@ dotnet run --project src/DERP.CLI -- config list --environment Development
 dotnet run --project src/DERP.CLI -- config unset FeatureFlags:NewPosting --environment Development
 printf '%s' 'multiline or sensitive text' | dotnet run --project src/DERP.CLI -- config set App:Text --stdin
 ```
+
+## Purchase-to-pay
+
+See the [complete CLI walkthrough](../../docs/cli-purchase-to-pay.md) for master/account setup, partial receiving, vendor invoicing, partial payment, settlement and reconciliation with `mise run cli -- ...`.
+
+```text
+purchasing order list [--status <status>] [--limit 100] [--offset 0]
+purchasing order show|lineage|history|actions <order-id>
+purchasing order create --id <uuid> --vendor <number> --date <date>
+purchasing order add-line <order-id> --command-id <uuid> --item <number> --quantity <q> --unit-cost <cost>
+purchasing order change-line <order-id> --command-id <uuid> --line <uuid> --quantity <q> --unit-cost <cost>
+purchasing order submit|revise|close <order-id> --command-id <uuid>
+purchasing order cancel <order-id> --command-id <uuid> --reason <text>
+purchasing order preview-receive <order-id> --date <date> --file <path|->
+purchasing order receive <order-id> --id <uuid> --date <date> --file <path|->
+purchasing receipt show <receipt-id>
+purchasing received-not-invoiced|reconcile-receiving --as-of <date>
+
+ap invoice list [--vendor <number>] [--status <status>] [--limit 100] [--offset 0]
+ap invoice show|history <invoice-id>
+ap invoice preview-prepare --order <uuid> --vendor-invoice <number> --date <date> --due <date> [--file <path|->]
+ap invoice prepare --id <uuid> --order <uuid> --vendor-invoice <number> --date <date> --due <date> [--file <path|->]
+ap invoice validate <invoice-id> --date <date>
+ap invoice post <invoice-id> --command-id <uuid> --date <date>
+ap invoice preview-cancel <invoice-id>
+ap invoice cancel <invoice-id> --command-id <uuid> --reason <text>
+
+ap payment list [--vendor <number>] [--status <status>] [--limit 100] [--offset 0]
+ap payment show|history <payment-id>
+ap payment create --id <uuid> --vendor <number> --date <date> --amount <amount> --reference <text>
+ap payment validate <payment-id> --date <date>
+ap payment post <payment-id> --command-id <uuid> --date <date>
+ap payment preview-apply <payment-id> --invoice <uuid> --amount <amount> --date <date>
+ap payment apply <payment-id> --id <uuid> --invoice <uuid> --amount <amount> --date <date>
+ap vendor statement <number> --as-of <date>
+ap reconcile --as-of <date>
+```
+
+Receiving JSON: `[{"orderLineId":"<uuid>","location":"MAIN","quantity":6}]`.
+Optional matching JSON: `[{"receiptLineId":"<uuid>","quantity":2}]`. Omitting the matching file selects remaining unreserved received quantities; an explicit empty array is invalid. Both formats reject unknown/missing fields. `-` reads stdin.
+
+Configure four active, distinct GL public account numbers with `config set Purchasing:Accounts:Inventory`, `Purchasing:Accounts:ReceivedNotInvoiced`, `Purchasing:Accounts:Payables` and `Purchasing:Accounts:Cash`. Posting/previews and reconciliations resolve them using optional `--environment` (global fallback); recursive flags `--inventory-account`, `--rni-account`, `--ap-account`, `--cash-account` override individual mappings. Inventory/Cash must be assets; RNI/AP liabilities. Keep control accounts consistent across operations. No mapping is needed for plain document inquiry, PO entry, preparation, payment drafts or applications.
+
+All mutations call `PurchasingAccounting`. Retain caller IDs and retry the same request/actor, not a new posting ID. Receiving posts immediately; invoice/payment drafts post explicitly. Previews reserve nothing. Blocked operations/previews emit the decision trace on stdout with exit 2; rejected submissions also exit 2 but retain the rejection. Current actions, retained history and document lineage are separate inquiries. Applications do not post GL, and PO closing does not require payment. No unpost/delete/returns or bank transmission is exposed.
 
 ## General Ledger commands
 
@@ -212,7 +270,7 @@ JSON also accepts `sourceModule` and `sourceDocumentId` together. `lines` defaul
 | --- | --- |
 | 0 | Success |
 | 1 | Command-line parsing/usage error |
-| 2 | Invalid input/business-rule failure, or blocked validation preview |
+| 2 | Invalid input/business-rule failure, blocked preview/command, or retained rejected submission |
 | 3 | Requested record not found |
 | 4 | Concurrency conflict; reload before retrying |
 | 5 | Database connection/write failure |
@@ -228,4 +286,4 @@ dotnet test tests/DERP.CLI.Tests
 dotnet test tests/DERP.GL.Tests
 ```
 
-CLI integration tests **recreate** `derp_cli_test` on localhost:54329, user/password `derp`. Override `DERP_CLI_TEST_POSTGRES_CONNECTION_STRING` only with a disposable database; never use an application or shared test database.
+Existing CLI integration fixtures **recreate** `derp_cli_test` on localhost:54329, user/password `derp`. Override `DERP_CLI_TEST_POSTGRES_CONNECTION_STRING` only with a disposable database; never use an application or shared test database. Purchase-to-pay tests use that server/login to create, migrate and drop uniquely named `derp_cli_purchasing_<uuid>` databases instead; they require CREATE/DROP DATABASE permissions and the PostgreSQL extensions required by current migrations. They exercise the CLI end-to-end, including Stock/GL effects, partial cycles, retries, previews, cancellation, input validation and reconciliation.

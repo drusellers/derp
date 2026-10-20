@@ -89,6 +89,14 @@ namespace DERP.Migrations.Migrations.Customers
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Id")
+                        .HasDatabaseName("ix_customers_search")
+                        .HasAnnotation("ParadeDB:IndexFieldAliases", new[] { "", "", "", "", "", "", "" })
+                        .HasAnnotation("ParadeDB:IndexFieldKinds", new[] { "property", "property", "property", "property", "property", "property", "property" })
+                        .HasAnnotation("ParadeDB:IndexFieldOpclasses", new[] { "", "", "", "", "", "", "" })
+                        .HasAnnotation("ParadeDB:IndexFieldProperties", new[] { "Id", "Number", "Name", "ContactName", "Email", "Phone", "IsActive" })
+                        .HasAnnotation("ParadeDB:IndexFieldTokenizers", new[] { "", "pdb.simple", "pdb.simple", "pdb.simple", "pdb.simple", "pdb.simple", "" });
+
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("ux_customers_number");

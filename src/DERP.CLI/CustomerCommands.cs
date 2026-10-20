@@ -31,6 +31,23 @@ public sealed partial class CliApp
         });
         group.Subcommands.Add(list);
 
+        var searchText = new Argument<string>("text") { Description = "Plain-text tokens to match across customer number, name and contact fields." };
+        var searchLimit = new Option<int>("--limit") { DefaultValueFactory = _ => 20 };
+        var searchOffset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };
+        var searchInactive = new Option<bool>("--inactive") { Description = "Include inactive customers." };
+        var search = new Command("search", "Search customers by relevance (pg_search); ties sort by UUID.")
+            { searchText, searchLimit, searchOffset, searchInactive };
+        BindCommand(search, false, async (db, p, ct) =>
+        {
+            var pageSize = p.GetValue(searchLimit);
+            var skip = p.GetValue(searchOffset);
+            if (pageSize is < 1 or > 1000 || skip < 0)
+                throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
+            return new(await db.Customers.SearchCustomers(p.GetValue(searchText)!, p.GetValue(searchInactive))
+                .Skip(skip).Take(pageSize).ToListAsync(ct));
+        });
+        group.Subcommands.Add(search);
+
         var lookup = new Argument<string>("number") { Description = "Public number, normalized to uppercase; not UUID." };
         var show = new Command("show", "Show master data and audit metadata.") { lookup };
         BindCommand(show, false, async (db, p, ct) => new(await CustomerAsync(db, p.GetValue(lookup)!, ct)));

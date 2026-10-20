@@ -4,6 +4,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 
 | Context | Module schema | Business tables |
 | --- | --- | --- |
+| SystemDbContext | system | none (database extensions and migration history only) |
 | ConfigurationDbContext | configuration | configuration_entries |
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers |
@@ -17,7 +18,17 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | ReceivablesDbContext | receivables | invoices, invoice_lines, receipts, receipt_applications |
 | PayablesDbContext | payables | invoices, invoice_lines, payments, payment_applications, operations |
 
-Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
+The System context runs first and enables `vector` before `pg_search`; these are database-wide prerequisites. Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
+
+## pg_search bootstrap
+
+Local PostgreSQL 18 now uses the Debian-based image in `docker/postgres/Dockerfile`, with pg_search 0.26.2, pgvector 0.8.2 and pg_search preloaded. The approved development-bootstrap transition discards the old Alpine volume; see [the destructive reset instructions](../docker/postgres/README.md). Do not reuse an Alpine data directory with the new image.
+
+The System `BootstrapExtensions` migration runs before Configuration/IAM/Customers and owns extension enablement, with its own `system.__EFMigrationsHistory`. Applying it requires extension-creation privileges and installed/preloaded server binaries. It cannot install binaries or restart PostgreSQL. Its Down deliberately retains extensions; remove them manually only after auditing every consumer. Runtime hosts never enable extensions automatically.
+
+Customers `CustomerSearch` creates a `USING paradedb` index over id, customer_number, name, contact_name, email, phone and is_active. The model uses the official provider's index builder and simple case-insensitive text tokenizers. Down removes only this index, not customer data or shared extensions. The unique number index is unchanged. Applying the Customers migration alone requires System bootstrap first. New isolated EnsureCreated-style tests bootstrap System, then create the module tables/indexes explicitly.
+
+`ModuleContexts` registers the same official EF provider as runtime data services. Module base contexts remove the provider's automatic pg_search extension annotation; only System tracks the shared extensions. Future search-enabled modules should reuse this convention rather than creating/dropping extensions themselves.
 
 ## Review SQL without changing a database
 
@@ -30,7 +41,7 @@ dotnet run --project src/DERP.Migrations -- script
 
 This does not connect to PostgreSQL. It writes idempotent SQL to:
 
-- `artifacts/migrations/all.sql`: all eleven modules, in application order.
+- `artifacts/migrations/all.sql`: System plus all twelve business/platform module contexts, in application order.
 - `artifacts/migrations/<ContextName>.sql`: individual module scripts.
 
 Generated SQL is ignored by git; migrations and snapshots are checked-in source. Optional output directory:
@@ -136,7 +147,7 @@ SalesFulfillment adds SO line schedules and immutable shipment headers/lines lin
 
 These are **initial** migrations reflecting the current model, not upgrades from old EnsureCreated schemas. In particular, Customers starts with customer_number and its sequence; it does not rename an older number column. Existing tables with no migration history will conflict with the initial CREATE TABLE operations. Back up any valuable data and plan a deliberate baseline/data migration; do not fake history entries or drop tables to force this through.
 
-Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply all eleven modules twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
+Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply System and all twelve module contexts twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
 
 ```bash
 dotnet test tests/DERP.Migrations.Tests

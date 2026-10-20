@@ -28,6 +28,10 @@ public abstract class DerpDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        // ParadeDB adds this at model initialization. Database-wide extensions belong
+        // to the early System migrations, not to every module's migration/snapshot.
+        modelBuilder.Model.RemoveAnnotation("Npgsql:PostgresExtension:pg_search");
+
         foreach (var assembly in ModelConfigurationAssemblies.Distinct())
         {
             modelBuilder.ApplyConfigurationsFromAssembly(assembly);

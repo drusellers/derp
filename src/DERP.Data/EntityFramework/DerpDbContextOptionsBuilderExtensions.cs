@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ParadeDB.EntityFrameworkCore.Extensions;
 
 namespace DERP.Data;
 
@@ -27,6 +28,8 @@ public static class DerpDbContextOptionsBuilderExtensions
 
     private static void ConfigurePostgreSql(Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.NpgsqlDbContextOptionsBuilder builder, DerpDataOptions dataOptions)
     {
+        builder.UseParadeDb();
+
         if (!string.IsNullOrWhiteSpace(dataOptions.MigrationsAssembly))
         {
             builder.MigrationsAssembly(dataOptions.MigrationsAssembly);

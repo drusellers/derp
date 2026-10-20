@@ -88,6 +88,8 @@ The initial implementation supports a local identity store. The model separates 
 
 See [DERP.Customers](src/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
 
+Customer full-text search uses ParadeDB pg_search through the official EF Core provider. Start with `db.Customers.SearchCustomers(text).Take(20).ToListAsync(ct)`; it defaults to active customers and ranks matches across number/name/contact fields. For direct `EF.Functions.MatchAny/MatchAll/Score` examples and matching semantics, see [Customers search](src/DERP.Customers/README.md#search-with-pg_search).
+
 ## Vendors
 
 `DERP.Vendors` owns the supplier master in `vendors.vendors`: stable UUID, editable unique sequence-generated vendor number, name, primary contact details and active status. Purchase orders and Payables documents share `VendorId`. Payment terms, balances and payments belong in Payables, not this master.
@@ -241,7 +243,7 @@ Likely concepts:
 
 ## Database Migrations
 
-Migrations for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing and Receivables are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
+System bootstrap migrations enable vector and pg_search first. Migrations for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing and Receivables are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
 
 ```bash
 dotnet tool restore
@@ -270,7 +272,7 @@ dotnet build
 dotnet test
 ```
 
-The compose file runs PostgreSQL 18 on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Vendor tests recreate database `derp_vendors_test`; set `DERP_VENDORS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
+The compose file builds a Debian-based PostgreSQL 18 image with pg_search 0.26.2 and pgvector 0.8.2. Build/start it with `docker compose up -d --build --wait postgres`. The old Alpine volume was intentionally reset for development bootstrap; [reset instructions](docker/postgres/README.md) are destructive and only for disposable data. It runs on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Vendor tests recreate database `derp_vendors_test`; set `DERP_VENDORS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
 
 Run the API host with:
 
