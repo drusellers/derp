@@ -1,0 +1,70 @@
+using DERP.Configuration;
+using DERP.Customers;
+using DERP.GL;
+using DERP.IAM;
+using DERP.Inventory;
+using DERP.Sales;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace DERP.Migrations;
+
+/// <summary>Standalone migration contexts; never boots the web host or its database configuration provider.</summary>
+public static class ModuleContexts
+{
+    // Used only to construct models/generate SQL offline. Applying migrations requires an explicit connection.
+    public const string DesignTimeConnection = "Host=localhost;Port=54329;Database=derp;Username=derp;Password=derp";
+
+    public static DbContextOptions<T> Options<T>(string schema, string? connectionString = null) where T : DbContext =>
+        new DbContextOptionsBuilder<T>()
+            .UseNpgsql(connectionString ?? Environment.GetEnvironmentVariable("ConnectionStrings__Derp") ?? DesignTimeConnection,
+                pg => pg.MigrationsAssembly(typeof(ModuleContexts).Assembly.FullName)
+                    .MigrationsHistoryTable("__EFMigrationsHistory", schema))
+            .Options;
+
+    public static DbContext[] CreateAll(string? connectionString = null) =>
+    [
+        new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
+        new IamDbContext(Options<IamDbContext>(IamDataDefaults.Schema, connectionString)),
+        new CustomersDbContext(Options<CustomersDbContext>(CustomersDbContext.Schema, connectionString)),
+        new InventoryDbContext(Options<InventoryDbContext>(InventoryDbContext.Schema, connectionString)),
+        new GlDbContext(Options<GlDbContext>(GlDbContext.Schema, connectionString)),
+        new SalesDbContext(Options<SalesDbContext>(SalesDbContext.Schema, connectionString)),
+    ];
+}
+
+public sealed class ConfigurationContextFactory : IDesignTimeDbContextFactory<ConfigurationDbContext>
+{
+    public ConfigurationDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema));
+}
+
+public sealed class IamContextFactory : IDesignTimeDbContextFactory<IamDbContext>
+{
+    public IamDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<IamDbContext>(IamDataDefaults.Schema));
+}
+
+public sealed class CustomersContextFactory : IDesignTimeDbContextFactory<CustomersDbContext>
+{
+    public CustomersDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<CustomersDbContext>(CustomersDbContext.Schema));
+}
+
+public sealed class InventoryContextFactory : IDesignTimeDbContextFactory<InventoryDbContext>
+{
+    public InventoryDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<InventoryDbContext>(InventoryDbContext.Schema));
+}
+
+public sealed class SalesContextFactory : IDesignTimeDbContextFactory<SalesDbContext>
+{
+    public SalesDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<SalesDbContext>(SalesDbContext.Schema));
+}
+
+public sealed class GlContextFactory : IDesignTimeDbContextFactory<GlDbContext>
+{
+    public GlDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<GlDbContext>(GlDbContext.Schema));
+}

@@ -40,6 +40,10 @@ The module uses PostgreSQL schema `configuration` and table `configuration.confi
 
 Each row stores a .NET configuration key such as `FeatureFlags:NewLedgerPosting`, plus a string value. `EnvironmentName` can be empty/global or environment-specific. During load, global values are applied first and environment-specific values override them.
 
+## Migrations
+
+Initial deployment migrations live in `DERP.Migrations`, with history in `configuration.__EFMigrationsHistory`. See [database migrations](../../docs/database-migrations.md) for the shared runner and review SQL. Migrate before starting hosts that require database-backed configuration.
+
 ## Hot reload
 
 The database configuration provider supports polling reloads. When database values change, the provider calls the .NET configuration reload pipeline.

@@ -18,6 +18,7 @@ This repository is a toy / learning ERP named `derp`. It exists to capture and m
 - Scripting: embed JavaScript scripting through [Jint](https://github.com/sebastienros/jint).
 - Web host configuration uses YAML via `NetEscapades.Configuration.Yaml` for bootstrap only. Load order should be YAML, `DERP.Configuration` database provider, environment variables, then command-line arguments. Keep file/env configuration minimal, centered on `ConnectionStrings:Derp`.
 - Web hosts should expose Kubernetes probe endpoints (`/livez`, `/readyz`, `/healthz`, plus `/health/live`, `/health/ready`, `/health`). PostgreSQL readiness should use the shared `DERP.Data.PostgresHealthCheck`.
+- Logging uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimum levels. Production should use Serilog's compact JSON console renderer. When writing application logs, use the static `Serilog.Log` logger consistently. `/system/logs` should expose GET current levels and POST case-insensitive `LogEventLevel` updates for known sources.
 - Shared contracts belong in `DERP.Abstractions`; business modules should reference abstractions instead of implementation assemblies such as `DERP.IAM`.
 - Modules should depend on common platform capabilities rather than duplicating infrastructure.
 - Do not add Microsoft SQL Server/MSSQL support unless the project direction is explicitly changed again.
@@ -56,6 +57,18 @@ IAM concepts:
 - `Identity`: an authentication method for a user.
 
 The initial provider is a local identity store. Keep the model open for future providers such as Microsoft Entra ID by separating users from identities.
+
+### Customers
+
+`DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID, editable unique customer number (sequence-generated and zero-padded by default), name, primary contact details and active status. Sales and Receivables should reference the same CustomerId. Keep payment terms, credit policy and balances in Receivables. Retain inactive customers for history and collections; new-order workflows should check active status. Use `AddDerpCustomers` for common audit/concurrency behavior. See `src/DERP.Customers/README.md`.
+
+### Inventory
+
+`DERP.Inventory` owns the item master in PostgreSQL schema `inventory`: stable UUID, editable unique item number (zero-padded PostgreSQL sequence default), name, optional description and nonnegative standard price (numeric(19,4)). Future order lines reference ItemId and snapshot agreed prices; standard price is not inventory cost. Keep this slice simple: no quantities, warehouses, movements or valuation yet. Use `AddDerpInventory` for shared audit/concurrency behavior. See `src/DERP.Inventory/README.md`.
+
+### Sales
+
+`DERP.Sales` owns basic sales order headers and lines in schema `sales`. Headers reference customer UUIDs; lines reference item UUIDs and snapshot agreed unit prices. Cross-schema FKs restrict master deletion; order deletion cascades to lines. Key-only master mappings are excluded from Sales migrations. Use `AddDerpSales` for audit/concurrency. Order workflows, active-customer eligibility checks, fulfillment and invoicing are deferred. See `src/DERP.Sales/README.md`.
 
 ### Common PGRest Capability
 
@@ -97,9 +110,11 @@ Initial module roadmap:
 1. General Ledger
    - Core accounting foundation for the ERP.
    - Chart of accounts, journals, posting, periods, balances, audit trails.
-2. Sales Orders
-   - Customer-facing order capture and lifecycle.
-   - Eventually ties into inventory, fulfillment, invoicing, and accounting.
+2. Sales and Receivables Management
+   - Sales owns basic order headers/lines in PostgreSQL schema `sales`; lifecycle workflows are planned.
+   - Receivables Management owns invoices, credit memos, receipts and applications in schema `receivables` (planned).
+   - Orders lead to invoices; posting invoices creates receivables and balanced GL journal entries. Ordinary sales orders do not themselves post to GL.
+   - Preserve source documents and references across modules; see `docs/accounting-flow.md`.
 3. Subscriptions
    - SaaS-oriented recurring products/services.
    - Plans, subscriptions, billing cadence, entitlements, renewals, cancellations.
@@ -113,8 +128,10 @@ Manufacturing ERP ideas are welcome, but the long-term design should also suppor
 - Prefer plain language names from the ERP/accounting domain.
 - Avoid inventing generic frameworks before the domain needs them.
 - Make invariants visible in code and database constraints.
+- Master-data identity uses a stable UUID surrogate primary key plus an editable unique string public key (for example `customer_number`). Default public keys come from PostgreSQL sequences with zero padding; explicit values and subsequent edits are allowed. Relationships target the UUID, never the editable public key. See `docs/master-data-identity.md`.
 - Prefer tests around accounting, posting, and subscription lifecycle behavior.
 - When adding .NET projects, ensure they are included in `derp.slnx`.
+- Deployment migrations live in `DERP.Migrations`, with separate snapshots/history tables per module schema. Add migrations there when persistence models change; see `docs/database-migrations.md`. Use the standalone runner for application. Never apply initial migrations over EnsureCreated tables without an explicit baseline plan.
 - Add or update NUnit tests for new class libraries and module behavior.
 - Expected commands:
   - `docker compose up -d postgres`
@@ -130,4 +147,4 @@ Manufacturing ERP ideas are welcome, but the long-term design should also suppor
 
 ## Current Status
 
-The repository has bootstrap projects for `DERP.Abstractions`, `DERP.Data`, `DERP.Configuration`, `DERP.IAM`, and `DERP.Web`. Continue building the common PGRest-inspired platform capability and keep new modules dependent on abstractions/common capabilities rather than implementation assemblies.
+The repository has bootstrap projects for `DERP.Abstractions`, `DERP.Data`, `DERP.Configuration`, `DERP.IAM`, and `DERP.Web`, plus initial `DERP.Customers`, `DERP.Inventory`, `DERP.Sales` and `DERP.GL` class libraries and NUnit tests. GL owns schema `gl`, accounts, journal entries and postings; see `src/DERP.GL/README.md` for persistence guard boundaries and deferred features. Continue building the common PGRest-inspired platform capability and keep new modules dependent on abstractions/common capabilities rather than implementation assemblies.

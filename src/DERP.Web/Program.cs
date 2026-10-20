@@ -4,11 +4,21 @@ using DERP.Configuration;
 using DERP.Data;
 using DERP.Web.Api;
 using DERP.Web.Health;
+using DERP.Web.Logging;
+using DERP.Web.System;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
 
 var builder = WebApplication.CreateBuilder(args);
 
+/////////////////////////////////////
+// 
+// Configuration
 builder.Configuration.Sources.Clear();
 builder.Configuration
     .AddYamlFile("appsettings.yaml", optional: false, reloadOnChange: true)
@@ -21,6 +31,14 @@ builder.Configuration
     })
     .AddEnvironmentVariables()
     .AddCommandLine(args);
+
+/////////////////////////////////////
+// 
+// Logging
+var logLevelSwitches = new DerpLogLevelSwitches();
+builder.Services.AddSingleton(logLevelSwitches);
+builder.Host.UseSerilog((context, loggerConfiguration) =>
+    SerilogConfiguration.Configure(loggerConfiguration, context.Configuration, context.HostingEnvironment, logLevelSwitches));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddDerpDataCore();
@@ -48,7 +66,15 @@ builder.Services.AddOptions<DerpDataOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString), "ConnectionStrings:Derp must be configured.")
     .ValidateOnStart();
 
+// ###################################################################
+//
+// Configure the HTTP request pipeline.
 var app = builder.Build();
+
+app.UseSerilogRequestLogging(options =>
+{
+    options.GetLevel = SerilogConfiguration.GetRequestLogLevel;
+});
 
 app.UseExceptionHandler();
 app.UseStatusCodePages(async statusCodeContext =>
@@ -68,8 +94,10 @@ app.MapHealthChecks("/healthz", CreateHealthCheckOptions(_ => true));
 app.MapHealthChecks("/health", CreateHealthCheckOptions(_ => true));
 
 app.MapDerpApi();
+app.MapDerpSystemEndpoints();
 
 app.Run();
+Log.CloseAndFlush();
 
 static HealthCheckOptions CreateHealthCheckOptions(Func<HealthCheckRegistration, bool> predicate) => new()
 {

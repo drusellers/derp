@@ -44,3 +44,24 @@ The host exposes common Kubernetes probe endpoints:
 - `GET /healthz` and `GET /health` - aggregate health; currently includes liveness and PostgreSQL readiness checks.
 
 Health responses use `application/health+json`; Kubernetes can rely on the HTTP status code.
+
+## Logging
+
+`DERP.Web` uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimum levels.
+
+- Development/non-production: readable console output.
+- Production: Serilog compact JSON console output.
+- Application logs should use the static `Serilog.Log` logger consistently.
+
+System log endpoints:
+
+- `GET /system/logs` - returns allowed Serilog levels and current dynamic minimum levels.
+- `POST /system/logs` - updates a known log source to one of Serilog's `LogEventLevel` values. Level validation is case-insensitive.
+
+Example:
+
+```bash
+curl -X POST http://localhost:5263/system/logs \
+  -H 'Content-Type: application/json' \
+  -d '{"source":"DERP","level":"debug"}'
+```

@@ -1,3 +1,4 @@
-Logging:
-  LogLevel:
-    DERP: Debug
+Serilog:
+  MinimumLevel:
+    Override:
+      DERP: Debug

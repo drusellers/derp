@@ -2,6 +2,9 @@
 bin/
 obj/
 
+# Generated migration review SQL
+artifacts/
+
 # User-specific IDE/editor files
 .vs/
 .vscode/

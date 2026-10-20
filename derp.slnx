@@ -2,14 +2,24 @@
   <Folder Name="/src/">
     <Project Path="src/DERP.Abstractions/DERP.Abstractions.csproj" />
     <Project Path="src/DERP.Configuration/DERP.Configuration.csproj" />
+    <Project Path="src/DERP.Customers/DERP.Customers.csproj" />
     <Project Path="src/DERP.Data/DERP.Data.csproj" />
+    <Project Path="src/DERP.GL/DERP.GL.csproj" />
     <Project Path="src/DERP.IAM/DERP.IAM.csproj" />
+    <Project Path="src/DERP.Inventory/DERP.Inventory.csproj" />
+    <Project Path="src/DERP.Migrations/DERP.Migrations.csproj" />
+    <Project Path="src/DERP.Sales/DERP.Sales.csproj" />
     <Project Path="src/DERP.Web/DERP.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DERP.Configuration.Tests/DERP.Configuration.Tests.csproj" />
+    <Project Path="tests/DERP.Customers.Tests/DERP.Customers.Tests.csproj" />
     <Project Path="tests/DERP.Data.Tests/DERP.Data.Tests.csproj" />
+    <Project Path="tests/DERP.GL.Tests/DERP.GL.Tests.csproj" />
     <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />
+    <Project Path="tests/DERP.Inventory.Tests/DERP.Inventory.Tests.csproj" />
+    <Project Path="tests/DERP.Migrations.Tests/DERP.Migrations.Tests.csproj" />
+    <Project Path="tests/DERP.Sales.Tests/DERP.Sales.Tests.csproj" />
     <Project Path="tests/DERP.Web.Tests/DERP.Web.Tests.csproj" />
   </Folder>
 </Solution>

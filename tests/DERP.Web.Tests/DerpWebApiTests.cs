@@ -1,13 +1,112 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using DERP.Web.Logging;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
 
 namespace DERP.Web.Tests;
 
 public sealed class DerpWebApiTests
 {
+    [Test]
+    public void Serilog_uses_rendered_compact_json_formatter_in_production()
+    {
+        var formatter = SerilogConfiguration.CreateProductionConsoleFormatter(new TestHostEnvironment("Production"));
+
+        Assert.That(formatter, Is.TypeOf<RenderedCompactJsonFormatter>());
+    }
+
+    [Test]
+    public void Serilog_uses_readable_console_output_outside_production()
+    {
+        var formatter = SerilogConfiguration.CreateProductionConsoleFormatter(new TestHostEnvironment("Development"));
+
+        Assert.That(formatter, Is.Null);
+    }
+
+    [Test]
+    public void Serilog_request_logging_keeps_health_probe_noise_at_debug_level()
+    {
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Path = "/readyz";
+        httpContext.Response.StatusCode = StatusCodes.Status200OK;
+
+        var level = SerilogConfiguration.GetRequestLogLevel(httpContext, elapsedMilliseconds: 1, exception: null);
+
+        Assert.That(level, Is.EqualTo(LogEventLevel.Debug));
+    }
+
+    [Test]
+    public async Task System_logs_get_returns_current_dynamic_log_level_switches()
+    {
+        await using var factory = new DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/system/logs");
+        using var document = await ReadJsonAsync(response);
+
+        var data = document.RootElement.GetProperty("data");
+        var derpLevel = FindLogLevel(data, "DERP");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(data.GetProperty("allowedLevels").EnumerateArray().Select(level => level.GetString()), Does.Contain("Debug"));
+            Assert.That(FindLogLevel(data, "Default").GetProperty("level").GetString(), Is.EqualTo("Information"));
+            Assert.That(derpLevel.GetProperty("level").GetString(), Is.EqualTo("Debug"));
+            Assert.That(derpLevel.GetProperty("isDefault").GetBoolean(), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task System_logs_post_updates_a_log_level_case_insensitively()
+    {
+        await using var factory = new DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync("/system/logs", new
+        {
+            source = "DERP",
+            level = "verbose",
+        });
+        using var document = await ReadJsonAsync(response);
+
+        var derpLevel = FindLogLevel(document.RootElement.GetProperty("data"), "DERP");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(derpLevel.GetProperty("level").GetString(), Is.EqualTo("Verbose"));
+        });
+    }
+
+    [Test]
+    public async Task System_logs_post_rejects_unknown_log_levels()
+    {
+        await using var factory = new DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync("/system/logs", new
+        {
+            source = "DERP",
+            level = "chatty",
+        });
+        using var document = await ReadJsonAsync(response);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(document.RootElement.GetProperty("errors").GetProperty("level")[0].GetString(), Does.Contain("Verbose"));
+        });
+    }
+
     [Test]
     public async Task Api_root_returns_the_json_api_envelope()
     {
@@ -121,10 +220,26 @@ public sealed class DerpWebApiTests
     private const string UnavailablePostgresConnectionString =
         "Host=127.0.0.1;Port=1;Database=derp_test;Username=derp;Password=derp;Timeout=1;Command Timeout=1";
 
+    private static JsonElement FindLogLevel(JsonElement data, string source) =>
+        data.GetProperty("minimumLevels")
+            .EnumerateArray()
+            .Single(level => string.Equals(level.GetProperty("source").GetString(), source, StringComparison.OrdinalIgnoreCase));
+
     private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response)
     {
         var json = await response.Content.ReadAsStringAsync();
         return JsonDocument.Parse(json);
+    }
+
+    private sealed class TestHostEnvironment(string environmentName) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = environmentName;
+
+        public string ApplicationName { get; set; } = "DERP.Web.Tests";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private sealed class DerpWebApplicationFactory : WebApplicationFactory<Program>

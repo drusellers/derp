@@ -22,6 +22,10 @@ Initial tables:
 - `IAM.users`
 - `IAM.identities`
 
+## Migrations
+
+Initial deployment migrations live in `DERP.Migrations`, with history in `"IAM"."__EFMigrationsHistory"`. See [database migrations](../../docs/database-migrations.md) for the shared runner and review SQL.
+
 ## Local identity store
 
 `ILocalIdentityStore` creates users with local identities and can look up local identities by subject/user name. It stores password hashes but does not define password hashing policy; callers must provide an already-hashed password value.

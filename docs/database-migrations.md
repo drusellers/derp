@@ -1,0 +1,117 @@
+# PostgreSQL migrations
+
+Initial EF Core migrations and snapshots for all implemented persistent modules live in `src/DERP.Migrations/Migrations/`. The standalone runner does not boot the web host or its database-backed configuration provider.
+
+| Context | Module schema | Business tables |
+| --- | --- | --- |
+| ConfigurationDbContext | configuration | configuration_entries |
+| IamDbContext | IAM | users, identities |
+| CustomersDbContext | customers | customers |
+| InventoryDbContext | inventory | items |
+| GlDbContext | gl | accounts, journal_entries, postings |
+| SalesDbContext | sales | sales_orders, sales_order_lines |
+
+Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data and DERP.Abstractions do not own tables; Receivables is not implemented yet. Sales references Customers and Inventory through cross-schema foreign keys, so apply those master modules first.
+
+## Review SQL without changing a database
+
+From the repository root:
+
+```bash
+dotnet tool restore
+dotnet run --project src/DERP.Migrations -- script
+```
+
+This does not connect to PostgreSQL. It writes idempotent SQL to:
+
+- `artifacts/migrations/all.sql`: all six modules, in application order.
+- `artifacts/migrations/<ContextName>.sql`: individual module scripts.
+
+Generated SQL is ignored by git; migrations and snapshots are checked-in source. Optional output directory:
+
+```bash
+dotnet run --project src/DERP.Migrations -- script /tmp/derp-sql
+```
+
+## Apply when ready
+
+**Use a new database, not a database created by the existing EnsureCreated tests.** For a local review database:
+
+```bash
+docker compose up -d postgres
+export ConnectionStrings__Derp='Host=localhost;Port=54329;Database=derp_review;Username=derp;Password=derp'
+dotnet run --project src/DERP.Migrations -- update
+```
+
+The runner requires this explicit environment variable and prints the host/database target. It can create a missing database if the login has permission (the Compose login does). It does not reset/drop existing databases. Running again applies only pending migrations.
+
+The same environment variable selects the database when running DERP.Web. Its YAML currently defaults to `derp_test`, which is used by destructive tests; use the explicit review connection instead:
+
+```bash
+dotnet run --project src/DERP.Web
+```
+
+Alternatively, create the database yourself and apply the reviewed SQL with a PostgreSQL client. For the Compose instance:
+
+```bash
+# Only if the database does not already exist:
+docker compose exec -T postgres createdb -U derp derp_review
+docker compose exec -T postgres psql -U derp -d derp_review -v ON_ERROR_STOP=1 \
+  < artifacts/migrations/all.sql
+```
+
+Module migrations are independently transactional, not one transaction across the whole application. Failure stops later modules; fix the problem and rerun. Do not apply migrations concurrently. Do not mix changes made manually in a SQL client with schema evolution unless they are reflected in a subsequent EF migration.
+
+## Inspect tables
+
+Connect your SQL client to localhost:54329, database `derp_review`, user/password `derp`/`derp`. For psql:
+
+```bash
+docker compose exec postgres psql -U derp -d derp_review
+```
+
+Useful psql commands:
+
+```text
+\dn
+\dt *.*
+\d customers.customers
+\d inventory.items
+\d sales.sales_orders
+\d sales.sales_order_lines
+\d gl.journal_entries
+\d gl.postings
+\ds customers.*
+\ds inventory.*
+```
+
+IAM's uppercase schema requires quotes in SQL, for example `SELECT * FROM "IAM".users;`.
+
+## Add the next migration
+
+The repository-local dotnet-ef tool is pinned to 10.0.10, matching EF Core. Always target the migrations project and specify the module context and folder:
+
+```bash
+dotnet ef migrations add AddCustomerAddresses \
+  --project src/DERP.Migrations \
+  --startup-project src/DERP.Migrations \
+  --context CustomersDbContext \
+  --output-dir Migrations/Customers
+```
+
+Review both Up and Down, regenerate SQL, and run tests. Design-time factories discover models without a database connection or the web host. For direct `dotnet ef database update`, set ConnectionStrings__Derp first; the explicit-target guard belongs to the standalone runner, not the EF CLI.
+
+The business contexts do not automatically discover the deployment migrations assembly at runtime. Use this runner; if another host performs migrations, configure both the migrations assembly and schema-specific history table consistently with ModuleContexts. Do not call Migrate on a normally registered module context expecting it to find these migrations.
+
+## Existing databases and tests
+
+These are **initial** migrations reflecting the current model, not upgrades from old EnsureCreated schemas. In particular, Customers starts with customer_number and its sequence; it does not rename an older number column. Existing tables with no migration history will conflict with the initial CREATE TABLE operations. Back up any valuable data and plan a deliberate baseline/data migration; do not fake history entries or drop tables to force this through.
+
+Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply all six modules twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
+
+```bash
+dotnet test tests/DERP.Migrations.Tests
+dotnet test
+```
+
+Set `DERP_MIGRATIONS_TEST_POSTGRES_CONNECTION_STRING` to override the test PostgreSQL host/login. Its database component is ignored: migration tests create their own unique database names. The login needs CREATE/DROP DATABASE permission.

@@ -32,7 +32,7 @@ The project will be built around shared platform capabilities and independently 
    | Common Capabilities |                     | Business Modules    |
    | - DERP.Abstractions |                     | - DERP.IAM          |
    | - DERP.Configuration |                    | - General Ledger    |
-   | - persistence shape |                     | - Sales Orders      |
+   | - persistence shape |                     | - Sales / Receivables |
    | - query conventions |                     | - Subscriptions     |
    | - errors/metadata   |                     |                     |
    | - script hooks      |                     +---------------------+
@@ -82,6 +82,22 @@ Core concepts:
 
 The initial implementation supports a local identity store. The model separates users from identities so future providers such as Microsoft Entra ID can be added without changing how business modules refer to the current user.
 
+## Customers
+
+`DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID surrogate key, editable unique `customer_number` (sequence-generated and zero-padded by default), name, primary contact details and active/inactive status. Sales orders reference this customer identity; future Receivables documents will share it. Billing terms, credit policy and balances belong in Receivables, not the customer master.
+
+See [DERP.Customers](src/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
+
+## Inventory
+
+`DERP.Inventory` owns the initial item master in schema `inventory`: UUID primary key, editable unique `item_number` with zero-padded sequence defaults, name, description and standard price. Sales order lines reference the item UUID and snapshot the agreed price. Stock tracking and valuation are deferred.
+
+See [DERP.Inventory](src/DERP.Inventory/README.md).
+
+## Sales
+
+`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/DERP.Sales/README.md). Order workflows, invoicing and GL posting are deferred.
+
 ## Common PGRest Capability
 
 The first major effort is a common API capability inspired by PostgREST.
@@ -114,6 +130,13 @@ Kubernetes health endpoints:
 - `GET /readyz` / `GET /health/ready`
 - `GET /healthz` / `GET /health`
 
+Logging uses Serilog with Console output and dynamic `LoggingLevelSwitch` minimum levels. Development uses readable console logs; Production uses the compact JSON console renderer. Application code should use the static `Serilog.Log` logger when writing logs.
+
+System log endpoints:
+
+- `GET /system/logs` - returns allowed Serilog levels and current dynamic minimum levels.
+- `POST /system/logs` - updates a known log source to a case-insensitive Serilog `LogEventLevel` value.
+
 ## Scripting
 
 The project will embed JavaScript scripting through [Jint](https://github.com/sebastienros/jint).
@@ -137,26 +160,23 @@ IAM provides the user/identity foundation for the application and keeps implemen
 
 The first business module. General Ledger is the accounting foundation for most ERP systems.
 
-Likely concepts:
+The initial `DERP.GL` module owns PostgreSQL schema `gl`: chart of accounts, journal entries containing multiple debit/credit postings, Draft → Posted validation, audit columns and concurrency guards. Fiscal periods and reporting remain future work.
 
-- Chart of accounts.
-- Fiscal periods.
-- Journal entries.
-- Posting workflow.
-- Account balances.
-- Audit trails.
+See [DERP.GL](src/DERP.GL/README.md) and the [Sales → Receivables → GL design](docs/accounting-flow.md).
 
-### 2. Sales Orders
+### 2. Sales and Receivables Management
 
-A sales order module will model customer orders and their lifecycle.
+Sales owns basic order headers and lines in `sales`; order lifecycle is future work. The planned Receivables module will own `receivables` for customer invoices, credit memos, receipts and applications. Orders lead to invoices; posting invoices establishes receivables and balanced GL journal entries. Orders themselves do not ordinarily affect GL.
 
 Likely concepts:
 
-- Customers.
+- References to the shared Customers and Inventory item masters.
 - Orders and order lines.
 - Pricing.
 - Order status transitions.
 - Fulfillment and invoicing touchpoints.
+- Customer open balances, receipts and invoice applications.
+- Receivables control-account reconciliation to GL.
 
 ### 3. Subscriptions
 
@@ -170,9 +190,27 @@ Likely concepts:
 - Entitlements.
 - Renewals and cancellations.
 
+## Database Migrations
+
+Initial migrations for Configuration, IAM, Customers, Inventory, GL and Sales are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
+
+```bash
+dotnet tool restore
+dotnet run --project src/DERP.Migrations -- script
+```
+
+Review `artifacts/migrations/all.sql`. When ready, apply to a new local database:
+
+```bash
+export ConnectionStrings__Derp='Host=localhost;Port=54329;Database=derp_review;Username=derp;Password=derp'
+dotnet run --project src/DERP.Migrations -- update
+```
+
+Do not apply initial migrations over old EnsureCreated tables. See [database migrations](docs/database-migrations.md) for inspection commands, existing-database cautions and adding migrations.
+
 ## Getting Started
 
-The repository has bootstrap projects for shared abstractions, data access, database-backed configuration, IAM, and the web API host.
+The repository has bootstrap projects for shared abstractions, data access, database-backed configuration, IAM, and the web API host, plus initial Customers, Inventory, Sales and General Ledger class libraries and tests.
 
 Expected development commands:
 
@@ -183,7 +221,7 @@ dotnet build
 dotnet test
 ```
 
-The compose file runs PostgreSQL 18 on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it.
+The compose file runs PostgreSQL 18 on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
 
 Run the API host with:
 
