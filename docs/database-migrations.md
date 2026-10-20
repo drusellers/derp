@@ -166,11 +166,15 @@ CustomerAddresses creates `customers.ship_tos` / `bill_tos`. SalesOrderTaxAndShi
 
 FunctionalDesign creates schema `functional_design`, applied after the existing module contexts. Sessions retain immutable definition Markdown/hash/version/scope and current answer snapshots; append-only operations retain decisions and applied plan evidence. Application shares a SERIALIZABLE transaction with the existing configuration context. SQL triggers retain interviews/history and prohibit silent identity/definition/scope changes. No questionnaire answers, business data or configuration are auto-seeded by migrations. See [functional design](functional-design.md).
 
+## Payment terms and credit defaults
+
+PaymentTerms runs before billing modules and installs the single built-in PREPAY definition. ReceivablesTermsAndCredit/PayablesTermsAndCredit add financial settings, retained order terms/funding, invoice term snapshots and due-date override flags. They backfill counterparties with PREPAY / zero credit and install module-owned default-setting triggers for future master inserts. They do not invent payments or historical invoice terms/dates. Retention guards prohibit changing/deleting/truncating shared terms, order terms and funding assignments. Downgrade dependent AR/AP changes before PaymentTerms. See [payment terms and credit](payment-terms-and-credit.md).
+
 ## Existing databases and tests
 
 These are **initial** migrations reflecting the current model, not upgrades from old EnsureCreated schemas. In particular, Customers starts with customer_number and its sequence; it does not rename an older number column. Existing tables with no migration history will conflict with the initial CREATE TABLE operations. Back up any valuable data and plan a deliberate baseline/data migration; do not fake history entries or drop tables to force this through.
 
-Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply System and all fourteen module contexts twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
+Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply System and all fifteen module contexts twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
 
 ```bash
 dotnet test tests/DERP.Migrations.Tests

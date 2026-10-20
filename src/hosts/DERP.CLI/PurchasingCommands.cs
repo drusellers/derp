@@ -15,6 +15,7 @@ public sealed partial class CliApp
         AddDecisionDiscovery(group, PurchasingAccounting.Operations, PurchasingAccounting.OperationGraph);
         var orders = new Command("order", "Draft commercial intent and explicit lifecycle operations.");
         group.Subcommands.Add(orders);
+        PurchasingCreditCommands(group, orders, options);
 
         var limit = new Option<int>("--limit") { DefaultValueFactory = _ => 100 };
         var offset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };

@@ -3,6 +3,8 @@
   "items": [
     {
       "number": "CUST-AVERY",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
       "name": "Avery Morgan",
       "contactName": "Avery Morgan",
       "email": "avery@example.com",
@@ -11,6 +13,8 @@
     },
     {
       "number": "CUST-JORDAN",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
       "name": "Jordan Lee",
       "contactName": "Jordan Lee",
       "email": "jordan@example.com",
@@ -19,6 +23,8 @@
     },
     {
       "number": "CUST-RILEY",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
       "name": "Riley Parker",
       "contactName": "Riley Parker",
       "email": "riley@example.com",

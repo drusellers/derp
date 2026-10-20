@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../configuration-data/DERP.PaymentTerms/DERP.PaymentTerms.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
   </ItemGroup>
 </Project>

@@ -13,6 +13,7 @@ public sealed class NewModel(CustomersDbContext partners, WebProcesses processes
         public Guid CommandId { get; set; }
         [Required, StringLength(50)] public string PartnerNumber { get; set; } = "";
         [Required] public DateOnly? Date { get; set; }
+        [StringLength(50)] public string? CustomerPurchaseOrderNumber { get; set; }
     }
     public void OnGet() => Input = new() { Id = Guid.NewGuid(), CommandId = Guid.NewGuid(),
         Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
@@ -26,7 +27,7 @@ public sealed class NewModel(CustomersDbContext partners, WebProcesses processes
             var partnerId = await partners.Customers.AsNoTracking().Where(p => p.Number == key)
                 .Select(p => (Guid?)p.Id).SingleOrDefaultAsync(ct) ?? throw new ArgumentException("Customer was not found.");
             var workflow = await processes.Sales(false, ct);
-            await workflow.CreateOrder(Input.CommandId, Input.Id, partnerId, Input.Date!.Value, ct);
+            await workflow.CreateOrder(Input.CommandId, Input.Id, partnerId, Input.Date!.Value, Input.CustomerPurchaseOrderNumber, ct);
         });
         return saved ? RedirectToPage("./Details", new { id = Input.Id }) : Page();
     }

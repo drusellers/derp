@@ -59,12 +59,13 @@ public sealed partial class PurchasingAccounting
         if (await PreviousPayables(s,applicationId,invoiceId,verb,request,ct) is not null)
             return await s.Payables.Applications.SingleAsync(a => a.Id == applicationId,ct);
         var invoice = await s.Payables.Invoices.SingleAsync(i => i.Id == invoiceId,ct);
+        var order = await Order(s,invoice.PurchaseOrderId,ct);
+        await FenceCredit(s, invoice.VendorId, ct);
         var payment = await s.Payables.Payments.SingleAsync(p => p.Id == paymentId,ct);
         var evaluation = Ready(await EvaluateApplication(s,invoice,payment,amount,applicationDate,ct));
         var app = new PaymentApplication(applicationId,invoiceId,paymentId,amount,applicationDate);
         s.Payables.Add(app); await s.Payables.SaveChangesAsync(ct);
         await RecordPayables(s,applicationId,invoiceId,verb,request,evaluation,new { app.Id,app.InvoiceId,app.PaymentId,app.Amount,app.ApplicationDate },ct);
-        var order = await Order(s,invoice.PurchaseOrderId,ct);
         await RecordPurchase(s,applicationId,order,verb,request,order.Status,evaluation,new { app.Id,app.InvoiceId,app.PaymentId,app.Amount },ct);
         return app;
     },ct);

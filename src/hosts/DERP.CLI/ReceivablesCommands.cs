@@ -37,18 +37,19 @@ public sealed partial class CliApp
             var id = CallerId();
             var order = CallerId("--order");
             var date = Required("--date", "Invoice date, yyyy-MM-dd.");
-            var due = Required("--due", "Due date, yyyy-MM-dd.");
+            var due = new Option<string?>("--due") { Description = "Optional due-date override, yyyy-MM-dd; omitted uses payment terms." };
+            var term = new Option<string?>("--term") { Description = "Optional invoice payment-term override." };
             var file = new Option<string?>("--file") { Description = "JSON order-line/quantity array, '-' for stdin; omitted selects remaining unreserved order quantities." };
             var command = new Command(preview ? "preview-prepare" : "prepare", preview
                 ? "Preview quantity/state eligibility only; does not validate invoice/due dates or reserve quantities."
                 : "Prepare a draft invoice; drafts reserve quantities, independent of shipping.") { order, file };
-            if (!preview) { command.Options.Add(id); command.Options.Add(date); command.Options.Add(due); }
+            if (!preview) { command.Options.Add(id); command.Options.Add(date); command.Options.Add(due); command.Options.Add(term); }
             BindSales(command, options, !preview, async (s, p, ct) =>
             {
                 var so = await s.Order(p.GetValue(order), ct);
                 var selected = await BillingLines(p.GetValue(file), ct);
                 return preview ? PreviewResult(await s.Workflow.ExplainPreparation(so.Id, selected, ct))
-                    : new(await s.Workflow.PrepareInvoice(Nonempty(p.GetValue(id)), so.Id, Date(p.GetValue(date)!), Date(p.GetValue(due)!), selected, ct));
+                    : new(await s.Workflow.PrepareInvoice(Nonempty(p.GetValue(id)), so.Id, Date(p.GetValue(date)!), p.GetValue(due) is { } dueDate ? Date(dueDate) : null, selected, ct, p.GetValue(term)));
             });
             group.Subcommands.Add(command);
         }

@@ -27,21 +27,20 @@ public sealed partial class SalesAccounting(
 {
     /// <summary>Null quantities bills all remaining quantities. Draft invoices reserve billable quantities too.
     /// Reuse the caller-generated invoice ID when retrying the same request.</summary>
-    public Task<Invoice> PrepareInvoice(Guid invoiceId, Guid orderId, DateOnly invoiceDate, DateOnly dueDate,
-        IReadOnlyDictionary<Guid, decimal>? quantities = null, CancellationToken ct = default) => Run(async session =>
+    public Task<Invoice> PrepareInvoice(Guid invoiceId, Guid orderId, DateOnly invoiceDate, DateOnly? dueDate = null,
+        IReadOnlyDictionary<Guid, decimal>? quantities = null, CancellationToken ct = default, string? paymentTermCode = null) => Run(async session =>
     {
         await RequirePermission("PrepareInvoice", orderId, ct);
-        var request = System.Text.Json.JsonSerializer.Serialize(new
-        {
-            orderId, invoiceDate, dueDate,
-            Quantities = quantities?.OrderBy(q => q.Key).Select(q => new { q.Key, Quantity = Normalize(q.Value) }).ToArray()
-        });
+        var selection = quantities?.OrderBy(q => q.Key).Select(q => new { q.Key, Quantity = Normalize(q.Value) }).ToArray();
+        var request = paymentTermCode is null
+            ? System.Text.Json.JsonSerializer.Serialize(new { orderId, invoiceDate, dueDate, Quantities = selection })
+            : System.Text.Json.JsonSerializer.Serialize(new { orderId, invoiceDate, dueDate, paymentTermCode, Quantities = selection });
         await Previous(session, invoiceId, orderId, "PrepareInvoice", request, ct);
         var rm = session.Receivables;
         var existing = await rm.Invoices.Include(i => i.Lines).SingleOrDefaultAsync(i => i.Id == invoiceId, ct);
         if (existing is not null)
         {
-            if (existing.SalesOrderId != orderId || existing.InvoiceDate != invoiceDate || existing.DueDate != dueDate
+            if (existing.SalesOrderId != orderId || existing.InvoiceDate != invoiceDate || dueDate is not null && existing.DueDate != dueDate
                 || quantities is not null && (quantities.Count != existing.Lines.Count
                     || existing.Lines.Any(l => !quantities.TryGetValue(l.SalesOrderLineId, out var q) || q != l.Quantity)))
                 throw new InvalidOperationException("Invoice ID already belongs to a different request.");
@@ -52,7 +51,11 @@ public sealed partial class SalesAccounting(
         var customer = await session.Customers.Customers.SingleAsync(c => c.Id == order.CustomerId, ct);
         var preparation = await EvaluatePreparation(session, order, quantities, true, ct);
         var evaluation = RequireReady("PrepareInvoice", preparation.Evaluation);
-        var invoice = new Invoice(invoiceId, customer.Id, customer.Name, order.Id, invoiceDate, dueDate);
+        var terms = paymentTermCode is null ? await TermsForOrder(session, order, ct)
+            : (await session.Receivables.Set<DERP.PaymentTerms.PaymentTerm>().SingleAsync(t =>
+                t.Code == DERP.PaymentTerms.PaymentTerm.NormalizeCode(paymentTermCode), ct)).Snapshot();
+        var invoice = new Invoice(invoiceId, customer.Id, customer.Name, order.Id, invoiceDate, dueDate ?? terms.DueDate(invoiceDate));
+        invoice.CapturePaymentTerms(terms, dueDate is not null);
         foreach (var selectedLine in preparation.Lines.OrderBy(l => l.Line.LineNumber))
         {
             var line = selectedLine.Line;
@@ -151,6 +154,10 @@ public sealed partial class SalesAccounting(
             return existing;
         }
         var invoice = await session.Receivables.Invoices.SingleAsync(i => i.Id == invoiceId, ct);
+        // Match fulfillment/assignment lock ordering: source order, then counterparty fence.
+        await session.Sales.SalesOrders.FromSqlInterpolated($"SELECT * FROM sales.sales_orders WHERE id = {invoice.SalesOrderId} FOR UPDATE")
+            .SingleAsync(ct);
+        await FenceCredit(session, invoice.CustomerId, ct);
         var receipt = await session.Receivables.Receipts.SingleAsync(r => r.Id == receiptId, ct);
         var appliedInvoice = await session.Receivables.Applications.Where(a => a.InvoiceId == invoiceId).SumAsync(a => a.Amount, ct);
         var appliedReceipt = await session.Receivables.Applications.Where(a => a.ReceiptId == receiptId).SumAsync(a => a.Amount, ct);

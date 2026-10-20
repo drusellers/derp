@@ -18,6 +18,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/configuration-data/">
     <Project Path="src/configuration-data/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
+    <Project Path="src/configuration-data/DERP.PaymentTerms/DERP.PaymentTerms.csproj" />
   </Folder>
   <Folder Name="/src/finance/">
     <Project Path="src/finance/DERP.GL/DERP.GL.csproj" />
@@ -59,6 +60,7 @@
     <Project Path="tests/DERP.Locations.Tests/DERP.Locations.Tests.csproj" />
     <Project Path="tests/DERP.Migrations.Tests/DERP.Migrations.Tests.csproj" />
     <Project Path="tests/DERP.Payables.Tests/DERP.Payables.Tests.csproj" />
+    <Project Path="tests/DERP.PaymentTerms.Tests/DERP.PaymentTerms.Tests.csproj" />
     <Project Path="tests/DERP.Planning.Tests/DERP.Planning.Tests.csproj" />
     <Project Path="tests/DERP.Purchasing.Tests/DERP.Purchasing.Tests.csproj" />
     <Project Path="tests/DERP.Receivables.Tests/DERP.Receivables.Tests.csproj" />

@@ -3,6 +3,8 @@
   "items": [
     {
       "number": "VEND-THREAD",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
       "name": "Threadline Finished Apparel",
       "contactName": "Sam Taylor",
       "email": "sales@threadline.example",
@@ -11,6 +13,8 @@
     },
     {
       "number": "VEND-INK",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
       "name": "Inkworks Finished Tees",
       "contactName": "Casey Reed",
       "email": "sales@inkworks.example",

@@ -43,6 +43,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(FunctionalDesign());
         root.Subcommands.Add(Payables());
         root.Subcommands.Add(Sales());
+        root.Subcommands.Add(PaymentTerms());
         root.Subcommands.Add(Receivables());
         root.Subcommands.Add(Stock());
         root.Subcommands.Add(new EdiCommands(input, output, error).Create());

@@ -24,6 +24,8 @@ public sealed partial class PurchasingAccountingTests
         var customer = new Customer("Planning customer"); customers.Add(customer); await customers.SaveChangesAsync();
         // Shipping/planning never reads these accounting accounts; accounting remains independently configured.
         var sales = new SalesAccounting(source, new AccountingAccounts(Guid.NewGuid(), Guid.NewGuid(), accounts.Cash), new FixedTime(), new Actor("purchase-test"), new Allow());
+        await sales.SetCustomerFinancialSettings(customer.Id, "NET30", 1000000,
+            (await sales.GetCustomerFinancialSettings(customer.Id))!.Version);
         var id = Guid.NewGuid();
         await sales.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
         await sales.AddOrderLine(Guid.NewGuid(), id, item.Id, quantity, 10);

@@ -47,6 +47,24 @@ public sealed class SalesOrderTests
         Assert.That(order.AddLine(Guid.NewGuid(), 1, 1).LineNumber, Is.EqualTo(1));
     }
 
+    [TestCase(null, null)]
+    [TestCase("", null)]
+    [TestCase("   ", null)]
+    [TestCase("  PO-Ab/123  ", "PO-Ab/123")]
+    public void Customer_purchase_order_number_is_optional_and_trimmed(string? input, string? expected)
+    {
+        var order = new SalesOrder(Guid.NewGuid(), default, input);
+        Assert.That(order.CustomerPurchaseOrderNumber, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Customer_purchase_order_number_is_limited_to_50_characters()
+    {
+        Assert.That(new SalesOrder(Guid.NewGuid(), default, new string('A', 50)).CustomerPurchaseOrderNumber,
+            Has.Length.EqualTo(50));
+        Assert.Throws<ArgumentException>(() => new SalesOrder(Guid.NewGuid(), default, new string('A', 51)));
+    }
+
     [Test]
     public void Empty_references_are_rejected()
     {

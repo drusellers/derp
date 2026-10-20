@@ -28,12 +28,14 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
                         Master("customers", row.Number, row.Source, target.Customers,
                             () => new Customer(row.Number, row.Name), c => Contact(c, row),
                             c => session.Customers.Add(c));
+                    CustomerTerms();
                     break;
                 case "vendors":
                     foreach (var row in data.Vendors)
                         Master("vendors", row.Number, row.Source, target.Vendors,
                             () => new Vendor(row.Number, row.Name), v => Contact(v, row),
                             v => session.Vendors.Add(v));
+                    VendorTerms();
                     break;
                 case "items":
                     foreach (var row in data.Items)
@@ -71,6 +73,39 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
             g.Count(c => c.Kind == ChangeKind.Unchanged), g.Count(c => c.Kind == ChangeKind.Skipped))).ToImmutableArray();
         return new(data.Company, options.Mode, environment, false, changes.ToImmutableArray(), counts, postings);
     }
+    private void CustomerTerms()
+    {
+        foreach (var row in data.Customers.Where(r => r.PaymentTermCode is not null || r.CreditLimit is not null))
+        {
+            var parent = target.Customers.Find(row.Number);
+            if (parent is null || changes.Any(c => c.Type == "customers" && c.Key == row.Number && c.Kind == ChangeKind.Skipped)) continue;
+            var existing = target.CustomerSettings.GetValueOrDefault(parent.Id);
+            var code = row.PaymentTermCode ?? target.Terms.Values.Single(t => t.Id == (existing?.DefaultTermId ?? DERP.PaymentTerms.PaymentTerm.PrepayId)).Code;
+            if (!target.Terms.TryGetValue(code, out var term)) Fail(row.Source, row.Number, "term", "Define the shared payment term before loading financial settings.");
+            var limit = row.CreditLimit ?? existing?.CreditLimit ?? 0;
+            var changed = existing is null || existing.DefaultTermId != term!.Id || existing.CreditLimit != limit;
+            if (existing is null) session.Receivables.Add(new DERP.Receivables.CustomerFinancialSettings(parent.Id, term!.Id, limit));
+            else if (changed) existing.Change(term!.Id, limit);
+            changes.Add(new("customerFinancialSettings", "customer:" + row.Number, existing is null ? ChangeKind.Inserted : changed ? ChangeKind.Updated : ChangeKind.Unchanged, null, row.Source));
+        }
+    }
+    private void VendorTerms()
+    {
+        foreach (var row in data.Vendors.Where(r => r.PaymentTermCode is not null || r.CreditLimit is not null))
+        {
+            var parent = target.Vendors.Find(row.Number);
+            if (parent is null || changes.Any(c => c.Type == "vendors" && c.Key == row.Number && c.Kind == ChangeKind.Skipped)) continue;
+            var existing = target.VendorSettings.GetValueOrDefault(parent.Id);
+            var code = row.PaymentTermCode ?? target.Terms.Values.Single(t => t.Id == (existing?.DefaultTermId ?? DERP.PaymentTerms.PaymentTerm.PrepayId)).Code;
+            if (!target.Terms.TryGetValue(code, out var term)) Fail(row.Source, row.Number, "term", "Define the shared payment term before loading financial settings.");
+            var limit = row.CreditLimit ?? existing?.CreditLimit ?? 0;
+            var changed = existing is null || existing.DefaultTermId != term!.Id || existing.CreditLimit != limit;
+            if (existing is null) session.Payables.Add(new DERP.Payables.VendorFinancialSettings(parent.Id, term!.Id, limit));
+            else if (changed) existing.Change(term!.Id, limit);
+            changes.Add(new("vendorFinancialSettings", "vendor:" + row.Number, existing is null ? ChangeKind.Inserted : changed ? ChangeKind.Updated : ChangeKind.Unchanged, null, row.Source));
+        }
+    }
+
     private ChangeKind? Eligibility(bool exists, string type, string key, SourceRecord source)
     {
         if (exists && options.Mode == LoadMode.InsertOnly || !exists && options.Mode == LoadMode.UpdateOnly)

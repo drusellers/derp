@@ -29,6 +29,24 @@ public sealed class DesignDocumentTests
         new DesignReference("gl-account", "2200", Guid.NewGuid(), Guid.NewGuid(), true, AccountType.Liability)
     }, []);
     [Test]
+    public void Credit_setup_interview_records_reviewed_decisions_without_guessing_financial_data_or_gateway_setup()
+    {
+        var definition = DesignCatalog.Get("payment-terms-and-credit", 1);
+        Assert.That(definition.Questions.Count, Is.EqualTo(3));
+        Assert.That(definition.Questions.All(q => q.Binding == "review-note" && q.Markdown.Contains("Mapping notes:")), Is.True);
+        var session = new DesignSession(Guid.NewGuid(), "V23 PREPAY", definition, "");
+        var draft = definition.Questions.Select(q => Answer(q.Id, "PREPAY; manually recorded settled card payment.")).ToArray();
+        session.ReplaceAnswers(draft);
+        var blocked = DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow);
+        Assert.That(blocked.CanApply, Is.False);
+        session.ReplaceAnswers(draft.Select(a => a with { Reviewed = true, Notes = "Reviewed actual setup independently." }).ToArray());
+        var plan = DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes, Is.Empty);
+        Assert.That(DesignDocuments.ReadAnswers(DesignDocuments.Export(session)).Answers.Count, Is.EqualTo(3));
+    }
+
+    [Test]
     public void Catalog_has_typed_questions_and_markdown_mapping_notes()
     {
         var d = DesignCatalog.Get("sales-tax-and-posting", 1);

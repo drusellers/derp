@@ -17,7 +17,7 @@ public readonly record struct OptionalText(bool IsPresent, string? Value)
 public sealed record SourceRecord(string File, string Path);
 public sealed record CompanyInput(string Code, string Name, string Description, string CurrencyCode);
 public sealed record ContactInput(string Number, string Name, bool IsActive, OptionalText ContactName,
-    OptionalText Email, OptionalText Phone, SourceRecord Source);
+    OptionalText Email, OptionalText Phone, SourceRecord Source, string? PaymentTermCode = null, decimal? CreditLimit = null);
 public sealed record ItemInput(string Number, string Name, string StockingUnit, decimal StandardPrice,
     OptionalText Description, SourceRecord Source);
 public sealed record LocationInput(string Code, string Name, bool IsActive, SourceRecord Source);

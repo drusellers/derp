@@ -26,7 +26,7 @@ Normal persistence additionally rejects deletion, line/application modifications
 
 Migration order: masters + Stock + GL → Purchasing → Payables. Apply through `DERP.Migrations`; do not use EnsureCreated for deployment. The integration tests create/drop only disposable `derp_purchasing_test_<uuid>` databases using `DERP_MIGRATIONS_TEST_POSTGRES_CONNECTION_STRING` or local defaults.
 
-No standalone/non-PO or service invoices, price variances, taxes/freight/discounts, payment terms defaults, credits, reversals, unapplication, fiscal periods, multicurrency or HTTP business APIs.
+Vendor financial defaults, credit limits, invoice-term snapshots and retained order funding are implemented; see [payment terms and credit](../../../docs/payment-terms-and-credit.md). No standalone/non-PO or service invoices, price variances, taxes/freight/discounts, credits, reversals, unapplication, fiscal periods, multicurrency or HTTP business APIs.
 
 ```bash
 dotnet test tests/DERP.Payables.Tests

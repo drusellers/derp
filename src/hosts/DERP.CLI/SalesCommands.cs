@@ -14,6 +14,7 @@ public sealed partial class CliApp
         AddDecisionDiscovery(group, DERP.OrderToCash.SalesAccounting.Operations, DERP.OrderToCash.SalesAccounting.OperationGraph);
         var orders = new Command("order", "Draft commercial intent; shipping, billing and settlement progress are independent.");
         group.Subcommands.Add(orders);
+        SalesCreditCommands(group, orders, options);
 
         var limit = new Option<int>("--limit") { DefaultValueFactory = _ => 100 };
         var offset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };
@@ -25,7 +26,7 @@ public sealed partial class CliApp
             var query = s.So.SalesOrders.AsNoTracking().AsQueryable();
             if (p.GetValue(status) is { } state) query = query.Where(o => o.Status == state);
             return new(await query.OrderBy(o => o.OrderDate).ThenBy(o => o.Id).Skip(p.GetValue(offset)).Take(size)
-                .Select(o => new { o.Id, o.Number, o.CustomerId, o.OrderDate, o.Status, o.Version }).ToListAsync(ct));
+                .Select(o => new { o.Id, o.Number, o.CustomerPurchaseOrderNumber, o.CustomerId, o.OrderDate, o.Status, o.Version }).ToListAsync(ct));
         });
         orders.Subcommands.Add(list);
 
@@ -33,9 +34,10 @@ public sealed partial class CliApp
         var createCommand = CallerId("--command-id");
         var customer = Required("--customer", "Customer public number.");
         var date = Required("--date", "Order date, yyyy-MM-dd.");
-        var create = new Command("create", "Create a draft sales order; retain both document and command UUIDs.") { createId, createCommand, customer, date };
+        var customerPo = new Option<string?>("--customer-po-number") { Description = "Optional customer purchase order number (maximum 50 characters)." };
+        var create = new Command("create", "Create a draft sales order; retain both document and command UUIDs.") { createId, createCommand, customer, date, customerPo };
         BindSales(create, options, true, async (s, p, ct) => new(await s.Workflow.CreateOrder(
-            Nonempty(p.GetValue(createCommand)), Nonempty(p.GetValue(createId)), await s.Customer(p.GetValue(customer)!, ct), Date(p.GetValue(date)!), ct)));
+            Nonempty(p.GetValue(createCommand)), Nonempty(p.GetValue(createId)), await s.Customer(p.GetValue(customer)!, ct), Date(p.GetValue(date)!), p.GetValue(customerPo), ct)));
         orders.Subcommands.Add(create);
 
         foreach (var verb in new[] { "show", "lineage", "fulfillment", "history", "actions" })

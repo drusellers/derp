@@ -40,19 +40,20 @@ public sealed partial class CliApp
             var order = CallerId("--order");
             var number = Required("--vendor-invoice", "External vendor invoice number; distinct from DERP's document number.");
             var date = Required("--date", "Vendor invoice date, yyyy-MM-dd.");
-            var due = Required("--due", "Due date, yyyy-MM-dd.");
+            var due = new Option<string?>("--due") { Description = "Optional due-date override, yyyy-MM-dd; omitted uses payment terms." };
+            var term = new Option<string?>("--term") { Description = "Optional invoice payment-term override." };
             var file = new Option<string?>("--file") { Description = "JSON receipt-line/quantity array, '-' for stdin; omitted selects all unreserved received quantities." };
             var command = new Command(preview ? "preview-prepare" : "prepare", "Match exact retained receipt quantities and costs; draft reserves selections.")
-                { order, number, date, due, file };
+                { order, number, date, due, term, file };
             if (!preview) command.Options.Add(id);
             BindPurchasing(command, options, !preview, async (s, p, ct) =>
             {
                 var po = await s.Order(p.GetValue(order), ct);
                 var selections = await MatchingLines(p.GetValue(file), ct);
                 var invoiceDate = Date(p.GetValue(date)!);
-                var dueDate = Date(p.GetValue(due)!);
-                return preview ? PreviewResult(await s.Workflow.ExplainPreparation(po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct))
-                    : new(await s.Workflow.PrepareVendorInvoice(Nonempty(p.GetValue(id)), po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct));
+                DateOnly? dueDate = p.GetValue(due) is { } dueValue ? Date(dueValue) : null;
+                return preview ? PreviewResult(await s.Workflow.ExplainPreparation(po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct, p.GetValue(term)))
+                    : new(await s.Workflow.PrepareVendorInvoice(Nonempty(p.GetValue(id)), po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct, p.GetValue(term)));
             });
             group.Subcommands.Add(command);
         }

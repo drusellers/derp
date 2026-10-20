@@ -7,6 +7,8 @@ This area documents domain-owned setup and hosts [DERP.FunctionalDesign](DERP.Fu
 | Concept | Owner / implementation |
 | --- | --- |
 | Customer, vendor, item and location identities | [master-data](../master-data/): shared masters, not application settings |
+| Shared payment terms | [DERP.PaymentTerms](DERP.PaymentTerms/README.md): immutable PREPAY/NetDays definitions |
+| Customer/vendor financial defaults and credit limits | Receivables/Payables typed financial settings; [payment terms and credit](../../docs/payment-terms-and-credit.md) |
 | Functional design questions, decisions, prerequisites and reviewed application | [DERP.FunctionalDesign](DERP.FunctionalDesign/README.md); source Markdown plus retained interviews/history |
 | AR/revenue/cash/tax-payable/freight-revenue posting accounts | `AccountingAccounts` in [OrderToCash/SalesAccounting.cs](../order-to-cash/DERP.OrderToCash/SalesAccounting.cs) |
 | Inventory/accrual/AP/cash posting accounts | `PurchasingAccounts` in [ProcureToPay/PurchasingAccounting.cs](../procure-to-pay/DERP.ProcureToPay/PurchasingAccounting.cs) |
@@ -28,7 +30,7 @@ The [test-company data convention](../../test-companies/README.md) captures port
 
 These are ownership guidelines, not claims of implemented capabilities:
 
-- Customer payment terms and credit policy: Receivables; vendor payment terms: Payables. Do not expand the shared customer/vendor masters with balances or settlement policy.
+- Further customer/vendor finance policy remains with Receivables/Payables. Payment terms and credit defaults are implemented above; do not expand shared masters with balances or settlement policy.
 - Fiscal calendars, periods and closing controls: GL.
 - Future numbering/defaulting setup: the document/master owner, following shared identity conventions where applicable.
 

@@ -7,6 +7,7 @@ namespace DERP.Receivables;
 public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> options) : DerpDbContext(options)
 {
     public const string Schema = "receivables";
+    internal bool FundingWorkflow { get; set; }
     protected override string? DefaultSchema => Schema;
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceTax> InvoiceTaxes => Set<InvoiceTax>();
@@ -14,8 +15,28 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<ReceiptApplication> Applications => Set<ReceiptApplication>();
 
+    public DbSet<CustomerFinancialSettings> FinancialSettings => Set<CustomerFinancialSettings>();
+    public DbSet<OrderFinancialTerms> OrderTerms => Set<OrderFinancialTerms>();
+    public DbSet<OrderFunding> OrderFunding => Set<OrderFunding>();
+
     protected override void ConfigureModel(ModelBuilder model)
     {
+        DERP.PaymentTerms.PaymentTermMapping.Configure(model.Entity<DERP.PaymentTerms.PaymentTerm>(), reference: true);
+        var settings = model.Entity<CustomerFinancialSettings>(); Columns(settings, "financial_settings");
+        settings.Property(e => e.CreditLimit).HasPrecision(19, 2);
+        settings.HasOne<CustomerReference>().WithMany().HasForeignKey(e => e.Id).OnDelete(DeleteBehavior.Restrict);
+        settings.HasOne<DERP.PaymentTerms.PaymentTerm>().WithMany().HasForeignKey(e => e.DefaultTermId).OnDelete(DeleteBehavior.Restrict);
+        settings.ToTable(t => t.HasCheckConstraint("ck_credit_limit", "credit_limit >= 0 AND credit_limit <> 'NaN'::numeric"));
+        var terms = model.Entity<OrderFinancialTerms>(); Columns(terms, "order_terms");
+        terms.Property(e => e.TermsJson).HasColumnType("jsonb");
+        terms.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.Id).OnDelete(DeleteBehavior.Restrict);
+        var funding = model.Entity<OrderFunding>(); Columns(funding, "order_funding");
+        funding.Property(e => e.Method).HasMaxLength(50);
+        funding.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Restrict);
+        funding.HasOne<Receipt>().WithMany().HasForeignKey(e => e.ReceiptId).OnDelete(DeleteBehavior.Restrict);
+        funding.HasIndex(e => e.ReceiptId).IsUnique();
+        funding.ToTable(t => t.HasCheckConstraint("ck_funding_method", "btrim(method) <> ''"));
+
         Reference<CustomerReference>(model, "customers", "customers");
         Reference<OrderReference>(model, "sales", "sales_orders");
         Reference<TaxReference>(model, "sales", "sales_orders_tax");
@@ -31,6 +52,7 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         Number(invoices, "invoice_number_seq");
         invoices.Property(e => e.CustomerName).HasMaxLength(200).IsRequired();
         invoices.Property(e => e.Total).HasPrecision(19, 2);
+        invoices.Property(e => e.PaymentTermsJson).HasColumnType("jsonb");
         invoices.Property(e => e.Subtotal).HasPrecision(19, 2); invoices.Property(e => e.ShippingAmount).HasPrecision(19, 2); invoices.Property(e => e.TaxAmount).HasPrecision(19, 2);
         invoices.HasOne<CustomerReference>().WithMany().HasForeignKey(e => e.CustomerId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.SalesOrderId).OnDelete(DeleteBehavior.Restrict);
@@ -143,6 +165,15 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ChangeTracker.DetectChanges();
+        if (!FundingWorkflow && ChangeTracker.Entries().Any(e => e.Entity is OrderFunding _ or OrderFinancialTerms
+            && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Assign payments and capture order terms through SalesAccounting.");
+        if (ChangeTracker.Entries().Any(e => e.Entity is OrderFunding _ or OrderFinancialTerms
+            && e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Order terms and payment assignments are retained and immutable.");
+        if (ChangeTracker.Entries<CustomerFinancialSettings>().Any(e => e.State == EntityState.Deleted))
+            throw new InvalidOperationException("Financial settings must be retained.");
+
         var changed = ChangeTracker.Entries().Where(e => e.Entity is Invoice or InvoiceLine or InvoiceTax or Receipt or ReceiptApplication
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
         if (changed.Any(e => e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Entity is InvoiceLine or InvoiceTax or ReceiptApplication))
@@ -184,6 +215,9 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
             foreach (var app in group)
             {
                 var receipt = await Receipts.SingleAsync(r => r.Id == app.ReceiptId, cancellationToken);
+                var funding = await OrderFunding.SingleOrDefaultAsync(f => f.ReceiptId == receipt.Id, cancellationToken);
+                if (funding is not null && funding.OrderId != invoice.SalesOrderId)
+                    throw new InvalidOperationException("This payment is assigned to another order.");
                 if (receipt.Status != DocumentStatus.Posted || receipt.CustomerId != invoice.CustomerId
                     || app.ApplicationDate < invoice.AccountingDate || app.ApplicationDate < receipt.AccountingDate)
                     throw new InvalidOperationException("Apply posted documents of the same customer on or after both accounting dates.");

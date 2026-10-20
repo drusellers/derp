@@ -14,6 +14,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
 {
     public PurchaseOrder Order { get; private set; } = null!;
     public string PartnerName { get; private set; } = "";
+    public DERP.PaymentTerms.CreditCheck Credit { get; private set; } = null!;
     public IReadOnlyDictionary<Guid, string> ItemLabels { get; private set; } = new Dictionary<Guid, string>();
     public IReadOnlyList<OperationPreview> Actions { get; private set; } = [];
     public IReadOnlyList<PurchaseOperation> History { get; private set; } = [];
@@ -32,6 +33,9 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         [StringLength(50)] public string? LocationCode { get; set; }
         public DateOnly? Date { get; set; }
         public DateOnly? DueDate { get; set; }
+        public Guid? PaymentId { get; set; }
+        [StringLength(50)] public string? PaymentMethod { get; set; }
+        [StringLength(50)] public string? PaymentTermCode { get; set; }
         [StringLength(200)] public string? VendorInvoiceNumber { get; set; }
         [StringLength(1000)] public string? Reason { get; set; }
     }
@@ -39,7 +43,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        Input = new() { CommandId = Guid.NewGuid(), Date = today, DueDate = today.AddDays(30) };
+        Input = new() { CommandId = Guid.NewGuid(), Date = today };
         return await Load(id, ct) ? Page() : NotFound();
     }
 
@@ -80,9 +84,12 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                 case "Receive":
                     await workflow.ReceivePurchaseOrder(Input.CommandId, id, Date(),
                         [new ReceivingSelection(Line(), await Location(), Input.Quantity)], ct); break;
+                case "AssignPayment":
+                    await workflow.AssignOrderPayment(Input.CommandId, id, Input.PaymentId ?? throw new ArgumentException("A posted payment UUID is required."),
+                        Input.PaymentMethod ?? "", ct); break;
                 case "PrepareInvoice":
                     var invoice = await workflow.PrepareVendorInvoice(Input.CommandId, id, Input.VendorInvoiceNumber ?? "", Date(),
-                        Input.DueDate ?? throw new ArgumentException("A due date is required."), ct: ct);
+                        Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode);
                     InvoiceId = invoice.Id; break;
                 default: throw new ArgumentException("Unknown order action.");
             }
@@ -104,6 +111,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         var ids = Order.Lines.Select(l => l.ItemId).ToArray();
         ItemLabels = await items.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Number + " · " + i.Name, ct);
         var workflow = await processes.Purchasing(false, ct);
+        Credit = await workflow.CheckOrderCredit(id, ct);
         Actions = await workflow.OrderActions(id, ct);
         History = await workflow.OrderHistory(id, ct);
         Flow = await workflow.OrderLineage(id, ct);

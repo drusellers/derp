@@ -15,6 +15,8 @@ public sealed partial class PurchasingAccounting
         var evaluation = Ready(Evaluate(verb, ("vendor", await s.Vendors.Vendors.AnyAsync(v => v.Id == vendorId && v.IsActive, ct)), ("date", date != default)));
         var order = new PurchaseOrder(vendorId, date) { Id = orderId };
         s.Purchasing.Add(order);
+        await s.Purchasing.SaveChangesAsync(ct);
+        await CaptureTerms(s, order, ct);
         await RecordPurchase(s, orderId, order, verb, request, order.Status, evaluation, new { vendorId, date }, ct);
         return order;
     }, ct);
@@ -56,17 +58,24 @@ public sealed partial class PurchasingAccounting
         var request = Request(new { reason });
         if (await PreviousPurchase(s, commandId, orderId, verb, request, ct) is { } previous) return previous;
         var order = await Order(s, orderId, ct);
+        if (verb == "SubmitPurchaseOrder" && order.Status == PurchaseOrderStatus.Draft)
+        {
+            await FenceCredit(s, order.VendorId, ct);
+            await CaptureTerms(s, order, ct);
+        }
         var evaluation = Ready(await EvaluateOrder(s, order, verb, ct));
         var before = order.Status;
         switch (verb)
         {
-            case "SubmitPurchaseOrder": order.Submit(evaluation.Steps.Single(s => s.Id == "vendor").State == DecisionState.Passed); break;
+            case "SubmitPurchaseOrder": order.Submit(evaluation.Steps.Single(s => s.Id == "vendor").State == DecisionState.Passed, true,
+                evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.Failed); break;
             case "RevisePurchaseOrder": order.Revise(); break;
             case "CancelPurchaseOrder": order.Cancel(); break;
             case "ClosePurchaseOrder": order.Close(); break;
         }
         var vendor = await s.Vendors.Vendors.SingleAsync(v => v.Id == order.VendorId, ct);
-        return await RecordPurchase(s, commandId, order, verb, request, before, evaluation, new { reason, vendor.Name, vendor.Number, vendor.IsActive }, ct);
+        return await RecordPurchase(s, commandId, order, verb, request, before, evaluation, new { reason, vendor.Name, vendor.Number, vendor.IsActive, Credit = verb == "SubmitPurchaseOrder" && evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.NotEvaluated
+                ? await Credit(s, order, ct) : null }, ct);
     }, ct);
 
     public Task<OperationPreview> ExplainOrder(Guid orderId, string verb, CancellationToken ct = default) => Run(async s =>
@@ -99,6 +108,8 @@ public sealed partial class PurchasingAccounting
     public Task<IReadOnlyList<PurchaseOperation>> OrderHistory(Guid orderId, CancellationToken ct = default) => Run<IReadOnlyList<PurchaseOperation>>(async s =>
     {
         await Require("ReadPurchaseOrderHistory", orderId, ct);
+        var partyId = await s.Purchasing.PurchaseOrders.Where(o => o.Id == orderId).Select(o => o.VendorId).SingleAsync(ct);
+        await Require("ReadVendorFinancialSettings", partyId, ct);
         return await s.Purchasing.Operations.Where(o => o.PurchaseOrderId == orderId).OrderBy(o => o.Sequence).ToListAsync(ct);
     }, ct);
     public Task<IReadOnlyList<Payables.PayablesOperation>> PayablesHistory(Guid resourceId, CancellationToken ct = default) => Run<IReadOnlyList<Payables.PayablesOperation>>(async s =>

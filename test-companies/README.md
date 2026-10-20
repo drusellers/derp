@@ -4,6 +4,10 @@ Named, fictional businesses for thinking through DERP and loading repeatable set
 
 These are business datasets, not .NET test projects. Each company lives in `<company-code>/`, with a business narrative in `README.md` and portable inputs in `data/`. DERP currently supports one company per database; these are alternative datasets, not multi-tenant Company records.
 
+## Financial defaults
+
+Customer/vendor records optionally include `paymentTermCode` (an existing normalized shared code) and `creditLimit` (nonnegative exact numeric(19,2)). Omitted fields preserve current financial setup; null is not allowed for these fields. New counterparties receive PREPAY / zero credit defaults in the same transaction. V23 explicitly specifies those values and defines no additional terms. See [payment terms and credit](../docs/payment-terms-and-credit.md).
+
 ## Version 1 JSON contract
 
 JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase properties, string enums and numeric prices (not quoted amounts). Every file is an object and may include a `$schema` editor hint. Collection files wrap their records in an `items` array; metadata and posting mappings retain their named fields. No comments, duplicate JSON property names, database UUIDs, audit fields or concurrency versions. `$schema` is reserved document metadata, never an ERP field.

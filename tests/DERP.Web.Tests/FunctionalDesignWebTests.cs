@@ -105,7 +105,7 @@ public sealed class FunctionalDesignHttpTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory(); using var client = factory.CreateClient();
         using var definitions = await client.GetFromJsonAsync<JsonDocument>("/api/functional-design/definitions");
-        Assert.That(definitions!.RootElement.GetProperty("data").GetArrayLength(), Is.EqualTo(2));
+        Assert.That(definitions!.RootElement.GetProperty("data").GetArrayLength(), Is.EqualTo(3));
         using var email = await client.GetFromJsonAsync<JsonDocument>("/api/functional-design/definitions/email-sending/1");
         Assert.That(email!.RootElement.GetProperty("data").GetProperty("markdown").GetString(), Does.Contain("How do you send email?"));
         using var missing = await client.GetAsync("/api/functional-design/definitions/sales-tax-and-posting/99");

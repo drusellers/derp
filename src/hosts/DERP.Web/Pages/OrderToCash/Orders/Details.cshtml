@@ -3,6 +3,9 @@
 @{ ViewData["Title"] = "Sales order " + Model.Order.Number; }
 <p><a asp-page="./Index">Sales orders</a></p>
 <h1>@ViewData["Title"]</h1>
+<p>Terms @Model.Credit.TermCode · Credit limit @Model.Credit.Limit.ToString("N2") · Exposure @Model.Credit.Exposure.ToString("N2") · Headroom @Model.Credit.Headroom.ToString("N2") · Order funded @Model.Credit.Funded.ToString("N2") / @Model.Credit.OrderTotal.ToString("N2")</p>
+<p class="muted">PREPAY orders require full funding before fulfillment. Record and post a customer receipt, then assign its UUID below. Method/reference labels do not charge a card; never enter card numbers or security codes.</p>
+<p>Customer PO number: @(Model.Order.CustomerPurchaseOrderNumber ?? "Not provided")</p>
 <p><a asp-page="Charges" asp-route-id="@Model.Order.Id">Delivery, freight and tax</a></p>
 <p>Subtotal @Model.Order.Subtotal · Shipping @Model.Order.ShippingAmount · Tax @Model.Order.TaxAmount · Total @Model.Order.Total</p>
 <p>@Model.PartnerName · @Model.Order.OrderDate.ToString("yyyy-MM-dd") · Lifecycle: <strong>@Model.Order.Status</strong></p>
@@ -43,6 +46,7 @@ Prepare invoice selects all remaining billable quantities. Date means need/expec
         <option value="Submit">Submit</option><option value="Revise">Revise rejected order</option>
         <option value="Cancel">Cancel</option><option value="Close">Close</option>
         <option value="Schedule">Schedule line</option><option value="Ship">Ship line quantity</option>
+        <option value="AssignPayment">Assign posted payment to order</option>
         <option value="PrepareInvoice">Prepare remaining invoice</option>
     </select></label>
     <label>Item number (add line) <input asp-for="Input.ItemNumber" autocomplete="off" /></label>
@@ -51,7 +55,10 @@ Prepare invoice selects all remaining billable quantities. Date means need/expec
     <label>Unit price (add / change) <input asp-for="Input.Price" type="number" step="0.0001" min="0" autocomplete="off" /></label>
     <label>Location code (schedule / ship) <input asp-for="Input.LocationCode" autocomplete="off" /></label>
     <label>Date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
-    <label>Invoice due date <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
+    <label>Invoice due date override (blank uses terms) <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
+    <label>Invoice term override (optional) <input asp-for="Input.PaymentTermCode" maxlength="50" autocomplete="off" /></label>
+    <label>Posted payment UUID (assign payment) <input asp-for="Input.PaymentId" autocomplete="off" /></label>
+    <label>Payment method label (e.g. CreditCard) <input asp-for="Input.PaymentMethod" maxlength="50" autocomplete="off" /></label>
     <label>Cancellation reason <input asp-for="Input.Reason" autocomplete="off" /></label>
     <button type="submit">Execute operation</button>
 </form>

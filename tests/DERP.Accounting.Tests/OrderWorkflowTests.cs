@@ -13,6 +13,22 @@ public sealed partial class SalesAccountingTests
     private SalesDbContext Sales => contexts.OfType<SalesDbContext>().Single();
 
     [Test]
+    public async Task Customer_purchase_order_number_is_persisted_and_part_of_command_identity_and_evidence()
+    {
+        var id = Guid.NewGuid();
+        var command = Guid.NewGuid();
+        var created = await workflow.CreateOrder(command, id, customer.Id, Date, "  PO-Ab/123  ");
+        Assert.That((await Sales.SalesOrders.AsNoTracking().SingleAsync(o => o.Id == id)).CustomerPurchaseOrderNumber,
+            Is.EqualTo("PO-Ab/123"));
+        Assert.That(created.EvidenceJson, Does.Contain("PO-Ab/123"));
+        Assert.That((await workflow.CreateOrder(command, id, customer.Id, Date, "PO-Ab/123")).Id, Is.EqualTo(created.Id));
+        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await workflow.CreateOrder(command, id, customer.Id, Date, "OTHER"));
+        Assert.ThrowsAsync<ArgumentException>(async () =>
+            await workflow.CreateOrder(Guid.NewGuid(), Guid.NewGuid(), customer.Id, Date, new string('A', 51)));
+    }
+
+    [Test]
     public async Task Rejection_revision_and_acceptance_keep_versioned_history_and_retries()
     {
         var id = Guid.NewGuid();
@@ -30,7 +46,7 @@ public sealed partial class SalesAccountingTests
         Assert.That((await Sales.SalesOrders.AsNoTracking().SingleAsync(o => o.Id == id)).Status, Is.EqualTo(OrderStatus.Draft));
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).After, Is.EqualTo(OrderStatus.Accepted));
         Assert.That((await workflow.OrderHistory(id)).Count, Is.EqualTo(5));
-        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 2 : 1)), Is.True);
+        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 3 : 1)), Is.True);
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).Outcome, Is.EqualTo("blocked"));
         Assert.CatchAsync<InvalidOperationException>(async () => await workflow.SubmitOrder(submitId, order.Id));
     }

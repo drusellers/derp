@@ -27,6 +27,116 @@ namespace DERP.Migrations.Migrations.Receivables
 
             modelBuilder.HasSequence("receipt_number_seq", "receivables");
 
+            modelBuilder.Entity("DERP.PaymentTerms.PaymentTerm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer")
+                        .HasColumnName("days");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("terms", "payment_terms", t =>
+                        {
+                            t.ExcludeFromMigrations();
+
+                            t.HasCheckConstraint("ck_payment_term_values", "kind IN (0,1) AND days BETWEEN 0 AND 3650 AND (kind <> 0 OR days = 0) AND btrim(code) <> '' AND btrim(description) <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Receivables.CustomerFinancialSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("CreditLimit")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("credit_limit");
+
+                    b.Property<Guid>("DefaultTermId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("default_term_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultTermId");
+
+                    b.ToTable("financial_settings", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_credit_limit", "credit_limit >= 0 AND credit_limit <> 'NaN'::numeric");
+                        });
+                });
+
             modelBuilder.Entity("DERP.Receivables.CustomerReference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -92,6 +202,10 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasColumnType("date")
                         .HasColumnName("due_date");
 
+                    b.Property<bool>("DueDateOverridden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("due_date_overridden");
+
                     b.Property<DateOnly>("InvoiceDate")
                         .HasColumnType("date")
                         .HasColumnName("invoice_date");
@@ -116,6 +230,10 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasColumnType("character varying(50)")
                         .HasColumnName("number")
                         .HasDefaultValueSql("replace(format('%6s', nextval('receivables.invoice_number_seq')), ' ', '0')");
+
+                    b.Property<string>("PaymentTermsJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payment_terms_json");
 
                     b.Property<DateTimeOffset?>("PostedAt")
                         .HasColumnType("timestamp with time zone")
@@ -368,6 +486,101 @@ namespace DERP.Migrations.Migrations.Receivables
                         });
                 });
 
+            modelBuilder.Entity("DERP.Receivables.OrderFinancialTerms", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("TermsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("terms_json");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("order_terms", "receivables");
+                });
+
+            modelBuilder.Entity("DERP.Receivables.OrderFunding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("method");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_id");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("ReceiptId")
+                        .IsUnique();
+
+                    b.ToTable("order_funding", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_funding_method", "btrim(method) <> ''");
+                        });
+                });
+
             modelBuilder.Entity("DERP.Receivables.OrderLineReference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -581,6 +794,21 @@ namespace DERP.Migrations.Migrations.Receivables
                         });
                 });
 
+            modelBuilder.Entity("DERP.Receivables.CustomerFinancialSettings", b =>
+                {
+                    b.HasOne("DERP.PaymentTerms.PaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultTermId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Receivables.CustomerReference", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DERP.Receivables.Invoice", b =>
                 {
                     b.HasOne("DERP.Receivables.CustomerReference", null)
@@ -638,6 +866,30 @@ namespace DERP.Migrations.Migrations.Receivables
                     b.HasOne("DERP.Receivables.TaxReference", null)
                         .WithMany()
                         .HasForeignKey("SalesOrderTaxId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.Receivables.OrderFinancialTerms", b =>
+                {
+                    b.HasOne("DERP.Receivables.OrderReference", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.Receivables.OrderFunding", b =>
+                {
+                    b.HasOne("DERP.Receivables.OrderReference", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Receivables.Receipt", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiptId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -15,8 +15,28 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
     internal bool Workflow { get; set; }
     public DbSet<PayablesOperation> Operations => Set<PayablesOperation>();
 
+    public DbSet<VendorFinancialSettings> FinancialSettings => Set<VendorFinancialSettings>();
+    public DbSet<OrderFinancialTerms> OrderTerms => Set<OrderFinancialTerms>();
+    public DbSet<OrderFunding> OrderFunding => Set<OrderFunding>();
+
     protected override void ConfigureModel(ModelBuilder model)
     {
+        DERP.PaymentTerms.PaymentTermMapping.Configure(model.Entity<DERP.PaymentTerms.PaymentTerm>(), reference: true);
+        var settings = model.Entity<VendorFinancialSettings>(); Columns(settings, "financial_settings");
+        settings.Property(e => e.CreditLimit).HasPrecision(19, 2);
+        settings.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.Id).OnDelete(DeleteBehavior.Restrict);
+        settings.HasOne<DERP.PaymentTerms.PaymentTerm>().WithMany().HasForeignKey(e => e.DefaultTermId).OnDelete(DeleteBehavior.Restrict);
+        settings.ToTable(t => t.HasCheckConstraint("ck_credit_limit", "credit_limit >= 0 AND credit_limit <> 'NaN'::numeric"));
+        var terms = model.Entity<OrderFinancialTerms>(); Columns(terms, "order_terms");
+        terms.Property(e => e.TermsJson).HasColumnType("jsonb");
+        terms.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.Id).OnDelete(DeleteBehavior.Restrict);
+        var funding = model.Entity<OrderFunding>(); Columns(funding, "order_funding");
+        funding.Property(e => e.Method).HasMaxLength(50);
+        funding.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Restrict);
+        funding.HasOne<Payment>().WithMany().HasForeignKey(e => e.PaymentId).OnDelete(DeleteBehavior.Restrict);
+        funding.HasIndex(e => e.PaymentId).IsUnique();
+        funding.ToTable(t => t.HasCheckConstraint("ck_funding_method", "btrim(method) <> ''"));
+
         Reference<VendorReference>(model, "vendors", "vendors");
         Reference<OrderReference>(model, "purchasing", "purchase_orders");
         Reference<OrderLineReference>(model, "purchasing", "purchase_order_lines");
@@ -42,6 +62,7 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         invoices.HasIndex(e => new { e.VendorId, e.VendorInvoiceNumber }).IsUnique().HasFilter("status <> 2");
         invoices.ToTable(t => t.HasCheckConstraint("ck_invoices_external_number", "btrim(vendor_invoice_number) <> ''"));
         invoices.Property(e => e.Total).HasPrecision(19, 2);
+        invoices.Property(e => e.PaymentTermsJson).HasColumnType("jsonb");
         invoices.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.VendorId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasOne<JournalReference>().WithMany().HasForeignKey(e => e.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
@@ -144,7 +165,14 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ChangeTracker.DetectChanges();
-        if (!Workflow && ChangeTracker.HasChanges())
+        if (ChangeTracker.Entries().Any(e => e.Entity is OrderFunding _ or OrderFinancialTerms
+            && e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Order terms and payment assignments are retained and immutable.");
+        if (ChangeTracker.Entries<VendorFinancialSettings>().Any(e => e.State == EntityState.Deleted))
+            throw new InvalidOperationException("Financial settings must be retained.");
+
+        if (!Workflow && ChangeTracker.Entries().Any(e => e.Entity is not VendorFinancialSettings
+            && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Mutate Payables through PurchasingAccounting, not EF CRUD.");
         if (ChangeTracker.Entries<PayablesOperation>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Payables history is immutable.");
@@ -187,6 +215,9 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
             foreach (var app in group)
             {
                 var payment = await Payments.SingleAsync(r => r.Id == app.PaymentId, cancellationToken);
+                var funding = await OrderFunding.SingleOrDefaultAsync(f => f.PaymentId == payment.Id, cancellationToken);
+                if (funding is not null && funding.OrderId != invoice.PurchaseOrderId)
+                    throw new InvalidOperationException("This payment is assigned to another order.");
                 if (payment.Status != DocumentStatus.Posted || payment.VendorId != invoice.VendorId
                     || app.ApplicationDate < invoice.AccountingDate || app.ApplicationDate < payment.AccountingDate)
                     throw new InvalidOperationException("Apply posted documents of the same vendor on or after both accounting dates.");

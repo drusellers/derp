@@ -9,17 +9,23 @@ namespace DERP.OrderToCash;
 public sealed partial class SalesAccounting
 {
     public Task<OrderOperation> CreateOrder(Guid commandId, Guid orderId, Guid customerId, DateOnly date,
-        CancellationToken ct = default) => Run(async session =>
+        CancellationToken ct = default) => CreateOrder(commandId, orderId, customerId, date, null, ct);
+
+    public Task<OrderOperation> CreateOrder(Guid commandId, Guid orderId, Guid customerId, DateOnly date,
+        string? customerPurchaseOrderNumber, CancellationToken ct = default) => Run(async session =>
     {
         await RequirePermission("CreateOrder", customerId, ct);
-        var request = JsonSerializer.Serialize(new { orderId, customerId, date });
+        var poNumber = SalesOrder.NormalizeCustomerPurchaseOrderNumber(customerPurchaseOrderNumber);
+        var request = poNumber is null ? JsonSerializer.Serialize(new { orderId, customerId, date })
+            : JsonSerializer.Serialize(new { orderId, customerId, date, customerPurchaseOrderNumber = poNumber });
         var prior = await Previous(session, commandId, orderId, "CreateOrder", request, ct);
         if (prior is not null) return prior;
         var evaluation = Decide("CreateOrder", ("valid", orderId != Guid.Empty && date != default),
             ("customer", await session.Customers.Customers.AnyAsync(c => c.Id == customerId, ct)));
-        var order = new SalesOrder(customerId, date) { Id = orderId };
+        var order = new SalesOrder(customerId, date, poNumber) { Id = orderId };
         session.Sales.Add(order);
         await session.Sales.SaveChangesAsync(ct);
+        await CaptureTerms(session, order, ct);
         return await Record(session, commandId, orderId, "CreateOrder", request, order.Status, order.Status, evaluation, ct);
     }, ct);
 
@@ -63,10 +69,16 @@ public sealed partial class SalesAccounting
         var prior = await Previous(session, commandId, orderId, operation, request, ct);
         if (prior is not null) return prior;
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        if (operation == "SubmitOrder" && order.Status == OrderStatus.Draft)
+        {
+            await FenceCredit(session, order.CustomerId, ct);
+            await CaptureTerms(session, order, ct);
+        }
         var before = order.Status;
         var evaluation = await EvaluateOrder(session, order, operation, true, ct);
         if (evaluation.Outcome is "accepted" or "rejected")
-            order.Submit(evaluation.Steps.Single(s => s.Id == "customer_active").State == DecisionState.Passed, true);
+            order.Submit(evaluation.Steps.Single(s => s.Id == "customer_active").State == DecisionState.Passed, true,
+                evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.Failed);
         if (evaluation.Outcome == "revised") order.Revise();
         if (evaluation.Outcome == "cancelled") order.Cancel();
         if (evaluation.Outcome == "closed") order.Close();
@@ -74,7 +86,9 @@ public sealed partial class SalesAccounting
         order.Version = Guid.NewGuid();
         session.Sales.Entry(order).Property(o => o.Version).IsModified = true;
         await session.Sales.SaveChangesAsync(ct);
-        return await Record(session, commandId, orderId, operation, request, before, order.Status, evaluation, ct);
+        return await Record(session, commandId, orderId, operation, request, before, order.Status, evaluation, ct,
+            operation == "SubmitOrder" && evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.NotEvaluated
+                ? await Credit(session, order, ct) : null);
     }, ct);
 
     public Task<OperationPreview> ExplainOrder(Guid orderId, string operation, CancellationToken ct = default) => Run(async session =>
@@ -86,7 +100,7 @@ public sealed partial class SalesAccounting
             await EvaluateOrder(session, order, operation, permitted, ct));
     }, ct);
 
-    private static async Task<DecisionEvaluation> EvaluateOrder(AccountingSession session, SalesOrder order,
+    private async Task<DecisionEvaluation> EvaluateOrder(AccountingSession session, SalesOrder order,
         string operation, bool permitted, CancellationToken ct)
     {
         if (operation == "PrepareInvoice")
@@ -96,7 +110,9 @@ public sealed partial class SalesAccounting
             // Do not read customer facts after an authorization/state gate has already failed.
             var active = permitted && order.Status == OrderStatus.Draft
                 && await session.Customers.Customers.Where(c => c.Id == order.CustomerId).Select(c => c.IsActive).SingleAsync(ct);
-            return order.EvaluateSubmission(active, permitted);
+            var credit = !permitted || order.Status != OrderStatus.Draft || !active || order.Lines.Count == 0
+                ? null : await Credit(session, order, ct);
+            return order.EvaluateSubmission(active, permitted, credit?.CreditAllowed ?? true);
         }
         var graph = OrderGraph(operation);
         var stateValid = operation switch
@@ -128,10 +144,10 @@ public sealed partial class SalesAccounting
 
     public static DecisionGraph OrderGraph(string operation, int? version = null)
     {
-        var currentVersion = operation is "CloseOrder" or "CancelOrder" or "SubmitOrder" ? 2 : 1;
+        var currentVersion = operation == "SubmitOrder" ? 3 : operation is "CloseOrder" or "CancelOrder" ? 2 : 1;
         var selectedVersion = version ?? currentVersion;
         if (selectedVersion < 1 || selectedVersion > currentVersion) throw new ArgumentException("Unknown sales graph version.", nameof(version));
-        if (operation == "SubmitOrder") return selectedVersion == 1 ? SalesOrder.LegacySubmissionGraph : SalesOrder.SubmissionGraph;
+        if (operation == "SubmitOrder") return selectedVersion switch { 1 => SalesOrder.LegacySubmissionGraph, 2 => SalesOrder.TaxSubmissionGraph, _ => SalesOrder.SubmissionGraph };
         var (state, outcome, downstream) = operation switch
         {
             "ReviseOrder" => ("Order is rejected?", "revised", (string?)null),
@@ -174,6 +190,8 @@ public sealed partial class SalesAccounting
     public Task<IReadOnlyList<OrderOperation>> OrderHistory(Guid orderId, CancellationToken ct = default) => Run<IReadOnlyList<OrderOperation>>(async session =>
     {
         await RequirePermission("ReadOrder", orderId, ct);
+        var partyId = await session.Sales.SalesOrders.Where(o => o.Id == orderId).Select(o => o.CustomerId).SingleAsync(ct);
+        await RequirePermission("ReadCustomerFinancialSettings", partyId, ct);
         return await session.Sales.Operations.AsNoTracking().Where(o => o.SalesOrderId == orderId).OrderBy(o => o.Sequence).ToListAsync(ct);
     }, ct);
 
@@ -193,7 +211,7 @@ public sealed partial class SalesAccounting
     }
 
     private async Task<OrderOperation> Record(AccountingSession session, Guid id, Guid orderId, string operation,
-        string request, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, CancellationToken ct)
+        string request, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, CancellationToken ct, DERP.PaymentTerms.CreditCheck? credit = null)
     {
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
         var lineIds = order.Lines.Select(l => l.Id).ToArray();
@@ -201,9 +219,14 @@ public sealed partial class SalesAccounting
             .OrderBy(s => s.SalesOrderLineId).ToListAsync(ct);
         var shipments = await session.Sales.Shipments.AsNoTracking().Where(s => s.SalesOrderId == orderId)
             .Include(s => s.Lines).OrderBy(s => s.Id).ToListAsync(ct);
+        var funding = await (from f in session.Receivables.OrderFunding.AsNoTracking()
+            join r in session.Receivables.Receipts.AsNoTracking() on f.ReceiptId equals r.Id
+            where f.OrderId == orderId
+            select new { f.Id, f.ReceiptId, f.Method, r.Amount, r.AccountingDate }).ToListAsync(ct);
         var evidence = JsonSerializer.Serialize(new
         {
-            order.CustomerId, order.OrderDate, order.ShipToId, order.BillToId, order.ShipToSnapshotJson, order.BillToSnapshotJson,
+            Credit = credit, Funding = funding,
+            order.CustomerId, order.OrderDate, order.CustomerPurchaseOrderNumber, order.ShipToId, order.BillToId, order.ShipToSnapshotJson, order.BillToSnapshotJson,
             order.Subtotal, order.ShippingAmount, order.TaxAmount, order.Total, order.CurrentTaxCalculationId,
             Lines = order.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitPrice }),
             Schedules = schedules.Select(s => new { s.SalesOrderLineId, s.LocationId, s.NeedDate, s.Version }),

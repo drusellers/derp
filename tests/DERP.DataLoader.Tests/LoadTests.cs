@@ -77,6 +77,13 @@ public sealed class LoadTests
         Assert.That(await Gl.Accounts.CountAsync(), Is.EqualTo(8));
         Assert.That(await Purchasing.SupplierItems.CountAsync(), Is.EqualTo(12));
         Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(7));
+        var ar = contexts.OfType<DERP.Receivables.ReceivablesDbContext>().Single();
+        var ap = contexts.OfType<DERP.Payables.PayablesDbContext>().Single();
+        Assert.That(await ar.FinancialSettings.CountAsync(), Is.EqualTo(3));
+        Assert.That(await ap.FinancialSettings.CountAsync(), Is.EqualTo(2));
+        Assert.That(await ar.FinancialSettings.AllAsync(p => p.DefaultTermId == DERP.PaymentTerms.PaymentTerm.PrepayId && p.CreditLimit == 0), Is.True);
+        Assert.That(await ap.FinancialSettings.AllAsync(p => p.DefaultTermId == DERP.PaymentTerms.PaymentTerm.PrepayId && p.CreditLimit == 0), Is.True);
+        Assert.That(await contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single().Terms.CountAsync(), Is.EqualTo(1));
         var before = await Items.Items.AsNoTracking().OrderBy(i => i.Number).Select(i => new { i.Id, i.Version, i.CreatedBy, i.ModifiedAt }).ToArrayAsync();
         Assert.That(before.All(i => i.CreatedBy == "data-loader-test"), Is.True);
         var configVersions = await Configuration.ConfigurationEntries.AsNoTracking().OrderBy(c => c.Key).Select(c => c.Version).ToArrayAsync();
@@ -287,7 +294,7 @@ public sealed class LoadTests
         count.Count = 0;
         await loader.PreviewAsync(fixture.Directory);
         Assert.That(count.Count, Is.EqualTo(small));
-        Assert.That(small, Is.EqualTo(7), "Configuration, four masters, accounts and supplier links are each resolved once.");
+        Assert.That(small, Is.EqualTo(10), "Configuration, masters, accounts, supplier links, shared terms and two financial-settings batches are each resolved once.");
     }
     private sealed class SelectCounter : DbCommandInterceptor
     {

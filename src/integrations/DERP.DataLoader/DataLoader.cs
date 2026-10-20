@@ -34,11 +34,23 @@ public sealed class DataLoader(NpgsqlDataSource source, TimeProvider clock, ICur
                 var planner = new LoadPlanner(session, target, data, options, environment);
                 var result = planner.Plan();
                 if (preview) return result;
+                foreach (var entry in session.Receivables.ChangeTracker.Entries<DERP.Receivables.CustomerFinancialSettings>()
+                    .Where(e => e.State is EntityState.Added or EntityState.Modified))
+                    if (!await authorizer.IsAllowed("SetCustomerFinancialSettings", entry.Entity.Id, ct))
+                        throw new UnauthorizedAccessException("Customer financial setup denied.");
+                foreach (var entry in session.Payables.ChangeTracker.Entries<DERP.Payables.VendorFinancialSettings>()
+                    .Where(e => e.State is EntityState.Added or EntityState.Modified))
+                    if (!await authorizer.IsAllowed("SetVendorFinancialSettings", entry.Entity.Id, ct))
+                        throw new UnauthorizedAccessException("Vendor financial setup denied.");
                 foreach (var file in data.Files)
                     switch (file.Type)
                     {
-                        case "customers": await session.Customers.SaveChangesAsync(ct); break;
-                        case "vendors": await session.Vendors.SaveChangesAsync(ct); break;
+                        case "customers":
+                            await session.Customers.SaveChangesAsync(ct);
+                            await session.SaveCustomerSettings(ct); break;
+                        case "vendors":
+                            await session.Vendors.SaveChangesAsync(ct);
+                            await session.SaveVendorSettings(ct); break;
                         case "items": await session.Items.SaveChangesAsync(ct); break;
                         case "locations": await session.Locations.SaveChangesAsync(ct); break;
                         case "accounts": await session.Gl.SaveChangesAsync(ct); break;

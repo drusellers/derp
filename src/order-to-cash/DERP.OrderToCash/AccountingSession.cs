@@ -33,6 +33,7 @@ internal sealed class AccountingSession : IAsyncDisposable
         Gl = new(Options<GlDbContext>());
         Stock = new(Options<StockDbContext>());
         Locations = new(Options<LocationsDbContext>());
+        Receivables.FundingWorkflow = true;
         Sales.Fulfillment = true;
         Sales.Charges = true;
         contexts = [Customers, Inventory, Locations, Stock, Sales, Receivables, Gl];

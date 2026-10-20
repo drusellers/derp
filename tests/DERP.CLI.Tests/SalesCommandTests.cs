@@ -63,6 +63,10 @@ public sealed partial class SalesCommandPostgresTests
         await Ok("customer", "create", "--number", "ACME", "--name", "Acme [one]");
         await Ok("item", "create", "--number", "WIDGET", "--name", "Widget", "--standard-price", "999");
         await Ok("location", "create", "--code", "MAIN", "--name", "Main stockroom");
+        await Ok("terms", "create", "--code", "NET30", "--description", "Net 30", "--kind", "NetDays", "--days", "30");
+        var financial = await Ok("sales", "financial-settings", "ACME");
+        await Ok("sales", "set-financial-settings", "ACME", "--term", "NET30", "--credit-limit", "1000000",
+            "--version", financial.GetProperty("settings").GetProperty("version").GetString()!);
         foreach (var account in new[] { ("1100", "Receivables", "Asset"), ("4000", "Revenue", "Revenue"), ("1000", "Cash", "Asset") })
         {
             await Ok("gl", "account", "create", account.Item1, "--name", account.Item2, "--type", account.Item3);

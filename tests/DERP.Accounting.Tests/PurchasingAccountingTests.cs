@@ -62,6 +62,11 @@ public sealed partial class PurchasingAccountingTests
         Gl.AddRange(inventoryAccount,accrual,ap,cash); await Gl.SaveChangesAsync();
         accounts = new(inventoryAccount.Id,accrual.Id,ap.Id,cash.Id);
         workflow = Make();
+        var terms = contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single();
+        var net = new DERP.PaymentTerms.PaymentTerm("NET30", "Net 30", DERP.PaymentTerms.PaymentTermKind.NetDays, 30);
+        terms.Add(net); await terms.SaveChangesAsync();
+        (await Ap.FinancialSettings.SingleAsync(p => p.Id == vendor.Id)).Change(net.Id, 1000000);
+        await Ap.SaveChangesAsync();
         order = await workflow.CreatePurchaseOrder(Guid.NewGuid(),vendor.Id,Date);
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(),order.Id,item.Id,10,5);
         lineId = (await workflow.OrderLineage(order.Id)).Lines.Single().OrderLineId;

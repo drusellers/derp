@@ -49,6 +49,20 @@ public sealed class DirectoryTests
         Assert.That(data.Customers[1].Email, Is.EqualTo(new OptionalText(true, null)));
     }
 
+    [TestCase("paymentTermCode", "bad code")]
+    [TestCase("paymentTermCode", null)]
+    [TestCase("creditLimit", -1)]
+    [TestCase("creditLimit", 0.001)]
+    [TestCase("creditLimit", null)]
+    public void Invalid_financial_setup_has_source_diagnostics(string field, object? value)
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("customers.json", n => n["items"]![0]![field] = System.Text.Json.JsonSerializer.SerializeToNode(value));
+        var error = Assert.ThrowsAsync<DataLoadException>(async () => await new DataDirectoryReader().ReadAsync(fixture.Directory));
+        Assert.That(error!.Diagnostics[0].File, Is.EqualTo("customers.json"));
+        Assert.That(error.Diagnostics[0].Path, Does.Contain(field));
+    }
+
     [TestCase("version")]
     [TestCase("order")]
     [TestCase("type")]

@@ -192,6 +192,8 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(legacy.Id,Is.EqualTo(order.Id));
         Assert.That(legacy.Lines.Single().UnitCost,Is.EqualTo(5));
         Assert.That(await Po.Operations.CountAsync(),Is.Zero);
+        await workflow.SetVendorFinancialSettings(vendor.Id, "NET30", 1000000,
+            (await workflow.GetVendorFinancialSettings(vendor.Id))!.Version);
         await workflow.SubmitPurchaseOrder(Guid.NewGuid(),order.Id);
         await Receive();
         Assert.That((await workflow.ReconcileReceiving(Date)).Difference,Is.Zero);

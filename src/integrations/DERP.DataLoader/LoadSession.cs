@@ -26,6 +26,8 @@ internal sealed class LoadSession : IAsyncDisposable
     public GlDbContext Gl { get; }
     public ConfigurationDbContext Configuration { get; }
     public PurchasingDbContext Purchasing { get; }
+    public DERP.Receivables.ReceivablesDbContext Receivables { get; }
+    public DERP.Payables.PayablesDbContext Payables { get; }
     private readonly DbContext[] contexts;
 
     private LoadSession(NpgsqlConnection connection, NpgsqlTransaction transaction, TimeProvider clock,
@@ -39,7 +41,9 @@ internal sealed class LoadSession : IAsyncDisposable
         Items = new(Options<InventoryDbContext>()); Locations = new(Options<LocationsDbContext>());
         Gl = new(Options<GlDbContext>()); Configuration = new(Options<ConfigurationDbContext>());
         Purchasing = new(Options<PurchasingDbContext>());
-        contexts = [Customers, Vendors, Items, Locations, Gl, Configuration, Purchasing];
+        Receivables = new(Options<DERP.Receivables.ReceivablesDbContext>());
+        Payables = new(Options<DERP.Payables.PayablesDbContext>());
+        contexts = [Customers, Vendors, Items, Locations, Gl, Configuration, Purchasing, Receivables, Payables];
     }
     public static async Task<LoadSession> Open(NpgsqlDataSource source, TimeProvider clock, ICurrentActor actor,
         bool preview, IEnumerable<IInterceptor> interceptors, CancellationToken ct)
@@ -59,6 +63,43 @@ internal sealed class LoadSession : IAsyncDisposable
         }
         catch { await connection.DisposeAsync(); throw; }
     }
+    // Master INSERT triggers create PREPAY defaults in the same transaction. Reconcile
+    // planned new overrides in one batch, retaining the default row's audit/version.
+    public async Task SaveCustomerSettings(CancellationToken ct)
+    {
+        var additions = Receivables.ChangeTracker.Entries<DERP.Receivables.CustomerFinancialSettings>()
+            .Where(e => e.State == EntityState.Added).ToArray();
+        var ids = additions.Select(e => e.Entity.Id).ToArray();
+        var defaults = await Receivables.FinancialSettings.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+        foreach (var entry in additions)
+            if (defaults.TryGetValue(entry.Entity.Id, out var existing))
+            {
+                var desired = entry.Entity;
+                entry.State = EntityState.Detached;
+                Receivables.Attach(existing);
+                if (existing.DefaultTermId != desired.DefaultTermId || existing.CreditLimit != desired.CreditLimit)
+                    existing.Change(desired.DefaultTermId, desired.CreditLimit);
+            }
+        await Receivables.SaveChangesAsync(ct);
+    }
+    public async Task SaveVendorSettings(CancellationToken ct)
+    {
+        var additions = Payables.ChangeTracker.Entries<DERP.Payables.VendorFinancialSettings>()
+            .Where(e => e.State == EntityState.Added).ToArray();
+        var ids = additions.Select(e => e.Entity.Id).ToArray();
+        var defaults = await Payables.FinancialSettings.AsNoTracking().Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
+        foreach (var entry in additions)
+            if (defaults.TryGetValue(entry.Entity.Id, out var existing))
+            {
+                var desired = entry.Entity;
+                entry.State = EntityState.Detached;
+                Payables.Attach(existing);
+                if (existing.DefaultTermId != desired.DefaultTermId || existing.CreditLimit != desired.CreditLimit)
+                    existing.Change(desired.DefaultTermId, desired.CreditLimit);
+            }
+        await Payables.SaveChangesAsync(ct);
+    }
+
     public async ValueTask DisposeAsync()
     {
         foreach (var db in contexts) await db.DisposeAsync();
@@ -72,6 +113,10 @@ internal sealed record TargetSnapshot(RecordResolver<Customer> Customers, Record
     RecordResolver<Item> Items, RecordResolver<Location> Locations, RecordResolver<Account> Accounts,
     IReadOnlyDictionary<(Guid Vendor, Guid Item), SupplierItem> Suppliers, IReadOnlyList<ConfigurationEntry> Configuration)
 {
+    public IReadOnlyDictionary<string, DERP.PaymentTerms.PaymentTerm> Terms { get; init; } = new Dictionary<string, DERP.PaymentTerms.PaymentTerm>();
+    public IReadOnlyDictionary<Guid, DERP.Receivables.CustomerFinancialSettings> CustomerSettings { get; init; } = new Dictionary<Guid, DERP.Receivables.CustomerFinancialSettings>();
+    public IReadOnlyDictionary<Guid, DERP.Payables.VendorFinancialSettings> VendorSettings { get; init; } = new Dictionary<Guid, DERP.Payables.VendorFinancialSettings>();
+
     public static async Task<TargetSnapshot> Read(LoadSession s, DataSet data, string environment, CancellationToken ct)
     {
         var keys = data.PostingAccounts.Select(p => ConfigurationKeys.NormalizeKey(p.Key)).ToArray();
@@ -94,6 +139,11 @@ internal sealed record TargetSnapshot(RecordResolver<Customer> Customers, Record
             .Where(l => vendorIds.Contains(l.VendorId) && itemIds.Contains(l.ItemId)).ToListAsync(ct);
         return new(new(customers, c => c.Number), new(vendors, v => v.Number), new(items, i => i.Number),
             new(locations, l => l.Code), new(accounts, a => a.Number),
-            suppliers.ToDictionary(l => (l.VendorId, l.ItemId)), config);
+            suppliers.ToDictionary(l => (l.VendorId, l.ItemId)), config)
+        {
+            Terms = await s.Receivables.Set<DERP.PaymentTerms.PaymentTerm>().AsNoTracking().ToDictionaryAsync(t => t.Code, ct),
+            CustomerSettings = await s.Receivables.FinancialSettings.Where(p => customers.Select(c => c.Id).Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct),
+            VendorSettings = await s.Payables.FinancialSettings.Where(p => vendorIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct)
+        };
     }
 }

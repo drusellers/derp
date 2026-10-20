@@ -4,6 +4,10 @@
 @if (Model.Id is { } customerId) { <p><a asp-page="Addresses" asp-route-id="@customerId">Bill-to and ship-to addresses</a></p> }
 <p><a asp-page="./Index">Customers</a></p>
 <h1>@ViewData["Title"]</h1>
+@if (Model.Id is { } financialId)
+{
+    <p><a asp-page="FinancialSettings" asp-route-id="@financialId">Payment terms and credit limit</a></p>
+}
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />

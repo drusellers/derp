@@ -12,6 +12,25 @@ public sealed partial class PurchasingAccounting
 
     public static DecisionGraph OperationGraph(string verb, int? version = null)
     {
+        if (verb == "AssignOrderPayment")
+        {
+            if (version is not (null or 1)) throw new ArgumentException("Unknown funding graph version.");
+            return new(verb, 1, "permitted", Array.AsReadOnly(new DecisionNode[] {
+                new("permitted", "Actor may assign this payment?", "state", "denied"),
+                new("state", "Order is draft or accepted?", "payment", "blocked"),
+                new("payment", "Payment is posted for this vendor?", "available", "blocked"),
+                new("available", "Entire payment is unassigned and not applied to another order?", "values", "blocked"),
+                new("values", "Payment method is supplied?", "assigned", "blocked")
+            }), Array.AsReadOnly(new DecisionOutcome[] { new("assigned", "Assign payment"), new("blocked", "Preconditions not met"), new("denied", "Permission denied") }));
+        }
+        if (verb == "SubmitPurchaseOrder" && version is null or 3) return PurchaseOrder.SubmissionGraph;
+        if (verb == "ReceivePurchaseOrder" && version is null or 3)
+        {
+            var prior = Graphs[verb];
+            return new(verb, 3, prior.Start,
+                Array.AsReadOnly(prior.Nodes.Select(n => n.Id == "accounts" ? n with { Yes = "credit" } : n)
+                    .Append(new DecisionNode("credit", "Current supplier credit permits release or this PREPAY PO is fully funded?", "received", "blocked")).ToArray()), prior.Outcomes);
+        }
         if (verb == "SchedulePurchaseOrderLine")
         {
             if (version is not (null or 1)) throw new ArgumentException("Unknown schedule graph version.", nameof(version));
@@ -30,6 +49,7 @@ public sealed partial class PurchasingAccounting
     public static IReadOnlyList<ProcessOperation> Operations { get; } = Array.AsReadOnly(new[]
     {
         new ProcessOperation("SchedulePurchaseOrderLine", "Draft / Accepted PO", "Delivery schedule", "Set expected receipt date and location"),
+        new ProcessOperation("AssignOrderPayment", "Posted payment", "PO funding", "Assign on-account cash to one PO; no new GL entry"),
         new ProcessOperation("CreatePurchaseOrder", "Vendor", "Draft PO", "Capture intent"),
         new ProcessOperation("AddPurchaseOrderLine", "Draft PO", "Draft PO", "Add agreed quantity and cost"),
         new ProcessOperation("ChangePurchaseOrderLine", "Draft PO", "Draft PO", "Correct agreed quantity and cost"),
@@ -48,6 +68,7 @@ public sealed partial class PurchasingAccounting
 
     private static string Success(string verb) => verb switch
     {
+        "AssignOrderPayment" => "assigned",
         "SchedulePurchaseOrderLine" => "scheduled",
         "CreatePurchaseOrder" => "created",
         "AddPurchaseOrderLine" or "ChangePurchaseOrderLine" => "edited",
@@ -100,7 +121,7 @@ public sealed partial class PurchasingAccounting
             }
             return new DecisionGraph(d.Key, version, nodes[0].Id, nodes.AsReadOnly(), outcomes.AsReadOnly());
         });
-        graphs.Add("SubmitPurchaseOrder", version == 1 ? PurchaseOrder.LegacySubmissionGraph : PurchaseOrder.SubmissionGraph);
+        graphs.Add("SubmitPurchaseOrder", version == 1 ? PurchaseOrder.LegacySubmissionGraph : PurchaseOrder.PermissionSubmissionGraph);
         return graphs;
     }
 
@@ -120,8 +141,12 @@ public sealed partial class PurchasingAccounting
     private async Task<DecisionEvaluation> EvaluateOrder(PurchasingSession s, PurchaseOrder order, string verb, CancellationToken ct)
     {
         if (verb == "SubmitPurchaseOrder")
-            return order.EvaluateSubmission(order.Status == PurchaseOrderStatus.Draft
-                && await s.Vendors.Vendors.AnyAsync(v => v.Id == order.VendorId && v.IsActive, ct));
+        {
+            var active = order.Status == PurchaseOrderStatus.Draft
+                && await s.Vendors.Vendors.AnyAsync(v => v.Id == order.VendorId && v.IsActive, ct);
+            var credit = active && order.Lines.Count > 0 ? await Credit(s, order, ct) : null;
+            return order.EvaluateSubmission(active, true, credit?.CreditAllowed ?? true);
+        }
         if (verb is "AddPurchaseOrderLine" or "ChangePurchaseOrderLine")
             return Evaluate(verb, ("state", order.Status == PurchaseOrderStatus.Draft));
         if (verb == "RevisePurchaseOrder") return Evaluate(verb, ("state", order.Status == PurchaseOrderStatus.Rejected));

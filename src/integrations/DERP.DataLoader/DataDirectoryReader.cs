@@ -89,9 +89,24 @@ public sealed class DataDirectoryReader
 
     private static ImmutableArray<ContactInput> Contacts((string File, JsonElement Json) doc) => Rows(doc, (e, f, p) =>
     {
-        Shape(e, f, p, ["number", "name", "isActive"], ["contactName", "email", "phone"], false);
+        Shape(e, f, p, ["number", "name", "isActive"], ["contactName", "email", "phone", "paymentTermCode", "creditLimit"], false);
+        string? term = null;
+        if (e.TryGetProperty("paymentTermCode", out _))
+        {
+            term = Text(e, "paymentTermCode", f, p);
+            if (!Regex.IsMatch(term, "^[A-Z0-9][A-Z0-9_-]{0,49}\\z")) Fail(f, p + ".paymentTermCode", "term", "Use an uppercase normalized payment-term code.");
+        }
+        decimal? limit = null;
+        if (e.TryGetProperty("creditLimit", out var raw))
+        {
+            if (raw.ValueKind != JsonValueKind.Number) Fail(f, p + ".creditLimit", "type", "Credit limit must be a number.");
+            var scaled = ExactScaled(raw.GetRawText(), 2, f, p + ".creditLimit");
+            if (scaled < 0 || scaled > BigInteger.Parse("9999999999999999999", CultureInfo.InvariantCulture))
+                Fail(f, p + ".creditLimit", "range", "Credit limit must fit nonnegative numeric(19,2).");
+            limit = (decimal)scaled / 100m;
+        }
         return new ContactInput(Key(e, "number", f, p), Name(e, f, p), Boolean(e, "isActive", f, p),
-            Optional(e, "contactName", f, p, 200), Optional(e, "email", f, p, 320), Optional(e, "phone", f, p, 50), new(f, p));
+            Optional(e, "contactName", f, p, 200), Optional(e, "email", f, p, 320), Optional(e, "phone", f, p, 50), new(f, p), term, limit);
     });
     private static ImmutableArray<T> Rows<T>((string File, JsonElement Json) doc, Func<JsonElement, string, string, T> read)
     {

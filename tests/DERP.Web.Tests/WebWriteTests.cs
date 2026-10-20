@@ -213,17 +213,18 @@ public sealed partial class WebWriteTests
         await OrderAction(purchase, "AddLine", new() { ["Input.ItemNumber"] = "FLOW-I", ["Input.Quantity"] = "2", ["Input.Price"] = "10" });
         await OrderAction(purchase, "Submit");
         await OrderAction(purchase, "Schedule");
+        var payment = await Create("/procure-to-pay/payments/new", new()
+        {
+            ["Input.PartnerNumber"] = "FLOW-V", ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "20", ["Input.Reference"] = "Vendor card transaction",
+        });
+        await PostFund(payment);
+        await OrderAction(purchase, "AssignPayment", new() { ["Input.PaymentId"] = payment.Split('/').Last(), ["Input.PaymentMethod"] = "CreditCard" });
         // Retrying the same receive command does not duplicate stock or accrual journals.
         var receiveId = Guid.NewGuid().ToString();
         await OrderAction(purchase, "Receive", new() { ["Input.CommandId"] = receiveId, ["Input.Quantity"] = "2" });
         await OrderAction(purchase, "Receive", new() { ["Input.CommandId"] = receiveId, ["Input.Quantity"] = "2" });
         var vendorInvoice = await OrderAction(purchase, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "V-FLOW-1" });
         await InvoiceAction(vendorInvoice, "Post");
-        var payment = await Create("/procure-to-pay/payments/new", new()
-        {
-            ["Input.PartnerNumber"] = "FLOW-V", ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "20", ["Input.Reference"] = "Vendor bank",
-        });
-        await PostFund(payment);
         var paymentNumber = await FundNumber(payment);
         await InvoiceAction(vendorInvoice, "Apply", new() { ["Input.PaymentNumber"] = paymentNumber, ["Input.Amount"] = "20" });
         await OrderAction(purchase, "Close");
@@ -235,14 +236,15 @@ public sealed partial class WebWriteTests
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "FLOW-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
         await OrderAction(sale, "Submit");
         await OrderAction(sale, "Schedule");
+        var receipt = await Create("/order-to-cash/receipts/new", new()
+        {
+            ["Input.PartnerNumber"] = "FLOW-C", ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "40", ["Input.Reference"] = "Customer card transaction",
+        });
+        await PostFund(receipt);
+        await OrderAction(sale, "AssignPayment", new() { ["Input.PaymentId"] = receipt.Split('/').Last(), ["Input.PaymentMethod"] = "CreditCard" });
         await OrderAction(sale, "Ship", new() { ["Input.Quantity"] = "2" });
         var invoice = await OrderAction(sale, "PrepareInvoice");
         await InvoiceAction(invoice, "Post");
-        var receipt = await Create("/order-to-cash/receipts/new", new()
-        {
-            ["Input.PartnerNumber"] = "FLOW-C", ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "40", ["Input.Reference"] = "Customer bank",
-        });
-        await PostFund(receipt);
         await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = await FundNumber(receipt), ["Input.Amount"] = "40" });
         await OrderAction(sale, "Close");
         var salesHtml = await Get(sale);

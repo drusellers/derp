@@ -32,23 +32,29 @@ public sealed class PurchaseOrder : Entity<Guid>
             new("accepted", "Accept purchase order"), new("rejected", "Reject purchase order"), new("blocked", "Invalid state")
         }));
 
-    public static DecisionGraph SubmissionGraph { get; } = new("SubmitPurchaseOrder", 2, "permitted",
+    public static DecisionGraph PermissionSubmissionGraph { get; } = new("SubmitPurchaseOrder", 2, "permitted",
         Array.AsReadOnly(new[] { new DecisionNode("permitted", "Actor may submit this purchase order?", LegacySubmissionGraph.Start, "denied") }
             .Concat(LegacySubmissionGraph.Nodes).ToArray()),
         Array.AsReadOnly(LegacySubmissionGraph.Outcomes.Append(new DecisionOutcome("denied", "Permission denied; unchanged")).ToArray()));
 
-    public DecisionEvaluation EvaluateSubmission(bool vendorActive, bool permitted = true) => SubmissionGraph.Evaluate(id => id switch
+    public static DecisionGraph SubmissionGraph { get; } = new("SubmitPurchaseOrder", 3, PermissionSubmissionGraph.Start,
+        Array.AsReadOnly(PermissionSubmissionGraph.Nodes.Select(n => n.Id == "lines" ? n with { Yes = "credit" } : n)
+            .Append(new DecisionNode("credit", "PREPAY commitment or projected supplier exposure is within supplier credit limit?", "accepted", "rejected")).ToArray()),
+        PermissionSubmissionGraph.Outcomes);
+
+    public DecisionEvaluation EvaluateSubmission(bool vendorActive, bool permitted = true, bool creditAllowed = true) => SubmissionGraph.Evaluate(id => id switch
     {
         "permitted" => permitted,
         "draft" => Status == PurchaseOrderStatus.Draft,
         "vendor" => vendorActive,
         "lines" => lines.Count > 0,
+        "credit" => creditAllowed,
         _ => throw new InvalidOperationException("Unknown purchasing decision.")
     });
 
-    public DecisionEvaluation Submit(bool vendorActive, bool permitted = true)
+    public DecisionEvaluation Submit(bool vendorActive, bool permitted = true, bool creditAllowed = true)
     {
-        var result = EvaluateSubmission(vendorActive, permitted);
+        var result = EvaluateSubmission(vendorActive, permitted, creditAllowed);
         if (result.Outcome == "accepted") Status = PurchaseOrderStatus.Accepted;
         if (result.Outcome == "rejected") Status = PurchaseOrderStatus.Rejected;
         return result;

@@ -48,7 +48,7 @@ public sealed partial class PurchasingAccounting
         return new(evaluation, matched);
     }
     public Task<Invoice> PrepareVendorInvoice(Guid invoiceId, Guid orderId, string vendorInvoiceNumber, DateOnly invoiceDate,
-        DateOnly dueDate, IReadOnlyDictionary<Guid,decimal>? quantities = null, CancellationToken ct = default)
+        DateOnly? dueDate = null, IReadOnlyDictionary<Guid,decimal>? quantities = null, CancellationToken ct = default, string? paymentTermCode = null)
     {
         ArgumentNullException.ThrowIfNull(vendorInvoiceNumber);
         var selected = quantities?.ToDictionary(p => p.Key,p => p.Value);
@@ -57,17 +57,24 @@ public sealed partial class PurchasingAccounting
         {
             const string verb = "PrepareVendorInvoice";
             await Require(verb, orderId, ct);
-            var request = Request(new { orderId, number, invoiceDate, dueDate, Quantities = selected?.OrderBy(p => p.Key).Select(p => new { p.Key, Quantity = Decimal(p.Value) }).ToArray() });
+            var selection = selected?.OrderBy(p => p.Key).Select(p => new { p.Key, Quantity = Decimal(p.Value) }).ToArray();
+            var request = paymentTermCode is null ? Request(new { orderId, number, invoiceDate, dueDate, Quantities = selection })
+                : Request(new { orderId, number, invoiceDate, dueDate, paymentTermCode, Quantities = selection });
             if (await PreviousPayables(s, invoiceId, invoiceId, verb, request, ct) is not null)
             {
                 await Require("ReadVendorInvoice", invoiceId, ct);
                 return await s.Payables.Invoices.Include(i => i.Lines).SingleAsync(i => i.Id == invoiceId, ct);
             }
             var order = await Order(s,orderId,ct);
-            var facts = await EvaluateMatching(s,order,invoiceDate,dueDate,number,selected,ct);
+            var terms = paymentTermCode is null ? await TermsForOrder(s, order, ct)
+                : (await s.Payables.Set<DERP.PaymentTerms.PaymentTerm>().SingleAsync(t =>
+                    t.Code == DERP.PaymentTerms.PaymentTerm.NormalizeCode(paymentTermCode), ct)).Snapshot();
+            var resolvedDueDate = dueDate ?? terms.DueDate(invoiceDate);
+            var facts = await EvaluateMatching(s,order,invoiceDate,resolvedDueDate,number,selected,ct);
             var evaluation = Ready(facts.Evaluation);
             var vendor = await s.Vendors.Vendors.SingleAsync(v => v.Id == order.VendorId,ct);
-            var invoice = new Invoice(invoiceId,vendor.Id,vendor.Name,orderId,invoiceDate,dueDate,number);
+            var invoice = new Invoice(invoiceId,vendor.Id,vendor.Name,orderId,invoiceDate,resolvedDueDate,number);
+            invoice.CapturePaymentTerms(terms, dueDate is not null);
             foreach (var line in facts.Lines)
                 invoice.AddLine(line.Receipt.Id,line.Receipt.PurchaseOrderLineId,line.Receipt.ItemId,line.Receipt.Description,line.Quantity,line.Receipt.UnitCost,line.Amount);
             s.Payables.Add(invoice); await s.Payables.SaveChangesAsync(ct);
@@ -77,7 +84,7 @@ public sealed partial class PurchasingAccounting
         },ct);
     }
     private static object InvoiceEvidence(Invoice invoice) => new { invoice.Id, invoice.Number, invoice.VendorId, invoice.VendorName,
-        invoice.VendorInvoiceNumber, invoice.PurchaseOrderId, invoice.InvoiceDate, invoice.DueDate, invoice.AccountingDate,
+        invoice.VendorInvoiceNumber, invoice.PurchaseOrderId, invoice.InvoiceDate, invoice.DueDate, invoice.PaymentTermsJson, invoice.DueDateOverridden, invoice.AccountingDate,
         invoice.JournalEntryId, invoice.Status, invoice.Total,
         Lines = invoice.Lines.Select(l => new { l.Id, l.PurchaseReceiptLineId, l.PurchaseOrderLineId, l.ItemId,l.Description,l.Quantity,l.UnitCost,l.Amount }).ToArray() };
     private async Task<DecisionEvaluation> EvaluateInvoice(PurchasingSession s, Invoice invoice, DateOnly date, string verb, CancellationToken ct, bool inspection = false)
@@ -121,8 +128,8 @@ public sealed partial class PurchasingAccounting
         await RecordPurchase(s,commandId,order,verb,request,order.Status,evaluation,new { invoice.Id, reason },ct);
         return true;
     },ct);
-    public Task<OperationPreview> ExplainPreparation(Guid orderId, string vendorInvoiceNumber, DateOnly invoiceDate, DateOnly dueDate,
-        IReadOnlyDictionary<Guid,decimal>? quantities = null, CancellationToken ct = default)
+    public Task<OperationPreview> ExplainPreparation(Guid orderId, string vendorInvoiceNumber, DateOnly invoiceDate, DateOnly? dueDate,
+        IReadOnlyDictionary<Guid,decimal>? quantities = null, CancellationToken ct = default, string? paymentTermCode = null)
     {
         ArgumentNullException.ThrowIfNull(vendorInvoiceNumber);
         var selected = quantities?.ToDictionary(p => p.Key,p => p.Value);
@@ -131,8 +138,12 @@ public sealed partial class PurchasingAccounting
             const string verb = "PrepareVendorInvoice";
             var denied = await PreviewPermission("ReadPurchaseOrder", verb, orderId, ct);
             var order = await InspectOrder(s,orderId,ct);
-            return Preview(orderId, order.Version, verb, denied ??
-                (await EvaluateMatching(s,order,invoiceDate,dueDate,vendorInvoiceNumber,selected,ct,inspection: true)).Evaluation);
+            if (denied is not null) return Preview(orderId, order.Version, verb, denied);
+            var terms = paymentTermCode is null ? await TermsForOrder(s, order, ct)
+                : (await s.Payables.Set<DERP.PaymentTerms.PaymentTerm>().SingleAsync(t =>
+                    t.Code == DERP.PaymentTerms.PaymentTerm.NormalizeCode(paymentTermCode), ct)).Snapshot();
+            return Preview(orderId, order.Version, verb,
+                (await EvaluateMatching(s,order,invoiceDate,dueDate ?? terms.DueDate(invoiceDate),vendorInvoiceNumber,selected,ct,inspection: true)).Evaluation);
         },ct);
     }
     public Task<OperationPreview> ExplainInvoice(Guid invoiceId, string verb, DateOnly accountingDate = default, CancellationToken ct = default) => Run(async s =>

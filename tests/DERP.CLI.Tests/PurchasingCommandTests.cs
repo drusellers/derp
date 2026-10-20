@@ -68,6 +68,10 @@ public sealed class PurchasingCommandPostgresTests
         await Ok("vendor", "create", "--number", "SUPPLY", "--name", "Supplier [one]");
         await Ok("item", "create", "--number", "WIDGET", "--name", "Widget", "--standard-price", "999", "--stocking-unit", "EA");
         await Ok("location", "create", "--code", "MAIN", "--name", "Main stockroom");
+        await Ok("terms", "create", "--code", "NET30", "--description", "Net 30", "--kind", "NetDays", "--days", "30");
+        var financial = await Ok("purchasing", "financial-settings", "SUPPLY");
+        await Ok("purchasing", "set-financial-settings", "SUPPLY", "--term", "NET30", "--credit-limit", "1000000",
+            "--version", financial.GetProperty("settings").GetProperty("version").GetString()!);
         foreach (var account in new[] { ("1200", "Inventory", "Asset"), ("2100", "ReceivedNotInvoiced", "Liability"), ("2000", "Payables", "Liability"), ("1000", "Cash", "Asset") })
         {
             await Ok("gl", "account", "create", account.Item1, "--name", account.Item2, "--type", account.Item3);

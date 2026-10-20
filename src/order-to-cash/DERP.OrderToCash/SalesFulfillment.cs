@@ -76,7 +76,7 @@ public sealed partial class SalesAccounting
         }
     }
 
-    private static async Task<DecisionEvaluation> EvaluateShipment(AccountingSession s, SalesOrder order,
+    private async Task<DecisionEvaluation> EvaluateShipment(AccountingSession s, SalesOrder order,
         ShippingSelection[] selected, DateOnly date, bool permitted, CancellationToken ct)
     {
         if (!permitted) return OperationGraph("ShipOrder").Evaluate(_ => false);
@@ -98,11 +98,14 @@ public sealed partial class SalesAccounting
                 stock &= await s.Locations.Locations.AnyAsync(l => l.Id == locationId, ct) && balance >= group.Sum(l => l.Quantity);
             }
         }
+        var credit = order.Status == OrderStatus.Accepted && valid && remaining && date != default && date >= order.OrderDate && stock
+            ? await Credit(s, order, ct, date) : null;
         return OperationGraph("ShipOrder").Evaluate(id => id switch
         {
             "permitted" => permitted, "state" => order.Status == OrderStatus.Accepted,
             "selection" => valid, "remaining" => remaining,
             "date" => date != default && date >= order.OrderDate, "stock" => stock,
+            "credit" => credit?.ReleaseAllowed ?? false,
             _ => throw new InvalidOperationException("Unknown shipment decision.")
         });
     }
@@ -121,6 +124,7 @@ public sealed partial class SalesAccounting
             var request = JsonSerializer.Serialize(new { date, Lines = selected.Select(l => new { l.OrderLineId, l.LocationId, Quantity = Normalize(l.Quantity) }) });
             if (await Previous(s, shipmentId, orderId, verb, request, ct) is not null)
                 return await s.Sales.Shipments.Include(sh => sh.Lines).SingleAsync(sh => sh.Id == shipmentId, ct);
+            await FenceCredit(s, order.CustomerId, ct);
             var evaluation = RequireReady(verb, await EvaluateShipment(s, order, selected, date, true, ct));
             var shipment = new Shipment(shipmentId, orderId, date);
             var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer);
@@ -135,7 +139,7 @@ public sealed partial class SalesAccounting
             s.Sales.Add(shipment);
             order.Version = Guid.NewGuid();
             await s.Sales.SaveChangesAsync(ct);
-            await Record(s, shipmentId, orderId, verb, request, order.Status, order.Status, evaluation, ct);
+            await Record(s, shipmentId, orderId, verb, request, order.Status, order.Status, evaluation, ct, await Credit(s, order, ct, date));
             return shipment;
         }, ct, shipping: true);
     }

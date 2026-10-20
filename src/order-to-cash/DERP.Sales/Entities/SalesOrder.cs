@@ -9,31 +9,42 @@ public sealed partial class SalesOrder : Entity<Guid>
     private readonly List<SalesOrderLine> lines = [];
     private SalesOrder() { }
 
-    public SalesOrder(Guid customerId, DateOnly orderDate)
+    public SalesOrder(Guid customerId, DateOnly orderDate, string? customerPurchaseOrderNumber = null)
     {
         if (customerId == Guid.Empty)
             throw new ArgumentException("A customer is required.", nameof(customerId));
         Id = Guid.NewGuid();
         CustomerId = customerId;
         OrderDate = orderDate;
+        CustomerPurchaseOrderNumber = NormalizeCustomerPurchaseOrderNumber(customerPurchaseOrderNumber);
     }
 
     public OrderStatus Status { get; private set; }
     public string Number { get; private set; } = string.Empty;
+    public string? CustomerPurchaseOrderNumber { get; private set; }
 
-    public DecisionEvaluation EvaluateSubmission(bool customerActive, bool permitted) => SubmissionGraph.Evaluate(id => id switch
+    public static string? NormalizeCustomerPurchaseOrderNumber(string? value)
+    {
+        var number = value?.Trim();
+        if (string.IsNullOrEmpty(number)) return null;
+        if (number.Length > 50) throw new ArgumentException("Customer purchase order number must fit 50 characters.", nameof(value));
+        return number;
+    }
+
+    public DecisionEvaluation EvaluateSubmission(bool customerActive, bool permitted, bool creditAllowed = true) => SubmissionGraph.Evaluate(id => id switch
     {
         "permitted" => permitted,
         "draft" => Status == OrderStatus.Draft,
         "customer_active" => customerActive,
         "has_lines" => lines.Count > 0,
         "tax_ready" => !TaxRequired || CurrentTaxCalculationId is not null,
+        "credit" => creditAllowed,
         _ => throw new InvalidOperationException("Unknown submission decision.")
     });
 
-    public DecisionEvaluation Submit(bool customerActive, bool permitted)
+    public DecisionEvaluation Submit(bool customerActive, bool permitted, bool creditAllowed = true)
     {
-        var result = EvaluateSubmission(customerActive, permitted);
+        var result = EvaluateSubmission(customerActive, permitted, creditAllowed);
         if (result.Outcome == "accepted") Status = OrderStatus.Accepted;
         if (result.Outcome == "rejected") Status = OrderStatus.Rejected;
         return result;
@@ -87,9 +98,13 @@ public sealed partial class SalesOrder : Entity<Guid>
             new("accepted", "Accept order"), new("rejected", "Reject order"),
             new("denied", "Permission denied; unchanged"), new("blocked", "Invalid state; unchanged")
         }));
-    public static DecisionGraph SubmissionGraph { get; } = new("SubmitOrder", 2, LegacySubmissionGraph.Start,
+    public static DecisionGraph TaxSubmissionGraph { get; } = new("SubmitOrder", 2, LegacySubmissionGraph.Start,
         Array.AsReadOnly(LegacySubmissionGraph.Nodes.Select(n => n.Id == "has_lines" ? n with { Yes = "tax_ready" } : n)
             .Append(new DecisionNode("tax_ready", "Delivery tax calculation is current?", "accepted", "blocked")).ToArray()), LegacySubmissionGraph.Outcomes);
+    public static DecisionGraph SubmissionGraph { get; } = new("SubmitOrder", 3, TaxSubmissionGraph.Start,
+        Array.AsReadOnly(TaxSubmissionGraph.Nodes.Select(n => n.Id == "tax_ready" ? n with { Yes = "credit" } : n)
+            .Append(new DecisionNode("credit", "PREPAY commitment or projected customer exposure is within credit limit?", "accepted", "rejected")).ToArray()),
+        TaxSubmissionGraph.Outcomes);
     public Guid CustomerId { get; private set; }
     public DateOnly OrderDate { get; private set; }
     public IReadOnlyCollection<SalesOrderLine> Lines => lines.AsReadOnly();

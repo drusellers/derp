@@ -39,9 +39,14 @@ public sealed partial class PurchasingAccounting
         var valid = selected.Length > 0 && selected.All(l => QuantityValid(l.Quantity) && lines.ContainsKey(l.OrderLineId))
             && selected.GroupBy(l => l.OrderLineId).All(g => g.Sum(l => l.Quantity) <= lines[g.Key].Quantity - received.Where(l => l.PurchaseOrderLineId == g.Key).Sum(l => l.Quantity));
         var total = valid ? selected.Sum(l => decimal.Round(checked(l.Quantity * lines[l.OrderLineId].UnitCost),2,MidpointRounding.AwayFromZero)) : 0;
+        var accountsReady = await AccountsValid(s, ct, inspection);
+        var credit = order.Status == PurchaseOrderStatus.Accepted && valid && active == locationIds.Length
+            && date != default && date >= order.OrderDate && MoneyValid(total) && accountsReady
+            ? await Credit(s, order, ct, date) : null;
         return new(Evaluate("ReceivePurchaseOrder", ("state", order.Status == PurchaseOrderStatus.Accepted),
             ("quantity", valid), ("locations", active == locationIds.Length), ("date", date != default && date >= order.OrderDate),
-            ("value", MoneyValid(total)), ("accounts", await AccountsValid(s, ct, inspection))), total);
+            ("value", MoneyValid(total)), ("accounts", accountsReady),
+            ("credit", credit?.ReleaseAllowed ?? false)), total);
     }
 
     public Task<PurchaseReceipt> ReceivePurchaseOrder(Guid receiptId, Guid orderId, DateOnly accountingDate,
@@ -61,6 +66,7 @@ public sealed partial class PurchasingAccounting
             var request = Request(new { accountingDate, Lines = selected.Select(l => new { l.OrderLineId, l.LocationId, Quantity = Decimal(l.Quantity) }).ToArray() });
             if (await PreviousPurchase(s, receiptId, orderId, verb, request, ct) is not null)
                 return await s.Purchasing.Receipts.Include(r => r.Lines).SingleAsync(r => r.Id == receiptId, ct);
+            await FenceCredit(s, order.VendorId, ct);
             var facts = await EvaluateReceiving(s, order, selected, accountingDate, ct);
             var evaluation = Ready(facts.Evaluation);
             var journal = await Journal(s, "purchasing.receipts", receiptId, accountingDate, $"Purchase receipt for {order.Number}", facts.Total, accounts.Inventory, accounts.ReceivedNotInvoiced, ct);
@@ -78,7 +84,7 @@ public sealed partial class PurchasingAccounting
             }
             s.Purchasing.Add(receipt);
             await RecordPurchase(s, receiptId, order, verb, request, order.Status, evaluation,
-                new { receipt.Id, receipt.JournalEntryId, receipt.Total, Lines = receipt.Lines.Select(l => new { l.Id, l.PurchaseOrderLineId, l.StockMovementId, l.ItemId, l.LocationId, l.Description, l.StockingUnit, l.Quantity, l.UnitCost, l.Amount }).ToArray() }, ct);
+                new { Credit = await Credit(s, order, ct, accountingDate), receipt.Id, receipt.JournalEntryId, receipt.Total, Lines = receipt.Lines.Select(l => new { l.Id, l.PurchaseOrderLineId, l.StockMovementId, l.ItemId, l.LocationId, l.Description, l.StockingUnit, l.Quantity, l.UnitCost, l.Amount }).ToArray() }, ct);
             return receipt;
         }, ct, receiving: true);
     }

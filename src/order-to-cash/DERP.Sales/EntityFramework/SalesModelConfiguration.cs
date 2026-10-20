@@ -15,6 +15,7 @@ internal sealed class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOr
             .HasSentinel(string.Empty)
             .HasDefaultValueSql("replace(format('%6s', nextval('sales.sales_order_number_seq')), ' ', '0')");
         builder.HasIndex(e => e.Number).IsUnique();
+        builder.Property(e => e.CustomerPurchaseOrderNumber).HasColumnName("customer_purchase_order_number").HasMaxLength(50);
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
         builder.Property(e => e.OrderDate).HasColumnName("order_date");
         builder.Property(e => e.Status).HasColumnName("status");

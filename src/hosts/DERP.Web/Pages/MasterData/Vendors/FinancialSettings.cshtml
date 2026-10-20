@@ -1,0 +1,18 @@
+@page "/master-data/vendors/{id:guid}/financial-settings"
+@model DERP.Web.Pages.MasterData.Vendors.FinancialSettingsModel
+@{ ViewData["Title"] = "AP terms and credit"; }
+<h1>@ViewData["Title"] · @Model.PartyName</h1>
+<p>Defaults apply to new orders. Existing order and invoice terms are retained. PREPAY means full order funding before fulfillment, not Net 0.</p>
+<p>The limit is credit this supplier extends to us, not a purchasing budget. Zero does not mean unlimited.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" class="editor" autocomplete="off">
+    <input asp-for="Input.Version" type="hidden" />
+    <label>Default payment term <select asp-for="Input.TermCode" autocomplete="off">
+    @foreach (var term in Model.Terms)
+    {
+        <option value="@term.Code">@term.Code · @term.Description</option>
+    }
+    </select></label>
+    <label>Credit limit <input asp-for="Input.CreditLimit" type="number" min="0" step="0.01" autocomplete="off" /></label>
+    <button type="submit">Save financial settings</button>
+</form>

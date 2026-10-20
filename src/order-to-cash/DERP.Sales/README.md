@@ -2,7 +2,7 @@
 
 Basic sales-order persistence in PostgreSQL schema `sales`:
 
-- `sales_orders`: UUID, sequence-generated zero-padded unique order number, customer UUID and order date.
+- `sales_orders`: UUID, sequence-generated zero-padded unique order number, customer UUID, order date and optional `CustomerPurchaseOrderNumber` (50 characters, trimmed; blank becomes null). The customer PO reference is captured at creation, is not unique and does not link to our Purchasing documents. Existing orders retain null; no references are invented. The new-order web form and CLI `sales order create --customer-po-number` accept it; operation evidence retains it.
 - `sales_order_lines`: UUID, order UUID, positive line number, inventory item UUID, positive quantity and nonnegative agreed unit price.
 - Quantity and price use `numeric(19,4)`; domain methods reject excess precision/range instead of silently rounding.
 - Both tables use shared audit columns and optimistic concurrency through `AddDerpSales`.

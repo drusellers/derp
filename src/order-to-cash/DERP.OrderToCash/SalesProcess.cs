@@ -28,6 +28,7 @@ public sealed partial class SalesAccounting
         new("CalculateOrderTax", "Draft order", "Tax calculation evidence", "Quote through the configured provider; atomically retain components and totals"),
         new("ScheduleOrderLine", "Draft / Accepted order", "Line schedule", "Set need date and fulfillment location; no stock reservation"),
         new("ShipOrder", "Accepted order", "Shipment + Stock issues", "Ship selected quantities atomically; no COGS yet"),
+        new("AssignOrderPayment", "Posted receipt", "Order funding", "Assign on-account cash to one order; no new GL entry"),
         new("CreateOrder", "None", "Draft order", "Capture intent; no accounting effect"),
         new("AddOrderLine", "Draft order", "Draft order", "Add agreed quantities and price"),
         new("ChangeOrderLine", "Draft order", "Draft order", "Correct an agreed line"),

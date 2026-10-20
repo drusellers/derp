@@ -216,7 +216,7 @@ public sealed class DataLoadPostgresTests
             Assert.That(detailedJson.Output, Is.EqualTo(json.Output));
             using var document = JsonDocument.Parse(json.Output);
             Assert.That(document.RootElement.GetProperty("committed").GetBoolean(), Is.True);
-            Assert.That(document.RootElement.GetProperty("changes").GetArrayLength(), Is.EqualTo(46));
+            Assert.That(document.RootElement.GetProperty("changes").GetArrayLength(), Is.EqualTo(51));
 
             var failure = await Execute(Path.Combine(DataLoadParsingTests.DataDirectory, "missing"), "--detailed");
             Assert.That(failure.Code, Is.EqualTo(2));

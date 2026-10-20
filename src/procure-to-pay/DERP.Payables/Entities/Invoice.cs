@@ -35,6 +35,15 @@ public sealed class Invoice : Entity<Guid>
     public Guid PurchaseOrderId { get; private set; }
     public DateOnly InvoiceDate { get; private set; }
     public DateOnly DueDate { get; private set; }
+    public string? PaymentTermsJson { get; private set; }
+    public bool DueDateOverridden { get; private set; }
+    public void CapturePaymentTerms(DERP.PaymentTerms.TermSnapshot terms, bool dueDateOverridden)
+    {
+        if (Status != DocumentStatus.Draft || PaymentTermsJson is not null)
+            throw new InvalidOperationException("Invoice terms can only be captured once on a draft.");
+        PaymentTermsJson = System.Text.Json.JsonSerializer.Serialize(terms);
+        DueDateOverridden = dueDateOverridden;
+    }
     public decimal Total { get; private set; }
     public DocumentStatus Status { get; private set; }
     public DateOnly? AccountingDate { get; private set; }

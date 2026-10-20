@@ -123,7 +123,9 @@ public sealed partial class PurchasingAccountingTests
             Assert.That(operation.Graph!.Evaluate(_ => false).Outcome, Is.EqualTo("denied"));
             var legacy = PurchasingAccounting.OperationGraph(operation.Verb, 1);
             Assert.That(legacy.Version, Is.EqualTo(1));
-            if (operation.Verb == "SchedulePurchaseOrderLine")
+            if (operation.Verb == "AssignOrderPayment")
+                Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("assigned"));
+            else if (operation.Verb == "SchedulePurchaseOrderLine")
                 Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("scheduled"));
             else
             {
@@ -144,7 +146,7 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(preview.EvaluatedAt, Is.EqualTo(Now));
         Assert.That(preview.Operation, Is.EqualTo(verb));
         Assert.That(preview.GraphId, Is.EqualTo(verb));
-        Assert.That(preview.DefinitionVersion, Is.EqualTo(2));
+        Assert.That(preview.DefinitionVersion, Is.EqualTo(PurchasingAccounting.OperationGraph(verb).Version));
         Assert.That(preview.Evaluation.Outcome, Is.EqualTo(outcome));
     }
 

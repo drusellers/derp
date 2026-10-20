@@ -1,5 +1,7 @@
 # v23 — online t-shirts
 
+Payment terms: **PREPAY only**, with zero unsecured credit for every customer/vendor. Orders can be accepted before payment, but shipping/receiving requires full assigned posted funds. See [payment terms and credit](../../docs/payment-terms-and-credit.md).
+
 v23 is a fictional direct-to-consumer t-shirt brand. Its web storefront is business context, not an implemented DERP e-commerce integration. The company provides a small, understandable example for testing buying, stocking, selling and collecting payments over time.
 
 ## Initial setup: buy finished shirts

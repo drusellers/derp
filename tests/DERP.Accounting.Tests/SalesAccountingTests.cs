@@ -52,6 +52,11 @@ public sealed partial class SalesAccountingTests
         customer = new Customer("Original customer");
         customers.Add(customer);
         await customers.SaveChangesAsync();
+        var terms = contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single();
+        var net = new DERP.PaymentTerms.PaymentTerm("NET30", "Net 30", DERP.PaymentTerms.PaymentTermKind.NetDays, 30);
+        terms.Add(net); await terms.SaveChangesAsync();
+        (await Rm.FinancialSettings.SingleAsync(p => p.Id == customer.Id)).Change(net.Id, 1000000);
+        await Rm.SaveChangesAsync();
         var inventory = contexts.OfType<InventoryDbContext>().Single();
         item = new Item("Consulting", 50);
         inventory.Add(item);
