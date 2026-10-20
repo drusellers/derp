@@ -1,6 +1,6 @@
 # DERP.Migrations
 
-Standalone EF Core deployment project for Configuration, IAM, Customers, Inventory, GL and Sales. Sales is applied after its Customers and Inventory dependencies.
+Standalone EF Core deployment project for Configuration, IAM, Customers, Vendors, Inventory, GL, Sales and Purchasing. Sales is applied after Customers/Inventory; Purchasing after Vendors/Inventory.
 
 ```bash
 # Generate review SQL without database access:

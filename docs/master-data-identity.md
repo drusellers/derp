@@ -9,7 +9,7 @@ ERP master data has two different identifiers:
 
 A public key is an alternate business identifier, **not** the primary key or an authorization secret. Do not use an EF alternate key as the relationship target: ordinary unique indexes allow public-key edits without changing identity.
 
-This is the default convention for master-data entities such as customers, inventory items and future vendors. Module-specific formatting and uniqueness scope remain explicit; do not assume every master has the same prefix, width or company scope. It is not automatically the rule for posted accounting document numbers.
+This is the default convention for master-data entities such as customers, inventory items and vendors. Module-specific formatting and uniqueness scope remain explicit; do not assume every master has the same prefix, width or company scope. It is not automatically the rule for posted accounting document numbers.
 
 ## Customer implementation
 
@@ -25,6 +25,10 @@ This is the default convention for master-data entities such as customers, inven
 ## Inventory implementation
 
 `Item.Id` is the UUID primary key; `Item.Number` maps to unique editable `item_number` in `inventory.items`. The independent `inventory.item_number_seq` provides the same minimum-six-digit default. `new Item(name, standardPrice, description)` uses generation, while `new Item(number, name, standardPrice, description)` or `ChangeNumber(number)` supplies an override. Customer and item sequences/uniqueness scopes are separate. See [DERP.Inventory](../src/DERP.Inventory/README.md).
+
+## Vendor implementation
+
+`Vendor.Id` is the UUID primary key in `vendors.vendors`; `Vendor.Number` maps to unique editable `vendor_number varchar(50)`. The independent `vendors.vendor_number_seq` supplies the minimum-six-digit default. `new Vendor(name)` uses generation; `new Vendor(number, name)` or `ChangeNumber(number)` supplies an override. Normalization and active/inactive uniqueness match Customers. Future purchase orders and Payables documents reference the vendor UUID, never the editable number. See [DERP.Vendors](../src/DERP.Vendors/README.md).
 
 ## Shared numbering semantics
 

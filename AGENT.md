@@ -62,6 +62,10 @@ The initial provider is a local identity store. Keep the model open for future p
 
 `DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID, editable unique customer number (sequence-generated and zero-padded by default), name, primary contact details and active status. Sales and Receivables should reference the same CustomerId. Keep payment terms, credit policy and balances in Receivables. Retain inactive customers for history and collections; new-order workflows should check active status. Use `AddDerpCustomers` for common audit/concurrency behavior. See `src/DERP.Customers/README.md`.
 
+### Vendors
+
+`DERP.Vendors` owns the supplier master in schema `vendors`: stable UUID, editable unique vendor number (zero-padded sequence default), name, primary contact details and active status. Purchasing and future Payables should reference the same VendorId, never the editable number. Retain inactive vendors for history; new-order workflows should check active status. Keep payment terms, balances and payments in future Payables. Use `AddDerpVendors` for shared audit/concurrency. Normal EF saves reject deletion. See `src/DERP.Vendors/README.md`.
+
 ### Inventory
 
 `DERP.Inventory` owns the item master in PostgreSQL schema `inventory`: stable UUID, editable unique item number (zero-padded PostgreSQL sequence default), name, optional description and nonnegative standard price (numeric(19,4)). Future order lines reference ItemId and snapshot agreed prices; standard price is not inventory cost. Keep this slice simple: no quantities, warehouses, movements or valuation yet. Use `AddDerpInventory` for shared audit/concurrency behavior. See `src/DERP.Inventory/README.md`.
@@ -69,6 +73,10 @@ The initial provider is a local identity store. Keep the model open for future p
 ### Sales
 
 `DERP.Sales` owns basic sales order headers and lines in schema `sales`. Headers reference customer UUIDs; lines reference item UUIDs and snapshot agreed unit prices. Cross-schema FKs restrict master deletion; order deletion cascades to lines. Key-only master mappings are excluded from Sales migrations. Use `AddDerpSales` for audit/concurrency. Order workflows, active-customer eligibility checks, fulfillment and invoicing are deferred. See `src/DERP.Sales/README.md`.
+
+### Purchasing
+
+`DERP.Purchasing` owns basic purchase order headers and lines in schema `purchasing`. Headers reference vendor UUIDs; lines reference item UUIDs and snapshot agreed unit costs, not standard selling prices. Cross-schema FKs restrict master deletion; order deletion cascades to lines. Key-only master mappings are excluded from Purchasing migrations. Use `AddDerpPurchasing` for audit/concurrency. Active-vendor checks, approvals, receiving, Payables and GL posting are deferred. See `src/DERP.Purchasing/README.md`.
 
 ### Common PGRest Capability
 
@@ -147,4 +155,4 @@ Manufacturing ERP ideas are welcome, but the long-term design should also suppor
 
 ## Current Status
 
-The repository has bootstrap projects for `DERP.Abstractions`, `DERP.Data`, `DERP.Configuration`, `DERP.IAM`, and `DERP.Web`, plus initial `DERP.Customers`, `DERP.Inventory`, `DERP.Sales` and `DERP.GL` class libraries and NUnit tests. GL owns schema `gl`, accounts, journal entries and postings; see `src/DERP.GL/README.md` for persistence guard boundaries and deferred features. Continue building the common PGRest-inspired platform capability and keep new modules dependent on abstractions/common capabilities rather than implementation assemblies.
+The repository has bootstrap projects for `DERP.Abstractions`, `DERP.Data`, `DERP.Configuration`, `DERP.IAM`, and `DERP.Web`, plus initial `DERP.Customers`, `DERP.Vendors`, `DERP.Inventory`, `DERP.Sales`, `DERP.Purchasing` and `DERP.GL` class libraries and NUnit tests. GL owns schema `gl`, accounts, journal entries and postings; see `src/DERP.GL/README.md` for persistence guard boundaries and deferred features. Continue building the common PGRest-inspired platform capability and keep new modules dependent on abstractions/common capabilities rather than implementation assemblies.

@@ -4,6 +4,8 @@ using DERP.GL;
 using DERP.IAM;
 using DERP.Inventory;
 using DERP.Sales;
+using DERP.Purchasing;
+using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -27,9 +29,11 @@ public static class ModuleContexts
         new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
         new IamDbContext(Options<IamDbContext>(IamDataDefaults.Schema, connectionString)),
         new CustomersDbContext(Options<CustomersDbContext>(CustomersDbContext.Schema, connectionString)),
+        new VendorsDbContext(Options<VendorsDbContext>(VendorsDbContext.Schema, connectionString)),
         new InventoryDbContext(Options<InventoryDbContext>(InventoryDbContext.Schema, connectionString)),
         new GlDbContext(Options<GlDbContext>(GlDbContext.Schema, connectionString)),
         new SalesDbContext(Options<SalesDbContext>(SalesDbContext.Schema, connectionString)),
+        new PurchasingDbContext(Options<PurchasingDbContext>(PurchasingDbContext.Schema, connectionString)),
     ];
 }
 
@@ -51,6 +55,12 @@ public sealed class CustomersContextFactory : IDesignTimeDbContextFactory<Custom
         new(ModuleContexts.Options<CustomersDbContext>(CustomersDbContext.Schema));
 }
 
+public sealed class VendorsContextFactory : IDesignTimeDbContextFactory<VendorsDbContext>
+{
+    public VendorsDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<VendorsDbContext>(VendorsDbContext.Schema));
+}
+
 public sealed class InventoryContextFactory : IDesignTimeDbContextFactory<InventoryDbContext>
 {
     public InventoryDbContext CreateDbContext(string[] args) =>
@@ -61,6 +71,12 @@ public sealed class SalesContextFactory : IDesignTimeDbContextFactory<SalesDbCon
 {
     public SalesDbContext CreateDbContext(string[] args) =>
         new(ModuleContexts.Options<SalesDbContext>(SalesDbContext.Schema));
+}
+
+public sealed class PurchasingContextFactory : IDesignTimeDbContextFactory<PurchasingDbContext>
+{
+    public PurchasingDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<PurchasingDbContext>(PurchasingDbContext.Schema));
 }
 
 public sealed class GlContextFactory : IDesignTimeDbContextFactory<GlDbContext>

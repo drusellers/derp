@@ -88,6 +88,12 @@ The initial implementation supports a local identity store. The model separates 
 
 See [DERP.Customers](src/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
 
+## Vendors
+
+`DERP.Vendors` owns the supplier master in `vendors.vendors`: stable UUID, editable unique sequence-generated vendor number, name, primary contact details and active status. Purchase orders reference `VendorId`; future Payables documents will share it. Payment terms, balances and payments belong in future Payables, not this master.
+
+See [DERP.Vendors](src/DERP.Vendors/README.md). Basic purchase orders are implemented in Purchasing; receiving and Payables are deferred.
+
 ## Inventory
 
 `DERP.Inventory` owns the initial item master in schema `inventory`: UUID primary key, editable unique `item_number` with zero-padded sequence defaults, name, description and standard price. Sales order lines reference the item UUID and snapshot the agreed price. Stock tracking and valuation are deferred.
@@ -97,6 +103,10 @@ See [DERP.Inventory](src/DERP.Inventory/README.md).
 ## Sales
 
 `DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/DERP.Sales/README.md). Order workflows, invoicing and GL posting are deferred.
+
+## Purchasing
+
+`DERP.Purchasing` owns `purchasing.purchase_orders` and `purchasing.purchase_order_lines`: vendor/item UUID foreign keys, generated order numbers, order dates, quantities and agreed unit-cost snapshots. See [DERP.Purchasing](src/DERP.Purchasing/README.md). Receiving, Payables and GL posting are deferred.
 
 ## Common PGRest Capability
 
@@ -192,7 +202,7 @@ Likely concepts:
 
 ## Database Migrations
 
-Initial migrations for Configuration, IAM, Customers, Inventory, GL and Sales are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
+Initial migrations for Configuration, IAM, Customers, Vendors, Inventory, GL, Sales and Purchasing are in `src/DERP.Migrations/`. Generate review SQL without changing a database:
 
 ```bash
 dotnet tool restore
@@ -210,7 +220,7 @@ Do not apply initial migrations over old EnsureCreated tables. See [database mig
 
 ## Getting Started
 
-The repository has bootstrap projects for shared abstractions, data access, database-backed configuration, IAM, and the web API host, plus initial Customers, Inventory, Sales and General Ledger class libraries and tests.
+The repository has bootstrap projects for shared abstractions, data access, database-backed configuration, IAM, and the web API host, plus initial Customers, Vendors, Inventory, Sales, Purchasing and General Ledger class libraries and tests.
 
 Expected development commands:
 
@@ -221,7 +231,7 @@ dotnet build
 dotnet test
 ```
 
-The compose file runs PostgreSQL 18 on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
+The compose file runs PostgreSQL 18 on localhost port `54329` with database/user/password `derp_test`/`derp`/`derp`. Data tests use that connection by default; set `DERP_TEST_POSTGRES_CONNECTION_STRING` to override it. Configuration tests use database `derp_configuration_test`; set `DERP_CONFIGURATION_TEST_POSTGRES_CONNECTION_STRING` to override it. IAM tests use database `derp_iam_test`; set `DERP_IAM_TEST_POSTGRES_CONNECTION_STRING` to override it. GL tests recreate database `derp_gl_test`; set `DERP_GL_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Customer tests recreate database `derp_customers_test`; set `DERP_CUSTOMERS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Vendor tests recreate database `derp_vendors_test`; set `DERP_VENDORS_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database. Inventory tests recreate database `derp_inventory_test`; set `DERP_INVENTORY_TEST_POSTGRES_CONNECTION_STRING` to override it with a disposable test database.
 
 Run the API host with:
 

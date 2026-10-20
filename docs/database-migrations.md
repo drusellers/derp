@@ -7,11 +7,13 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | ConfigurationDbContext | configuration | configuration_entries |
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers |
+| VendorsDbContext | vendors | vendors |
 | InventoryDbContext | inventory | items |
 | GlDbContext | gl | accounts, journal_entries, postings |
 | SalesDbContext | sales | sales_orders, sales_order_lines |
+| PurchasingDbContext | purchasing | purchase_orders, purchase_order_lines |
 
-Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data and DERP.Abstractions do not own tables; Receivables is not implemented yet. Sales references Customers and Inventory through cross-schema foreign keys, so apply those master modules first.
+Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data and DERP.Abstractions do not own tables; Receivables is not implemented yet. Sales references Customers and Inventory; Purchasing references Vendors and Inventory through cross-schema foreign keys. Apply the master modules before their consumers.
 
 ## Review SQL without changing a database
 
@@ -24,7 +26,7 @@ dotnet run --project src/DERP.Migrations -- script
 
 This does not connect to PostgreSQL. It writes idempotent SQL to:
 
-- `artifacts/migrations/all.sql`: all six modules, in application order.
+- `artifacts/migrations/all.sql`: all eight modules, in application order.
 - `artifacts/migrations/<ContextName>.sql`: individual module scripts.
 
 Generated SQL is ignored by git; migrations and snapshots are checked-in source. Optional output directory:
@@ -76,12 +78,16 @@ Useful psql commands:
 \dn
 \dt *.*
 \d customers.customers
+\d vendors.vendors
 \d inventory.items
 \d sales.sales_orders
 \d sales.sales_order_lines
+\d purchasing.purchase_orders
+\d purchasing.purchase_order_lines
 \d gl.journal_entries
 \d gl.postings
 \ds customers.*
+\ds vendors.*
 \ds inventory.*
 ```
 
@@ -107,7 +113,7 @@ The business contexts do not automatically discover the deployment migrations as
 
 These are **initial** migrations reflecting the current model, not upgrades from old EnsureCreated schemas. In particular, Customers starts with customer_number and its sequence; it does not rename an older number column. Existing tables with no migration history will conflict with the initial CREATE TABLE operations. Back up any valuable data and plan a deliberate baseline/data migration; do not fake history entries or drop tables to force this through.
 
-Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply all six modules twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
+Existing module tests still use isolated EnsureCreated databases. Migration integration tests create uniquely named disposable databases, apply all eight modules twice, and remove only those generated databases. They cover both EF application and idempotent SQL, and verify that model snapshots are current:
 
 ```bash
 dotnet test tests/DERP.Migrations.Tests

@@ -12,8 +12,10 @@
     <ProjectReference Include="../DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../DERP.IAM/DERP.IAM.csproj" />
     <ProjectReference Include="../DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../DERP.Vendors/DERP.Vendors.csproj" />
     <ProjectReference Include="../DERP.Inventory/DERP.Inventory.csproj" />
     <ProjectReference Include="../DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../DERP.Sales/DERP.Sales.csproj" />
+    <ProjectReference Include="../DERP.Purchasing/DERP.Purchasing.csproj" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,8 @@
 using DERP.Customers;
 using DERP.Inventory;
 using DERP.Sales;
+using DERP.Purchasing;
+using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -79,7 +81,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('configuration', 'IAM', 'customers', 'inventory', 'gl', 'sales')
+                  AND table_schema IN ('configuration', 'IAM', 'customers', 'vendors', 'inventory', 'gl', 'sales', 'purchasing')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -91,10 +93,32 @@ public sealed class MigrationPostgresTests
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",
                 "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
                 "customers.customers", "customers.__EFMigrationsHistory",
+                "vendors.vendors", "vendors.__EFMigrationsHistory",
                 "inventory.items", "inventory.__EFMigrationsHistory",
                 "gl.accounts", "gl.journal_entries", "gl.postings", "gl.__EFMigrationsHistory",
                 "sales.sales_orders", "sales.sales_order_lines", "sales.__EFMigrationsHistory",
+                "purchasing.purchase_orders", "purchasing.purchase_order_lines", "purchasing.__EFMigrationsHistory",
             }));
+
+            var vendors = contexts.OfType<VendorsDbContext>().Single();
+            var vendor = new Vendor("Migration vendor");
+            vendors.Add(vendor);
+            await vendors.SaveChangesAsync();
+            Assert.That(vendor.Number, Is.EqualTo("000001"));
+            var vendorId = vendor.Id;
+            vendor.ChangeNumber("SUPPLIER-001");
+            vendor.UpdateContact("Buyer contact", "orders@example.com", "555");
+            vendor.Deactivate();
+            await vendors.SaveChangesAsync();
+            vendors.ChangeTracker.Clear();
+            var storedVendor = await vendors.Vendors.SingleAsync();
+            Assert.Multiple(() =>
+            {
+                Assert.That(storedVendor.Id, Is.EqualTo(vendorId));
+                Assert.That(storedVendor.Number, Is.EqualTo("SUPPLIER-001"));
+                Assert.That(storedVendor.ContactName, Is.EqualTo("Buyer contact"));
+                Assert.That(storedVendor.IsActive, Is.False);
+            });
 
             var customers = contexts.OfType<CustomersDbContext>().Single();
             var customer = new Customer("Migration customer");
@@ -159,6 +183,60 @@ public sealed class MigrationPostgresTests
             // This slice allows deleting an order; its lines are not independent documents.
             await sales.SalesOrders.ExecuteDeleteAsync();
             Assert.That(await sales.SalesOrderLines.CountAsync(), Is.Zero);
+
+            var purchasing = contexts.OfType<PurchasingDbContext>().Single();
+            var purchase = new PurchaseOrder(vendorId, new DateOnly(2026, 10, 20));
+            var purchaseLine = purchase.AddLine(item.Id, 3.5m, 7.25m);
+            var otherPurchaseLine = purchase.AddLine(item.Id, 1m, 0m);
+            purchasing.Add(purchase);
+            await purchasing.SaveChangesAsync();
+            Assert.That(purchase.Number, Is.EqualTo("000001"));
+            var otherPurchase = new PurchaseOrder(vendorId, purchase.OrderDate);
+            purchasing.Add(otherPurchase);
+            await purchasing.SaveChangesAsync();
+            Assert.That(otherPurchase.Number, Is.EqualTo("000002"));
+
+            storedVendor.ChangeNumber("RENAMED-VENDOR");
+            item.ChangeNumber("PURCHASING-ITEM");
+            item.ChangeStandardPrice(199m); // selling price is not the purchase cost
+            await vendors.SaveChangesAsync();
+            await inventory.SaveChangesAsync();
+            purchasing.ChangeTracker.Clear();
+            var loadedPurchase = await purchasing.PurchaseOrders.Include(o => o.Lines)
+                .SingleAsync(o => o.Id == purchase.Id);
+            Assert.Multiple(() =>
+            {
+                Assert.That(loadedPurchase.VendorId, Is.EqualTo(vendorId));
+                Assert.That(loadedPurchase.OrderDate, Is.EqualTo(purchase.OrderDate));
+                Assert.That(loadedPurchase.Lines, Has.Count.EqualTo(2));
+                var loadedLine = loadedPurchase.Lines.Single(l => l.Id == purchaseLine.Id);
+                Assert.That(loadedLine.ItemId, Is.EqualTo(item.Id));
+                Assert.That(loadedLine.Quantity, Is.EqualTo(3.5m));
+                Assert.That(loadedLine.UnitCost, Is.EqualTo(7.25m));
+            });
+
+            await Reject($"UPDATE purchasing.purchase_orders SET vendor_id = '{Guid.NewGuid()}' WHERE id = '{purchase.Id}'",
+                PostgresErrorCodes.ForeignKeyViolation);
+            await Reject($"UPDATE purchasing.purchase_order_lines SET item_id = '{Guid.NewGuid()}' WHERE id = '{purchaseLine.Id}'",
+                PostgresErrorCodes.ForeignKeyViolation);
+            await Reject($"UPDATE purchasing.purchase_order_lines SET purchase_order_id = '{Guid.NewGuid()}' WHERE id = '{purchaseLine.Id}'",
+                PostgresErrorCodes.ForeignKeyViolation);
+            await Reject($"DELETE FROM vendors.vendors WHERE id = '{vendorId}'", PostgresErrorCodes.RestrictViolation);
+            // Sales orders are already gone, so only Purchasing can block item deletion here.
+            await Reject($"DELETE FROM inventory.items WHERE id = '{item.Id}'", PostgresErrorCodes.RestrictViolation);
+            foreach (var assignment in new[] { "quantity = 0", "quantity = -1", "quantity = 'NaN'",
+                         "unit_cost = -1", "unit_cost = 'NaN'", "line_number = 0" })
+                await Reject($"UPDATE purchasing.purchase_order_lines SET {assignment} WHERE id = '{purchaseLine.Id}'",
+                    PostgresErrorCodes.CheckViolation);
+            await Reject($"UPDATE purchasing.purchase_order_lines SET line_number = 1 WHERE id = '{otherPurchaseLine.Id}'",
+                PostgresErrorCodes.UniqueViolation);
+            await Reject($"UPDATE purchasing.purchase_orders SET order_number = '000001' WHERE id = '{otherPurchase.Id}'",
+                PostgresErrorCodes.UniqueViolation);
+
+            await purchasing.PurchaseOrders.ExecuteDeleteAsync();
+            Assert.That(await purchasing.PurchaseOrderLines.CountAsync(), Is.Zero);
+            Assert.That(await vendors.Vendors.CountAsync(), Is.EqualTo(1));
+            Assert.That(await inventory.Items.CountAsync(), Is.EqualTo(1));
         }
         finally
         {
