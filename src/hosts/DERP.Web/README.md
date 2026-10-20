@@ -25,6 +25,11 @@ This is a **local dev/test workbench**, with login intentionally deferred while 
 operations. Neither is authentication or production authorization. This adapter is used in every hosting
 environment, so changing the environment name does not secure the app. Keep it off public networks.
 Forms retain antiforgery, input/domain validation, stale-version feedback and posted-document protections.
+Business edit and inquiry forms and their editable fields explicitly use `autocomplete="off"`: customer/vendor contacts are other
+people's records, not the operator's saved browser profile. Contact email/phone inputs retain `email`/`tel`
+types for validation and mobile keyboards. Do not use personal-profile autofill tokens on ERP codes,
+account names, amounts or business dates; future operator-profile/login forms should use appropriate
+semantic tokens instead. Browser autocomplete is a hint, not a security or validation boundary.
 Process commands carry stable caller UUIDs across submission retries; successful writes redirect.
 Source journals cannot be modified through the manual journal editor.
 

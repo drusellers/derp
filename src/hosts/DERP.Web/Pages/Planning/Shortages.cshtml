@@ -5,10 +5,10 @@
 <p>Current snapshot, not historical as-of inventory. Advisory only: no reservations, proposals or automatic buying.</p>
 <p><a asp-page="/ProcureToPay/SupplierItems">Maintain supplier lead times</a> · <a asp-page="/ProcureToPay/Orders/Index">Purchase orders and delivery schedules</a></p>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="get" class="editor">
-    <label>Item number <input asp-for="ItemNumber" required /></label>
-    <label>Location code <input asp-for="LocationCode" required /></label>
-    <label>Planning date <input asp-for="PlanningDate" type="date" required /></label>
+<form method="get" class="editor" autocomplete="off">
+    <label>Item number <input asp-for="ItemNumber" required autocomplete="off" /></label>
+    <label>Location code <input asp-for="LocationCode" required autocomplete="off" /></label>
+    <label>Planning date <input asp-for="PlanningDate" type="date" required autocomplete="off" /></label>
     <button type="submit">Preview shortages</button>
 </form>
 @if (Model.Preview is { } preview)

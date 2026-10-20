@@ -6,8 +6,8 @@
 <p class="eyebrow">General Ledger</p>
 <h1>Chart of accounts</h1>
 <p><a asp-page="./Edit">New account</a></p>
-<form method="get" class="filters">
-    <label>Number or name <input asp-for="Search" type="search" /></label>
+<form method="get" class="filters" autocomplete="off">
+    <label>Number or name <input asp-for="Search" type="search" autocomplete="off" /></label>
     <button type="submit">Search</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>

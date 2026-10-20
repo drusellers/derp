@@ -11,9 +11,9 @@
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.Document.Status == DERP.Payables.DocumentStatus.Draft)
 {
-    <form method="post" class="filters">
+    <form method="post" class="filters" autocomplete="off">
         <input name="commandId" value="@Guid.NewGuid()" type="hidden" />
-        <label>Accounting date <input name="date" value="@Model.Today.ToString("yyyy-MM-dd")" type="date" required /></label>
+        <label>Accounting date <input name="date" value="@Model.Today.ToString("yyyy-MM-dd")" type="date" required autocomplete="off" /></label>
         <button type="submit">Post payment</button>
     </form>
 }

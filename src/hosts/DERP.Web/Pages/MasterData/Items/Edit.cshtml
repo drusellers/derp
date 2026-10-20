@@ -4,15 +4,15 @@
 <p><a asp-page="./Index">Items</a></p>
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor">
+<form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />
     <input asp-for="Input.Version" type="hidden" />
-    <label>Number <input asp-for="Input.Number" /></label>
+    <label>Number <input asp-for="Input.Number" autocomplete="off" /></label>
     <p class="muted">Leave number blank on creation for automatic numbering. Relationships use the stable UUID.</p>
-    <label>Name <input asp-for="Input.Name" /></label>
-    <label>Stocking unit <input asp-for="Input.StockingUnit" readonly="@(Model.Id is not null)" /></label>
-    <label>Standard price <input asp-for="Input.StandardPrice" type="number" min="0" step="0.0001" /></label>
-    <label>Description <textarea asp-for="Input.Description"></textarea></label>
+    <label>Name <input asp-for="Input.Name" autocomplete="off" /></label>
+    <label>Stocking unit <input asp-for="Input.StockingUnit" readonly="@(Model.Id is not null)" autocomplete="off" /></label>
+    <label>Standard price <input asp-for="Input.StandardPrice" type="number" min="0" step="0.0001" autocomplete="off" /></label>
+    <label>Description <textarea asp-for="Input.Description" autocomplete="off"></textarea></label>
     <p class="muted">Stocking unit is immutable after creation. Standard price is not stock valuation. Packaged measurement maintenance follows separately.</p>
     <button type="submit">Save item</button>
 </form>

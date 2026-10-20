@@ -6,8 +6,8 @@
 <p class="eyebrow">General Ledger</p>
 <h1>Journals</h1>
 <p><a asp-page="./New">New journal</a></p>
-<form method="get" class="filters">
-    <label>Status <select asp-for="Status" asp-items="Html.GetEnumSelectList<JournalEntryStatus>()"><option value="">All</option></select></label>
+<form method="get" class="filters" autocomplete="off">
+    <label>Status <select asp-for="Status" asp-items="Html.GetEnumSelectList<JournalEntryStatus>()" autocomplete="off"><option value="">All</option></select></label>
     <button type="submit">Filter</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>

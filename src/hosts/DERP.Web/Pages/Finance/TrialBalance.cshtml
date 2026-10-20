@@ -5,8 +5,8 @@
 }
 <p class="eyebrow">General Ledger</p>
 <h1>Trial balance</h1>
-<form method="get" class="filters">
-    <label>As of <input asp-for="AsOf" type="date" /></label>
+<form method="get" class="filters" autocomplete="off">
+    <label>As of <input asp-for="AsOf" type="date" autocomplete="off" /></label>
     <button type="submit">Run report</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>

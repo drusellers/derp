@@ -5,11 +5,11 @@
 }
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor">
+<form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.Version" type="hidden" />
-    <label>Number <input asp-for="Input.Number" readonly="@(Model.Id is not null)" /></label>
-    <label>Name <input asp-for="Input.Name" /></label>
-    <label>Type <select asp-for="Input.Type" asp-items="Html.GetEnumSelectList<AccountType>()"></select></label>
+    <label>Number <input asp-for="Input.Number" readonly="@(Model.Id is not null)" autocomplete="off" /></label>
+    <label>Name <input asp-for="Input.Name" autocomplete="off" /></label>
+    <label>Type <select asp-for="Input.Type" asp-items="Html.GetEnumSelectList<AccountType>()" autocomplete="off"></select></label>
     <p class="muted">Existing account numbers and types cannot be changed.</p>
     <label><span><input asp-for="Input.IsActive" /> Active</span></label>
     <button type="submit">Save account</button>

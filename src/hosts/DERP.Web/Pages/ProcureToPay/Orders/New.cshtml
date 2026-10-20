@@ -3,10 +3,10 @@
 @{ ViewData["Title"] = "New purchase order"; }
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor">
+<form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.Id" type="hidden" />
     <input asp-for="Input.CommandId" type="hidden" />
-    <label>Vendor number <input asp-for="Input.PartnerNumber" /></label>
-    <label>Order date <input asp-for="Input.Date" type="date" /></label>
+    <label>Vendor number <input asp-for="Input.PartnerNumber" autocomplete="off" /></label>
+    <label>Order date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     <button type="submit">Create draft order</button>
 </form>

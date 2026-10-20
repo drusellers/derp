@@ -4,8 +4,8 @@
 <p class="eyebrow">Shared masters</p>
 <h1>Vendors</h1>
 <p><a asp-page="./Edit" asp-route-id="">New vendor</a></p>
-<form method="get" class="filters">
-    <label>Search <input asp-for="Search" type="search" /></label>
+<form method="get" class="filters" autocomplete="off">
+    <label>Search <input asp-for="Search" type="search" autocomplete="off" /></label>
     <button type="submit">Search</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>

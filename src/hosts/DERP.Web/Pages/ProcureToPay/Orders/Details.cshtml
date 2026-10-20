@@ -29,9 +29,9 @@
 <p class="muted">All actions execute existing business rules. Add/change lines requires a draft. Schedule changes logistics, not agreed terms.
 Receive posts selected line quantity to stock and receipt accrual.
 Prepare invoice selects all remaining received quantities. Date means need/expected date for scheduling, document date for other actions.</p>
-<form method="post" class="editor">
+<form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.CommandId" type="hidden" />
-    <label>Action <select asp-for="Input.Action">
+    <label>Action <select asp-for="Input.Action" autocomplete="off">
         <option value="AddLine">Add draft line</option><option value="ChangeLine">Change draft line</option>
         <option value="Submit">Submit</option><option value="Revise">Revise rejected order</option>
         <option value="Cancel">Cancel</option><option value="Close">Close</option>
@@ -39,15 +39,15 @@ Prepare invoice selects all remaining received quantities. Date means need/expec
         <option value="Schedule">Schedule line</option><option value="Receive">Receive line quantity</option>
         <option value="PrepareInvoice">Prepare remaining invoice</option>
     </select></label>
-    <label>Item number (add line) <input asp-for="Input.ItemNumber" /></label>
-    <label>Line number (change / schedule / receive) <input asp-for="Input.LineNumber" type="number" min="0" /></label>
-    <label>Quantity <input asp-for="Input.Quantity" type="number" step="0.0001" min="0" /></label>
-    <label>Unit cost (add / change) <input asp-for="Input.Price" type="number" step="0.0001" min="0" /></label>
-    <label>Location code (schedule / receive) <input asp-for="Input.LocationCode" /></label>
-    <label>Date <input asp-for="Input.Date" type="date" /></label>
-    <label>Invoice due date <input asp-for="Input.DueDate" type="date" /></label>
-    <label>Vendor invoice number (prepare invoice) <input asp-for="Input.VendorInvoiceNumber" /></label>
-    <label>Cancellation reason <input asp-for="Input.Reason" /></label>
+    <label>Item number (add line) <input asp-for="Input.ItemNumber" autocomplete="off" /></label>
+    <label>Line number (change / schedule / receive) <input asp-for="Input.LineNumber" type="number" min="0" autocomplete="off" /></label>
+    <label>Quantity <input asp-for="Input.Quantity" type="number" step="0.0001" min="0" autocomplete="off" /></label>
+    <label>Unit cost (add / change) <input asp-for="Input.Price" type="number" step="0.0001" min="0" autocomplete="off" /></label>
+    <label>Location code (schedule / receive) <input asp-for="Input.LocationCode" autocomplete="off" /></label>
+    <label>Date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
+    <label>Invoice due date <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
+    <label>Vendor invoice number (prepare invoice) <input asp-for="Input.VendorInvoiceNumber" autocomplete="off" /></label>
+    <label>Cancellation reason <input asp-for="Input.Reason" autocomplete="off" /></label>
     <button type="submit">Execute operation</button>
 </form>
 @if (Model.SchedulePreview is { } preview)

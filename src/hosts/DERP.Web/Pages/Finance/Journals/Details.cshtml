@@ -37,11 +37,11 @@ else
 @if (Model.Journal.Status == JournalEntryStatus.Draft && Model.Journal.SourceModule is null)
 {
     <h2>Append posting</h2>
-    <form method="post" asp-page-handler="Add" class="filters">
+    <form method="post" asp-page-handler="Add" class="filters" autocomplete="off">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
-        <label>Account number <input name="accountNumber" maxlength="50" required /></label>
-        <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required /></label>
-        <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required /></label>
+        <label>Account number <input name="accountNumber" maxlength="50" required autocomplete="off" /></label>
+        <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required autocomplete="off" /></label>
+        <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required autocomplete="off" /></label>
         <button type="submit">Append line</button>
     </form>
     <h2>Posting validation</h2>
@@ -49,7 +49,7 @@ else
     {
         <p class="notice">@error</p>
     }
-    <form method="post" asp-page-handler="Post">
+    <form method="post" asp-page-handler="Post" autocomplete="off">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
         <button type="submit" disabled="@(!Model.Validation.CanPost)">Post journal</button>
     </form>

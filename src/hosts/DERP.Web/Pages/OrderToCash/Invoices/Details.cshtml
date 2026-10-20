@@ -20,13 +20,13 @@
 </tbody></table>
 <h2>Invoice operation</h2>
 <p class="muted">Post a draft atomically to GL, cancel an unposted draft, or apply a posted receipt. Posted documents cannot be edited.</p>
-<form method="post" class="editor">
+<form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.CommandId" type="hidden" />
-    <label>Action <select asp-for="Input.Action"><option value="Post">Post invoice</option><option value="Cancel">Cancel draft</option><option value="Apply">Apply receipt</option></select></label>
-    <label>Accounting/application date <input asp-for="Input.Date" type="date" /></label>
-    <label>Receipt number (apply) <input asp-for="Input.ReceiptNumber" /></label>
-    <label>Amount (apply) <input asp-for="Input.Amount" type="number" min="0" step="0.01" /></label>
-    <label>Cancellation reason <input asp-for="Input.Reason" /></label>
+    <label>Action <select asp-for="Input.Action" autocomplete="off"><option value="Post">Post invoice</option><option value="Cancel">Cancel draft</option><option value="Apply">Apply receipt</option></select></label>
+    <label>Accounting/application date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
+    <label>Receipt number (apply) <input asp-for="Input.ReceiptNumber" autocomplete="off" /></label>
+    <label>Amount (apply) <input asp-for="Input.Amount" type="number" min="0" step="0.01" autocomplete="off" /></label>
+    <label>Cancellation reason <input asp-for="Input.Reason" autocomplete="off" /></label>
     <button type="submit">Execute operation</button>
 </form>
 <p><a asp-page="/OrderToCash/Receipts/New">Record customer receipt</a></p>

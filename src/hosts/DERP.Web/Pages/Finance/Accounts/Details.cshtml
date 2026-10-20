@@ -8,9 +8,9 @@
 <p><a asp-page="./Edit" asp-route-id="@Model.Account.Id">Edit account</a></p>
 <p>@Model.Account.Type · @(Model.Account.IsActive ? "Active" : "Inactive")</p>
 <h2>Posted activity</h2>
-<form method="get" class="filters">
-    <label>From <input asp-for="From" type="date" /></label>
-    <label>To <input asp-for="To" type="date" /></label>
+<form method="get" class="filters" autocomplete="off">
+    <label>From <input asp-for="From" type="date" autocomplete="off" /></label>
+    <label>To <input asp-for="To" type="date" autocomplete="off" /></label>
     <button type="submit">View ledger</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>

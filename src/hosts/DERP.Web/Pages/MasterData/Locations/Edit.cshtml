@@ -4,12 +4,12 @@
 <p><a asp-page="./Index">Locations</a></p>
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor">
+<form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />
     <input asp-for="Input.Version" type="hidden" />
-    <label>Code <input asp-for="Input.Number" /></label>
+    <label>Code <input asp-for="Input.Number" autocomplete="off" /></label>
     <p class="muted">Leave code blank on creation for automatic numbering. Relationships use the stable UUID.</p>
-    <label>Name <input asp-for="Input.Name" /></label>
+    <label>Name <input asp-for="Input.Name" autocomplete="off" /></label>
     <label><span><input asp-for="Input.IsActive" /> Active</span></label>
     <button type="submit">Save location</button>
 </form>
