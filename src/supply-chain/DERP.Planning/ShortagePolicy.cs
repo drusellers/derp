@@ -4,7 +4,8 @@ public sealed record PlanningDemand(Guid OrderId, Guid LineId, Guid OrderVersion
     DateOnly NeedDate, decimal Quantity);
 public sealed record PlanningSupply(string Kind, Guid SourceId, Guid SourceVersion, Guid? ScheduleVersion,
     DateOnly AvailableDate, decimal Quantity);
-public sealed record SupplierLeadTime(Guid VendorId, Guid Version, int CalendarDays, Guid? VendorVersion = null);
+public sealed record SupplierLeadTime(Guid VendorId, Guid Version, int CalendarDays, Guid? VendorVersion = null,
+    decimal UnitPrice = 0, string VendorItemNumber = "", bool IsPreferred = false);
 public sealed record SupplyCoverage(string Kind, Guid SourceId, decimal Quantity);
 public sealed record PurchaseTiming(Guid VendorId, DateOnly OrderBy, bool ExpediteRequired);
 public sealed record DemandCoverage(PlanningDemand Demand, DateOnly EffectiveNeedDate, decimal Covered, decimal Shortage,

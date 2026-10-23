@@ -4,62 +4,98 @@
     {
       "vendorNumber": "VEND-THREAD",
       "itemNumber": "V23-LOGO-BLK-S",
-      "leadTimeDays": 7
+      "leadTimeDays": 7,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-LOGO-BLK-S",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-THREAD",
       "itemNumber": "V23-LOGO-BLK-M",
-      "leadTimeDays": 7
+      "leadTimeDays": 7,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-LOGO-BLK-M",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-THREAD",
       "itemNumber": "V23-LOGO-BLK-L",
-      "leadTimeDays": 7
+      "leadTimeDays": 7,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-LOGO-BLK-L",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-THREAD",
       "itemNumber": "V23-LOGO-WHT-S",
-      "leadTimeDays": 7
+      "leadTimeDays": 7,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-LOGO-WHT-S",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-THREAD",
       "itemNumber": "V23-LOGO-WHT-M",
-      "leadTimeDays": 7
+      "leadTimeDays": 7,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-LOGO-WHT-M",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-THREAD",
       "itemNumber": "V23-LOGO-WHT-L",
-      "leadTimeDays": 7
+      "leadTimeDays": 7,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-LOGO-WHT-L",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-INK",
       "itemNumber": "V23-ORBIT-BLK-S",
-      "leadTimeDays": 14
+      "leadTimeDays": 14,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-ORBIT-BLK-S",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-INK",
       "itemNumber": "V23-ORBIT-BLK-M",
-      "leadTimeDays": 14
+      "leadTimeDays": 14,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-ORBIT-BLK-M",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-INK",
       "itemNumber": "V23-ORBIT-BLK-L",
-      "leadTimeDays": 14
+      "leadTimeDays": 14,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-ORBIT-BLK-L",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-INK",
       "itemNumber": "V23-ORBIT-WHT-S",
-      "leadTimeDays": 14
+      "leadTimeDays": 14,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-ORBIT-WHT-S",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-INK",
       "itemNumber": "V23-ORBIT-WHT-M",
-      "leadTimeDays": 14
+      "leadTimeDays": 14,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-ORBIT-WHT-M",
+      "isPreferred": false
     },
     {
       "vendorNumber": "VEND-INK",
       "itemNumber": "V23-ORBIT-WHT-L",
-      "leadTimeDays": 14
+      "leadTimeDays": 14,
+      "unitPrice": 1,
+      "vendorItemNumber": "DEMO-V23-ORBIT-WHT-L",
+      "isPreferred": false
     }
   ]
 }

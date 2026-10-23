@@ -1,27 +1,60 @@
 @page "/master-data/customers/{id:guid}/addresses"
 @model DERP.Web.Pages.MasterData.Customers.AddressesModel
 @{ ViewData["Title"] = "Customer addresses"; }
-<h1>Customer bill-to and ship-to addresses</h1>
-<div asp-validation-summary="All"></div>
+@section Scripts {
+    <script defer src="~/dist/address-form.js" asp-append-version="true"></script>
+}
+<h1>Customer addresses</h1>
+<p><a asp-page="Edit" asp-route-id="@RouteData.Values["id"]">Back to customer</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Editing)
+{
+    <h2>Edit @(Model.Input.ShipTo ? "ship-to" : "bill-to") address</h2>
+    <form method="post" class="editor" autocomplete="off">
+        <input asp-for="Input.ShipTo" type="hidden" />
+        @Html.EditorFor(m => m.Input, "CustomerAddress")
+        <button>Save address</button>
+        <a asp-page="Addresses" asp-route-id="@RouteData.Values["id"]">Cancel</a>
+    </form>
+}
+else
+{
+    <h2>Add addresses</h2>
+    <form method="post" asp-page-handler="Pair" class="address-form" autocomplete="off"
+          x-data="{ sameAsBilling: @(Model.SameAsBilling ? "true" : "false") }"
+          hx-post="@Url.Page(null, "Pair", new { id = RouteData.Values["id"] })"
+          hx-target="#main" hx-select="#main" hx-swap="outerHTML" hx-disabled-elt="find button">
+        <div class="address-blocks">
+            <fieldset class="address-block">
+                <legend>Bill-to address</legend>
+                @Html.EditorFor(m => m.Input, "CustomerAddress")
+            </fieldset>
+            <div>
+                <label class="address-same"><input asp-for="SameAsBilling" x-model="sameAsBilling" aria-controls="shipping-address" x-bind:aria-expanded="!sameAsBilling" /> Ship to same as bill to</label>
+                <p x-show="sameAsBilling">The billing address will also be saved as the shipping address.</p>
+                <fieldset id="shipping-address" class="address-block" x-show="!sameAsBilling">
+                    <legend>Ship-to address</legend>
+                    @Html.EditorFor(m => m.Shipping, "CustomerAddress")
+                </fieldset>
+            </div>
+        </div>
+        <button>Save addresses</button>
+    </form>
+}
 @if (Model.Addresses is { } addresses)
 {
-    <h2>Ship-to</h2>
-    <ul>@foreach (var a in addresses.ShipTos) { <li><a asp-route-addressId="@a.Id" asp-route-shipTo="true">@a.Code</a> — @a.Address().Name · @a.Address().City · Active: @a.IsActive</li> }</ul>
-    <h2>Bill-to</h2>
-    <ul>@foreach (var a in addresses.BillTos) { <li><a asp-route-addressId="@a.Id" asp-route-shipTo="false">@a.Code</a> — @a.Address().Name · @a.Address().City · Active: @a.IsActive</li> }</ul>
+    <h2>Saved addresses</h2>
+    <div class="address-blocks">
+        <section>
+            <h3>Bill-to</h3>
+            @if (addresses.BillTos.Count == 0) { <p>No bill-to addresses yet.</p> }
+            <ul>@foreach (var a in addresses.BillTos) { <li><a asp-route-addressId="@a.Id" asp-route-shipTo="false">@a.Code</a> — @a.Address().Name · @a.Address().City · @(a.IsActive ? "Active" : "Inactive")</li> }</ul>
+        </section>
+        <section>
+            <h3>Ship-to</h3>
+            @if (addresses.ShipTos.Count == 0) { <p>No ship-to addresses yet.</p> }
+            <ul>@foreach (var a in addresses.ShipTos) { <li><a asp-route-addressId="@a.Id" asp-route-shipTo="true">@a.Code</a> — @a.Address().Name · @a.Address().City · @(a.IsActive ? "Active" : "Inactive")</li> }</ul>
+        </section>
+    </div>
 }
-<form method="post" autocomplete="off">
-    <input asp-for="Input.Id" type="hidden" /><input asp-for="Input.Version" type="hidden" />
-    <label><input asp-for="Input.ShipTo" autocomplete="off" /> Ship-to (unchecked = bill-to)</label>
-    <label><input asp-for="Input.IsActive" autocomplete="off" /> Active</label>
-    <label>Code <input asp-for="Input.Code" autocomplete="off" /></label>
-    <label>Recipient <input asp-for="Input.Name" autocomplete="off" /></label>
-    <label>Address line 1 <input asp-for="Input.Line1" autocomplete="off" /></label>
-    <label>Address line 2 <input asp-for="Input.Line2" autocomplete="off" /></label>
-    <label>City <input asp-for="Input.City" autocomplete="off" /></label>
-    <label>State / province <input asp-for="Input.Region" autocomplete="off" /></label>
-    <label>Postal code <input asp-for="Input.PostalCode" autocomplete="off" /></label>
-    <label>Country (two-letter code) <input asp-for="Input.CountryCode" autocomplete="off" /></label>
-    <button>Save address</button>
-</form>
 <p>Referenced addresses are retained. Orders snapshot postal details; editing this master never silently changes an order.</p>

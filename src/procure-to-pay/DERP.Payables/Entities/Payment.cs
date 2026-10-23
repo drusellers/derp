@@ -5,7 +5,7 @@ namespace DERP.Payables;
 public sealed class Payment : Entity<Guid>
 {
     private Payment() { }
-    public Payment(Guid id, Guid vendorId, DateOnly paymentDate, decimal amount, string reference)
+    public Payment(Guid id, Guid vendorId, DateOnly paymentDate, decimal amount, string reference, Guid? sourceOrderId = null)
     {
         Rules.Id(id); Rules.Id(vendorId); Rules.Money(amount);
         ArgumentException.ThrowIfNullOrWhiteSpace(reference);
@@ -16,7 +16,11 @@ public sealed class Payment : Entity<Guid>
         PaymentDate = paymentDate;
         Amount = amount;
         Reference = reference;
+        if (sourceOrderId is { } origin) Rules.Id(origin);
+        SourceOrderId = sourceOrderId;
     }
+    /// <summary>Creation provenance only; not a funding assignment or settlement.</summary>
+    public Guid? SourceOrderId { get; private set; }
     public string Number { get; private set; } = string.Empty;
     public Guid VendorId { get; private set; }
     public DateOnly PaymentDate { get; private set; }

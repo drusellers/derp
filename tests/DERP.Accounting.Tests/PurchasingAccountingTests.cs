@@ -67,6 +67,7 @@ public sealed partial class PurchasingAccountingTests
         terms.Add(net); await terms.SaveChangesAsync();
         (await Ap.FinancialSettings.SingleAsync(p => p.Id == vendor.Id)).Change(net.Id, 1000000);
         await Ap.SaveChangesAsync();
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 0, 5, "SUP-ITEM");
         order = await workflow.CreatePurchaseOrder(Guid.NewGuid(),vendor.Id,Date);
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(),order.Id,item.Id,10,5);
         lineId = (await workflow.OrderLineage(order.Id)).Lines.Single().OrderLineId;

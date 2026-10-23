@@ -1,0 +1,8 @@
+@model ActionPanelModel
+<partial name="_DecisionActionHeader" model="Model.Definition.Owner" />
+<h2 id="@Model.HeadingId">@Model.Definition.Title</h2>
+@if (Model.Context is { Length: > 0 } context)
+{
+    <p class="action-panel__context">@context</p>
+}
+<p class="action-panel__description">@Model.Definition.Explanation</p>

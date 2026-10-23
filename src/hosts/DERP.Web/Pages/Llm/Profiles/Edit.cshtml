@@ -1,0 +1,32 @@
+@page "/llm/profiles/edit/{id:guid?}"
+@model DERP.Web.Pages.Llm.Profiles.EditModel
+@{ ViewData["Title"] = "LLM profile"; }
+<h1>LLM profile</h1>
+<p><a asp-page="Index">Profiles</a> · <a asp-page="../Models">Model approvals</a> · Environment: @Model.Scope</p>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Resolution is { } resolution) {
+<p>Saved policy: @(resolution.IsValid ? "Valid" : "Invalid") · Credentials: @(resolution.CredentialsPresent ? "Present (not verified)" : "Missing for one or more selections")</p>
+@foreach (var problem in resolution.Problems) { <p class="notice">@problem.Entry: @problem.Message</p> }
+<p>Policy version: <code>@resolution.PolicyVersion</code>. Revalidate when used; this is not a future execution authorization token.</p>
+}
+<form method="post" class="editor" autocomplete="off">
+<input asp-for="Input.Id" type="hidden" /><input asp-for="Input.ExpectedVersion" type="hidden" />
+<label asp-for="Input.Name">Profile name</label><input asp-for="Input.Name" maxlength="100" />
+<label><input asp-for="Input.IsActive" /> Active</label>
+<p>System One is the frontline orchestrator. Add zero or more System Two specialists; each named entry fixes a model and an optional effort. Multiple entries may use the same model at different efforts. Blank effort means provider default, never an invented medium.</p>
+@for (var i = 0; i < Model.Input.Entries.Count; i++) { var entry = Model.Input.Entries[i];
+<fieldset><legend>@(entry.Role == "systemone" ? "System One" : "System Two")</legend>
+<input asp-for="Input.Entries[i].Role" type="hidden" />
+<label asp-for="Input.Entries[i].Alias">Entry name</label><input asp-for="Input.Entries[i].Alias" maxlength="100" />
+<label asp-for="Input.Entries[i].ApprovedModelId">Approved model</label><select asp-for="Input.Entries[i].ApprovedModelId"><option value="">Choose a model</option>
+@foreach (var a in Model.Approvals) { <option value="@a.Approval.Id">@a.Approval.Provider / @a.Approval.ModelId @(a.Approval.IsApproved ? "" : "(revoked)")</option> }
+</select>
+<label asp-for="Input.Entries[i].Effort">Reasoning effort (optional exact label)</label><input asp-for="Input.Entries[i].Effort" maxlength="100" />
+@{ var selected = Model.Approvals.SingleOrDefault(a => a.Approval.Id == entry.ApprovedModelId); }
+<p>Declared effort choices: @(selected?.Model.Facts.Efforts is { } efforts ? string.Join(", ", efforts) : "Unknown / none declared"). Only supported effort labels can be saved.</p>
+@if (entry.Role == "systemtwo") { <button type="submit" asp-page-handler="Rows" name="removeAlias" value="@entry.Alias" formnovalidate>Remove this entry (unsaved)</button> }
+</fieldset>
+}
+<button type="submit" asp-page-handler="Rows" formnovalidate>Add a System Two entry (unsaved)</button>
+<button type="submit">Save profile</button>
+</form>

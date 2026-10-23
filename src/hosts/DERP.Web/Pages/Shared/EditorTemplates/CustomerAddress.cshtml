@@ -1,0 +1,14 @@
+@model DERP.Web.Pages.MasterData.Customers.AddressesModel.AddressInput
+<input asp-for="Id" type="hidden" />
+<input asp-for="Version" type="hidden" />
+<label>Code <input asp-for="Code" autocomplete="off" /></label>
+<label>Recipient <input asp-for="Name" autocomplete="off" /></label>
+<label>Address line 1 <input asp-for="Line1" autocomplete="off" /></label>
+<label>Address line 2 <input asp-for="Line2" autocomplete="off" /></label>
+<div class="address-locality">
+    <label>City <input asp-for="City" autocomplete="off" /></label>
+    <label>State / province <input asp-for="Region" autocomplete="off" /></label>
+    <label>Postal code <input asp-for="PostalCode" autocomplete="off" /></label>
+    <label>Country (two-letter code) <input asp-for="CountryCode" maxlength="2" autocomplete="off" /></label>
+</div>
+<label><input asp-for="IsActive" autocomplete="off" /> Active</label>

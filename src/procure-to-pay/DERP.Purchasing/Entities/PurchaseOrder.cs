@@ -37,24 +37,31 @@ public sealed class PurchaseOrder : Entity<Guid>
             .Concat(LegacySubmissionGraph.Nodes).ToArray()),
         Array.AsReadOnly(LegacySubmissionGraph.Outcomes.Append(new DecisionOutcome("denied", "Permission denied; unchanged")).ToArray()));
 
-    public static DecisionGraph SubmissionGraph { get; } = new("SubmitPurchaseOrder", 3, PermissionSubmissionGraph.Start,
+    public static DecisionGraph CreditSubmissionGraph { get; } = new("SubmitPurchaseOrder", 3, PermissionSubmissionGraph.Start,
         Array.AsReadOnly(PermissionSubmissionGraph.Nodes.Select(n => n.Id == "lines" ? n with { Yes = "credit" } : n)
             .Append(new DecisionNode("credit", "PREPAY commitment or projected supplier exposure is within supplier credit limit?", "accepted", "rejected")).ToArray()),
         PermissionSubmissionGraph.Outcomes);
 
-    public DecisionEvaluation EvaluateSubmission(bool vendorActive, bool permitted = true, bool creditAllowed = true) => SubmissionGraph.Evaluate(id => id switch
+    public static DecisionGraph SubmissionGraph { get; } = new("SubmitPurchaseOrder", 4, CreditSubmissionGraph.Start,
+        Array.AsReadOnly(CreditSubmissionGraph.Nodes.Select(n => n.Id == "lines" ? n with { Yes = "supplier" } : n)
+            .Append(new DecisionNode("supplier", "Every item is linked to this vendor?", "credit", "rejected")).ToArray()),
+        CreditSubmissionGraph.Outcomes);
+
+    public DecisionEvaluation EvaluateSubmission(bool vendorActive, bool permitted = true, bool creditAllowed = true,
+        bool supplierLinked = true) => SubmissionGraph.Evaluate(id => id switch
     {
         "permitted" => permitted,
         "draft" => Status == PurchaseOrderStatus.Draft,
         "vendor" => vendorActive,
         "lines" => lines.Count > 0,
         "credit" => creditAllowed,
+        "supplier" => supplierLinked,
         _ => throw new InvalidOperationException("Unknown purchasing decision.")
     });
 
-    public DecisionEvaluation Submit(bool vendorActive, bool permitted = true, bool creditAllowed = true)
+    public DecisionEvaluation Submit(bool vendorActive, bool permitted = true, bool creditAllowed = true, bool supplierLinked = true)
     {
-        var result = EvaluateSubmission(vendorActive, permitted, creditAllowed);
+        var result = EvaluateSubmission(vendorActive, permitted, creditAllowed, supplierLinked);
         if (result.Outcome == "accepted") Status = PurchaseOrderStatus.Accepted;
         if (result.Outcome == "rejected") Status = PurchaseOrderStatus.Rejected;
         return result;
@@ -82,11 +89,11 @@ public sealed class PurchaseOrder : Entity<Guid>
     public IReadOnlyCollection<PurchaseOrderLine> Lines => lines.AsReadOnly();
 
     /// <summary>Pass the agreed unit cost explicitly; item master changes must not change this snapshot.</summary>
-    public PurchaseOrderLine AddLine(Guid itemId, decimal quantity, decimal unitCost)
+    public PurchaseOrderLine AddLine(Guid itemId, decimal quantity, decimal unitCost, string? vendorItemNumber = null)
     {
         Require(PurchaseOrderStatus.Draft);
         var lineNumber = lines.Count == 0 ? 1 : checked(lines.Max(l => l.LineNumber) + 1);
-        var line = new PurchaseOrderLine(Id, lineNumber, itemId, quantity, unitCost);
+        var line = new PurchaseOrderLine(Id, lineNumber, itemId, quantity, unitCost, vendorItemNumber);
         lines.Add(line);
         return line;
     }

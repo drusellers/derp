@@ -1,0 +1,28 @@
+@model OrderWorkspace
+@if (Model.Panel is { } panel)
+{
+    <action-panel model="panel" class="order-finance">
+        @if (Model.NeedsFunding && Model.SelectedAction is { IsInvoice: false })
+        {
+            <p class="action-panel__notice"><strong>@Model.Credit.Funded.ToString("N2") / @Model.Credit.OrderTotal.ToString("N2") funded · @Model.Shortfall.ToString("N2") still needed.</strong> Post and assign funding before @(Model.Purchasing ? "receiving" : "shipping").</p>
+        }
+        @if (Model.SelectedAction is { IsInvoice: true })
+        {
+            <partial name="_OrderInvoiceAction" model="Model" />
+        }
+        else
+        {
+            <partial name="_OrderCashAction" model="Model" />
+        }
+        <partial name="_OrderFinanceChoices" model="Model" />
+        @if (!Model.Purchasing)
+        {
+            <p class="action-panel__learn"><a asp-page="/OrderToCash/PaymentGuide" asp-fragment="payment-steps" target="_blank" rel="noopener">Learn why these are separate steps<span class="sr-only"> (opens in a new tab)</span></a></p>
+        }
+    </action-panel>
+}
+else if (Model.NeedsFunding)
+{
+    <p class="notice">@Model.Shortfall.ToString("N2") still needed. Choose an accounting action to continue funding this order.</p>
+    <partial name="_OrderFinanceChoices" model="Model" />
+}

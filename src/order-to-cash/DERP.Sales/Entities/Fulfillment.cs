@@ -25,13 +25,16 @@ public sealed class Shipment : Entity<Guid>
 {
     private readonly List<ShipmentLine> lines = [];
     private Shipment() { }
-    internal Shipment(Guid id, Guid orderId, DateOnly date)
+    internal Shipment(Guid id, Guid orderId, DateOnly date, string? freightProvider = null)
     {
         if (id == Guid.Empty || orderId == Guid.Empty || date == default) throw new ArgumentException("Shipment, order and date are required.");
+        if (freightProvider is { Length: > 100 }) throw new ArgumentException("Freight provider must be at most 100 characters.");
         Id = id; SalesOrderId = orderId; ShipmentDate = date;
+        FreightProvider = string.IsNullOrWhiteSpace(freightProvider) ? null : freightProvider.Trim();
     }
     public Guid SalesOrderId { get; private set; }
     public DateOnly ShipmentDate { get; private set; }
+    public string? FreightProvider { get; private set; }
     public IReadOnlyCollection<ShipmentLine> Lines => lines.AsReadOnly();
     internal void AddLine(Guid lineId, Guid itemId, Guid locationId, Guid movementId, decimal quantity, string description, string unit)
         => lines.Add(new ShipmentLine(Id, lineId, itemId, locationId, movementId, quantity, description, unit));

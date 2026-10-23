@@ -2,6 +2,7 @@ using System.Text.Json;
 using DERP.Configuration;
 using DERP.GL;
 using DERP.Email;
+using DERP.Llm;
 using DERP.Tax;
 
 namespace DERP.FunctionalDesign;
@@ -9,6 +10,7 @@ namespace DERP.FunctionalDesign;
 public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null);
 public sealed record DesignFacts(string Database, IReadOnlyList<ConfigurationEntry> Configuration, IReadOnlyList<DesignReference> References, IReadOnlyList<string> UsedArAccounts, string Server = "");
 public sealed record DesignPlanItem(string QuestionId, string State, string Explanation, string? Target = null, string? ActionLink = null);
+public sealed record ExistingDesignConfiguration(string QuestionId, string? Value, string? SourceEnvironment, bool Completed, string Explanation);
 public sealed record PlannedSetting(string QuestionId, string Key, string Value, string EnvironmentName, string Action,
     string? BeforeScopedValue, string? BeforeEffectiveValue, string? BeforeSourceEnvironment, Guid? ScopedVersion);
 public sealed record DesignPlan(Guid SessionId, Guid SessionVersion, string DefinitionHash, string Database, string EnvironmentName,
@@ -16,27 +18,35 @@ public sealed record DesignPlan(Guid SessionId, Guid SessionVersion, string Defi
     IReadOnlyList<DesignReference> References, DateTimeOffset EvaluatedAt)
 {
     public string Server { get; init; } = "";
+    public IReadOnlyList<ExistingDesignConfiguration> ExistingConfiguration { get; init; } = [];
 }
 
 /// <summary>Whitelisted binding v1. Definitions cannot name arbitrary settings, run scripts or bypass domain setup.</summary>
 public static class DesignBindings
 {
-    private static readonly IReadOnlyDictionary<string, (string Key, AccountType Type)> roles = new Dictionary<string, (string, AccountType)>
-    {
-        ["sales-ar"] = ("Sales:Accounts:Receivables", AccountType.Asset), ["sales-revenue"] = ("Sales:Accounts:Revenue", AccountType.Revenue),
-        ["sales-cash"] = ("Sales:Accounts:Cash", AccountType.Asset), ["sales-shipping"] = ("Sales:Accounts:ShippingRevenue", AccountType.Revenue),
-        ["sales-tax"] = ("Sales:Accounts:TaxPayable", AccountType.Liability)
-    };
+    private static readonly IReadOnlyDictionary<string, (string Key, AccountType Type)> roles =
+        DERP.OrderToCash.SalesPostingPolicy.Roles.ToDictionary(r => r.Binding, r => (r.Key, r.Type));
     public static IReadOnlyList<string> ConfigurationKeys => roles.Values.Select(r => r.Key)
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
-    public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id == "email-sending"
-        ? [EmailOptions.ProviderKey, EmailOptions.DirectoryKey] : ConfigurationKeys;
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable";
+    public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
+    {
+        "erp-roles-and-contacts" => [],
+        "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
+        "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
+        "sales-tax-and-posting" when definition.Header.Version >= 2 => [.. ConfigurationKeys, StubTaxOptions.ExemptionsKey],
+        // Credentials must never enter exported plans, answers or immutable FDD evidence.
+        "llm-configuration" when definition.Header.Version >= 3 => [],
+        "llm-configuration" => [LlmOptions.DefaultProviderKey],
+        _ => ConfigurationKeys
+    };
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "role-contact-name" or "role-contact-email" => kind == "text",
+        "llm-default-provider" or "llm-policy-decision" => kind == "single",
         "email-provider" => kind == "single", "email-directory" => kind == "text",
         "review-note" => kind == "essay", "intended-use" => kind == "multiple", "chart-loaded" or "manual-shipping" or "shipping-taxable" => kind == "boolean",
-        "customer-ship-to" => kind == "reference", "tax-provider" => kind == "single", "stub-rates" => kind == "json", _ => false
+        "customer-ship-to" => kind == "reference", "tax-provider" => kind == "single", "stub-rates" or "stub-exemptions" => kind == "json", _ => false
     };
     public static AccountType? ReferenceType(string binding) => roles.TryGetValue(binding, out var role) ? role.Type : null;
 
@@ -49,6 +59,25 @@ public static class DesignBindings
         ConfigurationEntry? Scoped(string key) => facts.Configuration.SingleOrDefault(e => e.NormalizedKey == DERP.Configuration.ConfigurationKeys.NormalizeKey(key) && e.EnvironmentName == session.EnvironmentName);
         ConfigurationEntry? Effective(string key) => facts.Configuration.Where(e => e.NormalizedKey == DERP.Configuration.ConfigurationKeys.NormalizeKey(key) && e.IsActive && !e.IsDeleted
             && (e.EnvironmentName == session.EnvironmentName || e.EnvironmentName == "")).OrderByDescending(e => e.EnvironmentName == session.EnvironmentName).FirstOrDefault();
+        var existingConfiguration = definition.Questions.Where(q => roles.ContainsKey(q.Binding)).Select(q =>
+        {
+            var role = roles[q.Binding];
+            var entry = Effective(role.Key);
+            var number = entry?.Value.Trim();
+            var account = facts.References.SingleOrDefault(r => r.Kind == "gl-account" && r.Number == number);
+            var explanation = account is null || !account.IsActive || account.AccountType != role.Type
+                ? $"Select an existing active {role.Type} account."
+                : roles.Values.Any(other => other.Key != role.Key && Effective(other.Key)?.Value.Trim() == number)
+                    ? "This account is assigned to another posting role; posting roles must be distinct."
+                : q.Binding == "sales-cash" && !string.IsNullOrWhiteSpace(Effective("Purchasing:Accounts:Cash")?.Value)
+                    && Effective("Purchasing:Accounts:Cash")!.Value.Trim() != number
+                    ? "Sales and Purchasing Cash mappings must agree."
+                : q.Binding == "sales-ar" && facts.UsedArAccounts.Any(used => used != number)
+                    ? "The AR control account differs from posted activity; an accounting migration/reconciliation plan is required."
+                : null;
+            return new ExistingDesignConfiguration(q.Id, number, entry?.EnvironmentName, explanation is null,
+                explanation ?? "Existing database mapping validated against current GL data. No interview answer or human review was inferred.");
+        }).ToArray();
         void Change(DesignQuestion q, string key, string value)
         {
             var scoped = Scoped(key); var effective = Effective(key);
@@ -60,7 +89,13 @@ public static class DesignBindings
         {
             if (!active.Contains(q.Id)) { items.Add(new(q.Id, "inactive", "Condition is not satisfied; any retained answer is ignored and no setting is removed.")); continue; }
             if (!answers.TryGetValue(q.Id, out var answer) || answer.Value.ValueKind == JsonValueKind.Null)
-            { items.Add(new(q.Id, q.Required ? "unanswered" : "optional", "No decided answer.")); continue; }
+            {
+                var existing = existingConfiguration.SingleOrDefault(c => c.QuestionId == q.Id);
+                items.Add(existing is { Completed: true }
+                    ? new(q.Id, "completed", existing.Explanation, roles[q.Binding].Key)
+                    : new(q.Id, q.Required ? "unanswered" : "optional", existing?.Explanation ?? "No decided answer."));
+                continue;
+            }
             if (roles.TryGetValue(q.Binding, out var role))
             {
                 var number = answer.Value.GetString()!;
@@ -72,6 +107,25 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "role-contact-name":
+                case "role-contact-email":
+                    var contact = answer.Value.GetString()!;
+                    var validContact = q.Binding == "role-contact-name"
+                        ? contact.Trim().Length is > 0 and <= 200
+                        : contact.Length <= 254 && global::System.Net.Mail.MailAddress.TryCreate(contact, out var address)
+                            && address.Address == contact && address.Host.Contains('.');
+                    items.Add(new(q.Id, validContact ? "decision" : "blocked",
+                        validContact ? "Retained business contact only; no user, access grant, email or notification routing is created."
+                            : "Supply a name of at most 200 characters or a single valid email address (no display name)."));
+                    break;
+                case "llm-policy-decision":
+                    items.Add(new(q.Id, "decision", "Reviewed intent only: no approval, profile, runtime default or inference is created. Complete explicit configuration in LLM management.", null, "/llm"));
+                    break;
+                case "llm-default-provider":
+                    var llmProvider = answer.Value.GetString();
+                    if (LlmOptions.ValidProvider(llmProvider)) Change(q, LlmOptions.DefaultProviderKey, llmProvider!);
+                    else items.Add(new(q.Id, "blocked", "Choose a supported legacy provider preference. This does not approve models or set the profile/System One default."));
+                    break;
                 case "email-provider":
                     var provider = answer.Value.GetString();
                     if (EmailOptions.ValidProvider(provider)) Change(q, EmailOptions.ProviderKey, provider!);
@@ -104,33 +158,37 @@ public static class DesignBindings
                     try
                     {
                         var rates = JsonSerializer.Deserialize<StubTaxRate[]>(answer.Value.GetRawText(), DesignDocuments.Json) ?? throw new ArgumentException("Supply a rate array.");
-                        if (rates.Any(r => r is null || string.IsNullOrWhiteSpace(r.Jurisdiction) || string.IsNullOrWhiteSpace(r.TaxType) || r.Jurisdiction.Length > 200 || r.TaxType.Length > 100
-                            || r.Rate < 0 || r.Rate > 1 || decimal.Round(r.Rate, 8) != r.Rate) || rates.Select(r => (r.Jurisdiction, r.TaxType)).Distinct().Count() != rates.Length)
-                            throw new ArgumentException("Invalid or duplicate simulated rates.");
+                        StubTaxOptions.ValidateRates(rates);
                         Change(q, "Tax:Stub:Rates", JsonSerializer.Serialize(rates, DesignDocuments.Json));
                     }
                     catch (Exception ex) when (ex is JsonException or ArgumentException) { items.Add(new(q.Id, "blocked", "Explicit simulated rates must match the documented jurisdiction/type/rate schema.")); }
                     break;
                 case "shipping-taxable": Change(q, "Tax:Stub:ShippingTaxable", answer.Value.GetBoolean() ? "true" : "false"); break;
+                case "stub-exemptions":
+                    try
+                    {
+                        var exemptions = StubTaxOptions.Parse<StubTaxExemption>(answer.Value.GetRawText());
+                        StubTaxOptions.ValidateExemptions(exemptions);
+                        if (exemptions.Any(e => !facts.References.Any(r => r.Kind == "customer" && r.Id == e.CustomerId)))
+                            throw new ArgumentException("Every exempt customer must exist.");
+                        Change(q, StubTaxOptions.ExemptionsKey, JsonSerializer.Serialize(exemptions, DesignDocuments.Json));
+                    }
+                    catch (ArgumentException) { items.Add(new(q.Id, "blocked", "Supply unique existing customer UUIDs and explicit single-line reasons (up to 500 characters). No customers or certificates are created.")); }
+                    break;
             }
         }
-        if (definition.Header.Id != "email-sending")
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,
                 Number = changes.SingleOrDefault(c => c.Key == role.Key)?.Value ?? Effective(role.Key)?.Value.Trim() }).Where(r => !string.IsNullOrWhiteSpace(r.Number)).ToArray();
-            if (resolved.Select(r => r.Number).Distinct(StringComparer.Ordinal).Count() != resolved.Length)
-                items.Add(new("posting-roles", "blocked", "All configured sales posting roles must be distinct, including preserved optional mappings."));
-            foreach (var role in resolved)
-                if (!facts.References.Any(r => r.Kind == "gl-account" && r.Number == role.Number && r.IsActive && r.AccountType == role.Type))
-                    items.Add(new("posting-roles", "blocked", $"Preserved/proposed mapping {role.Key} must reference an active {role.Type} account.", role.Key, "/finance/accounts"));
-            var cash = resolved.SingleOrDefault(r => r.Key == "Sales:Accounts:Cash")?.Number;
-            var purchasingCash = Effective("Purchasing:Accounts:Cash")?.Value.Trim();
-            if (cash is not null && purchasingCash is not null && cash != purchasingCash)
-                items.Add(new("shared-cash", "blocked", "Sales and Purchasing Cash mappings must agree. Resolve Purchasing setup explicitly; this questionnaire does not silently change it."));
-            var newAr = resolved.SingleOrDefault(r => r.Key == "Sales:Accounts:Receivables")?.Number;
-            if (facts.UsedArAccounts.Any(number => number != newAr))
-                items.Add(new("control-account", "blocked", "The existing AR control account has posted activity. Changing it needs an explicit accounting migration/reconciliation plan."));
+            var mappingErrors = DERP.OrderToCash.SalesPostingPolicy.Errors(
+                resolved.ToDictionary(r => r.Key, r => r.Number!),
+                facts.References.Where(r => r.Kind == "gl-account" && r.AccountType is not null)
+                    .Select(r => new DERP.OrderToCash.SalesPostingAccount(r.Number, r.IsActive, r.AccountType!.Value)).ToArray(),
+                Effective("Purchasing:Accounts:Cash")?.Value.Trim(), facts.UsedArAccounts);
+            foreach (var error in mappingErrors)
+                items.Add(new(error.Id, "blocked", error.Message));
             if (changes.Any(c => c.Key.StartsWith("Tax:", StringComparison.Ordinal) && c.Action != "Unchanged"))
                 items.Add(new("tax-calculation-refresh", "decision", "Tax settings affect subsequent calculations only. Explicitly review/recalculate affected draft orders; accepted orders and posted invoices are not re-rated."));
         }
@@ -143,6 +201,6 @@ public static class DesignBindings
         }, DesignDocuments.Json));
         return new(session.Id, session.Version, definition.Hash, facts.Database, session.EnvironmentName, fingerprint,
             !items.Any(i => i.State is "blocked" or "unanswered" or "manual-review"),
-            "Database scope only; not production readiness or effective host verification. Environment/CLI overrides and provider composition can differ.", items, changes, facts.References, at) { Server = facts.Server };
+            "Database scope only; not production readiness or effective host verification. Environment/CLI overrides and provider composition can differ.", items, changes, facts.References, at) { Server = facts.Server, ExistingConfiguration = existingConfiguration };
     }
 }

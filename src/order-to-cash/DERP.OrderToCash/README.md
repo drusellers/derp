@@ -1,12 +1,23 @@
 # DERP.OrderToCash
 
+## Order-local finance workspace
+
+DERP.Web composes inline cash entry/posting/assignment and invoice review/post/cancel/application
+over the existing `SalesAccounting` operations. `OrderFinance` supplies authorized, bounded current
+cash/invoice facts and batched balances; it neither approves commands nor changes documents.
+`RecordReceipt` retains its existing signature and adds an origin-aware overload. Nullable immutable
+origin is stored atomically and checked during replay, without counting it as funding.
+Order funding, invoice settlement and fulfillment remain independent. See
+[order workspace UI](../../../docs/ui-design.md#order-centered-department-actions).
+
+
 Order-to-cash integration: Sales → Stock / Receivables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. No generic workflow runtime or HTTP API is introduced.
 
-`SalesAccounting` takes an injected `NpgsqlDataSource`, `AccountingAccounts` (AR, revenue, cash UUIDs), `TimeProvider`, `ICurrentActor` and a required host-supplied `IOperationAuthorizer`. Audit identity is not authorization. The host owns/disposes the data source. It is not wired into DERP.Web yet; the common PGRest/business-operation boundary is still pending.
+`SalesAccounting` takes an injected `NpgsqlDataSource`, `AccountingAccounts` (AR, revenue, cash UUIDs), `TimeProvider`, `ICurrentActor` and a required host-supplied `IOperationAuthorizer`. Audit identity is not authorization. The host owns/disposes the data source. DERP.Web composes this boundary through `WebProcesses`; Razor handlers do not post documents through entity CRUD.
 
 ## Operations
 
-- `CreateOrder`, `AddOrderLine`, `ChangeOrderLine`: capture/edit draft intent with idempotent command receipts.
+- `CreateOrder`, `AddOrderLine`, `ChangeOrderLine`, `RemoveOrderLine`: capture/edit draft intent with idempotent command receipts. Add/change-line graphs v2 resolve omitted/null unit price from Inventory's current standard price within the transaction; explicit zero/overrides are preserved. The line/evidence snapshot the resolved price, and retries retain the original result even if the master price changes. Clearing the price on change-line explicitly reapplies the current item standard price; leaving the populated price unchanged preserves the agreed price. Graph v1 and explicit-price request identity remain interpretable. Removing a line reprices the order and invalidates current tax; retained tax references block deletion rather than discarding evidence.
 - `SubmitOrder`: evaluate the versioned acceptance graph; accept or reject the draft with a retained trace.
 - `ReviseOrder`, `CancelOrder`, `CloseOrder`: explicit lifecycle commands; cancellation requires no active invoices or shipments; closing requires all quantities posted to invoices and shipped (not paid).
 - `CancelDraftInvoice`: retain a draft as cancelled, recording actor/time/reason and releasing its quantity reservation. Posted invoices are immutable.

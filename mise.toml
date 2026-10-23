@@ -1,5 +1,6 @@
 [tools]
-dotnet = "10.0.300"
+dotnet = "10.0.400"
+node = "24"
 
 [env]
 ASPNETCORE_ENVIRONMENT = "Development"
@@ -15,6 +16,10 @@ run = "bash scripts/local-db.sh migrate"
 [tasks.web]
 description = "Run DERP.Web on http://localhost:5263 (run init first)."
 run = "bash scripts/local-db.sh web"
+
+[tasks."web:stop"]
+description = "Stop the DERP.Web instance listening on port 5263."
+run = "bash scripts/stop-web.sh"
 
 [tasks.cli]
 description = "Run DERP.CLI against the selected local database; forward CLI arguments."

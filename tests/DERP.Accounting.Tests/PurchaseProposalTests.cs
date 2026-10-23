@@ -14,13 +14,43 @@ public sealed partial class PurchasingAccountingTests
     private async Task<PurchaseProposal[]> Recommend(decimal quantity = 12)
     {
         await workflow.CancelPurchaseOrder(Guid.NewGuid(), order.Id, "Use proposal buying instead");
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 2);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 2, 5m, "SUP-ITEM");
         await Demand(quantity);
         await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
         return (await Proposals().List(item.Id, location.Id)).ToArray();
     }
     private ProposalConversion Conversion(PurchaseProposal p, decimal? quantity = null, decimal cost = 4) =>
         new(Guid.NewGuid(), item.Id, location.Id, Date, vendor.Id, Date, [new(p.Id, p.Version, quantity ?? p.Remaining, cost)]);
+
+    [Test]
+    public async Task Outstanding_work_is_paged_authorized_read_only_and_tracks_partial_conversion()
+    {
+        await workflow.CancelPurchaseOrder(Guid.NewGuid(), order.Id, "Use proposal work");
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 0, 5m, "WORK");
+        for (var day = 1; day <= 21; day++) await Demand(2, day);
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
+        var operations = await Planning.Operations.CountAsync();
+        var first = await Proposals().OutstandingWork();
+        var second = await Proposals().OutstandingWork(2);
+        Assert.That(first.Count, Is.EqualTo(21));
+        Assert.That(first.Rows.Count, Is.EqualTo(20));
+        Assert.That(second.Count, Is.EqualTo(21));
+        Assert.That(second.Rows.Count, Is.EqualTo(1));
+        Assert.That(first.Rows.Select(p => p.Id).Intersect(second.Rows.Select(p => p.Id)), Is.Empty);
+        Assert.That(first.Rows.Select(p => p.NeedDate), Is.Ordered);
+        Assert.That(await Planning.Operations.CountAsync(), Is.EqualTo(operations));
+        foreach (var denied in new[] { "ReadPlanning", "ReadPurchaseProposal", "ReadStock", "ReadSupplierItems", "ReadOrder", "ReadVendor" })
+            Assert.ThrowsAsync<UnauthorizedAccessException>(() => Proposals(new Deny(denied)).OutstandingWork(), denied);
+        var proposal = first.Rows[0];
+        await Proposals().Convert(Conversion(proposal, 1));
+        Assert.That((await Proposals().OutstandingWork()).Rows.Single(p => p.Id == proposal.Id).Remaining, Is.EqualTo(1));
+        var current = (await Proposals().Detail(proposal.Id)).Proposal;
+        await Proposals().Convert(Conversion(current));
+        Assert.That((await Proposals().OutstandingWork()).Count, Is.EqualTo(20));
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
+        Assert.That((await Proposals().OutstandingWork()).Rows.Select(p => p.Id), Does.Not.Contain(proposal.Id));
+        Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Proposals().OutstandingWork(0));
+    }
 
     [Test]
     public async Task Proposal_refresh_is_idempotent_supersedes_without_duplicate_intent_and_retains_evidence()
@@ -51,6 +81,8 @@ public sealed partial class PurchasingAccountingTests
         var po = await Po.PurchaseOrders.AsNoTracking().Include(o => o.Lines).SingleAsync(o => o.Id == result.PurchaseOrderId);
         Assert.That(po.Status, Is.EqualTo(PurchaseOrderStatus.Draft));
         Assert.That(po.Lines.Single().UnitCost, Is.EqualTo(3.25m));
+        Assert.That(po.Lines.Single().VendorItemNumber, Is.EqualTo("SUP-ITEM"));
+        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Snapshot.Suppliers.Single().UnitPrice, Is.EqualTo(5));
         Assert.That(po.Lines.Single().Quantity, Is.EqualTo(5));
         Assert.That((await Po.LineSchedules.SingleAsync(s => s.Id == po.Lines.Single().Id)).ExpectedDate, Is.EqualTo(Date.AddDays(3)));
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);

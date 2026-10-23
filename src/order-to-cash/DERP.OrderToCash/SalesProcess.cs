@@ -30,8 +30,9 @@ public sealed partial class SalesAccounting
         new("ShipOrder", "Accepted order", "Shipment + Stock issues", "Ship selected quantities atomically; no COGS yet"),
         new("AssignOrderPayment", "Posted receipt", "Order funding", "Assign on-account cash to one order; no new GL entry"),
         new("CreateOrder", "None", "Draft order", "Capture intent; no accounting effect"),
-        new("AddOrderLine", "Draft order", "Draft order", "Add agreed quantities and price"),
+        new("AddOrderLine", "Draft order", "Draft order", "Add agreed quantities; snapshot an explicit price or the item standard price when omitted"),
         new("ChangeOrderLine", "Draft order", "Draft order", "Correct an agreed line"),
+        new("RemoveOrderLine", "Draft order", "Draft order", "Delete a line without retained tax references; reprice the order"),
         new("SubmitOrder", "Draft order", "Accepted / Rejected order", "Evaluate acceptance", OrderGraph("SubmitOrder")),
         new("ReviseOrder", "Rejected order", "Draft order", "Allow corrections", OrderGraph("ReviseOrder")),
         new("CancelOrder", "Draft / Rejected / Accepted order", "Cancelled order", "Withdraw intent; requires no active invoices or shipments", OrderGraph("CancelOrder")),
@@ -46,6 +47,10 @@ public sealed partial class SalesAccounting
 
     public Task<Receipt> RecordReceipt(Guid receiptId, Guid customerId, DateOnly receiptDate, decimal amount,
         string reference, CancellationToken ct = default) => CreateReceipt(receiptId, customerId, receiptDate, amount, reference, ct);
+
+    public Task<Receipt> RecordReceipt(Guid receiptId, Guid customerId, DateOnly receiptDate, decimal amount,
+        string reference, Guid? sourceOrderId, CancellationToken ct = default) =>
+        CreateReceipt(receiptId, customerId, receiptDate, amount, reference, sourceOrderId, ct);
 
     /// <summary>Current document lineage and independently derived billing/settlement progress. Not an as-of report.</summary>
     public Task<OrderFlow> OrderLineage(Guid orderId, CancellationToken ct = default) => Run(async session =>

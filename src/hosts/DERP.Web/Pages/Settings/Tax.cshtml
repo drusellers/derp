@@ -1,0 +1,125 @@
+@page "/settings/tax"
+@model DERP.Web.Pages.Settings.TaxModel
+@using DERP.Tax
+@{ ViewData["Title"] = "Tax settings"; }
+<h1>Tax settings</h1>
+<p>Maintain the simulated sales tax used for subsequent calculations. This is not a live tax service, destination lookup or legal tax determination.</p>
+<p>Saving overrides global defaults for <strong>@Model.Scope</strong> only. Accepted orders and historical invoices keep their recorded tax. Review and explicitly recalculate affected draft orders.</p>
+<p><a asp-page="/Settings/SalesPosting">Manage tax-payable and sales posting accounts</a> · <a asp-page="/FunctionalDesign/Index">Guided setup and decision history</a></p>
+@if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
+<p>These are independent editors. Save one section before editing the other; saving or previewing reloads this page and does not retain unsaved changes in the other form.</p>
+<nav aria-label="Tax settings sections"><a href="#rates">Rate components</a> · <a href="#exemptions">Customer exemptions</a> · <a href="#saved-settings">Saved and loaded settings</a></nav>
+@if (Model.Current is { } current)
+{
+<section id="rates" aria-labelledby="rates-title">
+<h2 id="rates-title">Rate components</h2>
+<p>Set the rates and whether shipping is taxable. Saving this section does not change customer exemptions.</p>
+@if (Model.RatesWarning is { } ratesWarning) { <p class="notice" role="alert">@ratesWarning</p> }
+<form method="post" aria-labelledby="rates-title" autocomplete="off">
+    @if (Model.ActiveSection == "rates") { <div asp-validation-summary="All" role="alert"></div> }
+    <input asp-for="Input.ExpectedVersion" type="hidden" />
+    <p>Enter percentages: <strong>5 means 5%</strong>. State, county and city rows add together; they do not compound. Every configured row applies to every destination. Each line/component rounds separately to cents, away from zero.</p>
+    <p>Leave unused rows blank. Select Remove to exclude a row. An empty list means simulated zero tax, not an exemption.</p>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Jurisdiction</th><th>Tax type</th><th>Rate (%)</th><th>Remove</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Input.Rates.Count; i++)
+        {
+            <tr>
+                <td><input asp-for="Input.Rates[i].Jurisdiction" aria-label="Jurisdiction row @(i + 1)" maxlength="200" autocomplete="off" /></td>
+                <td><input asp-for="Input.Rates[i].TaxType" aria-label="Tax type row @(i + 1)" maxlength="100" placeholder="sales" autocomplete="off" /></td>
+                <td><input asp-for="Input.Rates[i].Percent" aria-label="Rate percentage row @(i + 1)" type="number" min="0" max="100" step="0.000001" autocomplete="off" /></td>
+                <td><input asp-for="Input.Rates[i].Remove" aria-label="Remove rate row @(i + 1)" autocomplete="off" /></td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+    <label><input asp-for="Input.ShippingTaxable" autocomplete="off" /> Apply configured rates to shipping charges</label>
+    <button type="submit">Save rate components</button>
+    <details>
+    <summary>Preview rate changes / add a row</summary>
+    <p>Uses the unsaved rates above with <strong>saved database exemptions</strong>, not unsaved exemption edits or the running host’s overrides. No settings or history are written. Preview also adds a blank rate row.</p>
+    <div class="editor">
+        <label asp-for="Input.PreviewCustomerId">Preview customer</label>
+        <select asp-for="Input.PreviewCustomerId" autocomplete="off">
+            <option value="@Guid.Empty">Non-exempt example</option>
+            @foreach (var customer in current.Customers) { <option value="@customer.Id">@customer.Number · @customer.Name</option> }
+        </select>
+        <label asp-for="Input.Subtotal">Example merchandise amount</label>
+        <input asp-for="Input.Subtotal" type="number" min="0" max="1000000" step="0.01" autocomplete="off" />
+        <label asp-for="Input.Shipping">Example shipping amount</label>
+        <input asp-for="Input.Shipping" type="number" min="0" max="1000000" step="0.01" autocomplete="off" />
+        <button type="submit" asp-page-handler="Preview">Preview rates / add row</button>
+    </div>
+    </details>
+</form>
+@if (Model.ActiveSection == "rates" && Model.Preview is { } ratePreview)
+{
+    <partial name="_TaxPreview" model="ratePreview" />
+}
+</section>
+
+<section id="exemptions" aria-labelledby="exemptions-title">
+<h2 id="exemptions-title">Customer exemptions</h2>
+<p>Choose which customers are exempt and record why. Saving this section does not change rate components or shipping taxability.</p>
+@if (Model.ExemptionsWarning is { } exemptionsWarning) { <p class="notice" role="alert">@exemptionsWarning</p> }
+<form method="post" asp-page-handler="Exemptions" aria-labelledby="exemptions-title" autocomplete="off">
+    @if (Model.ActiveSection == "exemptions") { <div asp-validation-summary="All" role="alert"></div> }
+    <input asp-for="Exemptions.ExpectedVersion" type="hidden" />
+    <p>An explicit exemption makes merchandise and shipping taxable amounts zero for that customer, while retaining the rates and exemption reason in calculation evidence. These are simulation instructions, not verified exemption certificates. Remove the row to revoke an exemption for future calculations.</p>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Customer</th><th>Exemption reason</th><th>Remove</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Exemptions.Rows.Count; i++)
+        {
+            <tr>
+                <td><select asp-for="Exemptions.Rows[i].CustomerId" aria-label="Exempt customer row @(i + 1)" autocomplete="off">
+                    <option value="">Select a customer</option>
+                    @foreach (var customer in current.Customers)
+                    {
+                        <option value="@customer.Id">@customer.Number · @customer.Name @(!customer.IsActive ? "(inactive)" : "")</option>
+                    }
+                </select></td>
+                <td><input asp-for="Exemptions.Rows[i].Reason" aria-label="Exemption reason row @(i + 1)" maxlength="500" autocomplete="off" /></td>
+                <td><input asp-for="Exemptions.Rows[i].Remove" aria-label="Remove exemption row @(i + 1)" autocomplete="off" /></td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+
+    <button type="submit">Save customer exemptions</button>
+    <details>
+    <summary>Preview exemption changes / add a row</summary>
+    <p>Uses the unsaved exemptions above with <strong>saved database rates and shipping taxability</strong>, not unsaved rate edits or the running host’s overrides. No settings or history are written. Preview also adds a blank exemption row.</p>
+    <div class="editor">
+        <label asp-for="Exemptions.PreviewCustomerId">Preview customer</label>
+        <select asp-for="Exemptions.PreviewCustomerId" autocomplete="off">
+            <option value="@Guid.Empty">Non-exempt example</option>
+            @foreach (var customer in current.Customers) { <option value="@customer.Id">@customer.Number · @customer.Name</option> }
+        </select>
+        <label asp-for="Exemptions.Subtotal">Example merchandise amount</label>
+        <input asp-for="Exemptions.Subtotal" type="number" min="0" max="1000000" step="0.01" autocomplete="off" />
+        <label asp-for="Exemptions.Shipping">Example shipping amount</label>
+        <input asp-for="Exemptions.Shipping" type="number" min="0" max="1000000" step="0.01" autocomplete="off" />
+        <button type="submit" asp-page-handler="PreviewExemptions">Preview exemptions / add row</button>
+    </div>
+    </details>
+</form>
+@if (Model.ActiveSection == "exemptions" && Model.Preview is { } exemptionPreview)
+{
+    <partial name="_TaxPreview" model="exemptionPreview" />
+}
+</section>
+<h2 id="saved-settings">Saved and currently loaded settings</h2>
+<p>Database settings normally reload within 30 seconds. Environment-variable and command-line overrides can take precedence. Saving does not remove overrides, prove readiness or rewrite FDD history; re-preview interviews to detect drift.</p>
+<div class="table-scroll"><table>
+    <thead><tr><th>Setting</th><th>Saved database value</th><th>Source</th><th>Currently loaded value</th></tr></thead>
+    <tbody>
+    @foreach (var (key, label) in new[] { (StubTaxOptions.RatesKey, "Rate components (fractional rates)"), (StubTaxOptions.ShippingKey, "Shipping taxable"), (StubTaxOptions.ExemptionsKey, "Customer exemptions") })
+    {
+        var value = current.Values[key];
+        <tr><td>@label</td><td><pre>@value.Value</pre></td><td>@(value.SourceEnvironment switch { null => "Default", "" => "Global", var name => name })</td><td><pre>@Model.Runtime(key)</pre></td></tr>
+    }
+    </tbody>
+</table></div>
+}

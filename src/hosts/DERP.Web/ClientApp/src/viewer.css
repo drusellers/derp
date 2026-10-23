@@ -1,0 +1,72 @@
+#decision-graph {
+  height: clamp(28rem, 72vh, 55rem);
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  margin-block: var(--space-4);
+  background: var(--surface-1);
+}
+#decision-graph .react-flow {
+  --xy-background-color: var(--surface-1);
+  --xy-edge-stroke: var(--text-secondary);
+  --xy-edge-stroke-width: 1.5;
+  --xy-controls-button-background-color: var(--surface-1);
+  --xy-controls-button-background-color-hover: var(--surface-2);
+  --xy-controls-button-color: var(--text-on-surface-1);
+  --xy-controls-button-border-color: var(--border-default);
+  --xy-minimap-background-color: var(--surface-2);
+  --xy-minimap-node-background-color: var(--border-strong);
+  --xy-minimap-mask-background-color: transparent;
+}
+#decision-graph .decision-node {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 18px;
+  border: 2px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text-on-surface-1);
+  font: 15px/20px var(--font-body);
+  overflow-wrap: anywhere;
+}
+/* Low-chroma fills remain subdued in both light and dark themes. */
+#decision-graph .decision-start {
+  border-radius: 36px;
+  border-color: light-dark(#7d9fba, #789ab4);
+  background: light-dark(#e9f2fa, #263b4c);
+}
+#decision-graph .decision-outcome {
+  border-radius: 999px;
+  border-style: double;
+  border-width: 4px;
+  padding-inline: 30px;
+  background: var(--surface-2);
+}
+#decision-graph .decision-failure {
+  border-color: light-dark(#ba8585, #b58b8b);
+  background: light-dark(#faeaea, #482f33);
+}
+#decision-graph .decision-success {
+  border-color: light-dark(#7b9e85, #85a68e);
+  background: light-dark(#e9f4ec, #2c4033);
+}
+#decision-graph .decision-caption { font: 12px/18px var(--font-mono); color: var(--text-secondary); margin-bottom: 10px; }
+#decision-graph .react-flow__handle { visibility: hidden; }
+#decision-graph .decision-edge-label { position: absolute; padding: 1px 5px; background: var(--surface-1); color: var(--text-on-surface-1); font: 13px var(--font-body); }
+#decision-graph .react-flow__controls-button { min-block-size: 32px; width: 32px; height: 32px; padding: 6px; border-radius: 0; }
+#decision-graph .react-flow__minimap { width: 160px; height: 100px; }
+#decision-graph .react-flow__node,
+#decision-graph .react-flow__edge,
+#decision-graph .decision-edge-label { transition: opacity 120ms ease; }
+#decision-graph .graph-dimmed { opacity: .2; }
+#decision-graph .graph-current .decision-node { box-shadow: 0 0 0 4px var(--action-link-fg); }
+#decision-graph .graph-next .decision-node { box-shadow: 0 0 0 3px color-mix(in srgb, var(--action-link-fg) 55%, transparent); }
+#decision-graph .graph-active .react-flow__edge-path { stroke: var(--action-link-fg); stroke-width: 3; }
+#decision-graph .decision-edge-label.graph-active { color: var(--action-link-fg); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  #decision-graph .react-flow__node,
+  #decision-graph .react-flow__edge,
+  #decision-graph .decision-edge-label { transition: none; }
+}
+@media (max-width: 480px) {
+  #decision-graph .react-flow__minimap { display: none; }
+}

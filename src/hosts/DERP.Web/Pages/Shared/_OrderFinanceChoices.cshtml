@@ -1,0 +1,65 @@
+@model OrderWorkspace
+@{
+    var otherCash = Model.Snapshot.Cash.Where(c => c.Id != Model.Input.CashId && (c.SourceOrderId == Model.OrderId || c.CanAssign)).ToArray();
+    var otherInvoices = Model.Snapshot.Invoices.Where(i => i.Id != Model.Input.InvoiceId && (i.Status == "Draft" || i.Status == "Posted" && i.Remaining > 0)).ToArray();
+    var canRecord = (Model.Active || Model.Snapshot.Invoices.Any(i => i.Status == "Posted" && i.Remaining > 0))
+        && Model.SelectedAction?.Kind is not (ActionKind.RecordVendorPayment or ActionKind.RecordCustomerReceipt);
+    var missingInvoice = Model.SelectedAction is { IsInvoice: true } && Model.Invoice is null;
+}
+@if (otherCash.Length > 0 || otherInvoices.Length > 0 || canRecord || Model.Snapshot.MoreCash || Model.Snapshot.MoreInvoices)
+{
+    <details class="charges-disclosure action-panel__secondary" open="@(missingInvoice || Model.SelectedAction is null)">
+        <summary>Other documents and actions</summary>
+        <div class="action-panel__secondary-body">
+            @if (otherCash.Length > 0)
+            {
+                <div class="table-scroll"><table>
+                    <caption>@(Model.Purchasing ? "Other vendor payments" : "Other customer receipts")</caption>
+                    <thead><tr><th scope="col">Document</th><th scope="col">Status</th><th scope="col" class="number">Amount</th><th scope="col" class="number">Unapplied</th><th scope="col">Action</th></tr></thead>
+                    <tbody>
+                    @foreach (var cash in otherCash)
+                    {
+                        <tr><th scope="row"><a asp-page="@Model.CashPage" asp-route-id="@cash.Id">@cash.Number</a></th><td>@cash.Status</td><td class="number">@cash.Amount.ToString("N2")</td><td class="number">@cash.Remaining.ToString("N2")</td><td>
+                            @if (cash.Status == "Draft" && cash.SourceOrderId == Model.OrderId)
+                            {
+                                <a asp-page="@Model.OrderPage" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" asp-route-finance="PostCash" asp-route-cashId="@cash.Id" asp-route-invoiceId="@Model.Input.InvoiceId" asp-fragment="order-workspace">Review and post</a>
+                            }
+                            @if (cash.CanAssign)
+                            {
+                                <a asp-page="@Model.OrderPage" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" asp-route-finance="AssignCash" asp-route-cashId="@cash.Id" asp-fragment="order-workspace">Assign to this order</a>
+                            }
+                        </td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+            @if (otherInvoices.Length > 0)
+            {
+                <div class="table-scroll"><table>
+                    <caption>Other invoices</caption>
+                    <thead><tr><th scope="col">Invoice</th><th scope="col">Status</th><th scope="col" class="number">Total</th><th scope="col" class="number">Remaining</th><th scope="col">Action</th></tr></thead>
+                    <tbody>
+                    @foreach (var invoice in otherInvoices)
+                    {
+                        <tr><th scope="row"><a asp-page="@Model.InvoicePage" asp-route-id="@invoice.Id">@invoice.Number</a></th><td>@invoice.Status</td><td class="number">@invoice.Total.ToString("N2")</td><td class="number">@invoice.Remaining.ToString("N2")</td><td>
+                            <a asp-page="@Model.OrderPage" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" asp-route-finance="@(invoice.Status == "Draft" ? "PostInvoice" : "ApplyCash")" asp-route-invoiceId="@invoice.Id" asp-fragment="order-workspace">@(invoice.Status == "Draft" ? "Review and post" : "Settle invoice")</a>
+                        </td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+            @if (canRecord)
+            {
+                <p><a asp-page="@Model.OrderPage" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" asp-route-finance="RecordCash" asp-route-invoiceId="@Model.Input.InvoiceId" asp-fragment="order-workspace">Record a new @Model.CashName for this order</a></p>
+            }
+            @if (Model.Snapshot.MoreCash)
+            {
+                <p class="notice">Showing the first 100 matching cash documents. <a asp-page="@(Model.Purchasing ? "/ProcureToPay/Payments/Index" : "/OrderToCash/Receipts/Index")">View the full cash register</a>.</p>
+            }
+            @if (Model.Snapshot.MoreInvoices)
+            {
+                <p class="notice">Showing the first 100 invoices. <a asp-page="@(Model.Purchasing ? "/ProcureToPay/Invoices/Index" : "/OrderToCash/Invoices/Index")">View the full invoice register</a>.</p>
+            }
+        </div>
+    </details>
+}

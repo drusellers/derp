@@ -45,6 +45,29 @@ public sealed class FunctionalDesignOperationsTests
         if (source is not null) await source.DisposeAsync();
         if (admin is not null) { await using var drop = new NpgsqlCommand($"DROP DATABASE \"{database}\" WITH (FORCE)", admin); await drop.ExecuteNonQueryAsync(); await admin.DisposeAsync(); }
     }
+    [TestCase("simulated-tax-exemptions", 1)]
+    [TestCase("sales-tax-and-posting", 2)]
+    public async Task Simulated_exemptions_require_existing_customers_and_direct_edits_invalidate_review(string definitionId, int definitionVersion)
+    {
+        var customer = new Customer("Exempt test");
+        var customers = contexts.OfType<CustomersDbContext>().Single();
+        customers.Add(customer); await customers.SaveChangesAsync();
+        var service = Service();
+        var created = await service.Create(new(Guid.NewGuid(), Guid.NewGuid(), "Tax exemptions", definitionId, definitionVersion, "Development"));
+        var answered = await service.SaveAnswers(created.SessionId, new(Guid.NewGuid(), created.Version,
+            (definitionId == "sales-tax-and-posting" ? DesignDocumentTests.CompleteAnswers() : [])
+                .Append(DesignDocumentTests.Answer("exemptions", new[] { new DERP.Tax.StubTaxExemption(customer.Id, "Resale simulation") })).ToArray()));
+        var plan = await service.Preview(answered.SessionId);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.References.Any(r => r.Id == customer.Id && r.Kind == "customer"), Is.True);
+        Assert.That(plan.Changes.Select(c => c.Key), Does.Contain(DERP.Tax.StubTaxOptions.ExemptionsKey));
+        await Set(DERP.Tax.StubTaxOptions.ExemptionsKey, "[]", "Development");
+        Assert.ThrowsAsync<OperationBlockedException>(() => service.Apply(answered.SessionId, ApplyRequest(plan)));
+        var fresh = await service.Preview(answered.SessionId);
+        await service.Apply(answered.SessionId, ApplyRequest(fresh));
+        Assert.That(await Config.ConfigurationEntries.AsNoTracking().Where(c => c.Key == DERP.Tax.StubTaxOptions.ExemptionsKey && c.EnvironmentName == "Development").Select(c => c.Value).SingleAsync(), Does.Contain("Resale simulation"));
+    }
+
     private async Task<DesignCommandResult> Interview(bool complete = true, string scope = "")
     {
         var result = await Service().Create(new(Guid.NewGuid(), Guid.NewGuid(), "Configure sales", "sales-tax-and-posting", 1, scope));
@@ -52,6 +75,31 @@ public sealed class FunctionalDesignOperationsTests
     }
     private Task Set(string key, string value, string scope = "") => new DerpConfigurationStore(Config).SetAsync(new(key, value, scope));
     private static ApplyDesign ApplyRequest(DesignPlan plan) => new(Guid.NewGuid(), plan.SessionVersion, plan.Fingerprint);
+
+    [Test]
+    public async Task Draft_work_counts_all_pages_checks_read_permissions_and_excludes_applied_interviews()
+    {
+        for (var n = 0; n < 25; n++)
+            await Service().Create(new(Guid.NewGuid(), Guid.NewGuid(), "Draft " + n, "email-sending", 1, ""));
+        var operations = await Db.Operations.CountAsync();
+        var first = await Service().DraftWork();
+        var second = await Service().DraftWork(2);
+        Assert.That(first.Count, Is.EqualTo(25));
+        Assert.That(first.Rows.Count, Is.EqualTo(20));
+        Assert.That(second.Rows.Count, Is.EqualTo(5));
+        Assert.That(first.Rows.Select(p => p.Id).Intersect(second.Rows.Select(p => p.Id)), Is.Empty);
+        Assert.That(await Db.Operations.CountAsync(), Is.EqualTo(operations));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ListFunctionalDesigns").DraftWork());
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ReadFunctionalDesign").DraftWork());
+        var interview = first.Rows[0];
+        await Service().SaveAnswers(interview.Id, new(Guid.NewGuid(), interview.Version,
+            [DesignDocumentTests.Answer("email-provider", "null")]));
+        var plan = await Service().Preview(interview.Id);
+        await Service().Apply(interview.Id, ApplyRequest(plan));
+        Assert.That((await Service().DraftWork()).Count, Is.EqualTo(24));
+        Assert.That((await Service().DraftWork()).Rows.Select(r => r.Id), Does.Not.Contain(interview.Id));
+        Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Service().DraftWork(0));
+    }
 
     [Test]
     public async Task Email_application_is_scoped_reviewed_idempotent_and_independent_of_sales_setup()

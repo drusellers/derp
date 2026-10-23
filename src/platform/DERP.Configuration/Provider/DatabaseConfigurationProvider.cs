@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using Serilog;
 
 namespace DERP.Configuration;
 
@@ -18,7 +19,20 @@ public sealed class DatabaseConfigurationProvider : ConfigurationProvider, IDisp
 
     public override void Load()
     {
-        Data = LoadFromDatabase(CancellationToken.None).GetAwaiter().GetResult();
+        if (!string.IsNullOrWhiteSpace(source.ConnectionString))
+        {
+            var identity = new NpgsqlConnectionStringBuilder(source.ConnectionString);
+            Log.Information("Loading database configuration from {DatabaseHost}:{DatabasePort}/{DatabaseName} for environment {EnvironmentName}; polling {ReloadOnChange} every {ReloadInterval}",
+                identity.Host, identity.Port, identity.Database, source.EnvironmentName, source.ReloadOnChange, source.ReloadInterval);
+        }
+
+        var loaded = LoadFromDatabase(CancellationToken.None).GetAwaiter().GetResult();
+        if (loaded is not null)
+        {
+            Data = loaded;
+            Log.Information("Database configuration loaded for environment {EnvironmentName}: {SettingCount} settings",
+                source.EnvironmentName, Data.Count);
+        }
         StartReloadLoop();
     }
 
@@ -75,9 +89,11 @@ public sealed class DatabaseConfigurationProvider : ConfigurationProvider, IDisp
         {
             var latestData = await LoadFromDatabase(cancellationToken);
 
-            if (HasChanged(Data, latestData))
+            if (latestData is not null && HasChanged(Data, latestData))
             {
                 Data = latestData;
+                Log.Information("Database configuration reloaded for environment {EnvironmentName}: {SettingCount} settings",
+                    source.EnvironmentName, Data.Count);
                 OnReload();
             }
         }
@@ -87,17 +103,22 @@ public sealed class DatabaseConfigurationProvider : ConfigurationProvider, IDisp
         }
     }
 
-    private async Task<IDictionary<string, string?>> LoadFromDatabase(CancellationToken cancellationToken)
+    private async Task<IDictionary<string, string?>?> LoadFromDatabase(CancellationToken cancellationToken)
     {
         var data = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
         if (string.IsNullOrWhiteSpace(source.ConnectionString))
         {
-            return data;
+            Log.Warning("Database configuration skipped: connection string {ConnectionStringName} is not configured", source.ConnectionStringName);
+            return null;
         }
 
         try
         {
+            // Log only database identity, never the connection string or setting values.
+            var identity = new NpgsqlConnectionStringBuilder(source.ConnectionString);
+            Log.Debug("Loading database configuration from {DatabaseHost}:{DatabasePort}/{DatabaseName} for environment {EnvironmentName}",
+                identity.Host, identity.Port, identity.Database, source.EnvironmentName);
             await using var connection = new NpgsqlConnection(source.ConnectionString);
             await connection.OpenAsync(cancellationToken);
 
@@ -122,7 +143,10 @@ public sealed class DatabaseConfigurationProvider : ConfigurationProvider, IDisp
         }
         catch (Exception exception) when (source.Optional && IsOptionalLoadFailure(exception))
         {
-            return data;
+            // Do not log exception messages: PostgreSQL error detail can contain setting values.
+            Log.Warning("Database configuration load failed for environment {EnvironmentName}; retaining existing settings. Failure type {FailureType}, SQL state {SqlState}",
+                source.EnvironmentName, exception.GetType().Name, (exception as PostgresException)?.SqlState);
+            return null;
         }
 
         return data;

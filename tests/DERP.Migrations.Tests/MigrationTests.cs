@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms')
+                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -96,6 +96,7 @@ public sealed class MigrationPostgresTests
                 "payment_terms.terms", "payment_terms.__EFMigrationsHistory",
                 "receivables.financial_settings", "receivables.order_terms", "receivables.order_funding",
                 "payables.financial_settings", "payables.order_terms", "payables.order_funding",
+                "llm.__EFMigrationsHistory", "llm.catalog_providers", "llm.catalog_models", "llm.catalog_state", "llm.approved_models", "llm.profiles", "llm.profile_entries", "llm.environment_defaults",
                 "system.__EFMigrationsHistory",
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",
                 "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
@@ -269,6 +270,38 @@ public sealed class MigrationPostgresTests
                 Assert.That(loadedLine.Quantity, Is.EqualTo(3.5m));
                 Assert.That(loadedLine.UnitCost, Is.EqualTo(7.25m));
             });
+
+            // Upgrade actual pre-price supplier data through both supported deployment paths.
+            var purchasingMigrator = purchasing.GetService<IMigrator>();
+            await purchasingMigrator.MigrateAsync(purchasing.Database.GetMigrations().Single(m => m.EndsWith("_PurchasingSchedules")));
+            var supplierId = Guid.NewGuid();
+            var supplierVersion = Guid.NewGuid();
+            await purchasing.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO purchasing.supplier_items (id, vendor_id, item_id, lead_time_days, created_at, version)
+                VALUES ({supplierId}, {vendorId}, {item.Id}, 7, {DateTimeOffset.UtcNow}, {supplierVersion})
+                """);
+            for (var pass = 0; pass < 2; pass++)
+            {
+                if (useSqlScripts)
+                    await purchasing.Database.ExecuteSqlRawAsync(purchasingMigrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent));
+                else await purchasing.Database.MigrateAsync();
+            }
+            var migratedSupplier = await purchasing.SupplierItems.AsNoTracking().SingleAsync();
+            Assert.Multiple(() =>
+            {
+                Assert.That(migratedSupplier.UnitPrice, Is.EqualTo(1.0000m));
+                Assert.That(migratedSupplier.VendorItemNumber, Is.EqualTo("DEMO-PURCHASING-ITEM"));
+                Assert.That(migratedSupplier.IsPreferred, Is.False);
+                Assert.That(migratedSupplier.Version, Is.EqualTo(supplierVersion));
+                Assert.That(migratedSupplier.LeadTimeDays, Is.EqualTo(7));
+            });
+            var historicalLine = await purchasing.PurchaseOrderLines.AsNoTracking().SingleAsync(l => l.Id == purchaseLine.Id);
+            Assert.That(historicalLine.UnitCost, Is.EqualTo(7.25m));
+            Assert.That(historicalLine.VendorItemNumber, Is.Null);
+            foreach (var assignment in new[] { "unit_price = -1", "unit_price = 'NaN'", "vendor_item_number = ''", "vendor_item_number = ' PADDED '" })
+                await Reject($"UPDATE purchasing.supplier_items SET {assignment} WHERE id = '{supplierId}'", PostgresErrorCodes.CheckViolation);
+            await using (var defaults = new NpgsqlCommand("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'purchasing' AND table_name = 'supplier_items' AND column_name IN ('unit_price', 'vendor_item_number', 'is_preferred') AND column_default IS NOT NULL", inspect))
+                Assert.That(await defaults.ExecuteScalarAsync(), Is.EqualTo(0L));
 
             await Reject($"UPDATE purchasing.purchase_orders SET vendor_id = '{Guid.NewGuid()}' WHERE id = '{purchase.Id}'",
                 PostgresErrorCodes.ForeignKeyViolation);

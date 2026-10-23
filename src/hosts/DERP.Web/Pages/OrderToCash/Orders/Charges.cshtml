@@ -2,44 +2,97 @@
 @model DERP.Web.Pages.OrderToCash.Orders.ChargesModel
 @{ ViewData["Title"] = "Delivery, freight and tax"; }
 <h1>Delivery, freight and tax</h1>
-<p>Need help with posting accounts or tax settings? <a asp-page="/FunctionalDesign/Index">Start a functional-design interview</a>.</p>
+<p><a asp-page="/Settings/Tax">Manage simulated tax rates and customer exemptions</a></p>
+<p>Review the delivery addresses, freight charged to the customer and calculated tax. Freight is separate from tax on freight.</p>
 <div asp-validation-summary="All"></div>
 @if (Model.BlockedDecision is { } blocked) { <ul>@foreach (var step in blocked.Steps) { <li>@step.Explanation — @step.State</li> }</ul> }
 @if (Model.History is { } history && Model.Addresses is { } addresses)
 {
     var order = history.Order;
-    <p>Order @order.Number · @order.Status · Subtotal @order.Subtotal · Shipping @order.ShippingAmount · Tax @order.TaxAmount · Total @order.Total</p>
-    <p>Tax required: @order.TaxRequired · Current calculation: @order.CurrentTaxCalculationId</p>
-    <p><a asp-page="/MasterData/Customers/Addresses" asp-route-id="@order.CustomerId">Manage customer's bill-to and ship-to addresses</a></p>
-    @if (order.Status == DERP.Sales.OrderStatus.Draft)
+    <p><a asp-page="Details" asp-route-id="@order.Id">Sales order @order.Number</a> · @order.Status</p>
+    <partial name="_StatusBar" model='@(new StatusBar("Order totals",
+        new("Subtotal", order.Subtotal.ToString("N2")),
+        new("Freight", order.ShippingAmount.ToString("N2")),
+        new("Tax", order.TaxAmount.ToString("N2")),
+        new("Total", order.Total.ToString("N2"))))' />
+    @if (order.Status != DERP.Sales.OrderStatus.Draft)
     {
-        <form method="post" asp-page-handler="Delivery" autocomplete="off">
-            <input asp-for="DeliveryCommandId" type="hidden" />
-            <label>Ship-to <select asp-for="ShipToId" autocomplete="off"><option value="">Select destination</option>
-                @foreach (var a in addresses.ShipTos.Where(a => a.IsActive)) { <option value="@a.Id">@a.Code · @a.Address().City</option> }
-            </select></label>
-            <label>Bill-to <select asp-for="BillToId" autocomplete="off"><option value="">Not selected</option>
-                @foreach (var a in addresses.BillTos.Where(a => a.IsActive)) { <option value="@a.Id">@a.Code · @a.Address().City</option> }
-            </select></label>
-            <label>Shipping charge <input asp-for="ShippingAmount" type="number" min="0" step="0.01" autocomplete="off" /></label>
-            <button>Save delivery and invalidate prior tax</button>
-        </form>
-        <form method="post" asp-page-handler="Calculate" autocomplete="off">
-            <input asp-for="TaxCommandId" type="hidden" /><button>Calculate tax</button>
-        </form>
-        <p>Saving delivery or changing order lines requires a fresh calculation before acceptance. Stub results are simulated, not real tax compliance.</p>
+        <p role="note">Delivery, freight and tax are read-only because this order is @order.Status.ToString().ToLowerInvariant(). Only draft orders can change delivery or freight and calculate tax.</p>
     }
-    <details><summary>Snapshotted ship-to / bill-to</summary><pre>@order.ShipToSnapshotJson</pre><pre>@order.BillToSnapshotJson</pre></details>
-    <h2>Retained calculations and provenance</h2>
-    @foreach (var calculation in history.Calculations)
-    {
-        <h3>@calculation.Provider / @calculation.ProviderVersion · @calculation.Total @(calculation.Id == order.CurrentTaxCalculationId ? "(current)" : "(historical)")</h3>
-        <p>Simulated: @calculation.Simulated · Provider ID @calculation.ProviderCalculationId · @calculation.CreatedAt / @calculation.CreatedBy</p>
-        <table><thead><tr><th>Line / shipping</th><th>Jurisdiction</th><th>Type</th><th>Taxable</th><th>Rate</th><th>Tax</th></tr></thead><tbody>
-        @foreach (var tax in history.Taxes.Where(t => t.CalculationId == calculation.Id))
-        { <tr><td>@(tax.SalesOrderLineId?.ToString() ?? "Shipping")</td><td>@tax.Jurisdiction</td><td>@tax.TaxType</td><td>@tax.TaxableAmount</td><td>@tax.Rate</td><td>@tax.Amount</td></tr> }
-        </tbody></table>
-        <details><summary>Input and provider evidence</summary><pre>@calculation.RequestJson</pre><pre>@calculation.ResponseJson</pre><p>Fingerprint: @calculation.InputFingerprint</p></details>
-    }
-    <a asp-page="Details" asp-route-id="@order.Id">Back to sales order</a>
+    <div class="charges-columns">
+        <section aria-labelledby="delivery-heading">
+            <h2 id="delivery-heading">Delivery and freight</h2>
+            <partial name="_StatusBar" model='@(new StatusBar("Delivery and freight",
+                new("Freight charge", order.ShippingAmount.ToString("N2")),
+                new("Ship to", addresses.ShipTos.SingleOrDefault(a => a.Id == order.ShipToId)?.Code ?? "Not selected",
+                    Href: order.ShipToId is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = order.CustomerId, addressId = order.ShipToId, shipTo = true })),
+                new("Bill to", addresses.BillTos.SingleOrDefault(a => a.Id == order.BillToId)?.Code ?? "Not selected",
+                    Href: order.BillToId is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = order.CustomerId, addressId = order.BillToId, shipTo = false }))))' />
+            <p>Freight is the delivery amount charged on this order, not a carrier bill or inventory cost.</p>
+            <p><a asp-page="/MasterData/Customers/Addresses" asp-route-id="@order.CustomerId">Manage customer's bill-to and ship-to addresses</a>. Changing an address master does not update this order's saved address.</p>
+            @if (order.Status == DERP.Sales.OrderStatus.Draft)
+            {
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/OrderToCash/Orders/Charges", "", new OrderDeliveryInput { DeliveryCommandId = Model.DeliveryCommandId, TaxCommandId = Model.TaxCommandId, ShipToId = Model.ShipToId, BillToId = Model.BillToId, ShippingAmount = Model.ShippingAmount }, addresses, false))' />
+            }
+            <details><summary>Saved address snapshots (technical details)</summary><pre>@order.ShipToSnapshotJson</pre><pre>@order.BillToSnapshotJson</pre></details>
+        </section>
+        <section aria-labelledby="tax-heading">
+            <h2 id="tax-heading">Tax</h2>
+            <dl>
+                <dt>Tax required</dt><dd>@(order.TaxRequired ? "Yes" : "No")</dd>
+                <dt>Current calculation</dt>
+                <dd>
+                @if (history.Calculations.SingleOrDefault(c => c.Id == order.CurrentTaxCalculationId) is { } current)
+                {
+                    <a href="#calculation-@current.Id">@current.Provider / @current.ProviderVersion · @current.Total.ToString("N2")</a>
+                }
+                else
+                {
+                    @(order.CurrentTaxCalculationId is null ? "Not calculated" : "Unavailable calculation")
+                }
+                </dd>
+            </dl>
+            @if (order.Status == DERP.Sales.OrderStatus.Draft)
+            {
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/OrderToCash/Orders/Charges", "", new OrderDeliveryInput { DeliveryCommandId = Model.DeliveryCommandId, TaxCommandId = Model.TaxCommandId, ShipToId = Model.ShipToId, BillToId = Model.BillToId, ShippingAmount = Model.ShippingAmount }, addresses, true))' />
+                <p>Saving delivery or changing order lines requires a fresh calculation before acceptance.</p>
+                <p>Stub results are simulated, not real tax compliance.</p>
+            }
+            <h3>Tax calculation history</h3>
+            <p>These are tax amounts, including any tax on freight—not the freight charge itself.</p>
+            @if (history.Calculations.Count == 0) { <p>No retained calculations yet.</p> }
+            @foreach (var calculation in history.Calculations)
+            {
+                <h4 id="calculation-@calculation.Id">@calculation.Provider / @calculation.ProviderVersion · @calculation.Total @(calculation.Id == order.CurrentTaxCalculationId ? "(current)" : "(historical)")</h4>
+                <p>@(calculation.Simulated ? "Simulated tax calculation" : "Provider tax calculation") · @calculation.CreatedAt.ToString("yyyy-MM-dd HH:mm 'UTC'") · @calculation.CreatedBy</p>
+                <div class="table-scroll">
+                    <table><thead><tr><th>Order line / freight</th><th>Jurisdiction</th><th>Type</th><th>Taxable</th><th>Rate</th><th>Tax</th></tr></thead><tbody>
+                    @foreach (var tax in history.Taxes.Where(t => t.CalculationId == calculation.Id))
+                    {
+                        <tr id="tax-@tax.Id"><td>
+                        @if (tax.SalesOrderLineId is { } lineId)
+                        {
+                            @if (order.Lines.SingleOrDefault(l => l.Id == lineId) is { } line)
+                            {
+                                <a asp-page="Details" asp-route-id="@order.Id">Order @order.Number · Line @line.LineNumber</a>
+                            }
+                            else
+                            {
+                                <span>Unavailable order line — see technical evidence</span>
+                            }
+                        }
+                        else
+                        {
+                            <span>Freight</span>
+                        }
+                        </td><td>@tax.Jurisdiction</td><td>@tax.TaxType</td><td>@tax.TaxableAmount</td><td>@tax.Rate</td><td>@tax.Amount</td></tr>
+                    }
+                    </tbody></table>
+                </div>
+                <details><summary>Technical evidence: provider references and raw inputs</summary><p>Provider reference: @calculation.ProviderCalculationId</p><pre>@calculation.RequestJson</pre><pre>@calculation.ResponseJson</pre><p>Fingerprint: @calculation.InputFingerprint</p></details>
+            }
+        </section>
+    </div>
+    <p><a asp-page="Details" asp-route-id="@order.Id">Back to sales order</a></p>
+    <details><summary>Posting accounts and tax setup</summary><p>Need to configure posting accounts or tax settings? <a asp-page="/FunctionalDesign/Index">Start a functional-design interview</a>. Setup changes do not recalculate this order.</p></details>
 }

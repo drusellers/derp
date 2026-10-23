@@ -1,23 +1,75 @@
 @page "/master-data/customers/{id:guid}"
 @model DERP.Web.Pages.MasterData.Customers.EditModel
 @{ ViewData["Title"] = Model.Id is null ? "New customer" : Model.Input.Name; }
-@if (Model.Id is { } customerId) { <p><a asp-page="Addresses" asp-route-id="@customerId">Bill-to and ship-to addresses</a></p> }
-<p><a asp-page="./Index">Customers</a></p>
-<h1>@ViewData["Title"]</h1>
-@if (Model.Id is { } financialId)
-{
-    <p><a asp-page="FinancialSettings" asp-route-id="@financialId">Payment terms and credit limit</a></p>
-}
+<p><a asp-page="./Index">← All customers</a></p>
+<header class="workspace-intro">
+    <p class="eyebrow">Customer</p>
+    <h1>@ViewData["Title"]</h1>
+    @if (Model.Id is null)
+    {
+        <p>Enter the customer’s details. Save the customer before adding addresses or payment settings.</p>
+    }
+    else
+    {
+        <partial name="_StatusBar" model='@(new StatusBar("Customer summary",
+            new("Number", Model.Input.Number ?? ""),
+            new("Status", Model.Input.IsActive ? "Active" : "Inactive")))' />
+    }
+</header>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor" autocomplete="off">
+<form method="post" class="editor customer-editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />
     <input asp-for="Input.Version" type="hidden" />
-    <label>Number <input asp-for="Input.Number" autocomplete="off" /></label>
-    <p class="muted">Leave number blank on creation for automatic numbering. Relationships use the stable UUID.</p>
-    <label>Name <input asp-for="Input.Name" autocomplete="off" /></label>
-    <label>Contact name <input asp-for="Input.ContactName" autocomplete="off" /></label>
-    <label>Email <input asp-for="Input.Email" type="email" autocomplete="off" /></label>
-    <label>Phone <input asp-for="Input.Phone" type="tel" autocomplete="off" /></label>
-    <label><span><input asp-for="Input.IsActive" /> Active</span></label>
-    <button type="submit">Save customer</button>
+    <fieldset>
+        <legend>Customer details</legend>
+        <div class="customer-editor__fields">
+            <label>Customer name <input asp-for="Input.Name" autocomplete="off" required /></label>
+            <label>Customer number <input asp-for="Input.Number" autocomplete="off" aria-describedby="customer-number-help" /></label>
+        </div>
+        <p id="customer-number-help" class="muted customer-editor__help">
+            @if (Model.Id is null)
+            {
+                <text>Leave the number blank to assign one automatically when you save.</text>
+            }
+            else
+            {
+                <text>Use this number to identify the customer on business documents.</text>
+            }
+        </p>
+    </fieldset>
+    <fieldset>
+        <legend>Primary contact</legend>
+        <p class="muted customer-editor__help">Optional contact details for this customer. Billing and delivery addresses are maintained separately.</p>
+        <div class="customer-editor__fields">
+            <label>Contact name <input asp-for="Input.ContactName" autocomplete="off" /></label>
+            <label>Email <input asp-for="Input.Email" type="email" autocomplete="off" /></label>
+            <label>Phone <input asp-for="Input.Phone" type="tel" autocomplete="off" /></label>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Account status</legend>
+        <label><span><input asp-for="Input.IsActive" aria-describedby="customer-status-help" /> Active</span></label>
+        <p id="customer-status-help" class="muted customer-editor__help">Inactive customers remain in history but cannot be used for new sales orders.</p>
+    </fieldset>
+    <div class="customer-editor__actions">
+        <button type="submit">Save customer</button>
+        <a asp-page="./Index">Back to customers</a>
+    </div>
 </form>
+@if (Model.Id is { } customerId)
+{
+    <section class="customer-setup" aria-labelledby="customer-setup-title">
+        <h2 id="customer-setup-title">Related setup</h2>
+        <p class="muted">These pages maintain separate customer settings. Save any changes above before leaving this page.</p>
+        <ul class="task-list">
+            <li>
+                <a asp-page="Addresses" asp-route-id="@customerId">Bill-to and ship-to addresses</a>
+                <p>Maintain where invoices are sent and where goods are delivered.</p>
+            </li>
+            <li>
+                <a asp-page="FinancialSettings" asp-route-id="@customerId">Payment terms and credit limit</a>
+                <p>Set when payment is due and the customer’s credit limit.</p>
+            </li>
+        </ul>
+    </section>
+}

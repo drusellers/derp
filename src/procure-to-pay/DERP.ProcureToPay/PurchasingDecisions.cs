@@ -23,7 +23,9 @@ public sealed partial class PurchasingAccounting
                 new("values", "Payment method is supplied?", "assigned", "blocked")
             }), Array.AsReadOnly(new DecisionOutcome[] { new("assigned", "Assign payment"), new("blocked", "Preconditions not met"), new("denied", "Permission denied") }));
         }
-        if (verb == "SubmitPurchaseOrder" && version is null or 3) return PurchaseOrder.SubmissionGraph;
+        if (verb == "SubmitPurchaseOrder" && version is null or 4) return PurchaseOrder.SubmissionGraph;
+        if (verb == "SubmitPurchaseOrder" && version == 3) return PurchaseOrder.CreditSubmissionGraph;
+        if (verb is "AddPurchaseOrderLine" or "ChangePurchaseOrderLine" && version is null or 3) return LineEditGraph(verb);
         if (verb == "ReceivePurchaseOrder" && version is null or 3)
         {
             var prior = Graphs[verb];
@@ -83,7 +85,7 @@ public sealed partial class PurchasingAccounting
         _ => throw new ArgumentException("Unknown purchasing verb.", nameof(verb))
     };
 
-    // Version 1 is retained verbatim for rendering existing evidence. Only version 2 is executed.
+    // Retain these definitions verbatim for historical rendering; newer operation-specific graphs are selected above.
     private static IReadOnlyDictionary<string, DecisionGraph> BuildGraphs(int version)
     {
         var definitions = new Dictionary<string, (string Id, string Label)[]>
@@ -145,10 +147,12 @@ public sealed partial class PurchasingAccounting
             var active = order.Status == PurchaseOrderStatus.Draft
                 && await s.Vendors.Vendors.AnyAsync(v => v.Id == order.VendorId && v.IsActive, ct);
             var credit = active && order.Lines.Count > 0 ? await Credit(s, order, ct) : null;
-            return order.EvaluateSubmission(active, true, credit?.CreditAllowed ?? true);
+            var itemIds = order.Lines.Select(l => l.ItemId).Distinct().ToArray();
+            var linked = await s.Purchasing.SupplierItems.CountAsync(l => l.VendorId == order.VendorId && itemIds.Contains(l.ItemId), ct);
+            return order.EvaluateSubmission(active, true, credit?.CreditAllowed ?? true, linked == itemIds.Length);
         }
         if (verb is "AddPurchaseOrderLine" or "ChangePurchaseOrderLine")
-            return Evaluate(verb, ("state", order.Status == PurchaseOrderStatus.Draft));
+            throw new ArgumentException("Use the selection-aware line edit preview with an item or line and cost.");
         if (verb == "RevisePurchaseOrder") return Evaluate(verb, ("state", order.Status == PurchaseOrderStatus.Rejected));
         if (verb is not ("CancelPurchaseOrder" or "ClosePurchaseOrder")) throw new ArgumentException("Not a PO lifecycle verb.");
         var receipts = await s.Purchasing.Receipts.Where(r => r.PurchaseOrderId == order.Id).Include(r => r.Lines).ToListAsync(ct);

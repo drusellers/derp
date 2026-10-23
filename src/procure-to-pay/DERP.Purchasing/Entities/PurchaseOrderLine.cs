@@ -6,7 +6,7 @@ public sealed class PurchaseOrderLine : Entity<Guid>
 {
     private PurchaseOrderLine() { }
 
-    internal PurchaseOrderLine(Guid purchaseOrderId, int lineNumber, Guid itemId, decimal quantity, decimal unitCost)
+    internal PurchaseOrderLine(Guid purchaseOrderId, int lineNumber, Guid itemId, decimal quantity, decimal unitCost, string? vendorItemNumber = null)
     {
         if (itemId == Guid.Empty)
             throw new ArgumentException("An inventory item is required.", nameof(itemId));
@@ -18,6 +18,7 @@ public sealed class PurchaseOrderLine : Entity<Guid>
         ItemId = itemId;
         Quantity = quantity;
         UnitCost = unitCost;
+        VendorItemNumber = vendorItemNumber;
     }
 
     public Guid PurchaseOrderId { get; private set; }
@@ -25,6 +26,7 @@ public sealed class PurchaseOrderLine : Entity<Guid>
     public Guid ItemId { get; private set; }
     public decimal Quantity { get; private set; }
     public decimal UnitCost { get; private set; }
+    public string? VendorItemNumber { get; private set; }
 
     internal void Change(decimal quantity, decimal unitCost)
     {

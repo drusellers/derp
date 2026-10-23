@@ -1,0 +1,58 @@
+@page "/order-to-cash/learn/customer-payments"
+@{ ViewData["Title"] = "Customer receipts, funding and settlement"; }
+<article class="gl-guide">
+    <p class="eyebrow">Order to cash · Learn why</p>
+    <h1>Customer receipts, funding and settlement</h1>
+    <p>Use <strong>Payment and terms</strong> on a sales order to review how the customer pays and record money already received. Accounts receivable owns this work. These actions do not charge a card, request a transfer or send money.</p>
+    <nav aria-label="Customer payment guide">
+        <ul>
+            <li><a href="#customer-receipt">What is a customer receipt?</a></li>
+            <li><a href="#payment-steps">Record, post, assign and apply</a></li>
+            <li><a href="#payment-terms">PREPAY and credit terms</a></li>
+            <li><a href="#worked-example">A 550.00 prepayment example</a></li>
+            <li><a href="#next-steps">Where to go next</a></li>
+        </ul>
+    </nav>
+    <section id="customer-receipt" aria-labelledby="receipt-title">
+        <h2 id="receipt-title">A customer receipt records money received</h2>
+        <p>A <strong>customer receipt</strong> is the accounting record of a payment received from a customer, such as a cleared bank transfer. It is not a request for payment or merely a receipt handed to the customer. A purchase receipt is different: it records goods received from a vendor.</p>
+        <p>Record settled money only. Do not record a promise to pay, a card authorization or the same payment twice. Never enter card numbers or security codes.</p>
+    </section>
+    <section id="payment-steps" aria-labelledby="steps-title">
+        <h2 id="steps-title">Four actions with different effects</h2>
+        <dl>
+            <dt>Record customer receipt</dt>
+            <dd>Save a draft with the customer, amount, date and reference. Starting it from an order retains that connection, but does not post accounting or fund the order.</dd>
+            <dt>Post customer receipt</dt>
+            <dd>Commit the receipt and its General Ledger (GL) journal together. Posting increases the configured Cash account and reduces Accounts receivable, the accounting balance for money customers owe. It does not assign funding or settle a particular invoice.</dd>
+            <dt>Assign to order</dt>
+            <dd>Link an eligible posted receipt to the order for prepayment checks. This creates no new GL entry and does not settle an invoice. Use existing eligible posted money rather than recording it again.</dd>
+            <dt>Apply to invoice</dt>
+            <dd>Allocate eligible posted money to a posted invoice, reducing the invoice’s outstanding balance and the receipt’s available balance. This is invoice settlement, not another payment or GL posting.</dd>
+        </dl>
+        <p>Each command checks its business rules again when executed. A decision-graph preview explains the rules; it does not approve a later command. Posted documents remain as accounting history, not freely editable drafts.</p>
+    </section>
+    <section id="payment-terms" aria-labelledby="terms-title">
+        <h2 id="terms-title">PREPAY and credit terms</h2>
+        <p><strong>PREPAY</strong> means full posted, assigned funding is required before shipping. A recorded draft is not enough; posting alone is not enough. A fully funded order needs no additional payment for funding, but its invoices may still need applications.</p>
+        <p>With credit terms, full prepayment is not required. DERP checks customer exposure against the credit limit before shipping. Exposure is the amount counted against that limit; headroom is the remaining room. Recording a draft receipt does not release a credit hold.</p>
+        <p>Changing draft lines, freight or tax can change the total and the funding needed. Customer financial defaults do not rewrite the terms already captured on this order. Review those defaults from the order’s customer financial settings link when appropriate.</p>
+    </section>
+    <section id="worked-example" aria-labelledby="example-title">
+        <h2 id="example-title">Example: 550.00 received for a PREPAY order</h2>
+        <p>This is an illustration, not activity on your order.</p>
+        <ol>
+            <li>A 550.00 bank transfer clears outside DERP. Record one customer receipt draft for 550.00 with the transfer reference.</li>
+            <li>Review and post the receipt. DERP records Cash +550.00 and Accounts receivable −550.00; no particular invoice is settled yet.</li>
+            <li>Assign the eligible posted receipt to the 550.00 order. Funding now shows 550.00 / 550.00. Do not record another receipt just because the order is not shipped or invoiced yet.</li>
+            <li>Once a 550.00 invoice is prepared and posted, apply the receipt to it. The invoice’s remaining balance becomes zero, without another GL entry.</li>
+        </ol>
+        <p>Funding, shipping, billing and settlement are separate facts. Funding does not accept the order, ship goods or post an invoice. Closing an order does not settle an unpaid invoice.</p>
+    </section>
+    <section id="next-steps" aria-labelledby="next-title">
+        <h2 id="next-title">Where to go next</h2>
+        <p>Return to your order tab. If funding is short, follow the Accounts receivable panel: continue an existing draft, assign eligible posted money, or record money actually received. Once funded, review the next order action; shipping still checks acceptance, funding or credit, and stock.</p>
+        <p>If an invoice has an outstanding balance, use its settlement action. If the order is already fully funded, related customer receipts show the retained records; <strong>Other payment actions</strong> is for additional work, not a required next step.</p>
+        <p><a asp-page="/OrderToCash/Orders/Index">Sales orders</a> · <a asp-page="/OrderToCash/Receipts/Index">Customer receipts</a> · <a asp-page="/OrderToCash/Invoices/Index">Customer invoices</a></p>
+    </section>
+</article>

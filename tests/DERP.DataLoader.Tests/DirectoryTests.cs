@@ -63,6 +63,36 @@ public sealed class DirectoryTests
         Assert.That(error.Diagnostics[0].Path, Does.Contain(field));
     }
 
+    [Test]
+    public void Conflicting_preferred_suppliers_are_rejected_before_loading()
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("supplier-items.json", n =>
+        {
+            var rows = n["items"]!.AsArray();
+            rows[0]!["isPreferred"] = true;
+            var second = rows[0]!.DeepClone();
+            second["vendorNumber"] = "VEND-INK";
+            rows.Add(second);
+        });
+        var error = Assert.ThrowsAsync<DataLoadException>(async () => await new DataDirectoryReader().ReadAsync(fixture.Directory));
+        Assert.That(error!.Diagnostics.Any(d => d.Code == "preferred"), Is.True);
+    }
+
+    [TestCase("unitPrice", -1)]
+    [TestCase("unitPrice", 0.00001)]
+    [TestCase("vendorItemNumber", " ")]
+    [TestCase("vendorItemNumber", null)]
+    [TestCase("isPreferred", "true")]
+    public void Invalid_supplier_commercial_fields_have_source_diagnostics(string field, object? value)
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("supplier-items.json", n => n["items"]![0]![field] = System.Text.Json.JsonSerializer.SerializeToNode(value));
+        var error = Assert.ThrowsAsync<DataLoadException>(async () => await new DataDirectoryReader().ReadAsync(fixture.Directory));
+        Assert.That(error!.Diagnostics[0].File, Is.EqualTo("supplier-items.json"));
+        Assert.That(error.Diagnostics[0].Path, Does.Contain(field));
+    }
+
     [TestCase("version")]
     [TestCase("order")]
     [TestCase("type")]

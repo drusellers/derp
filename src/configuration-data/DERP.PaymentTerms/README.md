@@ -4,6 +4,8 @@ Shared immutable payment-term definitions and small pure rule snapshots.
 PREPAY is the built-in safe default; NetDays supports 0–3650 calendar days.
 Definitions have stable UUIDs and unique normalized codes. Never confuse PREPAY with NetDays(0).
 
+`PaymentTermOperations` supplies independently authorized catalog reads and audited immutable creation for Web and CLI. Definition UUIDs bind retries to the same payload; duplicate codes and changed replays are rejected. The Web catalog lives at `/settings/payment-terms` under Setup. Creating a definition never selects partner defaults or changes existing documents.
+
 This module owns only `payment_terms.terms`. Customer AR settings, vendor AP settings,
 captured order terms, funding assignments and cash documents remain with Receivables/Payables.
 The two orchestration modules coordinate exposure and release decisions.

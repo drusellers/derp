@@ -1,84 +1,225 @@
 @page "/functional-design/{id:guid}"
 @model DERP.Web.Pages.FunctionalDesign.DetailsModel
 @using System.Text.Json
+@using DERP.FunctionalDesign
 @{ ViewData["Title"] = "Functional design interview"; }
-<h1>Functional design interview</h1>
+<p class="eyebrow">Functional design interview</p>
 <div asp-validation-summary="All"></div>
 @if (Model.BlockedDecision is { } blocked) { <ul>@foreach (var step in blocked.Steps) { <li>@step.Explanation — @step.State</li> }</ul> }
 @if (Model.Detail is { } detail)
 {
     var session = detail.Session;
     var answers = session.Answers().ToDictionary(a => a.QuestionId);
-    <h2>@session.Name</h2>
-    <p>@session.DefinitionId v@session.DefinitionVersion · @session.Status · Scope: @(session.EnvironmentName == "" ? "global" : session.EnvironmentName)</p>
-    <p>Draft answers do not change configuration. Never enter secrets. Essays need explicit human review; they are not executable instructions.</p>
-    <p><a asp-page-handler="Export" asp-route-id="@session.Id">Export question/answer Markdown</a> · <a asp-page="Index">All interviews</a></p>
+    <header class="interview-header">
+        <h1>@session.Name</h1>
+        <p class="muted">@detail.Definition.Header.Title</p>
+        <partial name="_StatusBar" model='@(new StatusBar("Interview status",
+            new("Status", session.Status == "DatabaseConfigured" ? "Configuration applied" : session.Status, Badge: true),
+            new("Scope", session.EnvironmentName == "" ? "Global" : session.EnvironmentName),
+            new("Questionnaire", detail.Definition.Header.Title, Detail: $"Version {session.DefinitionVersion}")))' />
+        <div class="interview-toolbar">
+            <p class="muted">Answers stay in draft until you review and apply the configuration. Never enter secrets.</p>
+            <nav aria-label="Interview tools"><a asp-page-handler="Export" asp-route-id="@session.Id">Export answers</a><a asp-page="Index">All interviews</a></nav>
+        </div>
+    </header>
+    <div class="interview-questions">
     @foreach (var q in detail.Definition.Questions)
     {
         var answer = answers.GetValueOrDefault(q.Id);
         var submitted = Model.Input.QuestionId == q.Id;
+        var existing = Model.Plan?.ExistingConfiguration.SingleOrDefault(c => c.QuestionId == q.Id);
+        var showExisting = existing is not null && Model.Active.Contains(q.Id);
         var value = submitted ? Model.Input.Value : answer?.Value.ValueKind == JsonValueKind.String ? answer.Value.GetString() : answer?.Value.GetRawText();
+        if (showExisting && answer is null && !submitted) value = existing!.Value;
         var choices = submitted ? Model.Input.Choices : answer?.Value.ValueKind == JsonValueKind.Array && q.Kind == "multiple" ? answer.Value.EnumerateArray().Select(v => v.GetString()!).ToList() : new List<string>();
         var reviewed = submitted ? Model.Input.Reviewed : answer?.Reviewed ?? false;
-        <section>
-            <h3>@q.Id @(q.Required ? "(required when active)" : "(optional)")</h3>
-            <pre style="white-space:pre-wrap">@q.Markdown</pre>
-            @if (!Model.Active.Contains(q.Id)) { <p>Inactive; retained answer is ignored. No setting is deleted.</p> }
-            else
+        var questionText = InterviewQuestionText.Parse(q.Markdown);
+        <section id="question-@q.Id" class="interview-question" aria-labelledby="question-title-@q.Id">
+            <div class="interview-question__intro">
+                <div class="interview-question__text">
+                    <div class="interview-question__heading">
+                        <h2 id="question-title-@q.Id">@InterviewQuestionText.Inline(questionText.Title)</h2>
+                        <span class="interview-question__requirement">@(q.Required ? "Required when applicable" : "Optional")</span>
+                    </div>
+                    @if (questionText.Guidance.Length > 0)
+                    {
+                        <div class="interview-prose">@InterviewQuestionText.Inline(questionText.Guidance)</div>
+                    }
+                    @if (GlQuestionHelp.Target(q) is { } helpTarget)
+                    {
+                        <p class="interview-question__help"><a asp-page="/FunctionalDesign/GlGuide" asp-fragment="@helpTarget" target="_blank" rel="noopener" aria-label="Learn why: @questionText.Title (opens in a new tab)">Learn why <span class="muted">(opens in a new tab)</span></a></p>
+                    }
+                </div>
+            @if (questionText.MappingNotes.Length > 0)
             {
-                <form method="post" asp-page-handler="Answer" autocomplete="off">
+                <details class="interview-info-flyout">
+                    <summary aria-label="Mapping notes" aria-controls="mapping-notes-@q.Id">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v1" /></svg>
+                    </summary>
+                    <aside id="mapping-notes-@q.Id" class="interview-info" aria-labelledby="mapping-title-@q.Id">
+                        <div><h3 id="mapping-title-@q.Id">Mapping notes</h3><div class="interview-prose">@InterviewQuestionText.Inline(questionText.MappingNotes)</div></div>
+                    </aside>
+                </details>
+            }
+            </div>
+            @if (!Model.Active.Contains(q.Id)) { <p class="muted">Not applicable to your current choices. Any saved answer is kept, but won't be applied.</p> }
+            @if (showExisting)
+            {
+                var account = Model.GlAccounts.SingleOrDefault(a => a.Number == existing!.Value);
+                <div class="interview-answer" aria-label="Existing configuration for @q.Id">
+                    <p class="interview-answer__label">@(existing!.Completed ? "Completed" : "Needs attention") · Existing configuration</p>
+                    <div class="interview-answer__value">@(account is not null ? $"{account.Number} · {account.Name}" : existing.Value ?? "Not configured")</div>
+                    <p class="muted">@existing.Explanation</p>
+                    @if (existing.SourceEnvironment is { } source)
+                    {
+                        <p class="muted">Database scope: @(source == "" ? "Global" : source). Runtime overrides may differ.</p>
+                    }
+                    @if (existing.Completed && !submitted && Model.EditQuestion != q.Id)
+                    {
+                        <a asp-page="Details" asp-route-id="@session.Id" asp-route-EditQuestion="@q.Id" asp-fragment="question-@q.Id">Change</a>
+                    }
+                </div>
+            }
+            @if (showExisting && answer is null && existing!.Completed && !submitted && Model.EditQuestion != q.Id)
+            {
+                @* Existing state is read-only; no answer is fabricated. *@
+            }
+            else if (answer is not null && (!Model.Active.Contains(q.Id) || (!submitted && Model.EditQuestion != q.Id)))
+            {
+                var displayValue = q.Kind switch
+                {
+                    "boolean" => answer.Value.GetBoolean() ? "Yes" : "No",
+                    "single" => q.Options!.Single(o => o.Id == answer.Value.GetString()).Label,
+                    "multiple" => string.Join(", ", answer.Value.EnumerateArray().Select(v => q.Options!.Single(o => o.Id == v.GetString()).Label)),
+                    "json" => JsonSerializer.Serialize(answer.Value, new JsonSerializerOptions { WriteIndented = true }),
+                    _ => answer.Value.GetString()
+                };
+                <div class="interview-answer" aria-label="Saved answer for @q.Id">
+                    <p class="interview-answer__label">Your answer</p>
+                    @if (q.Kind == "json")
+                    { <pre>@displayValue</pre> }
+                    else
+                    { <div class="interview-answer__value">@displayValue</div> }
+                    @if (q.Kind == "essay")
+                    {
+                        <div class="interview-answer__review">
+                            <svg class="interview-answer__review-icon" role="img" aria-label="@(answer.Reviewed ? "Explicitly reviewed decision" : "Not yet reviewed")" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                                <title>@(answer.Reviewed ? "Explicitly reviewed decision" : "Not yet reviewed")</title>
+                                <circle cx="12" cy="12" r="9" />
+                                @if (answer.Reviewed)
+                                { <path d="m8 12 3 3 5-6" /> }
+                                else
+                                { <path d="M12 7v5l3 2" /> }
+                            </svg>
+                            <div>
+                                <p class="interview-answer__label">Review rationale</p>
+                                <p class="interview-answer__rationale">@(string.IsNullOrWhiteSpace(answer.Notes) ? "No rationale provided." : answer.Notes)</p>
+                            </div>
+                        </div>
+                    }
+                    @if (Model.Active.Contains(q.Id))
+                    {
+                        <a asp-page="Details" asp-route-id="@session.Id" asp-route-EditQuestion="@q.Id" asp-fragment="question-@q.Id">Edit answer</a>
+                    }
+                </div>
+            }
+            else if (Model.Active.Contains(q.Id))
+            {
+                <div class="decision-action">
+                <partial name="_DecisionActionHeader" />
+                <h3 id="answer-@q.Id">Your answer</h3>
+                <p class="decision-action__help">Save your answer to this interview. This won't change your configuration.</p>
+                <form method="post" asp-page-handler="Answer" class="decision-action__form" autocomplete="off" aria-labelledby="answer-@q.Id">
                     <input type="hidden" name="Input.CommandId" value="@(submitted ? Model.Input.CommandId : Guid.NewGuid())" />
                     <input type="hidden" name="Input.Version" value="@(submitted ? Model.Input.Version : session.Version)" />
                     <input type="hidden" name="Input.QuestionId" value="@q.Id" />
                     @if (q.Kind == "boolean")
                     {
-                        <select name="Input.Value" autocomplete="off" aria-label="@q.Id"><option value="">Not decided</option><option value="true" selected="@(value == "true")">Yes</option><option value="false" selected="@(value == "false")">No</option></select>
+                        <select name="Input.Value" autocomplete="off" aria-label="@questionText.Title"><option value="">Not decided</option><option value="true" selected="@(value == "true")">Yes</option><option value="false" selected="@(value == "false")">No</option></select>
                     }
                     else if (q.Kind == "single")
                     {
-                        <select name="Input.Value" autocomplete="off" aria-label="@q.Id"><option value="">Not decided</option>@foreach (var option in q.Options!) { <option value="@option.Id" selected="@(value == option.Id)">@option.Label</option> }</select>
+                        <select name="Input.Value" autocomplete="off" aria-label="@questionText.Title"><option value="">Not decided</option>@foreach (var option in q.Options!) { <option value="@option.Id" selected="@(value == option.Id)">@option.Label</option> }</select>
                     }
                     else if (q.Kind == "multiple")
                     {
-                        <select name="Input.Choices" multiple autocomplete="off" aria-label="@q.Id">@foreach (var option in q.Options!) { <option value="@option.Id" selected="@(choices.Contains(option.Id))">@option.Label</option> }</select>
+                        <fieldset class="interview-choices">
+                            <legend>Select all that apply</legend>
+                            @foreach (var option in q.Options!)
+                            {
+                                <label><input type="checkbox" name="Input.Choices" value="@option.Id" checked="@(choices.Contains(option.Id))" autocomplete="off" /> @option.Label</label>
+                            }
+                        </fieldset>
+                    }
+                    else if (q.Kind == "reference" && q.Reference == "gl-account")
+                    {
+                        var accounts = Model.AccountsFor(q).ToArray();
+                        <select name="Input.Value" autocomplete="off" aria-label="@questionText.Title">
+                            <option value="">Select an account</option>
+                            @if (!string.IsNullOrEmpty(value) && !accounts.Any(a => a.Number == value))
+                            {
+                                <option value="@value" selected>@value · Unavailable (inactive, missing or wrong account type)</option>
+                            }
+                            @foreach (var account in accounts)
+                            {
+                                <option value="@account.Number" selected="@(value == account.Number)">@account.Number · @account.Name</option>
+                            }
+                        </select>
+                        <p class="decision-action__notes">Active @DERP.FunctionalDesign.DesignBindings.ReferenceType(q.Binding) accounts only. <a asp-page="/Finance/Accounts/Edit" target="_blank" rel="noopener">Create a new GL account (opens in a new tab)</a>. Refresh this interview after creating it.</p>
                     }
                     else if (q.Kind is "essay" or "json")
-                    { <textarea name="Input.Value" rows="5" autocomplete="off" aria-label="@q.Id">@value</textarea> }
+                    { <textarea name="Input.Value" rows="5" autocomplete="off" aria-label="@questionText.Title">@value</textarea> }
                     else
-                    { <input name="Input.Value" value="@value" autocomplete="off" aria-label="@q.Id" /> }
+                    { <input name="Input.Value" value="@value" autocomplete="off" aria-label="@questionText.Title" /> }
                     @if (q.Kind == "essay")
                     {
                         <label><input type="checkbox" name="Input.Reviewed" value="true" checked="@reviewed" autocomplete="off" /> Explicitly reviewed decision</label>
                         <label>Review rationale <textarea name="Input.Notes" autocomplete="off">@(submitted ? Model.Input.Notes : answer?.Notes)</textarea></label>
                     }
-                    <button>Save draft answer</button>
+                    <button>Save answer</button>
+                    @if (answer is not null || showExisting)
+                    {
+                        <a asp-page="Details" asp-route-id="@session.Id" asp-fragment="question-@q.Id">Cancel editing</a>
+                    }
                 </form>
+                </div>
             }
         </section>
     }
+    </div>
     @if (Model.Plan is { } plan)
     {
         <h2>Review current configuration plan</h2>
         <p><strong>@plan.Assurance</strong></p>
         <p>Target @plan.Server / database @plan.Database · Scope @(plan.EnvironmentName == "" ? "global" : plan.EnvironmentName) · Evaluated @plan.EvaluatedAt · Can apply: @plan.CanApply</p>
         <ul>@foreach (var item in plan.Items) { <li>@item.QuestionId — @item.State: @item.Explanation @if (item.ActionLink is { } link) { <a href="@link">Resolve required data</a> }</li> }</ul>
-        <table><thead><tr><th>Question</th><th>Setting</th><th>Current database effective value</th><th>Proposed scoped value</th><th>Action</th></tr></thead><tbody>
+        <div class="table-scroll interview-table" role="region" aria-label="Proposed configuration changes" tabindex="0">
+        <table><thead><tr><th>Question</th><th>Setting</th><th>Current value</th><th>Proposed value</th><th>Action</th></tr></thead><tbody>
         @foreach (var change in plan.Changes) { <tr><td>@change.QuestionId</td><td>@change.Key</td><td>@change.BeforeEffectiveValue (scope @change.BeforeSourceEnvironment)</td><td>@change.Value</td><td>@change.Action</td></tr> }
         </tbody></table>
-        <p>Fingerprint @plan.Fingerprint. Applying revalidates answers, account/address versions, scope and existing settings. No master records are fabricated.</p>
+        </div>
+        <p class="interview-fingerprint muted">Fingerprint @plan.Fingerprint. Applying revalidates answers, account/address versions, scope and existing settings. No master records are fabricated.</p>
         @if (plan.CanApply)
         {
-            <form method="post" asp-page-handler="Apply" autocomplete="off">
+            <section class="decision-action" aria-labelledby="apply-design-title">
+            <partial name="_DecisionActionHeader" />
+            <h3 id="apply-design-title">Apply reviewed configuration</h3>
+            <p id="apply-design-guidance" class="decision-action__help">The decision graph rechecks the session version, prerequisites and reviewed plan fingerprint before applying these scoped database settings.</p>
+            <form method="post" asp-page-handler="Apply" class="decision-action__form" autocomplete="off" aria-labelledby="apply-design-title" aria-describedby="apply-design-guidance">
                 <input type="hidden" name="ApplyCommandId" value="@Guid.NewGuid()" /><input type="hidden" name="ExpectedVersion" value="@plan.SessionVersion" /><input type="hidden" name="PlanFingerprint" value="@plan.Fingerprint" />
                 <button>I reviewed these database changes — apply</button>
             </form>
+            </section>
         }
     }
-    <h2>Import answered Markdown</h2>
-    <p>Use the exported identity/hash/version header. Import saves answers only; it does not execute imported prose or apply settings.</p>
-    <form method="post" asp-page-handler="Import" autocomplete="off">
+    <section class="decision-action" aria-labelledby="import-design-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="import-design-title">Import answered Markdown</h2>
+    <p id="import-design-guidance" class="decision-action__help">Use the exported identity/hash/version header. Import checks and saves answers only; it does not execute imported prose or apply settings.</p>
+    <form method="post" asp-page-handler="Import" class="decision-action__form" autocomplete="off" aria-labelledby="import-design-title" aria-describedby="import-design-guidance">
         <input asp-for="ImportCommandId" type="hidden" /><textarea asp-for="AnswerMarkdown" rows="8" autocomplete="off"></textarea><button>Import draft answers</button>
     </form>
+    </section>
     <h2>Retained decisions and application history</h2>
     @foreach (var operation in detail.History)
     {

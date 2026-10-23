@@ -1,8 +1,12 @@
-@page "/master-data/items/{id:guid}"
+@page "/master-data/items/{id:guid}/edit"
 @model DERP.Web.Pages.MasterData.Items.EditModel
 @{ ViewData["Title"] = Model.Id is null ? "New item" : Model.Input.Name; }
 <p><a asp-page="./Index">Items</a></p>
 <h1>@ViewData["Title"]</h1>
+@if (Model.Id is not null)
+{
+    <p><a asp-page="./Details" asp-route-id="@Model.Id">Back to item overview</a></p>
+}
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />

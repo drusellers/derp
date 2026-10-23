@@ -1,0 +1,27 @@
+@model DERP.Web.Pages.StatusBar
+<dl class="status-bar" aria-label="@Model.Label">
+    @foreach (var item in Model.Items)
+    {
+        <div class="status-bar__item">
+            <dt>@item.Label</dt>
+            <dd>
+                @if (item.Href is { } href)
+                {
+                    <a href="@href">@item.Value</a>
+                }
+                else if (item.Badge)
+                {
+                    <span class="status-bar__badge">@item.Value</span>
+                }
+                else
+                {
+                    @item.Value
+                }
+                @if (item.Detail is { } detail)
+                {
+                    <span class="status-bar__detail">· @detail</span>
+                }
+            </dd>
+        </div>
+    }
+</dl>

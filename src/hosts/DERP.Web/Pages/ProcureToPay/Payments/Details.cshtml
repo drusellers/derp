@@ -2,8 +2,12 @@
 @model DERP.Web.Pages.ProcureToPay.Payments.DetailsModel
 @{ ViewData["Title"] = "Vendor payment " + Model.Document.Number; }
 <h1>@ViewData["Title"]</h1>
-<p>@Model.Document.Status · @Model.Document.PaymentDate.ToString("yyyy-MM-dd") · @Model.Document.Reference</p>
-<p>Amount @Model.Document.Amount.ToString("N2") · Unapplied @Model.Unapplied.ToString("N2")</p>
+<partial name="_StatusBar" model='@(new StatusBar("Vendor payment status",
+    new("Status", Model.Document.Status.ToString(), Badge: true),
+    new("Date", Model.Document.PaymentDate.ToString("yyyy-MM-dd")),
+    new("Reference", Model.Document.Reference),
+    new("Amount", Model.Document.Amount.ToString("N2")),
+    new("Unapplied", Model.Unapplied.ToString("N2"))))' />
 @if (Model.Document.JournalEntryId is { } journalId)
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
@@ -11,11 +15,18 @@
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.Document.Status == DERP.Payables.DocumentStatus.Draft)
 {
-    <form method="post" class="filters" autocomplete="off">
-        <input name="commandId" value="@Guid.NewGuid()" type="hidden" />
-        <label>Accounting date <input name="date" value="@Model.Today.ToString("yyyy-MM-dd")" type="date" required autocomplete="off" /></label>
-        <button type="submit">Post payment</button>
-    </form>
+    <section class="decision-action" aria-labelledby="post-fund-title">
+        <partial name="_DecisionActionHeader" />
+        <h2 id="post-fund-title">Post payment</h2>
+        <p id="post-fund-guidance" class="decision-action__description">Post this draft payment and its payables/cash GL journal atomically. Posting does not send money or charge a card. The graph rechecks the date and posting configuration.</p>
+        <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="post-fund-title" aria-describedby="post-fund-guidance">
+            <input asp-for="CommandId" type="hidden" />
+            <div class="decision-action__fields">
+                <label>Accounting date <input asp-for="Date" type="date" required autocomplete="off" /></label>
+            </div>
+            <button type="submit">Post payment <span aria-hidden="true">→</span></button>
+        </form>
+    </section>
 }
 <h2>Applications</h2>
 <p>Allocate this payment from the <a asp-page="/ProcureToPay/Invoices/Index">invoice page</a>.</p>

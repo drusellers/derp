@@ -43,6 +43,7 @@ internal sealed class PurchaseOrderLineConfiguration : IEntityTypeConfiguration<
         builder.Property(e => e.ItemId).HasColumnName("item_id");
         builder.Property(e => e.Quantity).HasColumnName("quantity").HasPrecision(19, 4);
         builder.Property(e => e.UnitCost).HasColumnName("unit_cost").HasPrecision(19, 4);
+        builder.Property(e => e.VendorItemNumber).HasColumnName("vendor_item_number").HasMaxLength(100);
         builder.HasIndex(e => new { e.PurchaseOrderId, e.LineNumber }).IsUnique();
         builder.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId)
             .OnDelete(DeleteBehavior.Restrict);

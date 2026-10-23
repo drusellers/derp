@@ -18,9 +18,17 @@ internal sealed class SupplierItemConfiguration : IEntityTypeConfiguration<Suppl
 {
     public void Configure(EntityTypeBuilder<SupplierItem> b)
     {
-        b.ToTable("supplier_items", t => t.HasCheckConstraint("ck_supplier_lead_days", "lead_time_days BETWEEN 0 AND 3650"));
+        b.ToTable("supplier_items", t =>
+        {
+            t.HasCheckConstraint("ck_supplier_lead_days", "lead_time_days BETWEEN 0 AND 3650");
+            t.HasCheckConstraint("ck_supplier_price", "unit_price >= 0 AND unit_price <> 'NaN'::numeric");
+            t.HasCheckConstraint("ck_supplier_item_number", "btrim(vendor_item_number) <> '' AND vendor_item_number = btrim(vendor_item_number)");
+        });
         ReceivingColumns.Configure(b);
+        b.Property(e => e.UnitPrice).HasPrecision(19, 4);
+        b.Property(e => e.VendorItemNumber).HasMaxLength(100).IsRequired();
         b.HasIndex(e => new { e.VendorId, e.ItemId }).IsUnique();
+        b.HasIndex(e => e.ItemId).IsUnique().HasFilter("is_preferred");
         b.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.VendorId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId).OnDelete(DeleteBehavior.Restrict);
     }

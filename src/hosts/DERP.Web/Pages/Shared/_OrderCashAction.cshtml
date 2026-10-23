@@ -1,0 +1,54 @@
+@model OrderWorkspace
+@{
+    var action = Model.SelectedAction!;
+    var recording = action.Kind is ActionKind.RecordVendorPayment or ActionKind.RecordCustomerReceipt;
+    var posting = action.Kind is ActionKind.PostVendorPayment or ActionKind.PostCustomerReceipt;
+}
+@if (!recording && Model.Cash is { } selected)
+{
+    <partial name="_StatusBar" model='@(new StatusBar("Payment review",
+        new(Model.Purchasing ? "Vendor payment" : "Customer receipt", selected.Number, Href: Url.Page(Model.CashPage, new { id = selected.Id })),
+        new("Status", selected.Status, Badge: true),
+        new("Document date", selected.Date.ToString("yyyy-MM-dd")),
+        new("Amount", selected.Amount.ToString("N2")),
+        new("Unapplied", selected.Remaining.ToString("N2"))))' />
+}
+<form method="post" asp-page="@Model.OrderPage" asp-page-handler="Finance" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" class="decision-action__form action-panel__form" autocomplete="off" aria-labelledby="order-finance-title">
+    <input type="hidden" name="Finance.CommandId" value="@Model.Input.CommandId" />
+    <input type="hidden" name="Finance.DocumentId" value="@Model.Input.DocumentId" />
+    <input type="hidden" name="Finance.Action" value="@action.Command" />
+    <input type="hidden" name="Finance.InvoiceId" value="@Model.Input.InvoiceId" />
+    <div asp-validation-summary="All" role="alert"></div>
+    @if (recording)
+    {
+        <div class="decision-action__fields">
+            <label>Document date @Html.TextBox("Finance.Date", Model.Input.Date?.ToString("yyyy-MM-dd"), new { type = "date", required = "required" })</label>
+            <label>Amount @Html.TextBox("Finance.Amount", Model.Input.Amount, new { type = "number", min = "0.01", step = "0.01", required = "required" })</label>
+            <label>Reference <input autocomplete="off" name="Finance.Reference" value="@Model.Input.Reference" maxlength="200" required /></label>
+        </div>
+        <p class="decision-action__help">Use the settlement reference. Never enter card numbers or security codes.</p>
+    }
+    else
+    {
+        <label>@(posting ? "Draft " : "Posted ")@Model.CashName
+            <select autocomplete="off" name="Finance.CashId" required>
+                <option value="">Select a document</option>
+                @foreach (var cash in Model.Snapshot.Cash.Where(c => posting ? c.Status == "Draft" && c.SourceOrderId == Model.OrderId : c.CanAssign))
+                {
+                    <option value="@cash.Id" selected="@(cash.Id == Model.Input.CashId)">@cash.Number · @cash.Date.ToString("yyyy-MM-dd") · @cash.Amount.ToString("N2")</option>
+                }
+            </select>
+        </label>
+        @if (posting)
+        {
+            <label class="action-panel__date">Accounting date @Html.TextBox("Finance.Date", Model.Input.Date?.ToString("yyyy-MM-dd"), new { type = "date", required = "required" })</label>
+        }
+        else
+        {
+            <label>Payment method label <input autocomplete="off" name="Finance.Method" value="@Model.Input.Method" maxlength="50" required /></label>
+        }
+    }
+    <footer class="action-panel__footer">
+        <button type="submit">@action.SubmitLabel <span aria-hidden="true">→</span></button>
+    </footer>
+</form>

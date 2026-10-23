@@ -7,6 +7,7 @@ namespace DERP.Web.Pages.OrderToCash.Orders;
 public sealed class NewModel(CustomersDbContext partners, WebProcesses processes, TimeProvider clock) : WritePageModel
 {
     [BindProperty] public NewOrderInput Input { get; set; } = new();
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Customers { get; private set; } = [];
     public sealed class NewOrderInput
     {
         public Guid Id { get; set; }
@@ -15,10 +16,22 @@ public sealed class NewModel(CustomersDbContext partners, WebProcesses processes
         [Required] public DateOnly? Date { get; set; }
         [StringLength(50)] public string? CustomerPurchaseOrderNumber { get; set; }
     }
-    public void OnGet() => Input = new() { Id = Guid.NewGuid(), CommandId = Guid.NewGuid(),
-        Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
+    public async Task OnGetAsync(CancellationToken ct)
+    {
+        Input = new() { Id = Guid.NewGuid(), CommandId = Guid.NewGuid(),
+            Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
+        await LoadCustomers(ct);
+    }
+
+    private async Task LoadCustomers(CancellationToken ct)
+    {
+        Customers = await partners.Customers.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Number)
+            .Select(c => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(c.Number + " · " + c.Name, c.Number))
+            .ToListAsync(ct);
+    }
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
+        await LoadCustomers(ct);
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {

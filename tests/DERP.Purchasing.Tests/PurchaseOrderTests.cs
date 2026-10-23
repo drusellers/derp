@@ -13,7 +13,7 @@ public sealed class PurchaseOrderTests
         var itemId = Guid.NewGuid();
         var date = new DateOnly(2026, 10, 20);
         var order = new PurchaseOrder(vendorId, date);
-        var first = order.AddLine(itemId, 2.5m, 12.3456m);
+        var first = order.AddLine(itemId, 2.5m, 12.3456m, "VENDOR-SKU");
         var second = order.AddLine(itemId, 1m, 0m);
         Assert.Multiple(() =>
         {
@@ -29,7 +29,25 @@ public sealed class PurchaseOrderTests
             Assert.That(second.LineNumber, Is.EqualTo(2));
             Assert.That(first.Quantity, Is.EqualTo(2.5m));
             Assert.That(first.UnitCost, Is.EqualTo(12.3456m));
+            Assert.That(first.VendorItemNumber, Is.EqualTo("VENDOR-SKU"));
         });
+    }
+
+    [Test]
+    public void Supplier_model_has_flat_price_required_SKU_and_partial_preference_constraint()
+    {
+        using var db = new PurchasingDbContext(new DbContextOptionsBuilder<PurchasingDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused;Username=derp;Password=derp").Options);
+        var entity = db.Model.FindEntityType(typeof(SupplierItem))!;
+        var price = entity.FindProperty(nameof(SupplierItem.UnitPrice))!;
+        Assert.That(price.GetPrecision(), Is.EqualTo(19));
+        Assert.That(price.GetScale(), Is.EqualTo(4));
+        Assert.That(entity.FindProperty(nameof(SupplierItem.VendorItemNumber))!.IsNullable, Is.False);
+        Assert.That(entity.GetIndexes().Any(i => i.IsUnique && i.GetFilter() == "is_preferred"), Is.True);
+        var order = new PurchaseOrder(Guid.NewGuid(), new DateOnly(2026, 1, 1));
+        var line = order.AddLine(Guid.NewGuid(), 1, 2, "RETAINED");
+        order.ChangeLine(line.Id, 2, 3);
+        Assert.That(line.VendorItemNumber, Is.EqualTo("RETAINED"));
     }
 
     [TestCase(0, 1)]

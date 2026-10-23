@@ -4,7 +4,8 @@ ASP.NET Core host for DERP's Razor Pages UI and JSON API.
 
 ## Razor Pages — dev/test workbench
 
-- `/` — application home.
+- `/` — application home (Overview), unchanged by the selected role.
+- `/open-work?role={id}` — company-wide next-work queues for all eight ERP business roles. The header selector remembers a browser preference, not a user identity or permission.
 - `/finance` — General Ledger workspace.
 - `/finance/accounts` — chart of accounts; number/name search and 50-row pages.
 - `/finance/accounts/{id}` — account details and posted ledger; inclusive `From`/`To` dates.
@@ -37,6 +38,35 @@ Business JSON APIs remain deferred to the common PGRest/operation boundary. The 
 or migrate databases; apply deployment migrations separately before using data-backed pages. Home and the
 finance landing page do not require GL tables.
 
+### Role-based Open Work
+
+Open Work sits directly after Overview. Sales is the default; a valid explicit role query overrides
+the saved browser choice. The antiforgery-protected header form saves a one-year HttpOnly,
+SameSite=Lax preference cookie (Secure on HTTPS), then redirects to Open Work. JavaScript submits on
+change; the native Open work button works without JavaScript. Invalid explicit role/page values
+return 400; invalid saved preferences fall back to Sales. No navigation is hidden.
+
+Queues split responsibility: Sales completes drafts/rejections; Purchasing reviews proposals, orders,
+late deliveries and closure; Planning handles missing/overdue line schedules; Warehouse handles
+remaining shipping/receiving; AR/AP handle billing, posting and settlement; Accounting reviews manual
+draft journals; Implementation lead completes draft interviews. Trial balance/setup/creation links
+are shortcuts, not invented counted tasks.
+
+Sections return exact matching counts and 20 rows per page, with independent `{sectionId}Page`
+parameters (1–100000). Planning counts line tasks; other queues count documents. Count/page reads
+use repeatable-read, read-only snapshots. Authorization covers all counted records and related
+quantity/settlement/evidence sources, not just visible rows. A denied read makes the section
+unavailable, without labels/counts. Database read failures are also unavailable, never reported as
+zero work. Resource authorization streams keys; proposal evidence checks use bounded batches.
+Exact authorized counts therefore require work proportional to the matching resources.
+
+Partial shipping, receiving, billing and settlement remain separate. Draft invoices reserve quantities,
+cancelled drafts release them, and applications determine open balances. Overdue means before today
+in UTC; today is not overdue. Saved proposals are retained recommendations, not newly calculated
+shortages. Opening a workspace does not refresh proposals, assign work, post documents or approve
+operations. All links navigate to existing document forms whose commands recheck business rules.
+There is no login, personal assignment, notification, reservation or automatic buying in this feature.
+
 ### Shared masters
 
 `/master-data/customers`, `vendors`, `items` and `locations` provide searchable 50-row lists, `/new` forms,
@@ -55,6 +85,8 @@ item measurements are not yet exposed in this UI.
 - `/order-to-cash/receipts` and `/procure-to-pay/payments`: list, `/new`, UUID detail/post forms,
   remaining unapplied amounts and applications.
 
+Workflow commands use shared sage operation panels with explicit rule-checking guidance and named submit buttons. Order/invoice dropdowns load focused forms via read-only GET; without JavaScript, use “Show form”. Single-purpose actions stay beside their content. Manual journals use “Business-rule action”, not a decision-graph claim. Ordinary maintenance forms remain neutral; see [UI direction](../../../docs/ui-design.md).
+
 All process writes call `SalesAccounting` / `PurchasingAccounting`, never entity CRUD. Stock changes and GL
 posting preserve their existing atomic boundaries. Receiving/shipping currently selects one order line per
 command; repeat for additional lines or partial quantities. Invoice preparation selects all remaining eligible
@@ -66,6 +98,49 @@ Browser errors render HTML while API errors retain Problem Details. JSON applica
 
 The rollout now covers GL writes, shared masters and initial process workbenches without adding login.
 See [web routes](../../../docs/web-routes.md) for boundaries and deferred screens.
+
+## Decision graph frontend
+
+`/setup/decision-graphs` hosts a small read-only React Flow island, with ELK.js for automatic layout
+and orthogonal routing in a web worker. Definitions/version selection remain server-owned Razor
+Pages; the escaped JSON payload is generated from the same definitions used by business operations.
+No editing or business-command endpoints are exposed by the viewer. The text table and Mermaid
+source work without JavaScript and remain available on layout/load failures.
+
+Node.js 24 and npm are needed to **build** the Web host (`mise install` installs the pinned tools).
+MSBuild incrementally runs `npm ci` and `npm run build` in `ClientApp/`, generating ignored assets
+under `wwwroot/dist/`. Publish includes the bundle, CSS, worker and license notice; production does
+not need Node. No CDN or frontend dev server is required. After frontend changes while the host
+is running, rebuild with `dotnet build src/hosts/DERP.Web` and refresh.
+
+Frontend checks:
+
+```sh
+# From repository root, use the initialized local database:
+export ConnectionStrings__Derp="$(bash scripts/local-db.sh connection)"
+cd src/hosts/DERP.Web/ClientApp
+npm ci
+npm run build
+npm test
+npx playwright install chromium
+npm run test:browser # runs a separate host on 5278; build the .NET host first
+```
+
+## Razor build troubleshooting after SDK changes
+
+Use the SDK pinned in `global.json` and `mise.toml`. After switching SDKs, stale build-server
+state can produce cascading Razor errors (`RZ1021`, or HTML names such as `partial` and `h2`
+reported as missing C# types). During the upgrade to 10.0.400, these also reproduced in a fresh
+Razor project; resetting the build servers resolved them without changing page markup:
+
+```sh
+# From repository root:
+dotnet build-server shutdown
+dotnet build -t:Rebuild
+```
+
+To distinguish build-server state from source errors, try `dotnet build --disable-build-servers`.
+If errors persist, investigate the first Razor diagnostic rather than the downstream C# errors.
 
 ## Configuration
 

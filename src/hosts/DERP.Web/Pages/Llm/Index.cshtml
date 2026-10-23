@@ -1,0 +1,24 @@
+@page "/llm"
+@model DERP.Web.Pages.Llm.IndexModel
+@{ ViewData["Title"] = "LLM management"; }
+<h1>LLM management</h1>
+<p>Manage connections, approved models and named System One/System Two profiles in <strong>@Model.Scope</strong>.</p>
+<p>System One is the frontline orchestrator. System Two entries are approved specialists it may use in a future execution runtime. This application manages policy only; it does not yet delegate or run general inference.</p>
+<ul>
+<li><a asp-page="Providers">Provider connections</a> — endpoints, keys and explicit billable diagnostics.</li>
+<li><a asp-page="Models">Models and prices</a> — catalog, approvals and custom metadata.</li>
+<li><a asp-page="Profiles/Index">Profiles</a> — one System One and multiple named System Two choices.</li>
+</ul>
+<h2>Catalog</h2>
+<p>Last successful refresh: @(Model.Catalog.LastSuccess?.ToString("u") ?? "Never") · @Model.Catalog.Providers providers · @Model.Catalog.Models models.</p>
+@if (Model.Catalog.LastFailure is { } failure) { <p class="notice">@failure</p> }
+<p>Refresh explicitly using <code>derp llm catalog refresh --actor YOUR_NAME</code>. Browsing never downloads metadata or calls inference.</p>
+<h2>Default System One</h2>
+@{ var selected = Model.Profiles.Profiles.SingleOrDefault(p => p.Profile.Id == Model.Profiles.DefaultProfileId); }
+@if (selected is null) { <p>No default profile selected. <a asp-page="Profiles/Index">Choose a profile</a>.</p> }
+else {
+<p><a asp-page="Profiles/Edit" asp-route-id="@selected.Profile.Id">@selected.Profile.Name</a> · @(selected.Resolution.SystemOne?.ModelId ?? "Missing System One") · @(selected.Resolution.IsValid ? "Policy valid (not a readiness check)" : "Invalid — review profile")</p>
+}
+@foreach (var p in Model.Profiles.Profiles.Where(p => !p.Resolution.IsValid)) {
+<p class="notice"><a asp-page="Profiles/Edit" asp-route-id="@p.Profile.Id">@p.Profile.Name</a>: @string.Join(" ", p.Resolution.Problems.Select(e => e.Message))</p>
+}

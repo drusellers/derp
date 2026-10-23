@@ -111,8 +111,10 @@ public sealed partial class SalesAccounting
     }
 
     public Task<Shipment> ShipOrder(Guid shipmentId, Guid orderId, DateOnly date,
-        IReadOnlyList<ShippingSelection> lines, CancellationToken ct = default)
+        IReadOnlyList<ShippingSelection> lines, CancellationToken ct = default, string? freightProvider = null)
     {
+        freightProvider = string.IsNullOrWhiteSpace(freightProvider) ? null : freightProvider.Trim();
+        if (freightProvider is { Length: > 100 }) throw new ArgumentException("Freight provider must be at most 100 characters.");
         var selected = ShippingLines(lines);
         return Run(async s =>
         {
@@ -121,12 +123,16 @@ public sealed partial class SalesAccounting
             var order = await s.Sales.SalesOrders.FromSqlInterpolated($"SELECT * FROM sales.sales_orders WHERE id = {orderId} FOR UPDATE")
                 .Include(o => o.Lines).SingleAsync(ct);
             await AuthorizeShipment(order, selected, ct);
-            var request = JsonSerializer.Serialize(new { date, Lines = selected.Select(l => new { l.OrderLineId, l.LocationId, Quantity = Normalize(l.Quantity) }) });
+            var requestLines = selected.Select(l => new { l.OrderLineId, l.LocationId, Quantity = Normalize(l.Quantity) });
+            // Keep legacy request identity when no provider was supplied.
+            var request = freightProvider is null
+                ? JsonSerializer.Serialize(new { date, Lines = requestLines })
+                : JsonSerializer.Serialize(new { date, Lines = requestLines, FreightProvider = freightProvider });
             if (await Previous(s, shipmentId, orderId, verb, request, ct) is not null)
                 return await s.Sales.Shipments.Include(sh => sh.Lines).SingleAsync(sh => sh.Id == shipmentId, ct);
             await FenceCredit(s, order.CustomerId, ct);
             var evaluation = RequireReady(verb, await EvaluateShipment(s, order, selected, date, true, ct));
-            var shipment = new Shipment(shipmentId, orderId, date);
+            var shipment = new Shipment(shipmentId, orderId, date, freightProvider);
             var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer);
             foreach (var selection in selected.OrderBy(l => order.Lines.Single(ol => ol.Id == l.OrderLineId).ItemId).ThenBy(l => l.LocationId))
             {

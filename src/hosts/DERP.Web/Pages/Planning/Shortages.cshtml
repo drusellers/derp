@@ -3,11 +3,19 @@
 @{ ViewData["Title"] = "Shortage planning"; }
 <h1>Shortage planning</h1>
 <p>Current snapshot, not historical as-of inventory. Advisory only: no reservations, proposals or automatic buying.</p>
-<p><a asp-page="/ProcureToPay/SupplierItems">Maintain supplier lead times</a> · <a asp-page="/ProcureToPay/Orders/Index">Purchase orders and delivery schedules</a></p>
+<p><a asp-page="/ProcureToPay/SupplierItems">Vendor items and prices</a> · <a asp-page="/ProcureToPay/Orders/Index">Purchase orders and delivery schedules</a></p>
 <div asp-validation-summary="All" role="alert"></div>
 <form method="get" class="editor" autocomplete="off">
-    <label>Item number <input asp-for="ItemNumber" required autocomplete="off" /></label>
-    <label>Location code <input asp-for="LocationCode" required autocomplete="off" /></label>
+    <label>Item
+        <select asp-for="ItemNumber" asp-items="Model.Items" required autocomplete="off">
+            <option value="">Select an item</option>
+        </select>
+    </label>
+    <label>Location
+        <select asp-for="LocationCode" asp-items="Model.Locations" required autocomplete="off">
+            <option value="">Select a location</option>
+        </select>
+    </label>
     <label>Planning date <input asp-for="PlanningDate" type="date" required autocomplete="off" /></label>
     <button type="submit">Preview shortages</button>
 </form>

@@ -3,11 +3,24 @@
 @{ ViewData["Title"] = "Record customer receipt"; }
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor" autocomplete="off">
+<section class="decision-action" aria-labelledby="create-operation-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="create-operation-title">Record draft receipt</h2>
+    <p id="create-operation-guidance" class="decision-action__description">Records a draft customer receipt after checking the customer and values. This does not post to GL or charge a card. Never enter card numbers or security codes.</p>
+<form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
     <input asp-for="Input.Id" type="hidden" />
-    <label>Customer number <input asp-for="Input.PartnerNumber" autocomplete="off" /></label>
+    <input asp-for="SourceOrderId" type="hidden" />
+    <div class="decision-action__fields">
+    <label>Customer number
+        <select asp-for="Input.PartnerNumber" asp-items="Model.Customers" autocomplete="off" required>
+            <option value="">Select a customer</option>
+        </select>
+    </label>
     <label>Document date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     <label>Amount <input asp-for="Input.Amount" type="number" min="0" step="0.01" autocomplete="off" /></label>
-    <label>Reference <input asp-for="Input.Reference" autocomplete="off" /></label>
+    <label>Reference <input asp-for="Input.Reference" autocomplete="off" maxlength="200" aria-describedby="reference-help" /></label>
+    <p id="reference-help" class="decision-action__help">Defaults to the source sales order number when opened from an order. Edit it to include a bank or payment reference if needed; this does not assign the receipt to the order.</p>
+    </div>
     <button type="submit">Record draft</button>
 </form>
+</section>

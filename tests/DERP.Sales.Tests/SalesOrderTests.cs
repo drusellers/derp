@@ -32,6 +32,34 @@ public sealed class SalesOrderTests
         });
     }
 
+    [Test]
+    public void Draft_lines_can_be_updated_and_deleted_without_renumbering_remaining_lines()
+    {
+        var order = new SalesOrder(Guid.NewGuid(), new DateOnly(2026, 1, 1));
+        var first = order.AddLine(Guid.NewGuid(), 2, 10);
+        var second = order.AddLine(Guid.NewGuid(), 1, 5);
+        order.ChangeLine(first.Id, 3, 12);
+        Assert.That(order.Total, Is.EqualTo(41));
+        order.RemoveLine(first.Id);
+        Assert.That(order.Total, Is.EqualTo(5));
+        Assert.That(order.Lines.Single().LineNumber, Is.EqualTo(2));
+        Assert.Throws<ArgumentException>(() => order.RemoveLine(first.Id));
+        order.RemoveLine(second.Id);
+        Assert.That(order.Total, Is.Zero);
+        Assert.That(order.Lines, Is.Empty);
+    }
+
+    [Test]
+    public void Accepted_lines_cannot_be_updated_or_deleted()
+    {
+        var order = new SalesOrder(Guid.NewGuid(), default);
+        var line = order.AddLine(Guid.NewGuid(), 1, 10);
+        order.Submit(true, true);
+        Assert.Throws<InvalidOperationException>(() => order.ChangeLine(line.Id, 2, 10));
+        Assert.Throws<InvalidOperationException>(() => order.RemoveLine(line.Id));
+        Assert.That(order.Total, Is.EqualTo(10));
+    }
+
     [TestCase(0, 1)]
     [TestCase(-1, 1)]
     [TestCase(1, -1)]

@@ -46,6 +46,36 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         return rows;
     }, ct);
 
+    /// <summary>Cross-scope outstanding work, not a fresh shortage calculation or conversion approval.
+    /// All matches are authorized before returning a count, including records off the requested page.</summary>
+    public Task<(long Count, IReadOnlyList<PurchaseProposal> Rows)> OutstandingWork(int page = 1,
+        CancellationToken ct = default) => Run<(long, IReadOnlyList<PurchaseProposal>)>(false, async s =>
+    {
+        if (page is < 1 or > 100000) throw new ArgumentOutOfRangeException(nameof(page));
+        var query = s.Db.Proposals.AsNoTracking().Where(p => !p.Superseded && p.Quantity > p.ConvertedQuantity);
+        // Batches bound retained evidence in memory; no per-proposal database lookups.
+        long count = 0;
+        Guid? after = null;
+        while (true)
+        {
+            var batchQuery = query;
+            if (after is { } id) batchQuery = batchQuery.Where(p => p.Id.CompareTo(id) > 0);
+            var batch = await batchQuery.OrderBy(p => p.Id).Take(100).ToListAsync(ct);
+            if (batch.Count == 0) break;
+            foreach (var row in batch)
+            {
+                await Read(row.ItemId, row.LocationId, ct);
+                await Require("ReadPurchaseProposal", row.Id, ct);
+            }
+            await AuthorizeEvidence(s, batch.Select(p => p.EvidenceJson), ct);
+            count += batch.Count;
+            after = batch[^1].Id;
+        }
+        var rows = await query.OrderBy(p => p.NeedDate).ThenBy(p => p.Id)
+            .Skip((page - 1) * 20).Take(20).ToListAsync(ct);
+        return (count, rows);
+    }, ct);
+
     public Task<ProposalDetail> Detail(Guid id, CancellationToken ct = default) => Run(false, async s =>
     {
         await Require("ReadPurchaseProposal", id, ct);

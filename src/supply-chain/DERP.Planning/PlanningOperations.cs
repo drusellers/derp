@@ -139,7 +139,8 @@ public sealed class PlanningOperations(NpgsqlDataSource dataSource, TimeProvider
         foreach (var row in supplierItems.Where(s => eligibleVendors.ContainsKey(s.VendorId)).OrderBy(s => s.VendorId))
         {
             await Require("ReadVendor", row.VendorId, ct);
-            suppliers.Add(new(row.VendorId, row.Version, row.LeadTimeDays, eligibleVendors[row.VendorId].Version));
+            suppliers.Add(new(row.VendorId, row.Version, row.LeadTimeDays, eligibleVendors[row.VendorId].Version,
+                row.UnitPrice, row.VendorItemNumber, row.IsPreferred));
         }
         var calculation = ShortagePolicy.Calculate(planningDate, demand, supply, suppliers);
         if (calculation.TotalShortage > 0 && suppliers.Count == 0)

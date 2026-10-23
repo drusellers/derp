@@ -1,0 +1,43 @@
+@using DERP.Abstractions
+@model IReadOnlyList<RecordedHistoryEntry>
+<section aria-labelledby="recorded-history">
+    <h2 id="recorded-history">Recorded history</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="trace-description">No operations recorded yet.</p>
+    }
+    else
+    {
+        <ol class="history-trace">
+            @foreach (var entry in Model)
+            {
+                <li>
+                    <details class="trace-entry">
+                        <summary class="trace-line">
+                            <svg class="trace-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H5v14h14v-4M9 3v4h6V3zM10 13l3 3 7-8" /></svg>
+                            <span class="trace-title">@entry.Operation <span class="trace-description">· @entry.Outcome</span></span>
+                            <time class="trace-description" datetime="@entry.At.ToString("O")">@entry.At.ToString("u")</time>
+                            <svg class="trace-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4" /></svg>
+                        </summary>
+                        <div class="trace-content">
+                            <p class="trace-description">@entry.Actor · definition v@entry.DefinitionVersion · @entry.Before → @entry.After</p>
+                            <ol class="trace-steps" aria-label="Recorded decision steps">
+                                @foreach (var step in entry.Steps())
+                                {
+                                    var stateClass = step.State switch { DecisionState.Passed => "passed", DecisionState.Failed => "failed", _ => "neutral" };
+                                    var stateLabel = step.State == DecisionState.NotEvaluated ? "Not evaluated" : step.State.ToString();
+                                    <li class="trace-step" data-state="@stateClass">
+                                        <span class="trace-step-icon" aria-hidden="true">@(step.State == DecisionState.Passed ? "✓" : step.State == DecisionState.Failed ? "×" : "−")</span>
+                                        <div><span class="trace-step-title">@step.Id <span class="trace-description">· @stateLabel</span></span><p>@step.Explanation</p></div>
+                                    </li>
+                                }
+                            </ol>
+                            <details class="trace-technical"><summary>Recorded evidence</summary><pre>@entry.EvidenceJson</pre></details>
+                            <details class="trace-technical"><summary>Raw decision trace</summary><pre>@entry.TraceJson</pre></details>
+                        </div>
+                    </details>
+                </li>
+            }
+        </ol>
+    }
+</section>

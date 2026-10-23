@@ -6,9 +6,16 @@
 <h1>New journal</h1>
 <p>Create a draft, then append debit and credit lines. Draft lines are append-only; corrections require a replacement draft.</p>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor" autocomplete="off">
+<section class="decision-action" aria-labelledby="create-operation-title">
+    <partial name="_OperationHeader" model='@("Business-rule action")' />
+    <h2 id="create-operation-title">Create draft journal</h2>
+    <p id="create-operation-guidance" class="decision-action__description">Create a manual draft journal. Draft lines do not affect account balances; posting is a separate business operation.</p>
+<form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
     <input asp-for="Input.Id" type="hidden" />
+    <div class="decision-action__fields">
     <label>Accounting date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     <label>Description <input asp-for="Input.Description" autocomplete="off" /></label>
+    </div>
     <button type="submit">Create draft</button>
 </form>
+</section>

@@ -1,5 +1,7 @@
 # DERP.DataLoader
 
+See [vendor/item flat pricing](../../../docs/vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.
+
 Customer/vendor inputs now accept optional `paymentTermCode` and `creditLimit`. Codes must already exist in shared PaymentTerms; omitted fields preserve financial settings, null is rejected. New masters always receive PREPAY / zero credit defaults. Financial overrides require their resource-specific setup permissions, are batch-planned and commit with all other setup. V23 explicitly uses PREPAY only. See [payment terms and credit](../../../docs/payment-terms-and-credit.md).
 
 Reusable .NET 10 DLL for the [version-1 data-directory contract](../../../test-companies/README.md).

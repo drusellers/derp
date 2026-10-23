@@ -81,6 +81,15 @@ public sealed partial class SalesOrder : Entity<Guid>
         Reprice();
     }
 
+    public void RemoveLine(Guid lineId)
+    {
+        Require(OrderStatus.Draft);
+        var line = lines.SingleOrDefault(l => l.Id == lineId)
+            ?? throw new ArgumentException("Select an existing order line.", nameof(lineId));
+        lines.Remove(line);
+        Reprice();
+    }
+
     private void Require(OrderStatus status)
     {
         if (Status != status) throw new InvalidOperationException($"Order must be {status}.");

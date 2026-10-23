@@ -21,7 +21,9 @@
         "required": [
           "vendorNumber",
           "itemNumber",
-          "leadTimeDays"
+          "leadTimeDays",
+          "unitPrice",
+          "vendorItemNumber"
         ],
         "properties": {
           "vendorNumber": {
@@ -36,7 +38,25 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3650,
-            "description": "Calendar days; not a price or preferred-vendor policy."
+            "description": "Lead time in calendar days."
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999999999999999.9999,
+            "multipleOf": 0.0001,
+            "description": "Flat purchase price per stocking unit, not item selling price."
+          },
+          "vendorItemNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+            "description": "Required trimmed vendor item number."
+          },
+          "isPreferred": {
+            "type": "boolean",
+            "description": "At most one preferred vendor per item. Omission preserves an existing preference; new links default false."
           }
         }
       }

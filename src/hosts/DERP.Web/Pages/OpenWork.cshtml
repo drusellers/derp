@@ -1,0 +1,81 @@
+@page "/open-work"
+@model OpenWorkModel
+@{ ViewData["Title"] = "Open Work"; }
+<h1>Open Work</h1>
+<h2><partial name="_RoleBadge" model="Model.Role" /></h2>
+<p>Company-wide work for this role, not personal assignments. Selecting a role changes this view, not your login or permissions.</p>
+<p>Suggested next steps, not approval. Each operation checks its business rules again.</p>
+<ul class="open-work-shortcuts" aria-label="Role actions">
+@foreach (var link in Model.Shortcuts)
+{
+    <li><partial name="_WorkLink" model="link" /></li>
+}
+</ul>
+<div class="open-work-sections">
+@foreach (var queue in Model.Sections)
+{
+    <section class="open-work-section" id="@queue.Id" aria-labelledby="@(queue.Id)-heading">
+        <h2 id="@(queue.Id)-heading">@queue.Title</h2>
+        <div class="open-work-content">
+        @if (queue.Unavailable)
+        {
+            <p class="open-work-unavailable">Work unavailable. Access was denied or the data could not be read. No count is shown; retry or check access.</p>
+        }
+        else
+        {
+            @if (queue.Count > 0)
+            {
+                <p class="muted">@queue.Count matching @(queue.Id.EndsWith("schedules") ? "line tasks" : "documents") · page @queue.Page</p>
+            }
+            @if (queue.Rows.Count == 0)
+            {
+                <p>@(queue.Count == 0 ? "No matching work in this queue." : "No matching work on this page. Return to an earlier page.")</p>
+            }
+            else
+            {
+                <div class="open-work-table-scroll" role="region" aria-labelledby="@(queue.Id)-heading" tabindex="0">
+                    <table class="open-work-table" aria-labelledby="@(queue.Id)-heading">
+                        <thead>
+                            <tr><th scope="col">Document / task</th><th scope="col">Date</th><th scope="col">Reason</th><th scope="col">Next step</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var row in queue.Rows)
+                        {
+                            <tr>
+                                <th scope="row"><partial name="_WorkLink" model="@(row.Link with { Label = row.Label, Operation = null })" /></th>
+                                <td class="open-work-date">
+                                    @if (row.Date is { } date)
+                                    {
+                                        <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("yyyy-MM-dd")</time>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Not set</span>
+                                    }
+                                </td>
+                                <td>@row.Reason</td>
+                                <td><partial name="_WorkLink" model="row.Link" /></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (queue.Page > 1 || queue.HasNext)
+            {
+                <nav class="open-work-pages" aria-label="@(queue.Title) pages">
+                    @if (queue.Page > 1)
+                    {
+                        <a asp-page="/OpenWork" asp-all-route-data="Model.PageValues(queue.Id, queue.Page - 1)" asp-fragment="@queue.Id">Previous</a>
+                    }
+                    @if (queue.HasNext)
+                    {
+                        <a asp-page="/OpenWork" asp-all-route-data="Model.PageValues(queue.Id, queue.Page + 1)" asp-fragment="@queue.Id">Next</a>
+                    }
+                </nav>
+            }
+        }
+        </div>
+    </section>
+}
+</div>

@@ -1,0 +1,45 @@
+@model DERP.Web.Pages.ProcessPosition
+@{
+    var definition = Model.Definition;
+    int Row(string lane) => definition.Lanes.ToList().FindIndex(l => l.Id == lane);
+    DERP.Abstractions.ErpRole Role(string lane) => DERP.Abstractions.ErpRoles.Get(lane == "commercial"
+        ? definition.Id == "procure-to-pay" ? "purchasing" : "sales" : lane);
+}
+<div class="process-map" role="region" aria-label="@definition.Label process map, scroll horizontally to explore" tabindex="0">
+    <div class="process-map__canvas">
+        @for (var row = 0; row < definition.Lanes.Count; row++)
+        {
+            <div class="process-map__lane" style="grid-row: @(row + 1)">
+                <span><partial name="_RoleBadge" model="Role(definition.Lanes[row].Id)" /></span>
+            </div>
+        }
+        <svg class="process-map__edges" viewBox="0 0 1192 312" aria-hidden="true" focusable="false">
+            <defs><marker id="process-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" /></marker></defs>
+            @foreach (var edge in definition.Edges)
+            {
+                var from = definition.Stages.Single(s => s.Id == edge.From);
+                var to = definition.Stages.Single(s => s.Id == edge.To);
+                var x = 132 + from.Column * 180;
+                var y = 52 + Row(from.Lane) * 104;
+                var tx = 132 + to.Column * 180;
+                var ty = 52 + Row(to.Lane) * 104;
+                var path = to.IsBranch
+                    ? $"M{x + 70},{y + 32} V{ty - 36}"
+                    : $"M{x + 140},{y} H{x + 160} V{ty} H{tx - 4}";
+                <path class="@(to.IsBranch ? "process-map__branch" : null)" d="@path" marker-end="url(#process-arrow)" />
+            }
+        </svg>
+        <ol class="process-map__stages" aria-label="Process stages; prepayment is an optional branch">
+            @foreach (var stage in definition.Stages)
+            {
+                var current = stage.Id == Model.CurrentStage;
+                <li class="process-map__stage @(stage.IsBranch ? "process-map__stage--branch" : null)" style="grid-column: @(stage.Column + 1); grid-row: @(Row(stage.Lane) + 1)" aria-current="@(current ? "step" : null)">
+                    <span class="process-map__owner">@definition.Lanes[Row(stage.Lane)].Label</span>
+                    <span>@stage.Label</span>
+                    @if (current) { <strong class="process-map__current">You are here</strong> }
+                    @if (stage.IsBranch) { <span class="process-map__branch-label">Optional branch</span> }
+                </li>
+            }
+        </ol>
+    </div>
+</div>

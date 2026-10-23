@@ -1,0 +1,38 @@
+@page "/settings/payment-terms"
+@model DERP.Web.Pages.Settings.PaymentTermsModel
+@{ ViewData["Title"] = "Payment terms"; }
+<h1>Payment terms</h1>
+<p>Shared rules for customer and vendor payments. Select a default on the customer/vendor’s financial settings, or override the term when preparing an invoice.</p>
+@if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
+<div class="table-scroll">
+<table>
+    <caption>Defined payment terms</caption>
+    <thead><tr><th scope="col">Code</th><th scope="col">Description</th><th scope="col">Rule</th></tr></thead>
+    <tbody>
+    @foreach (var term in Model.Terms)
+    {
+        <tr><th scope="row">@term.Code</th><td>@term.Description</td><td>@(term.Kind == DERP.PaymentTerms.PaymentTermKind.Prepay ? "Payment before fulfillment; invoice due on invoice date" : $"Due {term.Days} calendar days after invoice date")</td></tr>
+    }
+    </tbody>
+</table>
+</div>
+<p class="muted">Definitions are permanent: create a new code to change a rule. Creating a term does not change defaults, existing order agreements or invoice due dates.</p>
+<section aria-labelledby="create-term-title">
+    <h2 id="create-term-title">Create a payment term</h2>
+    <form method="post" class="editor" autocomplete="off" aria-labelledby="create-term-title">
+        <div asp-validation-summary="All" role="alert"></div>
+        <input asp-for="Input.Id" type="hidden" />
+        <label>Code <input asp-for="Input.Code" maxlength="50" placeholder="NET30" autocomplete="off" required aria-describedby="term-code-help" /></label>
+        <p id="term-code-help" class="muted">Unique code: letters, numbers, hyphens or underscores. Saved in uppercase.</p>
+        <label>Description <input asp-for="Input.Description" maxlength="200" placeholder="Net 30 days" autocomplete="off" required /></label>
+        <label for="Input_Kind">Rule</label>
+        <select asp-for="Input.Kind" autocomplete="off" required aria-describedby="term-rule-help">
+            <option value="NetDays">Net days — due after invoice date</option>
+            <option value="Prepay">Prepay — payment before fulfillment</option>
+        </select>
+        <label>Calendar days <input asp-for="Input.Days" type="number" min="0" max="3650" step="1" autocomplete="off" required aria-describedby="term-rule-help" /></label>
+        <p id="term-rule-help" class="muted">Net days supports 0–3650 days. Prepay requires zero days and full order funding before fulfillment; it is not the same as Net 0.</p>
+        <button type="submit">Create payment term</button>
+    </form>
+</section>
+<p><a asp-page="/MasterData/Customers/Index">Customers</a> · <a asp-page="/MasterData/Vendors/Index">Vendors</a></p>

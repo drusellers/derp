@@ -2,33 +2,59 @@
 @model DERP.Web.Pages.ProcureToPay.Invoices.DetailsModel
 @{ ViewData["Title"] = "Vendor invoice " + Model.Invoice.Number; }
 <h1>@ViewData["Title"]</h1>
-<p>@Model.Invoice.VendorName · @Model.Invoice.Status · Total @Model.Invoice.Total.ToString("N2") · Unapplied balance @Model.Remaining.ToString("N2")</p>
-<p>Invoice date @Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd") · Due @Model.Invoice.DueDate.ToString("yyyy-MM-dd")</p>
+<partial name="_StatusBar" model='@(new StatusBar("Vendor invoice status",
+    new("Status", Model.Invoice.Status.ToString(), Badge: true),
+    new("Vendor", Model.Invoice.VendorName),
+    new("Total", Model.Invoice.Total.ToString("N2")),
+    new("Unapplied balance", Model.Remaining.ToString("N2")),
+    new("Invoice date", Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd")),
+    new("Due", Model.Invoice.DueDate.ToString("yyyy-MM-dd"))))' />
 <p><a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@Model.Invoice.PurchaseOrderId">Source order</a></p>
 @if (Model.Invoice.JournalEntryId is { } journalId)
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
 }
 <div asp-validation-summary="All" role="alert"></div>
-<table><caption>Invoice lines</caption>
+<div class="table-scroll"><table><caption>Invoice lines</caption>
 <thead><tr><th>Line</th><th>Description</th><th class="number">Quantity</th><th class="number">Unit cost</th><th class="number">Amount</th></tr></thead>
 <tbody>
 @foreach (var line in Model.Invoice.Lines.OrderBy(l => l.LineNumber))
 {
     <tr><td>@line.LineNumber</td><td>@line.Description</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitCost.ToString("N4")</td><td class="number">@line.Amount.ToString("N2")</td></tr>
 }
-</tbody></table>
-<h2>Invoice operation</h2>
-<p class="muted">Post a draft atomically to GL, cancel an unposted draft, or apply a posted payment. Posted documents cannot be edited.</p>
-<form method="post" class="editor" autocomplete="off">
-    <input asp-for="Input.CommandId" type="hidden" />
-    <label>Action <select asp-for="Input.Action" autocomplete="off"><option value="Post">Post invoice</option><option value="Cancel">Cancel draft</option><option value="Apply">Apply payment</option></select></label>
-    <label>Accounting/application date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
-    <label>Payment number (apply) <input asp-for="Input.PaymentNumber" autocomplete="off" /></label>
-    <label>Amount (apply) <input asp-for="Input.Amount" type="number" min="0" step="0.01" autocomplete="off" /></label>
-    <label>Cancellation reason <input asp-for="Input.Reason" autocomplete="off" /></label>
-    <button type="submit">Execute operation</button>
-</form>
+</tbody></table></div>
+<section class="decision-action" aria-labelledby="invoice-operation-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="invoice-operation-title" tabindex="-1">@Model.SelectedOperation.Label</h2>
+    <p class="decision-action__description">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
+<partial name="_WorkflowHint" model="Model.NextStep" />
+    <partial name="_OperationSelector" model='@(new OperationSelector(Model.Invoice.Id, "invoice-operation-title", DERP.Web.Pages.ProcureToPay.Invoices.DetailsModel.OperationForms, Model.SelectedOperation.Action))' />
+    <form method="post" asp-page="./Details" asp-route-id="@Model.Invoice.Id" class="decision-action__form" autocomplete="off" aria-labelledby="invoice-operation-title" aria-describedby="operation-form-guidance">
+        <input asp-for="Input.CommandId" type="hidden" />
+        <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
+        <h3>@Model.SelectedOperation.Label</h3>
+        <partial name="_OperationLesson" model="Model.SelectedOperation" />
+        <div class="decision-action__fields">
+        @if (Model.SelectedOperation.Action is "Post" or "Apply")
+        {
+            <label>@(Model.SelectedOperation.Action == "Post" ? "Accounting date" : "Application date") <input asp-for="Input.Date" type="date" autocomplete="off" required /></label>
+        }
+        @if (Model.SelectedOperation.Action == "Apply")
+        {
+            <label>Payment number <input asp-for="Input.PaymentNumber" maxlength="50" autocomplete="off" required /></label>
+            <label>Amount to apply <input asp-for="Input.Amount" type="number" min="0.01" step="0.01" autocomplete="off" required /></label>
+        }
+        @if (Model.SelectedOperation.Action == "Cancel")
+        {
+            <label>Cancellation reason <input asp-for="Input.Reason" maxlength="1000" autocomplete="off" /></label>
+        }
+        </div>
+        <button type="submit">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
+    </form>
+</section>
+@section Scripts {
+    <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
+}
 <p><a asp-page="/ProcureToPay/Payments/New">Record vendor payment</a></p>
 <h2>Applications</h2>
 @foreach (var app in Model.Applications)

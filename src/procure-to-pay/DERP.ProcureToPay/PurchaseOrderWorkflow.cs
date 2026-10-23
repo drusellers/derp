@@ -21,29 +21,37 @@ public sealed partial class PurchasingAccounting
         return order;
     }, ct);
 
-    public Task<PurchaseOperation> AddPurchaseOrderLine(Guid commandId, Guid orderId, Guid itemId, decimal quantity, decimal unitCost, CancellationToken ct = default) => Run(async s =>
+    public Task<PurchaseOperation> AddPurchaseOrderLine(Guid commandId, Guid orderId, Guid itemId, decimal quantity, decimal? unitCost = null, CancellationToken ct = default) => Run(async s =>
     {
         const string verb = "AddPurchaseOrderLine";
         await Require(verb, orderId, ct);
-        var request = Request(new { itemId, Quantity = Decimal(quantity), UnitCost = Decimal(unitCost) });
+        var request = Request(new { itemId, Quantity = Decimal(quantity), UnitCost = unitCost is { } value ? Decimal(value) : null });
         if (await PreviousPurchase(s, commandId, orderId, verb, request, ct) is { } previous) return previous;
         var order = await Order(s, orderId, ct);
-        var evaluation = Ready(await EvaluateOrder(s, order, verb, ct));
+        var facts = await LineEditFacts(s, order, verb, itemId, null, quantity, unitCost, ct);
+        var evaluation = Ready(facts.Evaluation);
         var item = await s.Inventory.Items.SingleAsync(i => i.Id == itemId, ct);
-        var line = order.AddLine(itemId, quantity, unitCost);
-        return await RecordPurchase(s, commandId, order, verb, request, order.Status, evaluation, new { line.Id, item.Number, item.Name, item.StockingUnit }, ct);
+        var line = order.AddLine(itemId, quantity, facts.Cost!.Value, facts.Supplier!.VendorItemNumber);
+        return await RecordPurchase(s, commandId, order, verb, request, order.Status, evaluation,
+            new { line.Id, item.Number, item.Name, item.StockingUnit, line.VendorItemNumber,
+                UnitCost = line.UnitCost, PriceSource = unitCost is null ? "SupplierCatalog" : "BuyerOverride",
+                SupplierItemId = facts.Supplier.Id, SupplierVersion = facts.Supplier.Version, CatalogPrice = facts.Supplier.UnitPrice }, ct);
     }, ct);
 
-    public Task<PurchaseOperation> ChangePurchaseOrderLine(Guid commandId, Guid orderId, Guid lineId, decimal quantity, decimal unitCost, CancellationToken ct = default) => Run(async s =>
+    public Task<PurchaseOperation> ChangePurchaseOrderLine(Guid commandId, Guid orderId, Guid lineId, decimal quantity, decimal? unitCost = null, CancellationToken ct = default) => Run(async s =>
     {
         const string verb = "ChangePurchaseOrderLine";
         await Require(verb, orderId, ct);
-        var request = Request(new { lineId, Quantity = Decimal(quantity), UnitCost = Decimal(unitCost) });
+        var request = Request(new { lineId, Quantity = Decimal(quantity), UnitCost = unitCost is { } value ? Decimal(value) : null });
         if (await PreviousPurchase(s, commandId, orderId, verb, request, ct) is { } previous) return previous;
         var order = await Order(s, orderId, ct);
-        var evaluation = Ready(await EvaluateOrder(s, order, verb, ct));
-        order.ChangeLine(lineId, quantity, unitCost);
-        return await RecordPurchase(s, commandId, order, verb, request, order.Status, evaluation, new { lineId }, ct);
+        var facts = await LineEditFacts(s, order, verb, null, lineId, quantity, unitCost, ct);
+        var evaluation = Ready(facts.Evaluation);
+        order.ChangeLine(lineId, quantity, facts.Cost!.Value);
+        return await RecordPurchase(s, commandId, order, verb, request, order.Status, evaluation,
+            new { lineId, UnitCost = facts.Cost.Value, PriceSource = unitCost is null ? "SupplierCatalog" : "BuyerOverride",
+                SupplierItemId = facts.Supplier!.Id, SupplierVersion = facts.Supplier.Version,
+                CatalogPrice = facts.Supplier.UnitPrice, VendorItemNumber = order.Lines.Single(l => l.Id == lineId).VendorItemNumber }, ct);
     }, ct);
 
     public Task<PurchaseOperation> SubmitPurchaseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) => Transition(commandId, orderId, "SubmitPurchaseOrder", "", ct);
@@ -68,7 +76,8 @@ public sealed partial class PurchasingAccounting
         switch (verb)
         {
             case "SubmitPurchaseOrder": order.Submit(evaluation.Steps.Single(s => s.Id == "vendor").State == DecisionState.Passed, true,
-                evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.Failed); break;
+                evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.Failed,
+                evaluation.Steps.Single(s => s.Id == "supplier").State != DecisionState.Failed); break;
             case "RevisePurchaseOrder": order.Revise(); break;
             case "CancelPurchaseOrder": order.Cancel(); break;
             case "ClosePurchaseOrder": order.Close(); break;

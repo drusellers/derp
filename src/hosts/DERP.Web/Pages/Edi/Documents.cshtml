@@ -1,0 +1,42 @@
+@page "/edi/documents"
+@using DERP.EDI
+@{ ViewData["Title"] = "X12 document support"; }
+<h1>EDI X12 document support</h1>
+<p>Electronic data interchange (EDI) exchanges structured business documents between trading partners.
+    X12 defines transaction sets such as purchase orders (850) and invoices (810).</p>
+<p><a asp-page="/Edi/Partners/Index">Maintain trading partners</a></p>
+<h2>Supported now: generic text and envelope checks</h2>
+<ul>
+    <li>Read and write one ISA/IEA interchange with GS/GE groups and ST/SE transactions, for interchange versions 00401 and later.</li>
+    <li>Discover delimiters; preserve element data, composites and repetitions as text.</li>
+    <li>Check envelope nesting, widths, counts and matching control numbers.</li>
+    <li>Check identifiers, versions, test/production usage and transaction allowlists against a partner profile using the CLI.</li>
+</ul>
+<p>Generic round-tripping is not document-specific support. A successful envelope check does not prove that the
+    transaction contents follow X12 rules or a partner's implementation guide. No transaction set currently has typed reading,
+    writing, guide validation or ERP processing.</p>
+<h2>Not implemented: document-specific support</h2>
+@foreach (var group in X12SupportCatalog.Documents.GroupBy(x => x.Area))
+{
+    <h3>@group.Key</h3>
+    <div class="table-scroll">
+        <table>
+            <caption>@group.Key — all listed documents are not implemented</caption>
+            <thead><tr><th scope="col">Code</th><th scope="col">Document</th><th scope="col">Typed support / ERP processing</th></tr></thead>
+            <tbody>
+            @foreach (var document in group)
+            {
+                <tr><td>@document.Code</td><td>@document.Name</td><td>Not implemented / Not implemented</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+<p>TA1 is an interchange-level acknowledgment segment, not an ST/SE transaction set; the current envelope model cannot process it.
+    Unlisted transaction sets have no document-specific support either.</p>
+<h2>Not supported: live exchange and automation</h2>
+<p>There is no VAN, FTP/SFTP or AS2 delivery, automated polling, inbox/outbox, duplicate detection, control-number allocation,
+    automatic acknowledgment generation or ERP document creation/posting. Binary BIN/BDS segments and concatenated interchanges are rejected.</p>
+<h2>Next step</h2>
+<p>Record an offline partner profile, then export it for manual CLI envelope validation. Agree the transaction version and
+    partner implementation guide before planning a typed integration. A technical acknowledgment (997/999) is not business acceptance (855).</p>

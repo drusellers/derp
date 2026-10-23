@@ -36,14 +36,20 @@ public sealed partial class SalesAccountingTests
         Assert.That(preview.Evaluation.Outcome, Is.EqualTo("shipped"));
         Assert.That(await Sales.Shipments.CountAsync(), Is.Zero);
         var id = Guid.NewGuid();
-        var shipment = await workflow.ShipOrder(id, order.Id, Date, [new(line.Id, location.Id, 1.25m)]);
-        var repeated = await workflow.ShipOrder(id, order.Id, Date, [new(line.Id, location.Id, 1.2500m)]);
+        Assert.ThrowsAsync<ArgumentException>(async () => await workflow.ShipOrder(id, order.Id, Date,
+            [new(line.Id, location.Id, 1.25m)], freightProvider: new string('x', 101)));
+        var shipment = await workflow.ShipOrder(id, order.Id, Date, [new(line.Id, location.Id, 1.25m)], freightProvider: " FedEx ");
+        var repeated = await workflow.ShipOrder(id, order.Id, Date, [new(line.Id, location.Id, 1.2500m)], freightProvider: "FedEx");
         Assert.That(repeated.Id, Is.EqualTo(shipment.Id));
+        Assert.That(repeated.FreightProvider, Is.EqualTo("FedEx"));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.ShipOrder(id, order.Id, Date,
+            [new(line.Id, location.Id, 1.25m)], freightProvider: "UPS"));
         Assert.That(shipment.Lines.Single().StockingUnit, Is.EqualTo("EA"));
         Assert.That(shipment.CreatedBy, Is.EqualTo("accounting-test"));
         Assert.That(await contexts.OfType<StockDbContext>().Single().Movements.CountAsync(), Is.EqualTo(2));
         var fulfillment = await workflow.Fulfillment(order.Id);
         Assert.That(fulfillment.Progress, Is.EqualTo("PartiallyShipped"));
+        Assert.That(fulfillment.Shipments.Single().FreightProvider, Is.EqualTo("FedEx"));
         Assert.That(fulfillment.Lines.Single().Remaining, Is.EqualTo(.75m));
         Assert.That((await workflow.OrderLineage(order.Id)).Billing, Is.EqualTo("NotInvoiced"));
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero, "Quantity-only shipments must not invent COGS.");

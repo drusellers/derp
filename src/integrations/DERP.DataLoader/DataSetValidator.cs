@@ -18,6 +18,8 @@ internal static class DataSetValidator
         Unique(data.Locations, r => r.Code, r => r.Source);
         Unique(data.Accounts, r => r.Number, r => r.Source);
         Unique(data.SupplierItems, r => r.VendorNumber + "/" + r.ItemNumber, r => r.Source);
+        foreach (var group in data.SupplierItems.Where(r => r.IsPreferred == true).GroupBy(r => r.ItemNumber).Where(g => g.Count() > 1))
+            Error(group.First().Source, "preferred", "Only one preferred vendor per item is allowed.", group.Key);
         var vendors = data.Vendors.Select(v => v.Number).ToHashSet(StringComparer.Ordinal);
         var items = data.Items.Select(i => i.Number).ToHashSet(StringComparer.Ordinal);
         var accounts = data.Accounts.GroupBy(a => a.Number).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);

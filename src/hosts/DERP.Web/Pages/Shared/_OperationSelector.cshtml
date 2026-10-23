@@ -1,0 +1,35 @@
+@model DERP.Web.Pages.OperationSelector
+@{ var page = ViewContext.RouteData.Values["page"]?.ToString(); }
+<form method="get" asp-route-id="@Model.DocumentId" asp-fragment="@Model.HeadingId" class="decision-action__selector" autocomplete="off" data-operation-selector>
+    <label for="operation-selector">Action
+        <select id="operation-selector" name="operation" autocomplete="off" aria-describedby="operation-selector-help"
+                >
+            @foreach (var form in Model.Forms)
+            {
+                var role = DERP.Web.Pages.OperationOwnership.ForPage(page, form.Action);
+                var availability = Model.Availability?.GetValueOrDefault(form.Action);
+                var label = role is null ? form.ChoiceLabel : $"{role.Name} · {form.ChoiceLabel}";
+                <option value="@form.Action" selected="@(form.Action == Model.SelectedAction)" disabled="@(availability is { Available: false })">@(availability is { Available: false } ? $"{label} — Unavailable" : label)</option>
+            }
+        </select>
+    </label>
+    <button type="submit" data-operation-load>Show form</button>
+</form>
+<p id="operation-selector-help" class="decision-action__help">Choosing another action loads its explanation and form, clearing unsaved entries. It does not execute the action.</p>
+@if (Model.Availability is not null)
+{
+    <p class="decision-action__help">Unavailable actions are disabled. See Action availability and current previews for the reasons. Forms that need inputs are not approvals to execute.</p>
+}
+<details class="decision-action__notes">
+    <summary>Learn what each action means</summary>
+    <ul class="operation-glossary">
+    @foreach (var form in Model.Forms)
+    {
+        var role = DERP.Web.Pages.OperationOwnership.ForPage(page, form.Action);
+        <li><strong>@form.Label</strong>
+            @if (role is not null) { <span> · <partial name="_RoleBadge" model="role" /></span> }
+            <p>@form.Guidance</p>
+        </li>
+    }
+    </ul>
+</details>

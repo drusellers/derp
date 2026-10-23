@@ -22,7 +22,8 @@ public sealed record ItemInput(string Number, string Name, string StockingUnit, 
     OptionalText Description, SourceRecord Source);
 public sealed record LocationInput(string Code, string Name, bool IsActive, SourceRecord Source);
 public sealed record AccountInput(string Number, string Name, AccountType Type, bool IsActive, SourceRecord Source);
-public sealed record SupplierInput(string VendorNumber, string ItemNumber, int LeadTimeDays, SourceRecord Source);
+public sealed record SupplierInput(string VendorNumber, string ItemNumber, int LeadTimeDays,
+    decimal UnitPrice, string VendorItemNumber, SourceRecord Source, bool? IsPreferred = null);
 public sealed record PostingInput(string Key, string AccountNumber, AccountType Type, SourceRecord Source);
 public sealed record ManifestEntry(string Type, string Path);
 public sealed record DataSet(CompanyInput Company, ImmutableArray<ManifestEntry> Files,

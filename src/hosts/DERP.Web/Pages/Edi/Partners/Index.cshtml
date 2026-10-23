@@ -1,0 +1,31 @@
+@page "/edi/partners"
+@model DERP.Web.Pages.Edi.Partners.IndexModel
+@{ ViewData["Title"] = "Trading partners"; }
+<h1>EDI trading partners</h1>
+<p>Enroll a partner for offline profile setup. These profiles identify each side of an exchange; they do not connect to a partner or process ERP documents.</p>
+<p><a asp-page="./Edit">Enroll trading partner</a> · <a asp-page="/Edi/Documents">X12 document support</a></p>
+@if (Model.Partners.Count == 0)
+{
+    <p>No trading partners enrolled. Obtain your partner's ISA/GS identifiers and agreed version before creating a profile.</p>
+}
+else
+{
+    <div class="table-scroll">
+    <table>
+        <caption>Offline partner profiles</caption>
+        <thead><tr><th scope="col">Partner</th><th scope="col">Profile status</th><th scope="col">Usage</th><th scope="col">Transaction allowlist</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Partners)
+        {
+            <tr>
+                <td><a asp-page="./Edit" asp-route-id="@row.Partner.Id">@row.Partner.Code · @row.Partner.Name</a></td>
+                <td>@(row.IsActive ? "Active profile — offline only" : "Inactive profile")</td>
+                <td>@(row.Partner.UsageIndicator == "T" ? "Test" : row.Partner.UsageIndicator == "P" ? "Production indicator only" : "Information")</td>
+                <td>@string.Join(", ", row.Partner.TransactionSets)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}
+<p>Profiles are stored on this server, not in the company database. Active means available for manual export; it does not mean tested or live.</p>

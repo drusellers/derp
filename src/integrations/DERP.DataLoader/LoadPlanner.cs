@@ -153,6 +153,15 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
     }
     private void Suppliers()
     {
+        bool WillApply(SupplierInput row)
+        {
+            var vendor = target.Vendors.Find(row.VendorNumber);
+            var item = target.Items.Find(row.ItemNumber);
+            var exists = vendor is not null && item is not null && target.Suppliers.ContainsKey((vendor.Id, item.Id));
+            return options.Mode == LoadMode.Upsert || (options.Mode == LoadMode.InsertOnly ? !exists : exists);
+        }
+        var selectedPreferred = data.SupplierItems.Where(r => r.IsPreferred == true && WillApply(r))
+            .ToDictionary(r => r.ItemNumber, r => r.VendorNumber);
         foreach (var row in data.SupplierItems)
         {
             var vendor = target.Vendors.Find(row.VendorNumber);
@@ -163,8 +172,11 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
             if (kind is null) continue;
             if (vendor is null || item is null) Fail(row.Source, key, "reference", "A supplier parent is missing after applying the selected mode.");
             if (!vendor!.IsActive) Fail(row.Source, key, "supplier", "Supplier setup requires an active vendor.");
-            if (existing?.LeadTimeDays == row.LeadTimeDays) kind = ChangeKind.Unchanged;
-            else SupplierWrites.Add(new(vendor.Id, item!.Id, row.LeadTimeDays));
+            var preferred = row.IsPreferred ?? (selectedPreferred.TryGetValue(row.ItemNumber, out var selected)
+                && selected != row.VendorNumber ? false : existing?.IsPreferred ?? false);
+            if (existing?.LeadTimeDays == row.LeadTimeDays && existing.UnitPrice == row.UnitPrice
+                && existing.VendorItemNumber == row.VendorItemNumber && existing.IsPreferred == preferred) kind = ChangeKind.Unchanged;
+            else SupplierWrites.Add(new(vendor.Id, item!.Id, row.LeadTimeDays, row.UnitPrice, row.VendorItemNumber, preferred));
             changes.Add(new("supplierItems", key, kind.Value, null, row.Source));
         }
     }

@@ -1,0 +1,57 @@
+@page "/setup/decision-graphs"
+@model DERP.Web.Pages.Setup.DecisionGraphsModel
+@{ ViewData["Title"] = "Decision graphs"; }
+<link rel="stylesheet" href="~/dist/decision-graphs.css" asp-append-version="true" />
+<h1>Decision graphs</h1>
+<p>Explore the definitions used to execute business operations. These are rules, not a preview of any particular document or its recorded history. No commands are executed here.</p>
+<details>
+    <summary>Choose a process and operation</summary>
+    @foreach (var group in DERP.Web.Pages.Setup.DecisionGraphsModel.Catalog.GroupBy(e => new { e.Process, e.ProcessLabel }))
+    {
+        <section>
+            <h2>@group.Key.ProcessLabel</h2>
+            <ul>
+            @foreach (var entry in group)
+            {
+                <li><a asp-page="DecisionGraphs" asp-route-process="@entry.Process" asp-route-operation="@entry.Graph.Id" aria-current="@(entry == Model.Selected ? "page" : null)">@entry.Graph.Id · v@(entry.Graph.Version)</a></li>
+            }
+            </ul>
+        </section>
+    }
+</details>
+<h2>@Model.Selected.ProcessLabel · @Model.Graph.Id</h2>
+<p>Business owner: <partial name="_RoleBadge" model="Model.ResponsibleRole" /> · <a asp-page="Roles">About ERP roles</a></p>
+<p>Definition version @Model.Graph.Version · Start: @Model.Graph.Start</p>
+<p>
+    Versions:
+    @for (var version = 1; version <= Model.Selected.Graph.Version; version++)
+    {
+        <a asp-page="DecisionGraphs" asp-route-process="@Model.Selected.Process" asp-route-operation="@Model.Graph.Id" asp-route-version="@version" aria-current="@(version == Model.Graph.Version ? "page" : null)">v@(version)</a>
+    }
+</p>
+<p class="muted">Pan and zoom to explore. Use the controls to fit the graph to the screen. Nodes and branches are read-only; arrows are labeled Yes/No. The text table below contains the same branches.</p>
+<div id="decision-graph" role="region" aria-label="Interactive decision graph">
+    <p>Loading interactive graph. If it does not load, use the text alternative below.</p>
+</div>
+<noscript><p>JavaScript is required for the interactive viewer. The text alternative and Mermaid source remain available below.</p></noscript>
+<script type="application/json" id="decision-graph-definition">@Html.Raw(Model.GraphJson)</script>
+<script type="module" src="~/dist/decision-graphs.js" asp-append-version="true"></script>
+<details>
+    <summary>Text alternative: decisions and outcomes</summary>
+    <table>
+        <thead><tr><th>Decision</th><th>Question</th><th>Yes</th><th>No</th></tr></thead>
+        <tbody>
+        @foreach (var node in Model.Graph.Nodes)
+        {
+            <tr><td>@node.Id</td><td>@node.Label</td><td>@node.Yes</td><td>@node.No</td></tr>
+        }
+        </tbody>
+    </table>
+    <ul>
+    @foreach (var outcome in Model.Graph.Outcomes)
+    {
+        <li>@outcome.Id · @outcome.Label</li>
+    }
+    </ul>
+</details>
+<details><summary>Mermaid source</summary><pre>@Model.Graph.ToMermaid()</pre></details>

@@ -44,6 +44,21 @@ public sealed class CustomerAddressOperations(NpgsqlDataSource source, TimeProvi
         void Check(Guid owner, Guid version)
         { if (owner != customerId) throw new ArgumentException("Address belongs to another customer."); if (request.Version != version) throw new DbUpdateConcurrencyException("Address changed; reload before saving."); }
     }
+    /// <summary>Create both address roles atomically; neither is saved if either is invalid.</summary>
+    public async Task CreatePair(Guid customerId, SaveCustomerAddress billTo, SaveCustomerAddress shipTo, CancellationToken ct = default)
+    {
+        await Require("ManageCustomerAddresses", customerId, ct);
+        if (string.IsNullOrWhiteSpace(actor.ActorId) || actor.ActorId.Length > 200) throw new ArgumentException("A valid actor is required.");
+        await using var db = Context();
+        if (!await db.Customers.AnyAsync(c => c.Id == customerId && c.IsActive, ct)) throw new ArgumentException("An active customer is required.");
+        var bill = new CustomerBillTo(billTo.Id, customerId, billTo.Code, billTo.Address);
+        var ship = new CustomerShipTo(shipTo.Id, customerId, shipTo.Code, shipTo.Address);
+        bill.Update(billTo.Code, billTo.Address, billTo.IsActive);
+        ship.Update(shipTo.Code, shipTo.Address, shipTo.IsActive);
+        db.AddRange(bill, ship);
+        await db.SaveChangesAsync(ct);
+    }
+
     private CustomersDbContext Context() => new(new DbContextOptionsBuilder<CustomersDbContext>().UseNpgsql(source,
         pg => pg.UseParadeDb()).AddInterceptors(new AuditingSaveChangesInterceptor(clock, actor)).Options);
     private async Task Require(string verb, Guid id, CancellationToken ct)

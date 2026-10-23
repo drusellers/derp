@@ -26,6 +26,26 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         return rows;
     }, ct);
 
+    /// <summary>Count and page Draft interviews only, authorizing every counted interview.</summary>
+    public Task<(long Count, IReadOnlyList<DesignSummary> Rows)> DraftWork(int page = 1,
+        CancellationToken ct = default) => Run<(long, IReadOnlyList<DesignSummary>)>(false, async s =>
+    {
+        if (page is < 1 or > 100000) throw new ArgumentOutOfRangeException(nameof(page));
+        await Require("ListFunctionalDesigns", Guid.Empty, ct);
+        var query = s.Design.Sessions.AsNoTracking().Where(d => d.Status == "Draft");
+        long count = 0;
+        await foreach (var id in query.Select(d => d.Id).AsAsyncEnumerable().WithCancellation(ct))
+        {
+            await Require("ReadFunctionalDesign", id, ct);
+            count++;
+        }
+        var rows = await query.OrderBy(d => d.CreatedAt).ThenBy(d => d.Name).ThenBy(d => d.Id)
+            .Skip((page - 1) * 20).Take(20)
+            .Select(d => new DesignSummary(d.Id, d.Name, d.DefinitionId, d.DefinitionVersion, d.EnvironmentName, d.Status, d.Version))
+            .ToListAsync(ct);
+        return (count, rows);
+    }, ct);
+
     public Task<DesignDetail> Detail(Guid id, CancellationToken ct = default) => Run(false, async s =>
     {
         await Require("ReadFunctionalDesign", id, ct);
@@ -147,11 +167,24 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         foreach (var account in accounts)
         { await Require("ReadAccount", account.Id, ct); facts.Add(new("gl-account", account.Number, account.Id, account.Version, account.IsActive, account.Type)); }
         var customerNumbers = references.Where(q => q.Reference == "customer").Select(q => answers[q.Id].Value.GetString()!).Distinct().ToArray();
-        var customers = command ? await s.Customers.Customers.FromSqlInterpolated($"SELECT * FROM customers.customers WHERE customer_number = ANY({customerNumbers}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
-            : await s.Customers.Customers.AsNoTracking().Where(c => customerNumbers.Contains(c.Number)).ToListAsync(ct);
+        var exemptIds = new List<Guid>();
+        foreach (var question in definition.Questions.Where(q => q.Binding == "stub-exemptions" && active.Contains(q.Id) && answers.ContainsKey(q.Id)))
+        {
+            try
+            {
+                var exemptions = DERP.Tax.StubTaxOptions.Parse<DERP.Tax.StubTaxExemption>(answers[question.Id].Value.GetRawText());
+                DERP.Tax.StubTaxOptions.ValidateExemptions(exemptions);
+                exemptIds.AddRange(exemptions.Select(e => e.CustomerId));
+            }
+            catch (ArgumentException) { /* The planner reports invalid explicit answers as blockers. */ }
+        }
+        var customerIds = exemptIds.Distinct().ToArray();
+        var customers = command ? await s.Customers.Customers.FromSqlInterpolated($"SELECT * FROM customers.customers WHERE customer_number = ANY({customerNumbers}) OR id = ANY({customerIds}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
+            : await s.Customers.Customers.AsNoTracking().Where(c => customerNumbers.Contains(c.Number) || customerIds.Contains(c.Id)).ToListAsync(ct);
         foreach (var customer in customers)
         {
             await Require("ReadCustomer", customer.Id, ct); facts.Add(new("customer", customer.Number, customer.Id, customer.Version, customer.IsActive));
+            if (!customerNumbers.Contains(customer.Number)) continue; // Exemption setup does not require addresses.
             var shipTo = command
                 ? await s.Customers.ShipTos.FromSqlInterpolated($"SELECT * FROM customers.ship_tos WHERE customer_id = {customer.Id} AND is_active ORDER BY id LIMIT 1 FOR SHARE").AsNoTracking().SingleOrDefaultAsync(ct)
                 : await s.Customers.ShipTos.AsNoTracking().Where(a => a.CustomerId == customer.Id && a.IsActive).OrderBy(a => a.Id).FirstOrDefaultAsync(ct);

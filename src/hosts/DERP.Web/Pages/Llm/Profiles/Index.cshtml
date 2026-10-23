@@ -1,0 +1,19 @@
+@page "/llm/profiles"
+@model DERP.Web.Pages.Llm.Profiles.IndexModel
+@{ ViewData["Title"] = "LLM profiles"; }
+<h1>LLM profiles</h1>
+<p><a asp-page="../Index">LLM management</a> · <a asp-page="Edit">Create a profile</a> · Environment: @Model.Scope</p>
+<p>Each profile selects one System One and named System Two model/effort choices. A model can serve both roles. Policy resolution does not execute inference.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" asp-page-handler="Default" autocomplete="off">
+<input type="hidden" name="expectedVersion" value="@Model.Current.DefaultVersion" />
+<label for="profileId">Default profile (its System One is the default System One)</label>
+<select name="profileId" id="profileId"><option value="">No default</option>
+@foreach (var p in Model.Current.Profiles) { <option value="@p.Profile.Id" selected="@(p.Profile.Id == Model.Current.DefaultProfileId)">@p.Profile.Name @(p.Resolution.IsValid ? "" : "(invalid)")</option> }
+</select><button type="submit">Set default</button>
+</form>
+<div class="table-scroll"><table><thead><tr><th>Profile</th><th>System One</th><th>System Two choices</th><th>Policy</th></tr></thead><tbody>
+@foreach (var p in Model.Current.Profiles) {
+<tr><td><a asp-page="Edit" asp-route-id="@p.Profile.Id">@p.Profile.Name</a> @(p.Profile.Id == Model.Current.DefaultProfileId ? "(default)" : "")</td><td>@p.Resolution.SystemOne?.Provider / @p.Resolution.SystemOne?.ModelId</td><td>@p.Entries.Count(e => e.Role == "systemtwo")</td><td>@(p.Resolution.IsValid ? "Valid (not readiness)" : "Invalid") @string.Join(" ", p.Resolution.Problems.Select(e => e.Message))</td></tr>
+}
+</tbody></table></div>

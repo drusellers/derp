@@ -1,4 +1,5 @@
 using DERP.Configuration;
+using DERP.Llm;
 using DERP.FunctionalDesign;
 using DERP.Customers;
 using DERP.GL;
@@ -35,6 +36,7 @@ public static class ModuleContexts
     [
         new SystemDbContext(Options<SystemDbContext>(SystemDbContext.Schema, connectionString)),
         new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
+        new LlmDbContext(Options<LlmDbContext>(LlmDbContext.Schema, connectionString)),
         new IamDbContext(Options<IamDbContext>(IamDataDefaults.Schema, connectionString)),
         new DERP.PaymentTerms.PaymentTermsDbContext(Options<DERP.PaymentTerms.PaymentTermsDbContext>(DERP.PaymentTerms.PaymentTermsDbContext.Schema, connectionString)),
         new CustomersDbContext(Options<CustomersDbContext>(CustomersDbContext.Schema, connectionString)),
@@ -143,4 +145,9 @@ public sealed class GlContextFactory : IDesignTimeDbContextFactory<GlDbContext>
 {
     public GlDbContext CreateDbContext(string[] args) =>
         new(ModuleContexts.Options<GlDbContext>(GlDbContext.Schema));
+}
+
+public sealed class LlmContextFactory : IDesignTimeDbContextFactory<LlmDbContext>
+{
+    public LlmDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<LlmDbContext>(LlmDbContext.Schema));
 }

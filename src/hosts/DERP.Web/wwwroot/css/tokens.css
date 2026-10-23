@@ -1,0 +1,115 @@
+/* Adapted from acm/design's primitive → semantic → contextual token model.
+   This is DERP's small native-CSS contract, not a dependency on the workbench. */
+:root {
+    --neutral-0: oklch(100% 0 0);
+    --neutral-50: oklch(98% .003 250);
+    --neutral-100: oklch(95% .004 250);
+    --neutral-200: oklch(88% .008 250);
+    --neutral-500: oklch(55% .015 250);
+    --neutral-700: oklch(38% .015 250);
+    --neutral-800: oklch(28% .012 250);
+    --neutral-900: oklch(22% .01 250);
+    --neutral-950: oklch(17% .01 250);
+    --blue-600: oklch(45% .17 255);
+    --blue-300: oklch(80% .1 255);
+    --sage-50: oklch(96% .025 125);
+    --sage-200: oklch(81% .055 125);
+    --sage-300: oklch(78% .06 125);
+    --sage-800: oklch(34% .045 125);
+    --sage-900: oklch(25% .025 125);
+    --sage-950: oklch(23% .035 125);
+    --green-700: oklch(40% .12 150);
+    --green-300: oklch(82% .14 150);
+    --red-700: oklch(42% .15 25);
+    --red-300: oklch(82% .09 25);
+    --space-1: .25rem;
+    --space-2: .5rem;
+    --space-3: .75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-heading: var(--font-body);
+    --font-ui: var(--font-body);
+    --font-mono: ui-monospace, monospace;
+    --text-sm: .8125rem;
+    --text-md: .9375rem;
+    --text-lg: 1.125rem;
+    --text-title: clamp(1.8rem, 3vw, 2.4rem);
+    --radius-control: .2rem;
+    --radius-panel: .875rem;
+    --content-reading: 68ch;
+    --space-stack: var(--space-4);
+    --space-group: var(--space-6);
+    --space-section: var(--space-12);
+    --space-control-x: var(--space-4);
+    --space-control-y: var(--space-2);
+    --space-cell-x: var(--space-4);
+    --space-cell-y: var(--space-3);
+    --status-bar-padding-x: var(--space-4);
+    --status-bar-padding-y: var(--space-2);
+    --control-min-block: 2.75rem;
+    --page-gutter: clamp(1rem, 3vw, 3rem);
+
+    color-scheme: light dark;
+    --surface-0: light-dark(var(--neutral-50), var(--neutral-950));
+    --surface-1: light-dark(var(--neutral-0), var(--neutral-900));
+    --surface-2: light-dark(var(--neutral-100), var(--neutral-800));
+    --text-on-surface-0: light-dark(var(--neutral-950), var(--neutral-50));
+    --text-on-surface-1: light-dark(var(--neutral-950), var(--neutral-50));
+    --text-on-surface-2: light-dark(var(--neutral-950), var(--neutral-50));
+    --text-secondary: light-dark(var(--neutral-700), var(--neutral-200));
+    --border-default: light-dark(var(--neutral-200), var(--neutral-700));
+    --border-strong: var(--neutral-500);
+    --action-primary-bg: light-dark(var(--neutral-950), var(--neutral-50));
+    --action-primary-fg: light-dark(var(--neutral-0), var(--neutral-950));
+    --action-primary-hover-bg: light-dark(var(--neutral-700), var(--neutral-200));
+    --action-link-fg: light-dark(var(--blue-600), var(--blue-300));
+    --action-link-hover-fg: light-dark(var(--neutral-950), var(--neutral-50));
+    --action-selected-bg: light-dark(var(--neutral-200), var(--neutral-700));
+    --action-selected-fg: light-dark(var(--neutral-950), var(--neutral-50));
+    /* An invitation to act, not success feedback or an allowed preview. */
+    --decision-action-bg: light-dark(var(--sage-50), var(--sage-900));
+    --decision-action-fg: light-dark(var(--sage-950), var(--sage-50));
+    --decision-action-muted: light-dark(var(--sage-800), var(--sage-200));
+    --decision-action-border: light-dark(var(--sage-200), var(--sage-800));
+    --decision-action-accent: light-dark(var(--sage-800), var(--sage-300));
+    --department-action-tint: 8%;
+    --department-action-border-tint: 45%;
+    /* Recessed educational drawer, distinct from sage workflow actions. */
+    --process-drawer-accent: var(--feedback-info-accent);
+    --process-drawer-bg: color-mix(in oklch, var(--process-drawer-accent) 12%, var(--surface-0));
+    --process-drawer-fg: var(--text-on-surface-0);
+    --process-drawer-muted: var(--text-secondary);
+    --process-drawer-border: color-mix(in oklch, var(--process-drawer-accent) 25%, var(--border-default));
+    --process-drawer-lane-bg: color-mix(in oklch, var(--process-drawer-accent) 6%, var(--process-drawer-bg));
+    --process-drawer-node-bg: color-mix(in oklch, var(--process-drawer-accent) 4%, var(--surface-1));
+    --process-drawer-current-bg: color-mix(in oklch, var(--process-drawer-accent) 18%, var(--surface-1));
+    --process-drawer-shadow: light-dark(color-mix(in oklch, var(--neutral-950) 24%, transparent), color-mix(in oklch, var(--neutral-950) 75%, transparent));
+    --field-bg: var(--surface-1);
+    --field-fg: var(--text-on-surface-1);
+    --field-border: var(--border-strong);
+    --feedback-success-fg: light-dark(var(--green-700), var(--green-300));
+    --feedback-error-fg: light-dark(var(--red-700), var(--red-300));
+    --feedback-info-bg: var(--surface-2);
+    --feedback-info-fg: var(--text-on-surface-2);
+    --feedback-info-accent: light-dark(var(--blue-600), var(--blue-300));
+    --feedback-info-soft-bg: color-mix(in oklch, var(--feedback-info-accent) 8%, var(--surface-1));
+    --feedback-info-border: color-mix(in oklch, var(--feedback-info-accent) 30%, var(--border-default));
+    --focus-ring: light-dark(var(--blue-600), var(--blue-300));
+}
+[data-density="compact"] {
+    --space-stack: var(--space-3);
+    --space-group: var(--space-4);
+    --space-section: var(--space-8);
+    --space-control-x: var(--space-3);
+    --space-control-y: var(--space-2);
+    --space-cell-x: var(--space-3);
+    --space-cell-y: var(--space-2);
+    --status-bar-padding-x: var(--space-3);
+    --status-bar-padding-y: var(--space-1);
+    --control-min-block: 2.5rem;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

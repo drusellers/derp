@@ -1,16 +1,42 @@
 @page "/planning/proposals"
+@using DERP.Web.Pages.Planning.Proposals
 @model DERP.Web.Pages.Planning.Proposals.IndexModel
 @{ ViewData["Title"] = "Purchase proposals"; }
-<h1>Purchase proposals</h1>
-<p>Explicit refresh → buyer review → draft purchase order. Recommendations do not reserve stock. Accepted orders are never silently changed.</p>
+@section Scripts {
+    <script type="application/json" id="supplier-prices">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SupplierPrices))</script>
+    <script src="~/js/supplier-prices.js" asp-append-version="true"></script>
+}
+<header class="proposal-header">
+    <h1>Purchase proposals</h1>
+    <p>Review shortages, refresh recommendations, then create a draft purchase order.</p>
+    <p class="proposal-help">Recommendations do not reserve stock. Accepted orders are never silently changed.</p>
+</header>
 <div asp-validation-summary="All"></div>
-<form method="get" autocomplete="off">
-    <label>Item <input asp-for="ItemNumber" autocomplete="off" /></label>
-    <label>Location <input asp-for="LocationCode" autocomplete="off" /></label>
-    <label>Planning date <input asp-for="PlanningDate" type="date" autocomplete="off" /></label>
-    <label><input asp-for="IncludeSuperseded" autocomplete="off" /> Include superseded history</label>
-    <button type="submit">Review current plan</button>
+<form method="get" class="proposal-filters" autocomplete="off" aria-label="Review purchase plan">
+    <div class="proposal-filters__fields">
+        <label>Item
+            <select asp-for="ItemNumber" asp-items="Model.Items" required>
+                <option value="">Select an item</option>
+            </select>
+        </label>
+        <label>Location
+            <select asp-for="LocationCode" asp-items="Model.Locations" required>
+                <option value="">Select a location</option>
+            </select>
+        </label>
+        <label>Planning date <input asp-for="PlanningDate" type="date" required autocomplete="off" /></label>
+    </div>
+    <div class="proposal-filters__actions">
+        <label><input asp-for="IncludeSuperseded" autocomplete="off" /> Include superseded history</label>
+        <button type="submit">Review current plan <span aria-hidden="true">→</span></button>
+    </div>
+    <p class="proposal-help">Review is read-only. Recommendations change only when you explicitly refresh them.</p>
 </form>
+@if (Model.Items.Count == 0 || Model.Locations.Count == 0)
+{
+    <p class="notice">Planning needs an item and a location. Set them up in
+        <a asp-page="/MasterData/Items/Index">Items</a> and <a asp-page="/MasterData/Locations/Index">Locations</a> first.</p>
+}
 @if (Model.OperationPreview is { } preview)
 {
     <h2>@preview.Operation: @preview.Evaluation.Outcome</h2>
@@ -24,50 +50,145 @@
 }
 @if (Model.Plan is { } plan)
 {
-    <h2>Current facts</h2>
-    <p>Evaluated @plan.Snapshot.EvaluatedAt. Complete: @plan.Snapshot.IsComplete. Stock/accepted-PO shortage: @plan.Snapshot.Calculation.TotalShortage.
-        Uncovered after pending converted draft intent: <strong>@plan.Calculation.TotalShortage</strong>.</p>
-    <ul>@foreach (var issue in plan.Snapshot.Issues) { <li>@issue.Code: @issue.Explanation (@issue.DocumentId)</li> }</ul>
-    <h3>Buyer exceptions (no PO changes made)</h3>
-    <ul>@foreach (var exception in plan.Exceptions) { <li>@exception.Code: @exception.Explanation · @exception.SourceId · @exception.Quantity</li> }</ul>
-    <p>Eligible vendors (UUID / calendar-day lead time):</p>
-    <ul>@foreach (var supplier in plan.Snapshot.Suppliers) { <li>@supplier.VendorId / @supplier.CalendarDays days</li> }</ul>
-    <form method="post" autocomplete="off">
-        <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
-        <input type="hidden" asp-for="RefreshCommandId" />
-        <button asp-page-handler="PreviewRefresh">Preview refresh</button>
-        <button asp-page-handler="Refresh">Refresh recommendations</button>
-        <p>Refresh supersedes uncommitted remainders, retaining old evidence and all PO links. Resolve incomplete inputs first.</p>
-    </form>
+    <section class="planning-summary" aria-labelledby="planning-summary-title">
+        <h2 id="planning-summary-title">Current plan</h2>
+        <p class="proposal-help">Evaluated <time datetime="@plan.Snapshot.EvaluatedAt.ToString("O")">@plan.Snapshot.EvaluatedAt.ToString("dd MMM yyyy, HH:mm 'UTC'")</time> · Current snapshot, not a historical balance.</p>
+        <partial name="_StatusBar" model='@(new DERP.Web.Pages.StatusBar("Planning completeness",
+            new("Inputs", plan.Snapshot.IsComplete ? "Complete" : "Needs attention", Badge: true),
+            new("On hand", plan.Snapshot.OnHand.ToString("0.####"), Detail: plan.Snapshot.StockingUnit)))' />
+        <dl class="planning-totals">
+            <div><dt>Stock / accepted-PO shortage</dt><dd>@plan.Snapshot.Calculation.TotalShortage.ToString("0.####") <span>@plan.Snapshot.StockingUnit</span></dd></div>
+            <div><dt>Uncovered after pending draft intent</dt><dd>@plan.Calculation.TotalShortage.ToString("0.####") <span>@plan.Snapshot.StockingUnit</span></dd></div>
+        </dl>
+        @if (!plan.Snapshot.IsComplete)
+        {
+            <p class="notice">This plan is incomplete. A zero shortage does not mean all demand is covered. Resolve the inputs below before refreshing recommendations.</p>
+        }
+    </section>
+    <section class="planning-section" aria-labelledby="planning-inputs-title">
+        <h2 id="planning-inputs-title">Inputs needing attention <span class="muted">(@plan.Snapshot.Issues.Count)</span></h2>
+        @if (plan.Snapshot.Issues.Count == 0)
+        {
+            <p class="proposal-help">No missing or unavailable inputs found.</p>
+        }
+        <ul class="planning-issues">
+        @foreach (var issue in plan.Snapshot.Issues)
+        {
+            <li>
+                <h3>@IndexModel.IssueTitle(issue.Code)</h3>
+                <p>@issue.Explanation</p>
+                <div class="planning-issue-meta">
+                    @if (Model.Reference(issue.DocumentId) is { } reference)
+                    {
+                        <a asp-page="@reference.Page" asp-route-id="@reference.Id">@reference.Label <span aria-hidden="true">→</span></a>
+                    }
+                    else
+                    {
+                        <span>Reference unavailable: @issue.DocumentId</span>
+                    }
+                    @if (issue.Quantity is { } quantity) { <span>@quantity.ToString("0.####") @plan.Snapshot.StockingUnit affected</span> }
+                </div>
+            </li>
+        }
+        </ul>
+    </section>
+    <div class="planning-review">
+        <section class="planning-section" aria-labelledby="buyer-exceptions-title">
+            <h2 id="buyer-exceptions-title">Buyer exceptions <span class="muted">(@plan.Exceptions.Count)</span></h2>
+            <p class="proposal-help">For review only. No purchase orders have been changed.</p>
+            @if (plan.Exceptions.Count == 0) { <p>No buyer exceptions found.</p> }
+            <ul class="planning-issues">
+            @foreach (var exception in plan.Exceptions)
+            {
+                <li>
+                    <h3>@IndexModel.IssueTitle(exception.Code)</h3>
+                    <p>@exception.Explanation</p>
+                    <div class="planning-issue-meta">
+                        @if (Model.Reference(exception.SourceId) is { } reference)
+                        {
+                            <a asp-page="@reference.Page" asp-route-id="@reference.Id">@reference.Label <span aria-hidden="true">→</span></a>
+                        }
+                        else { <span>Reference unavailable: @exception.SourceId</span> }
+                        <span>@exception.Quantity.ToString("0.####") @plan.Snapshot.StockingUnit excess</span>
+                    </div>
+                </li>
+            }
+            </ul>
+        </section>
+        <section class="planning-section" aria-labelledby="eligible-vendors-title">
+            <h2 id="eligible-vendors-title">Eligible vendors</h2>
+            <p class="proposal-help">Lead times use calendar days, not working days.</p>
+            @if (plan.Snapshot.Suppliers.Count == 0)
+            {
+                <p>No eligible vendors. <a asp-page="/ProcureToPay/SupplierItems" asp-route-ItemNumber="@Model.ItemNumber">Review supplier setup →</a></p>
+            }
+            else
+            {
+                <div class="table-scroll"><table>
+                    <thead><tr><th scope="col">Vendor</th><th>Vendor item</th><th>Unit price</th><th>Preferred</th><th scope="col" class="number">Lead time</th></tr></thead>
+                    <tbody>@foreach (var supplier in plan.Snapshot.Suppliers)
+                    {
+                        <tr><td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@supplier.VendorId">@(Model.SupplierLabels.GetValueOrDefault(supplier.VendorId) ?? "Vendor " + supplier.VendorId)</a></td><td>@supplier.VendorItemNumber</td><td>@supplier.UnitPrice.ToString("0.0000") / @plan.Snapshot.StockingUnit</td><td>@(supplier.IsPreferred ? "Yes" : "No")</td><td class="number">@supplier.CalendarDays days</td></tr>
+                    }</tbody>
+                </table></div>
+            }
+        </section>
+    </div>
+    <section class="decision-action" aria-labelledby="refresh-action-title">
+        <partial name="_DecisionActionHeader" />
+        <h2 id="refresh-action-title">Refresh recommendations</h2>
+        <p id="refresh-action-guidance" class="decision-action__help">Refresh supersedes uncommitted remainders, retaining old evidence and all PO links. Resolve incomplete inputs first. Preview is advisory and makes no changes; execution rechecks the graph.</p>
+        <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="refresh-action-title" aria-describedby="refresh-action-guidance">
+            <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
+            <input type="hidden" asp-for="RefreshCommandId" />
+            <div class="decision-action__buttons">
+                <button asp-page-handler="PreviewRefresh">Preview refresh</button>
+                <button asp-page-handler="Refresh">Refresh recommendations <span aria-hidden="true">→</span></button>
+            </div>
+        </form>
+    </section>
     <h2>Retained recommendations</h2>
-    <table><thead><tr><th>Proposal</th><th>Need date</th><th>Quantity</th><th>Converted</th><th>Remaining</th><th>Superseded</th></tr></thead><tbody>
+    @if (Model.Documents.Count == 0) { <p class="proposal-help">No retained recommendations for this view. Resolve any incomplete inputs, then refresh to evaluate recommendations.</p> }
+    <div class="table-scroll"><table><thead><tr><th>Proposal</th><th>Need date</th><th>Quantity</th><th>Converted</th><th>Remaining</th><th>Superseded</th></tr></thead><tbody>
     @foreach (var proposal in Model.Documents)
     {
         <tr><td><a asp-page="Details" asp-route-id="@proposal.Id">@proposal.Id</a></td><td>@proposal.NeedDate</td><td>@proposal.Quantity</td><td>@proposal.ConvertedQuantity</td><td>@proposal.Remaining</td><td>@proposal.Superseded</td></tr>
     }
-    </tbody></table>
+    </tbody></table></div>
     @if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Math.Max(0, Model.Offset - 50))">Previous</a> }
     @if (Model.Documents.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
     @if (Model.Rows.Count > 0)
     {
-        <h2>Convert buyer selections</h2>
-        <p>Select compatible recommendations for one vendor. Explicit agreed purchase costs are required; item selling price is never used. Quantities may be partial.</p>
-        <form method="post" autocomplete="off">
+        <section class="decision-action" aria-labelledby="convert-action-title">
+            <partial name="_DecisionActionHeader" />
+        <h2 id="convert-action-title">Convert buyer selections</h2>
+        <p id="convert-action-guidance" class="decision-action__help">Select compatible recommendations for one vendor. Supplier prices prefill agreed costs; buyer overrides are allowed. Item selling price is never used. Quantities may be partial.</p>
+        <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="convert-action-title" aria-describedby="convert-action-guidance">
             <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
             <input type="hidden" asp-for="ConvertCommandId" /><input type="hidden" asp-for="Offset" />
-            <label>Vendor number <input asp-for="VendorNumber" autocomplete="off" /></label>
+            <div class="decision-action__fields">
+            <label>Vendor
+                <select asp-for="VendorNumber" asp-items="Model.Vendors" data-supplier-price-selector>
+                    <option value="">Select a vendor</option>
+                </select>
+            </label>
             <label>PO date <input asp-for="OrderDate" type="date" autocomplete="off" /></label>
-            <table><thead><tr><th>Select / proposal</th><th>Quantity</th><th>Agreed unit cost</th></tr></thead><tbody>
+            </div>
+            <div class="table-scroll"><table><thead><tr><th>Select / proposal</th><th>Quantity</th><th>Agreed unit cost</th></tr></thead><tbody>
             @for (var i = 0; i < Model.Rows.Count; i++)
             {
-                <tr><td><input asp-for="Rows[i].Selected" autocomplete="off" aria-label="Select proposal" /> @Model.Rows[i].ProposalId
+                <tr><td><input asp-for="Rows[i].Selected" autocomplete="off" aria-label="Select proposal" /> <a asp-page="Details" asp-route-id="@Model.Rows[i].ProposalId">Proposal @Model.Rows[i].ProposalId</a>
                     <input type="hidden" asp-for="Rows[i].ProposalId" /><input type="hidden" asp-for="Rows[i].Version" /></td>
                     <td><input asp-for="Rows[i].Quantity" type="number" min="0.0001" step="0.0001" autocomplete="off" /></td>
-                    <td><input asp-for="Rows[i].UnitCost" type="number" min="0" step="0.0001" autocomplete="off" /></td></tr>
+                    <td><input asp-for="Rows[i].UnitCost" type="number" min="0" step="0.0001" autocomplete="off" data-supplier-cost data-buyer-edited="@(Request.Method == "POST" ? "true" : "false")" /></td></tr>
             }
-            </tbody></table>
+            </tbody></table></div>
+            <p data-supplier-price-notice role="status">Costs remain editable; zero means free. Changing vendors preserves manually edited costs.</p>
+            <div class="decision-action__buttons">
             <button asp-page-handler="PreviewConvert">Preview conversion</button>
-            <button asp-page-handler="Convert">Create draft PO</button>
+            <button asp-page-handler="Convert">Create draft PO <span aria-hidden="true">→</span></button>
+            </div>
         </form>
+        </section>
     }
 }

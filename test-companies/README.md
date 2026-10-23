@@ -27,7 +27,7 @@ JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase prope
 | `locations` / `locations.json` | Object with `items` array | `code`, `name` (strings), `isActive` (boolean) |
 | `accounts` / `accounts.json` | Object with `items` array | `number`, `name`, `type` (strings), `isActive` (boolean) |
 | `postingAccounts` / `posting-accounts.json` | Object | `orderToCash`, `procureToPay` (objects described below) |
-| `supplierItems` / `supplier-items.json` | Object with `items` array | `vendorNumber`, `itemNumber` (strings), `leadTimeDays` (integer) |
+| `supplierItems` / `supplier-items.json` | Object with `items` array | `vendorNumber`, `itemNumber`, `vendorItemNumber` (strings), `leadTimeDays` (integer), `unitPrice` (number); optional `isPreferred` (boolean) |
 
 Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null). Item optional field: `description` (string or null). On creation, omission/null means no optional value. On updates, omission preserves the stored value and explicit null clears it. Required fields cannot be null. Unknown fields are not extensions to the ERP model; revise the contract explicitly when needed.
 
@@ -37,7 +37,7 @@ Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null
 - Account numbers are unique nonblank trimmed strings of at most 50 characters (GL does not impose the master-number character rule). `type` is exactly `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`.
 - `standardPrice` is a nonnegative selling-price default fitting numeric(19,4), at most 999999999999999.9999 with at most four decimal places. It is **not purchase cost or inventory valuation**. The loader validates raw number tokens exactly before decimal persistence, without binary floating-point arithmetic.
 - `stockingUnit` matches `^[A-Z0-9][A-Z0-9._-]{0,9}$` and is immutable after creation. v23 uses `EA`; separate size/color combinations are separate items, not a new variants subsystem. Items have no active flag.
-- Supplier/item pairs are unique; both public-key references must resolve. Lead times are calendar days, integer 0–3650. They are not prices, preferred-vendor policy or purchase orders.
+- Supplier/item pairs are unique; both public-key references must resolve. Lead times are calendar days, integer 0–3650. Flat unitPrice fits nonnegative numeric(19,4) in the item's stocking unit; vendorItemNumber is required trimmed text (maximum 100). At most one preferred vendor per item; omitted isPreferred preserves existing preference, new links default false. v23 uses explicit 1.0000 / DEMO-<item number> placeholders for buyer review, not quotes. See [vendor/item pricing](../docs/vendor-item-pricing.md).
 - Company fields are descriptive metadata, not an existing persisted Company entity. `currencyCode` is a three-uppercase-letter example assumption, not multi-currency configuration.
 
 Use public keys in files, never preassigned database UUIDs. The loader batch-resolves public keys once at the start of each database attempt, before invoking domain behavior; relationships in PostgreSQL still target UUIDs. Input keys identify records, not permission to renumber persisted masters.

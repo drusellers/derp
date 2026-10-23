@@ -1,0 +1,56 @@
+@page "/edi/partners/edit/{id:guid?}"
+@model DERP.Web.Pages.Edi.Partners.EditModel
+@{ ViewData["Title"] = Model.Id is null ? "Enroll trading partner" : "Edit trading partner"; }
+<h1>@ViewData["Title"]</h1>
+<p><a asp-page="./Index">Trading partners</a> · <a asp-page="/Edi/Documents">X12 document support</a></p>
+<p>Record the identifiers agreed with your partner. This enrolls an offline profile only; it does not send documents, create orders or certify an implementation guide.</p>
+@if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" class="editor" autocomplete="off">
+    <input asp-for="Input.NewId" type="hidden" />
+    <input asp-for="Input.Version" type="hidden" />
+    <label asp-for="Input.Code">Partner code</label><input asp-for="Input.Code" maxlength="50" autocomplete="off" />
+    <label asp-for="Input.Name">Partner name</label><input asp-for="Input.Name" maxlength="200" autocomplete="off" />
+    <label asp-for="Input.IsActive"><input asp-for="Input.IsActive" /> Active offline profile</label>
+    <p>Deactivate to retain the profile but stop new exports here. Previously exported files remain usable; this is not a transport shutdown.</p>
+    <h2>Our identifiers — local party</h2>
+    <p>Use your company's agreed identifiers. For inbound documents we are the receiver; for outbound documents we are the sender.</p>
+    <label asp-for="Input.LocalQualifier">Our ISA qualifier (2 characters)</label><input asp-for="Input.LocalQualifier" maxlength="2" autocomplete="off" spellcheck="false" />
+    <label asp-for="Input.LocalInterchangeId">Our ISA interchange ID (1–15 characters)</label><input asp-for="Input.LocalInterchangeId" maxlength="15" autocomplete="off" spellcheck="false" />
+    <label asp-for="Input.LocalApplicationId">Our GS application ID (2–15 characters)</label><input asp-for="Input.LocalApplicationId" maxlength="15" autocomplete="off" spellcheck="false" />
+    <h2>Partner identifiers — remote party</h2>
+    <p>Use the partner's identifiers, not their DERP customer or vendor number. Identifiers are case-sensitive, printable ASCII without spaces; ZZ means mutually defined qualifier.</p>
+    <label asp-for="Input.RemoteQualifier">Partner ISA qualifier (2 characters)</label><input asp-for="Input.RemoteQualifier" maxlength="2" autocomplete="off" spellcheck="false" />
+    <label asp-for="Input.RemoteInterchangeId">Partner ISA interchange ID (1–15 characters)</label><input asp-for="Input.RemoteInterchangeId" maxlength="15" autocomplete="off" spellcheck="false" />
+    <label asp-for="Input.RemoteApplicationId">Partner GS application ID (2–15 characters)</label><input asp-for="Input.RemoteApplicationId" maxlength="15" autocomplete="off" spellcheck="false" />
+    <h2>Envelope agreement</h2>
+    <label asp-for="Input.InterchangeVersion">ISA interchange version</label><input asp-for="Input.InterchangeVersion" maxlength="5" autocomplete="off" spellcheck="false" />
+    <label asp-for="Input.GroupVersion">GS group version / release</label><input asp-for="Input.GroupVersion" maxlength="30" autocomplete="off" spellcheck="false" />
+    <p>The defaults 00501 / 005010 are examples, not a supported transaction guide. Confirm both with the partner; ISA versions before 00401 are rejected.</p>
+    <label asp-for="Input.UsageIndicator">Usage indicator</label>
+    <select asp-for="Input.UsageIndicator" autocomplete="off">
+        <option value="T">T — Test</option><option value="P">P — Production indicator only</option><option value="I">I — Information</option>
+    </select>
+    <p>Production changes the expected envelope indicator only. It does not enable delivery or demonstrate readiness.</p>
+    <label asp-for="Input.TransactionSets">Transaction-set allowlist</label>
+    <input asp-for="Input.TransactionSets" maxlength="1000" aria-describedby="transaction-help" autocomplete="off" spellcheck="false" />
+    <p id="transaction-help">Enter three-digit codes separated by commas, for example 850, 855. At least one is required.
+        This allowlist applies to manual inbound and outbound validation, not typed document processing. TA1 is not a transaction set and cannot be entered here.</p>
+    <button type="submit">Save offline partner profile</button>
+</form>
+@if (Model.Current is { } current)
+{
+    <h2>Saved profile</h2>
+    <p>Last saved @current.UpdatedAt.ToString("u") by @current.UpdatedBy. This is the latest-save stamp, not an immutable audit history.</p>
+    @if (current.IsActive)
+    {
+        <p><a asp-page-handler="Export" asp-route-id="@Model.Id">Export saved CLI partner profile (JSON)</a> — exports saved values, not unsaved edits.</p>
+    }
+    else { <p>This profile is inactive. Activate and save it to export again.</p> }
+}
+<h2>What comes next</h2>
+<p>Export the saved profile and validate a sample file with the existing CLI:</p>
+<pre><code>derp edi validate sample.x12 --partner partner.json --direction inbound</code></pre>
+<p>The export uses a UUID filename; pass its actual path after --partner. Choose outbound for documents sent by us.
+    Envelope success is not business acceptance or implementation-guide approval. Live transport, acknowledgment automation,
+    customer/vendor links and item mappings are not implemented. Do not enter credentials in this profile.</p>

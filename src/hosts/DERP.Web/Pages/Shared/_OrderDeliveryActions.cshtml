@@ -1,0 +1,45 @@
+@model OrderDeliveryForm
+@{
+    var role = DERP.Abstractions.ErpRoles.Get("sales");
+}
+@if (!Model.TaxOnly)
+{
+<section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="delivery-action-title">
+    <partial name="_DecisionActionHeader" model="role" />
+    <h3 id="delivery-action-title">Set delivery and freight</h3>
+    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Enter freight explicitly, including zero, then calculate tax again.</p>
+    <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Delivery" class="decision-action__form" aria-labelledby="delivery-action-title" aria-describedby="delivery-action-guidance" autocomplete="off">
+        <input type="hidden" name="@Model.Name("DeliveryCommandId")" value="@Model.Input.DeliveryCommandId" />
+        <div class="decision-action__fields">
+            <label>Ship-to <select name="@Model.Name("ShipToId")" required autocomplete="off">
+                <option value="">Select destination</option>
+                @foreach (var address in Model.Addresses.ShipTos.Where(a => a.IsActive))
+                {
+                    <option value="@address.Id" selected="@(address.Id == Model.Input.ShipToId)">@address.Code · @address.Address().City</option>
+                }
+            </select></label>
+            <label>Bill-to <select name="@Model.Name("BillToId")" autocomplete="off">
+                <option value="">Not selected</option>
+                @foreach (var address in Model.Addresses.BillTos.Where(a => a.IsActive))
+                {
+                    <option value="@address.Id" selected="@(address.Id == Model.Input.BillToId)">@address.Code · @address.Address().City</option>
+                }
+            </select></label>
+            <label>Freight charge <input name="@Model.Name("ShippingAmount")" type="number" min="0" step="0.01" value="@(Model.FreightValue ?? Model.Input.ShippingAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))" autocomplete="off" required /></label>
+        </div>
+        <button type="submit">Save delivery and freight</button>
+    </form>
+</section>
+}
+else
+{
+<section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="tax-action-title">
+    <partial name="_DecisionActionHeader" model="role" />
+    <h3 id="tax-action-title">Calculate tax</h3>
+    <p id="tax-action-guidance" class="decision-action__help">Request a provider quote and recheck the order version before applying it. Saving delivery or changing lines invalidates prior tax. Provider failure leaves no new calculation applied. Stub results are simulated, not real tax compliance.</p>
+    <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Calculate" class="decision-action__form" autocomplete="off" aria-labelledby="tax-action-title" aria-describedby="tax-action-guidance">
+        <input type="hidden" name="@Model.Name("TaxCommandId")" value="@Model.Input.TaxCommandId" />
+        <button type="submit">Calculate tax <span aria-hidden="true">→</span></button>
+    </form>
+</section>
+}

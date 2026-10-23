@@ -108,6 +108,8 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         payments.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.VendorId).OnDelete(DeleteBehavior.Restrict);
         payments.HasOne<JournalReference>().WithMany().HasForeignKey(e => e.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
         payments.HasIndex(e => e.JournalEntryId).IsUnique();
+        payments.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.SourceOrderId).OnDelete(DeleteBehavior.Restrict);
+        payments.HasIndex(e => e.SourceOrderId);
         PostingConstraints(payments, "payments");
         payments.ToTable("payments", t =>
         {
@@ -199,6 +201,8 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         foreach (var entry in changed.Where(e => e.Entity is Payment && e.State == EntityState.Modified))
         {
             var stored = await Payments.AsNoTracking().SingleAsync(r => r.Id == ((Payment)entry.Entity).Id, cancellationToken);
+            if (stored.SourceOrderId != ((Payment)entry.Entity).SourceOrderId)
+                throw new InvalidOperationException("Cash document origin is immutable.");
             if (stored.Status == DocumentStatus.Posted)
                 throw new InvalidOperationException("Posted payments are immutable.");
             Touch((Payment)entry.Entity, stored.Version);

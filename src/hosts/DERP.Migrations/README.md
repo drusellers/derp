@@ -1,5 +1,7 @@
 # DERP.Migrations
 
+`LlmDbContext` owns schema `llm` (catalog providers/models/state, approved models, profiles/entries and environment defaults), with separate migration history. Migration preserves existing Configuration credentials and legacy preferences; it never downloads metadata, approves models or creates defaults. Active profiles require exactly one System One, enforced by deferred PostgreSQL constraints. See [LLM management](../../../docs/llm-management.md).
+
 Standalone EF Core deployment project for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing, Receivables, Payables, Planning and FunctionalDesign. FunctionalDesign retains interviews and operation evidence; it does not seed answers or settings. Planning follows Purchasing and retains purchase proposals, demand/PO allocations and command evidence. Stock is applied after Inventory/Locations; Sales after Customers/Inventory; Purchasing after Vendors/Inventory/Locations/Stock/GL; Payables after Purchasing. Existing POs backfill as drafts; no historical receipts or accrual journals are fabricated.
 
 ```bash

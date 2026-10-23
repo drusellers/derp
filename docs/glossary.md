@@ -1,0 +1,163 @@
+# Glossary
+
+Canonical user-facing vocabulary for DERP. Follow [our voice](../voice.md): use the precise term and explain it plainly. These definitions describe concepts; supported actions and restrictions still depend on the owning workflow.
+
+## Tax component
+
+One jurisdiction/type share of calculated sales tax, such as a state or county amount. DERP's simulation adds components rather than taxing one component on top of another; it rounds each line/component separately. A jurisdiction label does not determine where tax legally applies. See [sales tax and shipping](sales-tax-and-shipping.md).
+
+## Customer tax exemption
+
+An explicit instruction not to tax a customer in the simulated calculation. DERP retains the customer and reason as evidence and makes merchandise and shipping taxable amounts zero. It does not verify exemption certificates or determine legal eligibility. Removing an exemption changes subsequent calculations, not historical documents. See [tax maintenance](sales-tax-and-shipping.md#tax-maintenance).
+
+## Accounts payable (AP)
+
+Money the business owes its vendors. A posted vendor invoice records a payable; posting it does not pay the vendor.
+
+Related: [Accounts receivable](#accounts-receivable-ar), [Posting](#posting), [Settlement](#settlement). See [purchase to pay](purchase-to-pay.md).
+
+## Accounts receivable (AR)
+
+Money customers owe the business. A posted customer invoice records a receivable; posting it does not record money received.
+
+Related: [Accounts payable](#accounts-payable-ap), [Receipt](#receipt), [Application](#application). See [accounting flow](accounting-flow.md).
+
+## Application
+
+An allocation of a posted customer receipt to a customer invoice, or of a posted vendor payment to a vendor invoice. It reduces the outstanding amounts available for settlement. It does not create another General Ledger entry.
+
+Applying money to an invoice is different from assigning prepayment funding to an order.
+
+Related: [Settlement](#settlement), [Funding assignment](#funding-assignment).
+
+## Cost of goods sold (COGS)
+
+The inventory cost recognized as an expense when goods are sold. It is not the selling price or the vendor payment. The planned DERP costing workflow will recognize COGS at shipment, separately from invoice revenue; shipment COGS posting is not yet implemented.
+
+Related: [Inventory valuation](#inventory-valuation), [Moving average cost](#moving-average-cost), [Shipment](#shipment).
+
+## Decision graph
+
+The named, versioned business decisions and branches used to evaluate an operation. It explains why an action is allowed or blocked. The executable definition also supplies the graph; it is not a separate drawing of assumed behavior.
+
+A graph preview is not approval to run the action later. Recorded evidence describes a past evaluation, not current eligibility.
+
+Related: [Preview](#preview). See [decision graphs](decision-graphs.md).
+
+## Draft
+
+A document being prepared that has not completed its relevant posting or lifecycle action. What can be edited or cancelled depends on the document type. Saving a draft is not posting it.
+
+Related: [Posting](#posting).
+
+## Electronic data interchange (EDI)
+
+The exchange of structured business documents between organizations. A trading-partner agreement defines identifiers, versions and document rules. Saving a DERP profile does not create a live connection or an ERP document.
+
+Related: [Trading partner](#trading-partner), [X12](#x12). See [EDI capabilities and maintenance](../src/integrations/DERP.EDI/README.md).
+
+## Trading partner
+
+An organization exchanging EDI documents with our company. Its offline DERP profile records our local identifiers, its remote identifiers, agreed envelope versions, usage indicator and transaction-set allowlist. Profile activation controls new web exports only; it does not certify testing or enable transport.
+
+## X12
+
+An EDI standard whose transaction sets identify business document types, such as 850 for a purchase order and 810 for an invoice. Envelopes identify sender/receiver and carry control numbers and counts. DERP checks these envelopes but does not yet validate document-specific rules or process the business contents. A technical acknowledgment (997/999) is distinct from business acceptance (855); TA1 is an interchange-level acknowledgment segment, not a transaction set.
+
+## Freight provider
+
+The carrier delivering a shipment, such as FedEx. DERP retains an optional provider label when posting each shipment; it is not a carrier booking, tracking number or freight bill. Older shipments may have no provider recorded.
+
+## Fulfillment
+
+The physical delivery side of a sales order, tracked through shipments. Fulfillment is separate from billing and settlement: shipping goods does not itself mean the customer has been invoiced or has paid.
+
+Related: [Shipment](#shipment), [Settlement](#settlement). See [fulfillment and planning](fulfillment-and-planning.md).
+
+## Funding assignment
+
+Linking eligible customer receipt funding to a sales order for prepayment checks. It is not an application to an invoice and does not itself settle one.
+
+Related: [Application](#application). See [payment terms and credit](payment-terms-and-credit.md).
+
+## General Ledger (GL)
+
+The accounting record of posted entries grouped by account. Balanced entries record the financial effects of business events. Not every workflow action creates a General Ledger entry.
+
+Related: [Posting](#posting). See [accounting flow](accounting-flow.md).
+
+## Inventory valuation
+
+The monetary value of stock still held by the business. Quantity on hand answers how much stock exists; valuation answers what cost remains in it. DERP currently posts purchase receipt accruals, but complete stock valuation and Inventory-to-GL reconciliation are not yet implemented.
+
+Related: [Moving average cost](#moving-average-cost), [Cost of goods sold](#cost-of-goods-sold-cogs).
+
+## Invoice
+
+A document recording charges owed by a customer or owed to a vendor. In DERP, posting records its accounting effect; a draft invoice is not yet a posted receivable or payable. An invoice is not a shipment, purchase receipt or payment.
+
+Related: [Accounts receivable](#accounts-receivable-ar), [Accounts payable](#accounts-payable-ap), [Posting](#posting).
+
+## Moving average cost
+
+A perpetual costing method that blends each incoming quantity and value with the pool already on hand. An issue takes a proportionate share of the retained pool value; a new receipt can change the cost of subsequent issues, not previously posted ones. DERP's first costing slice targets a separate pool per item/location. Pure arithmetic is implemented; runtime valuation is not yet integrated.
+
+Related: [Inventory valuation](#inventory-valuation), [Cost of goods sold](#cost-of-goods-sold-cogs).
+
+## Open Work
+
+The company-wide list of next steps for a selected ERP business role. It groups actual unfinished
+documents or planning line tasks and links to the existing forms used to do the work.
+Selecting Sales, Warehouse or another role changes this view, not the person's login or permissions.
+A queue suggestion does not approve an operation; its business rules are checked when executed.
+See [UI direction](ui-design.md#role-based-open-work).
+
+## Payment term
+
+The agreed rule for when payment is due. Net 30 means 30 calendar days after invoice date. PREPAY requires full order funding before fulfillment and is not the same as Net 0. Invoice term/due-date overrides do not waive the order’s funding or credit rules.
+
+Manage shared definitions at `/settings/payment-terms`; choose customer/vendor defaults separately in financial settings. Definitions are retained, so use a new code to change a rule. Existing orders and invoices keep their captured terms.
+
+Related: [Funding assignment](#funding-assignment), [Invoice](#invoice). See [payment terms and credit](payment-terms-and-credit.md).
+
+## Posting
+
+Committing a document's supported business effects through its posting operation. Invoice, customer-receipt and vendor-payment posting record accounting entries; stock posting records quantity movements. The exact effect depends on the document and operation.
+
+Posting is not another word for saving. Posting an invoice does not move cash. DERP retains posted documents; do not imply that they can be freely edited or cancelled.
+
+Related: [Draft](#draft), [General Ledger](#general-ledger-gl). See [accounting flow](accounting-flow.md) and [stock operations](cli-stock.md).
+
+## Preview
+
+A read-only evaluation using the information available at that point in time. An operation preview explains business-rule results; it does not execute the operation, reserve resources or guarantee later success. Execution checks the rules again.
+
+Related: [Decision graph](#decision-graph). See [decision graphs](decision-graphs.md).
+
+## Receipt
+
+A term that needs context. A **customer receipt** records money received from a customer. A **purchase receipt** records goods received against a purchase order. Neither should be labeled just “receipt” when both meanings are plausible.
+
+A customer receipt records a payment already received, not a request to charge the customer. Recording saves a draft; posting commits the accounting entry. Assigning the posted receipt funds an order; applying it settles an invoice. These are separate steps. A fully funded order does not necessarily have settled invoices.
+
+The in-app guide at `/order-to-cash/learn/customer-payments` explains these steps with a worked example.
+
+Related: [Application](#application), [Shipment](#shipment). See [purchase to pay](purchase-to-pay.md) and [accounting flow](accounting-flow.md).
+
+## Schedule
+
+Planned quantities and dates for shipping or receiving. A schedule supports planning; it does not reserve stock or prove that goods have moved.
+
+Related: [Fulfillment](#fulfillment), [Shipment](#shipment). See [fulfillment and planning](fulfillment-and-planning.md).
+
+## Settlement
+
+Reducing an invoice's outstanding balance through applications of posted receipts or payments. An invoice can be unsettled, partly settled or fully settled independently of physical shipping or receiving.
+
+Related: [Application](#application), [Fulfillment](#fulfillment).
+
+## Shipment
+
+A record of goods sent against a sales order. DERP's sales shipment operation records the quantity movement through Stock. It does not itself post a customer invoice or record payment.
+
+Related: [Fulfillment](#fulfillment), [Invoice](#invoice). See [fulfillment and planning](fulfillment-and-planning.md).

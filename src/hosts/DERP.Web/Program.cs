@@ -10,6 +10,7 @@ using DERP.Customers;
 using DERP.Vendors;
 using DERP.Inventory;
 using DERP.Locations;
+using DERP.Stock;
 using DERP.Sales;
 using DERP.Receivables;
 using DERP.Purchasing;
@@ -36,9 +37,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.Sources.Clear();
 builder.Configuration
     .AddYamlFile("appsettings.yaml", optional: false, reloadOnChange: true)
-    .AddYamlFile($"appsettings.{builder.Environment.EnvironmentName}.yaml", optional: true, reloadOnChange: true)
+    .AddYamlFile($"appsettings.{builder.Environment.EnvironmentName}.yaml", optional: true, reloadOnChange: true);
+
+// Resolve the database connection using host overrides before loading database settings.
+// Final precedence remains YAML -> database -> environment -> command line.
+var databaseBootstrap = new ConfigurationBuilder()
+    .AddConfiguration(builder.Configuration)
+    .AddEnvironmentVariables()
+    .AddCommandLine(args)
+    .Build();
+using var databaseBootstrapLifetime = databaseBootstrap as IDisposable;
+builder.Configuration
     .AddDerpDatabaseConfiguration(options =>
     {
+        options.ConnectionString = databaseBootstrap.GetConnectionString("Derp");
         options.EnvironmentName = builder.Environment.EnvironmentName;
         options.Optional = true;
         options.ReloadOnChange = true;
@@ -55,7 +67,25 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
     SerilogConfiguration.Configure(loggerConfiguration, context.Configuration, context.HostingEnvironment, logLevelSwitches));
 
 builder.Services.AddDerpEmail(builder.Configuration);
+builder.Services.AddSingleton(new DERP.EDI.TradingPartnerFileStore(
+    Path.Combine(builder.Environment.ContentRootPath, "App_Data", "edi")));
 builder.Services.AddScoped<EmailSettingsOperations>();
+builder.Services.AddScoped<DERP.OrderToCash.SalesPostingSettingsOperations>();
+builder.Services.AddScoped<DERP.OrderToCash.TaxSettingsOperations>();
+builder.Services.AddScoped<DERP.PaymentTerms.PaymentTermOperations>();
+builder.Services.AddScoped<DERP.Llm.LlmSettingsOperations>();
+builder.Services.AddScoped<DERP.Llm.LlmStore>();
+builder.Services.AddScoped<DERP.Llm.LlmCatalogOperations>();
+builder.Services.AddScoped<DERP.Llm.LlmCatalogQuery>();
+builder.Services.AddScoped<DERP.Llm.LlmApprovalOperations>();
+builder.Services.AddScoped<DERP.Llm.LlmProfileOperations>();
+builder.Services.AddHttpClient("LlmCatalog", client => client.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+builder.Services.AddSingleton(sp => new DERP.Llm.LlmModelCatalog(
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("LlmCatalog"), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(DERP.Llm.LlmHttpTransport.CreateHandler)
+    .RemoveAllLoggers();
 builder.Services.AddProblemDetails();
 // Keep malformed/missing JSON and query values as 400s in Development too.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
@@ -63,12 +93,14 @@ builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
 builder.Services.AddScoped<DERP.Planning.PurchaseProposalOperations>();
 builder.Services.AddScoped<PlanningWorkspace>();
+builder.Services.AddScoped<OpenWorkQuery>();
 builder.Services.AddScoped<DERP.FunctionalDesign.FunctionalDesignOperations>();
 builder.Services.AddScoped<DERP.Customers.CustomerAddressOperations>();
 builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
-    return DERP.Tax.StubTaxProvider.FromJson(config["Tax:Stub:Rates"], config.GetValue("Tax:Stub:ShippingTaxable", true));
+    return DERP.Tax.StubTaxProvider.FromJson(config[DERP.Tax.StubTaxOptions.RatesKey],
+        config.GetValue(DERP.Tax.StubTaxOptions.ShippingKey, true), config[DERP.Tax.StubTaxOptions.ExemptionsKey]);
 });
 builder.Services.AddRazorPages(options =>
 {
@@ -103,6 +135,8 @@ builder.Services.AddDerpVendors(options =>
 builder.Services.AddDerpInventory(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpLocations(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+builder.Services.AddDerpStock(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpDataCore();
 builder.Services.AddDerpConfiguration((serviceProvider, options) =>

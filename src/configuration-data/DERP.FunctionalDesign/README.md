@@ -3,7 +3,8 @@
 Versioned configuration interviews: published Markdown questions → typed draft answers → prerequisite checks →
 reviewed plan → explicit atomic application with retained evidence.
 
-- Source questions: [Definitions/sales-tax-and-posting.md](Definitions/sales-tax-and-posting.md).
+- Current sales/tax questions: [Definitions/sales-tax-and-posting-v2.md](Definitions/sales-tax-and-posting-v2.md), including customer exemptions.
+- [Sales/tax v1](Definitions/sales-tax-and-posting.md) and [exemption-only v1](Definitions/simulated-tax-exemptions.md) remain available; existing interviews are not upgraded.
 - Persistence: `functional_design.sessions` and immutable `functional_design.operations`.
 - No arbitrary scripts/keys, guessed essay configuration, implicit imports or module-owned master-data replacement.
 - API/UI/CLI share the same workflow; apply migrations before use.

@@ -36,6 +36,14 @@ limits. Deferred triggers allow header and detail changes to commit atomically. 
 be rewritten/deleted/truncated through deployment schemas. As with other workflows, database credentials remain
 trusted: raw SQL INSERT is not an authorized business API.
 
+## Tax maintenance
+
+Open `/settings/tax` from Setup or an order's delivery/tax page. Maintain percentage-based jurisdiction/type rows, taxable shipping and explicit customer exemptions, and preview unsaved form values. State/county/city rows add together for every destination; there is no automatic jurisdiction lookup. Tax-payable account maintenance links to `/settings/sales-posting`.
+
+`Tax:Stub:Exemptions` stores `[{"customerId":"EXISTING-CUSTOMER-UUID","reason":"Resale simulation"}]`. Each customer must exist and occur once, with a single-line reason of 1–500 characters. `[]` explicitly clears exemptions for the scope. Exemptions zero merchandise and shipping taxable amounts while retaining component rates and customer/reason evidence. They are not verified legal certificates. The web and CLI use the same stub behavior; non-exempt calculations retain provider v1, exempt calculations use v2. No filing/remittance is added.
+
+The FDD `sales-tax-and-posting` v2 covers rates, shipping taxability, exemptions and posting mappings in one reviewed atomic plan. The supplemental `simulated-tax-exemptions` v1 remains available for exemption-only setup; sales-tax-and-posting v1 and existing interviews are retained unchanged. See [settings screens](settings-screens.md) for scoping, authorization, stale-save and runtime-override details. Recalculate affected draft orders explicitly; accepted orders and historical invoices are not re-rated.
+
 ## Tax provider contract
 
 `src/platform/DERP.Tax` is dependency-free. `ITaxProvider.Calculate(TaxRequest, CancellationToken)` is asynchronous

@@ -1,5 +1,16 @@
 # DERP.ProcureToPay
 
+## Order-local finance workspace
+
+DERP.Web composes inline cash entry/posting/assignment and invoice review/post/cancel/application
+over the existing `PurchasingAccounting` operations. `OrderFinance` supplies authorized, bounded current
+cash/invoice facts and batched balances; it neither approves commands nor changes documents.
+`RecordVendorPayment` retains its existing signature and adds an origin-aware overload. Nullable immutable
+origin is stored atomically and checked during replay, without counting it as funding.
+Order funding, invoice settlement and fulfillment remain independent. See
+[order workspace UI](../../../docs/ui-design.md#order-centered-department-actions).
+
+
 Procure-to-pay integration: Purchasing → Stock / Payables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. The host owns the data source; audit identity is not authorization. No generic workflow runtime or HTTP API is introduced.
 
 `PurchasingAccounting` coordinates PO lifecycle, immediate physical purchase receipts, exact-cost receipt-matched vendor invoices, payments/applications, as-of vendor statements, AP reconciliation and received-not-invoiced reconciliation. It requires `PurchasingAccounts` (Inventory, ReceivedNotInvoiced, Payables, Cash UUIDs), a host-owned data source, time provider, audit actor and explicit resource-aware authorizer.
@@ -43,7 +54,7 @@ Sales and Purchasing return `DERP.Abstractions.OperationPreview` from inspection
 
 ## Scheduling and planning inputs
 
-`SchedulePurchaseOrderLine` changes logistics separately from accepted commercial content. `SetSupplierItem` maintains audited calendar-day lead times in Purchasing through shared `SupplierItemSetup` rules. `SupplierItemSetup.SetInTransaction` accepts a caller-owned transaction and a batch, performs resource authorization and bounded batched validation, preserves the internal planning-write guard and never commits the caller transaction. DataLoader uses this boundary for atomic setup imports; ordinary `SetSupplierItem` retains its existing transaction/retry wrapper. `SupplierItems` provides bounded, authorized inquiry (including inactive vendor visibility) without command locks. Planning reads a coherent snapshot without writing; see [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
+`SchedulePurchaseOrderLine` changes logistics separately from accepted commercial content. `SetSupplierItem` maintains audited flat prices, required vendor item numbers, preference and calendar-day lead times in Purchasing through shared `SupplierItemSetup` rules. Add/change default blank costs from that vendor/item pair and enforce sourcing; submission rechecks links. Existing agreed costs never change on catalog edits. See [vendor/item pricing](../../../docs/vendor-item-pricing.md). `SupplierItemSetup.SetInTransaction` accepts a caller-owned transaction and a batch, performs resource authorization and bounded batched validation, preserves the internal planning-write guard and never commits the caller transaction. DataLoader uses this boundary for atomic setup imports; ordinary `SetSupplierItem` retains its existing transaction/retry wrapper. `SupplierItems` provides bounded, authorized inquiry (including inactive vendor visibility) without command locks. Planning reads a coherent snapshot without writing; see [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
 
 Run:
 

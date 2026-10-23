@@ -1,0 +1,80 @@
+@page "/master-data/items/{id:guid}"
+@model DERP.Web.Pages.MasterData.Items.DetailsModel
+@{ ViewData["Title"] = Model.Item.Name; }
+<p><a asp-page="./Index">Items</a></p>
+<p class="eyebrow">Item overview</p>
+<h1>@Model.Item.Number · @Model.Item.Name</h1>
+<p><a href="@Url.Content($"~/master-data/items/{Model.Item.Id}/edit")">Edit item</a> · <a asp-page="/ProcureToPay/SupplierItems" asp-route-ItemNumber="@Model.Item.Number">Manage vendor items and prices</a></p>
+<partial name="_StatusBar" model='new StatusBar("Item facts",
+    new("Stocking unit", Model.Item.StockingUnit),
+    new("On hand", Model.OnHand.ToString("0.####")),
+    new("Open demand", Model.OpenDemand.ToString("0.####")),
+    new("Standard price", Model.Item.StandardPrice.ToString("N4")))' />
+@if (!string.IsNullOrWhiteSpace(Model.Item.Description)) { <p>@Model.Item.Description</p> }
+<p class="muted">All quantities are in @Model.Item.StockingUnit. Standard price is a selling reference, not inventory cost.</p>
+
+<h2>Inventory levels</h2>
+<p class="muted">Current posted on-hand across all business dates. Stock is not reserved for the orders below.</p>
+@if (Model.Inventory.Count == 0) { <p>No posted stock movements for this item.</p> }
+else
+{
+    <div class="table-scroll"><table>
+        <caption>On-hand inventory by location</caption>
+        <thead><tr><th>Location</th><th>Status</th><th class="number">On hand</th><th>Planning</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Inventory)
+        {
+            <tr><td><a asp-page="/MasterData/Locations/Edit" asp-route-id="@row.LocationId">@row.Label</a></td>
+                <td>@(row.IsActive ? "Active" : "Inactive")</td><td class="number">@row.Quantity.ToString("0.####")</td>
+                <td><a asp-page="/Planning/Shortages" asp-route-ItemNumber="@Model.Item.Number" asp-route-LocationCode="@row.Code">Inspect shortages</a></td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+
+<h2>Vendors</h2>
+@if (Model.Vendors.Count == 0) { <p>No vendor links on this page.</p> }
+else
+{
+    <div class="table-scroll"><table>
+        <caption>Vendors supplying this item</caption>
+        <thead><tr><th>Vendor</th><th>Status</th><th>Vendor item number</th><th>Preferred</th><th class="number">Unit price</th><th class="number">Lead time (calendar days)</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Vendors)
+        {
+            <tr><td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a></td>
+                <td>@(row.VendorIsActive ? "Active" : "Inactive")</td><td>@row.VendorItemNumber</td><td>@(row.IsPreferred ? "Yes" : "No")</td>
+                <td class="number">@row.UnitPrice.ToString("N4")</td><td class="number">@row.LeadTimeDays</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+<nav class="pagination" aria-label="Vendor pages">
+    @if (Model.VendorPage > 1) { <a asp-route-VendorPage="@(Model.VendorPage - 1)" asp-route-DemandPage="@Model.DemandPage">Previous vendors</a> }
+    @if (Model.MoreVendors) { <a asp-route-VendorPage="@(Model.VendorPage + 1)" asp-route-DemandPage="@Model.DemandPage">Next vendors</a> }
+</nav>
+
+<h2>Open demand</h2>
+<p class="muted">Accepted sales orders only, less posted shipments. Draft, rejected, cancelled and closed orders are excluded. Missing schedules remain visible; demand is not a stock reservation.</p>
+@if (Model.DemandCount == 0) { <p>No open demand for this item.</p> }
+else
+{
+    <p>@Model.OpenDemand.ToString("0.####") @Model.Item.StockingUnit remaining across @Model.DemandCount sales order lines.</p>
+    <div class="table-scroll"><table>
+        <caption>Unshipped accepted sales order lines</caption>
+        <thead><tr><th>Sales order</th><th>Line</th><th>Need date</th><th>Location</th><th class="number">Remaining</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Demand)
+        {
+            <tr><td><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@row.OrderId">@row.Number</a></td><td>@row.Line</td>
+                <td>@(row.NeedDate?.ToString("yyyy-MM-dd") ?? "Schedule needed")</td>
+                <td>@if (row.LocationId is { } location) { <a asp-page="/MasterData/Locations/Edit" asp-route-id="@location">@row.Location</a> } else { <span>Not scheduled</span> }</td>
+                <td class="number">@row.Remaining.ToString("0.####")</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+<nav class="pagination" aria-label="Demand pages">
+    @if (Model.DemandPage > 1) { <a asp-route-DemandPage="@(Model.DemandPage - 1)" asp-route-VendorPage="@Model.VendorPage">Previous demand</a> }
+    @if ((long)Model.DemandPage * 50 < Model.DemandCount) { <a asp-route-DemandPage="@(Model.DemandPage + 1)" asp-route-VendorPage="@Model.VendorPage">Next demand</a> }
+</nav>

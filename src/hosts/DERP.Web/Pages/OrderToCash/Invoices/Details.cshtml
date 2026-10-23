@@ -4,37 +4,88 @@
 <h1>@ViewData["Title"]</h1>
 <p>Subtotal @Model.Invoice.Subtotal · Shipping @Model.Invoice.ShippingAmount · Tax @Model.Invoice.TaxAmount</p>
 <p><a asp-page="/OrderToCash/Orders/Charges" asp-route-id="@Model.Invoice.SalesOrderId">Source tax provenance</a></p>
-<details><summary>Invoice tax allocations</summary><ul>@foreach (var tax in Model.Invoice.Taxes) { <li>Source component @tax.SalesOrderTaxId · @tax.Amount</li> }</ul></details>
-<p>@Model.Invoice.CustomerName · @Model.Invoice.Status · Total @Model.Invoice.Total.ToString("N2") · Unapplied balance @Model.Remaining.ToString("N2")</p>
-<p>Invoice date @Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd") · Due @Model.Invoice.DueDate.ToString("yyyy-MM-dd")</p>
-<p><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Invoice.SalesOrderId">Source order</a></p>
+<details><summary>Invoice tax allocations</summary>
+    <ul>
+    @foreach (var tax in Model.Invoice.Taxes)
+    {
+        <li>
+        @if (Model.TaxLabels.TryGetValue(tax.SalesOrderTaxId, out var label))
+        {
+            <a asp-page="/OrderToCash/Orders/Charges" asp-route-id="@Model.Invoice.SalesOrderId" asp-fragment="tax-@tax.SalesOrderTaxId">@label</a>
+        }
+        else
+        {
+            <span>Unavailable source tax component (@tax.SalesOrderTaxId)</span>
+        }
+        · @tax.Amount.ToString("N2")
+        </li>
+    }
+    </ul>
+</details>
+<partial name="_StatusBar" model='@(new StatusBar("Customer invoice status",
+    new("Status", Model.Invoice.Status.ToString(), Badge: true),
+    new("Customer", Model.Invoice.CustomerName),
+    new("Total", Model.Invoice.Total.ToString("N2")),
+    new("Unapplied balance", Model.Remaining.ToString("N2")),
+    new("Invoice date", Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd")),
+    new("Due", Model.Invoice.DueDate.ToString("yyyy-MM-dd"))))' />
+<p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Invoice.CustomerId">@Model.Invoice.CustomerName</a> · <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Invoice.SalesOrderId">Source order @Model.SourceOrderNumber</a></p>
 @if (Model.Invoice.JournalEntryId is { } journalId)
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
 }
-<div asp-validation-summary="All" role="alert"></div>
-<table><caption>Invoice lines</caption>
+<partial name="_PostingValidation" model="Model" />
+<div class="table-scroll"><table><caption>Invoice lines</caption>
 <thead><tr><th>Line</th><th>Description</th><th class="number">Quantity</th><th class="number">Unit price</th><th class="number">Amount</th></tr></thead>
 <tbody>
 @foreach (var line in Model.Invoice.Lines.OrderBy(l => l.LineNumber))
 {
     <tr><td>@line.LineNumber</td><td>@line.Description</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td><td class="number">@line.Amount.ToString("N2")</td></tr>
 }
-</tbody></table>
-<h2>Invoice operation</h2>
-<p class="muted">Post a draft atomically to GL, cancel an unposted draft, or apply a posted receipt. Posted documents cannot be edited.</p>
-<form method="post" class="editor" autocomplete="off">
-    <input asp-for="Input.CommandId" type="hidden" />
-    <label>Action <select asp-for="Input.Action" autocomplete="off"><option value="Post">Post invoice</option><option value="Cancel">Cancel draft</option><option value="Apply">Apply receipt</option></select></label>
-    <label>Accounting/application date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
-    <label>Receipt number (apply) <input asp-for="Input.ReceiptNumber" autocomplete="off" /></label>
-    <label>Amount (apply) <input asp-for="Input.Amount" type="number" min="0" step="0.01" autocomplete="off" /></label>
-    <label>Cancellation reason <input asp-for="Input.Reason" autocomplete="off" /></label>
-    <button type="submit">Execute operation</button>
-</form>
+</tbody></table></div>
+<section class="decision-action" aria-labelledby="invoice-operation-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="invoice-operation-title" tabindex="-1">@Model.SelectedOperation.Label</h2>
+    <p class="decision-action__description">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
+<partial name="_WorkflowHint" model="Model.NextStep" />
+    <partial name="_OperationSelector" model='@(new OperationSelector(Model.Invoice.Id, "invoice-operation-title", DERP.Web.Pages.OrderToCash.Invoices.DetailsModel.OperationForms, Model.SelectedOperation.Action))' />
+    <form method="post" asp-page="./Details" asp-route-id="@Model.Invoice.Id" class="decision-action__form" autocomplete="off" aria-labelledby="invoice-operation-title" aria-describedby="operation-form-guidance">
+        <input asp-for="Input.CommandId" type="hidden" />
+        <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
+        <h3>@Model.SelectedOperation.Label</h3>
+        <partial name="_OperationLesson" model="Model.SelectedOperation" />
+        <div class="decision-action__fields">
+        @if (Model.SelectedOperation.Action is "Post" or "Apply")
+        {
+            <label>@(Model.SelectedOperation.Action == "Post" ? "Accounting date" : "Application date") <input asp-for="Input.Date" type="date" autocomplete="off" required /></label>
+        }
+        @if (Model.SelectedOperation.Action == "Apply")
+        {
+            <label>Receipt number
+                <select asp-for="Input.ReceiptNumber" asp-items="Model.Receipts" required>
+                    <option value="">Select a receipt</option>
+                </select>
+            </label>
+            @if (Model.Receipts.Count == 0)
+            {
+                <p>No posted receipts with an unapplied balance are available for this customer. Record and post a customer receipt first.</p>
+            }
+            <label>Amount to apply <input asp-for="Input.Amount" type="number" min="0.01" step="0.01" autocomplete="off" required /></label>
+        }
+        @if (Model.SelectedOperation.Action == "Cancel")
+        {
+            <label>Cancellation reason <input asp-for="Input.Reason" maxlength="1000" autocomplete="off" /></label>
+        }
+        </div>
+        <button type="submit">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
+    </form>
+</section>
+@section Scripts {
+    <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
+}
 <p><a asp-page="/OrderToCash/Receipts/New">Record customer receipt</a></p>
 <h2>Applications</h2>
 @foreach (var app in Model.Applications)
 {
-    <p><a asp-page="/OrderToCash/Receipts/Details" asp-route-id="@app.ReceiptId">Receipt</a> · @app.Date.ToString("yyyy-MM-dd") · @app.Amount.ToString("N2")</p>
+    <p><a asp-page="/OrderToCash/Receipts/Details" asp-route-id="@app.ReceiptId">Receipt @app.ReceiptNumber</a> · @app.Date.ToString("yyyy-MM-dd") · @app.Amount.ToString("N2")</p>
 }

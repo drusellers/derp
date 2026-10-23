@@ -76,10 +76,14 @@ public sealed class DataDirectoryReader
         });
         var suppliers = Rows(documents["supplierItems"], (e, f, p) =>
         {
-            Shape(e, f, p, ["vendorNumber", "itemNumber", "leadTimeDays"], [], false);
+            Shape(e, f, p, ["vendorNumber", "itemNumber", "leadTimeDays", "unitPrice", "vendorItemNumber"], ["isPreferred"], false);
             var days = Integer(e, "leadTimeDays", f, p);
             if (days is < 0 or > 3650) Fail(f, p + ".leadTimeDays", "range", "Lead time must be 0–3650 calendar days.");
-            return new SupplierInput(Key(e, "vendorNumber", f, p), Key(e, "itemNumber", f, p), days, new(f, p));
+            var sku = Text(e, "vendorItemNumber", f, p);
+            Trimmed(sku, 100, f, p + ".vendorItemNumber");
+            return new SupplierInput(Key(e, "vendorNumber", f, p), Key(e, "itemNumber", f, p), days,
+                Money(e.GetProperty("unitPrice"), f, p + ".unitPrice"), sku, new(f, p),
+                e.TryGetProperty("isPreferred", out _) ? Boolean(e, "isPreferred", f, p) : null);
         });
         var postings = Posting(documents["postingAccounts"]);
         var result = new DataSet(profile, entries.ToImmutable(), customers, vendors, items, locations, accounts, postings, suppliers);

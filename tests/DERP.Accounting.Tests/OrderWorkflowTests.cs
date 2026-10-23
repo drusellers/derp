@@ -29,6 +29,82 @@ public sealed partial class SalesAccountingTests
     }
 
     [Test]
+    public async Task Adding_a_line_resolves_default_price_once_and_preserves_explicit_zero_and_overrides()
+    {
+        var id = Guid.NewGuid();
+        await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
+        var command = Guid.NewGuid();
+        var added = await workflow.AddOrderLine(command, id, item.Id, 2);
+        Assert.That(added.Request, Does.Contain("\"UnitPrice\":null"));
+        Assert.That(added.EvidenceJson, Does.Contain("\"UnitPrice\":50"));
+        item.ChangeStandardPrice(75);
+        await contexts.OfType<DERP.Inventory.InventoryDbContext>().Single().SaveChangesAsync();
+        Assert.That((await workflow.AddOrderLine(command, id, item.Id, 2)).Id, Is.EqualTo(added.Id));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.AddOrderLine(command, id, item.Id, 2, 50));
+        await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1);
+        await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, 0);
+        await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, 12.3456m);
+        var draft = await Sales.SalesOrders.AsNoTracking().Include(o => o.Lines).SingleAsync(o => o.Id == id);
+        Assert.That(draft.Lines.OrderBy(l => l.LineNumber).Select(l => l.UnitPrice), Is.EqualTo(new[] { 50m, 75m, 0m, 12.3456m }));
+        Assert.That(draft.Total, Is.EqualTo(187.35m));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.AddOrderLine(Guid.NewGuid(), id, Guid.NewGuid(), 1));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, -1));
+        Assert.That(SalesAccounting.OperationGraph("AddOrderLine", 1).Nodes.Any(n => n.Id == "item"), Is.False);
+        Assert.That(added.DefinitionVersion, Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Clearing_line_price_reapplies_current_default_once_and_keeps_explicit_prices()
+    {
+        var id = Guid.NewGuid();
+        await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
+        await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, 10);
+        var lineId = (await workflow.OrderLineage(id)).Lines.Single().OrderLineId;
+        var command = Guid.NewGuid();
+        var changed = await workflow.ChangeOrderLine(command, id, lineId, 2, null);
+        Assert.That(changed.DefinitionVersion, Is.EqualTo(2));
+        Assert.That((await Sales.SalesOrderLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).UnitPrice, Is.EqualTo(50));
+        item.ChangeStandardPrice(75);
+        await contexts.OfType<DERP.Inventory.InventoryDbContext>().Single().SaveChangesAsync();
+        Assert.That((await workflow.ChangeOrderLine(command, id, lineId, 2, null)).Id, Is.EqualTo(changed.Id));
+        Assert.That((await Sales.SalesOrderLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).UnitPrice, Is.EqualTo(50));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.ChangeOrderLine(command, id, lineId, 2, 50));
+        await workflow.ChangeOrderLine(Guid.NewGuid(), id, lineId, 2);
+        Assert.That((await Sales.SalesOrderLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).UnitPrice, Is.EqualTo(75));
+        await workflow.ChangeOrderLine(Guid.NewGuid(), id, lineId, 2, 0);
+        Assert.That((await Sales.SalesOrderLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).UnitPrice, Is.Zero);
+        await workflow.ChangeOrderLine(Guid.NewGuid(), id, lineId, 2, 12.3456m);
+        Assert.That((await Sales.SalesOrderLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).UnitPrice, Is.EqualTo(12.3456m));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.ChangeOrderLine(Guid.NewGuid(), id, Guid.NewGuid(), 2));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.ChangeOrderLine(Guid.NewGuid(), order.Id, line.Id, 2));
+        Assert.That(SalesAccounting.OperationGraph("ChangeOrderLine", 1).Nodes.Any(n => n.Id == "line"), Is.False);
+    }
+
+    [Test]
+    public async Task Removing_draft_lines_is_atomic_audited_and_replayable_after_the_line_is_gone()
+    {
+        var id = Guid.NewGuid();
+        await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
+        await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 2, 10);
+        var draft = await Sales.SalesOrders.AsNoTracking().Include(o => o.Lines).SingleAsync(o => o.Id == id);
+        var lineId = draft.Lines.Single().Id;
+        await workflow.ChangeOrderLine(Guid.NewGuid(), id, lineId, 3, 12);
+        var command = Guid.NewGuid();
+        var removed = await workflow.RemoveOrderLine(command, id, lineId);
+        Assert.That((await workflow.RemoveOrderLine(command, id, lineId)).Id, Is.EqualTo(removed.Id));
+        var after = await Sales.SalesOrders.AsNoTracking().Include(o => o.Lines).SingleAsync(o => o.Id == id);
+        Assert.That(after.Lines, Is.Empty);
+        Assert.That(after.Total, Is.Zero);
+        Assert.That(after.Version, Is.Not.EqualTo(draft.Version));
+        Assert.That(removed.Operation, Is.EqualTo("RemoveOrderLine"));
+        Assert.That(removed.Request, Does.Contain(lineId.ToString()));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.RemoveOrderLine(command, id, Guid.NewGuid()));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.RemoveOrderLine(Guid.NewGuid(), id, lineId));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.RemoveOrderLine(Guid.NewGuid(), order.Id, line.Id));
+        Assert.That((await workflow.OrderHistory(id)).Count, Is.EqualTo(4));
+    }
+
+    [Test]
     public async Task Rejection_revision_and_acceptance_keep_versioned_history_and_retries()
     {
         var id = Guid.NewGuid();
@@ -46,7 +122,7 @@ public sealed partial class SalesAccountingTests
         Assert.That((await Sales.SalesOrders.AsNoTracking().SingleAsync(o => o.Id == id)).Status, Is.EqualTo(OrderStatus.Draft));
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).After, Is.EqualTo(OrderStatus.Accepted));
         Assert.That((await workflow.OrderHistory(id)).Count, Is.EqualTo(5));
-        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 3 : 1)), Is.True);
+        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 3 : h.Operation == "AddOrderLine" ? 2 : 1)), Is.True);
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).Outcome, Is.EqualTo("blocked"));
         Assert.CatchAsync<InvalidOperationException>(async () => await workflow.SubmitOrder(submitId, order.Id));
     }

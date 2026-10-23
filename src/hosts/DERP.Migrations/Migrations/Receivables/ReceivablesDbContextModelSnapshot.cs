@@ -677,6 +677,10 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasColumnType("character varying(200)")
                         .HasColumnName("reference");
 
+                    b.Property<Guid?>("SourceOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_order_id");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -695,6 +699,8 @@ namespace DERP.Migrations.Migrations.Receivables
 
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("SourceOrderId");
 
                     b.ToTable("receipts", "receivables", t =>
                         {
@@ -905,6 +911,11 @@ namespace DERP.Migrations.Migrations.Receivables
                     b.HasOne("DERP.Receivables.JournalReference", null)
                         .WithMany()
                         .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.Receivables.OrderReference", null)
+                        .WithMany()
+                        .HasForeignKey("SourceOrderId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

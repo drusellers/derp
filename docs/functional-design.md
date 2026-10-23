@@ -20,6 +20,27 @@ For everyday settings maintenance, use purpose-built screens such as `/settings/
 They share capability-owned validation and database configuration persistence without creating interviews or
 rewriting retained FDD decisions. See [settings screens](settings-screens.md); re-preview an interview after direct edits.
 
+## ERP roles and contacts
+
+Setup → **ERP roles** (`/setup/roles`) explains Sales, Purchasing, Planning, Warehouse,
+Accounts receivable, Accounts payable, Accounting and Implementation lead responsibilities.
+Shared `ErpRoles` metadata defines stable IDs, colors and Font Awesome duotone icons used by
+the role directory, decision-graph business-owner badges and process-map lanes. These are
+orientation labels, not IAM roles, authorization rules or historical execution evidence.
+
+Start **ERP roles and contacts** (`erp-roles-and-contacts` v1) in Functional design.
+Each role requires a primary name (up to 200 characters) and one email address (up to 254
+characters; no display names or recipient lists). One person may cover several roles.
+The compiled `role-contact-name` and `role-contact-email` text bindings validate and retain
+decisions only: they write no configuration keys, create no users and send no messages.
+Existing interview fingerprint, review/apply, import/export and immutable history protections apply.
+Contacts remain scoped to their interview, not a live directory or notification routing list;
+exports and retained history contain personal data. Prior interviews are not upgraded.
+
+The web layout loads the supplied Pro+ kit `68fe9709d9`; allow the deployed domain and
+duotone icons in the Font Awesome kit settings. Text labels and color markers remain when the
+external kit cannot load. Graph success/blocked colors remain independent from role colors.
+
 ## Email sending questionnaire
 
 [How do you send email?](../src/configuration-data/DERP.FunctionalDesign/Definitions/email-sending.md)
@@ -30,10 +51,10 @@ when switching away from filesystem. No host appsettings, files or test emails a
 Email setup does not depend on Sales posting prerequisites. See [email infrastructure](../src/platform/DERP.Email/README.md)
 for runtime reload, overrides, filesystem permissions and usage.
 
-## First questionnaire
+## Sales tax questionnaire
 
-Source: [`Definitions/sales-tax-and-posting.md`](../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md).
-Thirteen questions cover:
+Current source: [`Definitions/sales-tax-and-posting-v2.md`](../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting-v2.md).
+Version 2 has fourteen questions covering:
 
 - Business assumptions (essay, optional; explicit human review when supplied).
 - Sandbox versus live-tax requirements (multiple choice).
@@ -41,7 +62,18 @@ Thirteen questions cover:
 - AR, revenue, Cash, tax-payable and conditional freight-revenue account selections.
 - Manual shipping intent and a sample customer's active ship-to prerequisite.
 - Stub, TaxJar or Avalara intent; only the stub is currently executable.
-- Explicit simulated rate JSON and shipping taxability.
+- Explicit simulated rate JSON, additive per-component rounding, and shipping taxability.
+- Customer exemptions by existing UUID and single-line reason; explicit `[]` clears scoped exemptions.
+
+Routine maintenance and unsaved previews live at `/settings/tax`; posting mappings at `/settings/sales-posting`.
+Version 2 applies `Tax:Stub:Exemptions` alongside the existing sales/tax settings in one reviewed atomic plan.
+It reuses binding v1 validation. Exemptions zero merchandise and shipping taxable amounts while retaining rates
+and customer/reason evidence; they are simulation assumptions, not verified certificates. No jurisdiction lookup,
+certificate expiry/validation, filing, remittance or purchase tax is implemented.
+
+[Version 1](../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md) remains unchanged
+with thirteen questions. Existing interviews are not upgraded. The supplemental `simulated-tax-exemptions` v1
+remains available for exemption-only setup, including alongside an existing sales v1 interview.
 
 **No** does not mean unanswered. Missing active required answers block application. Inactive conditional answers
 are retained but ignored; choosing a different branch does not delete existing settings or alter documents.
@@ -190,6 +222,19 @@ version, descriptive name and explicit database configuration scope. The intervi
 4. Allows explicit application only when the plan is ready.
 5. Exports/imports answered Markdown and displays recorded decision/application history.
 
+GL-account questions interrogate existing database configuration in the interview's explicit scope, with active,
+nondeleted global fallback. The plan's `existingConfiguration` reports the saved number, source scope and current
+validation separately from draft answers. Existing mappings are **Completed** only when the referenced account
+exists, is active, has the required type and satisfies distinct-role/shared-cash/used-AR checks. Missing or invalid
+mappings show **Needs attention**. Valid existing mappings satisfy otherwise unanswered account questions without
+creating answers, changes or human-review evidence. Inactive conditional questions remain inactive.
+
+**Change** opens the account dropdown with the saved value selected; unavailable values stay visible rather than
+being silently replaced. Dropdowns offer active accounts of the required type and a new-account link. Changes still
+require explicit saving, review and application. Completion describes database setup only, not runtime overrides or
+production readiness. Every preview/apply rechecks configuration and master-data versions through the existing
+fingerprint and concurrency protections.
+
 Postal/tax setup links back to this workflow. Forms keep antiforgery, answer concurrency versions, stable command
 UUIDs and disabled operator-profile autocomplete. Displayed Markdown is encoded text, not executable/raw HTML.
 
@@ -224,11 +269,11 @@ have distinct resource-aware authorization hooks. Missing related access fails t
 
 ```bash
 mise run cli -- fdd definitions --json
-mise run cli -- fdd definition sales-tax-and-posting > questionnaire.md
+mise run cli -- fdd definition sales-tax-and-posting --version 2 > questionnaire.md
 mise run cli -- fdd operations --json
 mise run cli -- fdd graph ApplyDesign
 mise run cli -- fdd create --id SESSION_UUID --command-id COMMAND_UUID --name 'Sales implementation' \
-  --definition sales-tax-and-posting --definition-version 1 --environment Development --actor consultant --json
+  --definition sales-tax-and-posting --definition-version 2 --environment Development --actor consultant --json
 mise run cli -- fdd export SESSION_UUID > answers.md
 # Edit fdd-answer blocks, retaining the header; no changes are applied by import.
 mise run cli -- fdd import SESSION_UUID --command-id COMMAND_UUID --file answers.md --actor consultant --json

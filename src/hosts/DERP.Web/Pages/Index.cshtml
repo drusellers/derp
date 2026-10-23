@@ -1,18 +1,67 @@
 @page "/"
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Workspace";
 }
-<p class="eyebrow">Learning ERP</p>
-<h1>DERP</h1>
-<p>Start with the ledger. Follow each balance back to its accounting entries.</p>
-<div class="cards">
-    <a class="card" asp-page="/Finance/Index"><h2>General Ledger</h2><p>Chart of accounts, journals and trial balance.</p></a>
-    <a class="card" asp-page="/MasterData/Customers/Index"><h2>Shared masters</h2><p>Customers, vendors, items and locations.</p></a>
-    <a class="card" asp-page="/OrderToCash/Orders/Index"><h2>Order to Cash</h2><p>Sales orders, shipments, invoices and customer receipts.</p></a>
-    <a class="card" asp-page="/Settings/Email"><h2>Email settings</h2><p>Choose deliberate discard or save .eml files for inspection.</p></a>
-    <a class="card" asp-page="/FunctionalDesign/Index"><h2>Configure DERP</h2><p>Answer functional-design questions, resolve required data, review and explicitly apply configuration.</p></a>
-    <a class="card" asp-page="/Planning/Proposals/Index"><h2>Purchase proposals</h2><p>Refresh shortages, review recommendations and convert buyer selections into draft POs.</p></a>
-    <a class="card" asp-page="/Planning/Shortages"><h2>Shortage planning</h2><p>Stock, incoming supply, time-phased shortages and supplier lead times.</p></a>
-    <a class="card" asp-page="/ProcureToPay/Orders/Index"><h2>Procure to Pay</h2><p>Purchase orders, receiving, vendor invoices and payments.</p></a>
+<div class="workspace-intro">
+    <p class="eyebrow">Workspace overview</p>
+    <h1>From document to ledger.</h1>
+    <p>Manage the next step in your sales, purchasing or accounting workflow. Follow posted balances back to the documents that created them.</p>
+    <a class="button" asp-page="/Finance/Index">Open General Ledger</a>
 </div>
-<p class="muted">Local dev/test workbench. Business operations and posted-document protections remain enforced; login is intentionally deferred.</p>
+<div class="task-sections">
+    <section class="task-section" aria-labelledby="accounting-heading">
+        <h2 id="accounting-heading">Accounting</h2>
+        <p>One chart of accounts. Balances built from posted entries.</p>
+        <ul class="task-list">
+            <li><a asp-page="/Finance/Accounts/Index">Chart of accounts</a><p>Find an account and trace its posted activity.</p></li>
+            <li><a asp-page="/Finance/Journals/Index">Journals</a><p>Create a draft, review its lines, validate and post.</p></li>
+            <li><a asp-page="/Finance/TrialBalance">Trial balance</a><p>Compare debit and credit balances as of a date.</p></li>
+        </ul>
+    </section>
+    <section class="task-section" aria-labelledby="sales-heading">
+        <h2 id="sales-heading">Order to Cash</h2>
+        <p>Follow customer demand through shipping, billing and settlement.</p>
+        <ul class="task-list">
+            <li><a asp-page="/OrderToCash/Orders/Index">Sales orders</a><p>Review orders and move accepted demand into fulfillment.</p></li>
+            <li><a asp-page="/OrderToCash/Invoices/Index">Customer invoices</a><p>Inspect billing documents and their posting history.</p></li>
+            <li><a asp-page="/OrderToCash/Receipts/Index">Customer receipts</a><p>Record money received and apply it to invoices.</p></li>
+        </ul>
+    </section>
+    <section class="task-section" aria-labelledby="purchasing-heading">
+        <h2 id="purchasing-heading">Procure to Pay</h2>
+        <p>Buy, receive and pay while keeping the document trail intact.</p>
+        <ul class="task-list">
+            <li><a asp-page="/ProcureToPay/Orders/Index">Purchase orders</a><p>Manage supplier orders and record physical receipts.</p></li>
+            <li><a asp-page="/ProcureToPay/Invoices/Index">Vendor invoices</a><p>Review receipt-matched billing and accounting entries.</p></li>
+            <li><a asp-page="/ProcureToPay/Payments/Index">Vendor payments</a><p>Record payments and apply them to vendor invoices.</p></li>
+        </ul>
+    </section>
+    <section class="task-section" aria-labelledby="planning-heading">
+        <h2 id="planning-heading">Supply planning</h2>
+        <p>Inspect shortages before deciding what to buy.</p>
+        <ul class="task-list">
+            <li><a asp-page="/Planning/Proposals/Index">Purchase proposals</a><p>Refresh recommendations and convert selections into draft POs.</p></li>
+            <li><a asp-page="/Planning/Shortages">Shortage inquiry</a><p>Compare stock and dated incoming supply with demand.</p></li>
+            <li><a asp-page="/ProcureToPay/SupplierItems">Vendor items and prices</a><p>Maintain vendor item numbers, flat prices, preference and lead times.</p></li>
+        </ul>
+    </section>
+    <section class="task-section" aria-labelledby="masters-heading">
+        <h2 id="masters-heading">Shared masters</h2>
+        <p>Maintain the records used across your workflows.</p>
+        <ul class="task-list">
+            <li><a asp-page="/MasterData/Customers/Index">Customers</a> · <a asp-page="/MasterData/Vendors/Index">Vendors</a><p>Contact details, addresses and financial settings.</p></li>
+            <li><a asp-page="/MasterData/Items/Index">Items</a> · <a asp-page="/MasterData/Locations/Index">Locations</a><p>Item definitions and places where stock is held.</p></li>
+        </ul>
+    </section>
+    <section class="task-section" aria-labelledby="setup-heading">
+        <h2 id="setup-heading">Setup</h2>
+        <p>Make configuration choices explicit and reviewable.</p>
+        <ul class="task-list">
+            <li><a asp-page="/FunctionalDesign/Index">Configure DERP</a><p>Answer functional-design questions, resolve prerequisites and review before applying.</p></li>
+            <li><a asp-page="/Settings/SalesPosting">Sales posting accounts</a><p>Choose the GL accounts for customer receipts and sales invoices.</p></li>
+            <li><a asp-page="/Settings/Tax">Tax settings</a><p>Maintain simulated rate components, shipping taxability and customer exemptions.</p></li>
+            <li><a asp-page="/Settings/Email">Email settings</a><p>Choose deliberate discard or save .eml files for inspection.</p></li>
+            <li><a asp-page="/Llm/Index">LLM management</a><p>Manage provider connections, approved models, prices and System One/System Two profiles.</p></li>
+        </ul>
+    </section>
+</div>

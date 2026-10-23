@@ -56,6 +56,96 @@ public sealed partial class WebWriteTests
         }
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("0")]
+    [TestCase("12.3456")]
+    public async Task Sales_line_price_distinguishes_omitted_blank_zero_and_override(string? price)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var customerNumber = "PRICE-C-" + suffix;
+        var itemNumber = "PRICE-I-" + suffix;
+        await Master("customers", customerNumber, "Default price customer");
+        await Master("items", itemNumber, "Default price item");
+        var sale = await Create("/order-to-cash/orders/new", new()
+        {
+            ["Input.PartnerNumber"] = customerNumber, ["Input.Date"] = "2026-01-15",
+        });
+        var html = await Get(sale);
+        Assert.That(Hidden(html, "Input.Price", required: false), Is.Empty);
+        using (var malformed = await Post(sale, new()
+        {
+            ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "AddLine",
+            ["Input.ItemNumber"] = itemNumber, ["Input.Quantity"] = "2", ["Input.Price"] = "not-a-price",
+        }))
+            Assert.That(await malformed.Content.ReadAsStringAsync(), Does.Contain("not-a-price"));
+        var values = new Dictionary<string, string> { ["Input.ItemNumber"] = itemNumber, ["Input.Quantity"] = "2" };
+        if (price is not null) values["Input.Price"] = price;
+        await OrderAction(sale, "AddLine", values);
+        await using var db = new DERP.Sales.SalesDbContext(ModuleContexts.Options<DERP.Sales.SalesDbContext>("sales", connectionString));
+        var id = Guid.Parse(sale.Split('/').Last());
+        var line = await db.SalesOrderLines.SingleAsync(l => l.SalesOrderId == id);
+        Assert.That(line.UnitPrice, Is.EqualTo(string.IsNullOrEmpty(price) ? 5m : decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture)));
+        var editHtml = await Get(sale);
+        var priceField = Regex.Match(editHtml, """<input(?=[^>]*name="Input.Price")[^>]*>""").Value;
+        Assert.That(priceField, Is.Not.Empty);
+        Assert.That(priceField, Does.Not.Contain("required"));
+        var edit = new Dictionary<string, string>
+        {
+            ["Input.LineId"] = line.Id.ToString(), ["Input.Quantity"] = "3",
+        };
+        if (price is not null) edit["Input.Price"] = price;
+        await OrderAction(sale, "ChangeLine", edit);
+        var updated = await db.SalesOrderLines.AsNoTracking().SingleAsync(l => l.Id == line.Id);
+        Assert.That(updated.Quantity, Is.EqualTo(3));
+        Assert.That(updated.UnitPrice, Is.EqualTo(string.IsNullOrEmpty(price) ? 5m : decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [Test]
+    public async Task Sales_order_rows_support_update_delete_replay_and_draft_only_controls()
+    {
+        await Master("customers", "EDIT-C", "Line editing customer");
+        await Master("items", "EDIT-I", "Line editing item");
+        var sale = await Create("/order-to-cash/orders/new", new()
+        {
+            ["Input.PartnerNumber"] = "EDIT-C", ["Input.Date"] = "2026-01-15",
+        });
+        await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "EDIT-I", ["Input.Quantity"] = "2", ["Input.Price"] = "10" });
+        var html = await Get(sale);
+        Assert.That(html, Does.Contain("Update line 1").And.Contain("Confirm delete line 1"));
+        var lineId = Hidden(html, "Input.LineId");
+        await OrderAction(sale, "ChangeLine", new()
+        {
+            ["Input.LineId"] = lineId, ["Input.Quantity"] = "3", ["Input.Price"] = "12.5",
+        });
+        await using var db = new DERP.Sales.SalesDbContext(ModuleContexts.Options<DERP.Sales.SalesDbContext>("sales", connectionString));
+        var id = Guid.Parse(sale.Split('/').Last());
+        Assert.That(await db.SalesOrders.Where(o => o.Id == id).Select(o => o.Total).SingleAsync(), Is.EqualTo(37.5m));
+        using (var invalid = await Post(sale, new()
+        {
+            ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "ChangeLine",
+            ["Input.LineId"] = lineId, ["Input.Quantity"] = "0", ["Input.Price"] = "12.5",
+        }))
+        {
+            Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(await invalid.Content.ReadAsStringAsync(), Does.Contain("Blocked operation"));
+        }
+        var deleteCommand = Guid.NewGuid().ToString();
+        for (var i = 0; i < 2; i++)
+            await OrderAction(sale, "RemoveLine", new() { ["Input.CommandId"] = deleteCommand, ["Input.LineId"] = lineId });
+        Assert.That(await db.SalesOrderLines.AnyAsync(l => l.SalesOrderId == id), Is.False);
+        Assert.That(await db.SalesOrders.Where(o => o.Id == id).Select(o => o.Total).SingleAsync(), Is.Zero);
+        await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "EDIT-I", ["Input.Quantity"] = "1", ["Input.Price"] = "10" });
+        await OrderAction(sale, "Submit");
+        Assert.That(await Get(sale), Does.Not.Contain("Confirm delete line").And.Not.Contain("Update line"));
+        using var blocked = await Post(sale, new()
+        {
+            ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "RemoveLine", ["Input.LineNumber"] = "1",
+        });
+        Assert.That(await blocked.Content.ReadAsStringAsync(), Does.Contain("Blocked operation"));
+        Assert.That(await db.SalesOrderLines.CountAsync(l => l.SalesOrderId == id), Is.EqualTo(1));
+    }
+
     [TestCase("customers")]
     [TestCase("vendors")]
     public async Task Third_party_contact_forms_disable_profile_autofill_on_create_edit_and_validation_errors(string kind)
@@ -161,7 +251,7 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Item_stocking_unit_is_immutable_and_price_precision_is_not_silently_rounded()
     {
-        var path = await Master("items", "PRECISE", "Precision item");
+        var path = await Master("items", "PRECISE", "Precision item") + "/edit";
         var html = await Get(path);
         var values = new Dictionary<string, string>
         {
@@ -199,54 +289,131 @@ public sealed partial class WebWriteTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
+    private async Task AssertPaymentOption(string order, string payment, bool available)
+    {
+        var html = await Get(order + "?operation=AssignPayment");
+        var select = Regex.Match(html, "<select[^>]*name=\"Input.PaymentId\"[^>]*>[\\s\\S]*?</select>").Value;
+        Assert.That(select, Is.Not.Empty, "Payment selection must be a dropdown.");
+        var option = $"value=\"{payment.Split('/').Last()}\"";
+        Assert.That(select.Contains(option), Is.EqualTo(available));
+    }
+
     [Test]
     public async Task Browser_can_execute_purchase_to_pay_then_order_to_cash_with_source_journals()
     {
         await Master("customers", "FLOW-C", "Flow customer");
         await Master("vendors", "FLOW-V", "Flow vendor");
         await Master("items", "FLOW-I", "Flow item");
+        await Supplier("FLOW-V", "FLOW-I", "10");
         await Master("locations", "FLOW-L", "Flow location");
         var purchase = await Create("/procure-to-pay/orders/new", new()
         {
             ["Input.PartnerNumber"] = "FLOW-V", ["Input.Date"] = "2026-01-15",
         });
+        await AssertLearningHint(purchase, "Add the first agreed purchase line");
         await OrderAction(purchase, "AddLine", new() { ["Input.ItemNumber"] = "FLOW-I", ["Input.Quantity"] = "2", ["Input.Price"] = "10" });
+        await AssertLearningHint(purchase, "Review the draft, then submit", "Submit");
         await OrderAction(purchase, "Submit");
+        await AssertLearningHint(purchase, "Fund the PREPAY order before receiving");
+        Assert.That(await Get(purchase), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));
+        var paymentForm = await Get("/procure-to-pay/payments/new?sourceOrderId=" + purchase.Split('/').Last());
+        Assert.That(Hidden(paymentForm, "Input.PartnerNumber"), Is.EqualTo("FLOW-V"));
+        Assert.That(decimal.Parse(Hidden(paymentForm, "Input.Amount"), System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(20m));
+        Assert.That(Hidden(paymentForm, "Input.Reference"), Does.StartWith("PO "));
+        using (var missingOrder = await client.GetAsync("/procure-to-pay/payments/new?sourceOrderId=" + Guid.NewGuid()))
+            Assert.That(missingOrder.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         await OrderAction(purchase, "Schedule");
+        var scheduledPurchase = await Get(purchase);
+        Assert.That(scheduledPurchase, Does.Match("href=\"/master-data/locations/[^\"]+\"[^>]*>FLOW-L"));
+        Assert.That(scheduledPurchase, Does.Match("href=\"/master-data/vendors/[^\"]+\"[^>]*>Flow vendor"));
         var payment = await Create("/procure-to-pay/payments/new", new()
         {
             ["Input.PartnerNumber"] = "FLOW-V", ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "20", ["Input.Reference"] = "Vendor card transaction",
         });
+        await AssertPaymentOption(purchase, payment, available: false);
         await PostFund(payment);
+        await AssertPaymentOption(purchase, payment, available: true);
+        await AssertLearningHint(purchase, "Fund the PREPAY order before receiving");
         await OrderAction(purchase, "AssignPayment", new() { ["Input.PaymentId"] = payment.Split('/').Last(), ["Input.PaymentMethod"] = "CreditCard" });
+        await AssertPaymentOption(purchase, payment, available: false);
+        await AssertLearningHint(purchase, "Receive goods when they arrive", "Receive");
         // Retrying the same receive command does not duplicate stock or accrual journals.
         var receiveId = Guid.NewGuid().ToString();
         await OrderAction(purchase, "Receive", new() { ["Input.CommandId"] = receiveId, ["Input.Quantity"] = "2" });
         await OrderAction(purchase, "Receive", new() { ["Input.CommandId"] = receiveId, ["Input.Quantity"] = "2" });
+        await AssertLearningHint(purchase, "Prepare the vendor");
         var vendorInvoice = await OrderAction(purchase, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "V-FLOW-1" });
+        await AssertLearningHint(purchase, "Review the matched vendor invoice");
+        await AssertLearningHint(vendorInvoice, "Review and post the draft bill", "Post");
+        await AssertInvoiceOperationForms(vendorInvoice, sales: false);
+        var cancelForm = OperationFormHtml(await Get(vendorInvoice + "?operation=Cancel"), "invoice-operation-title");
+        using (var cancelled = await Post(vendorInvoice, new()
+        {
+            ["Input.CommandId"] = Hidden(cancelForm, "Input.CommandId"), ["Input.Action"] = "Cancel", ["Input.Reason"] = "Replace draft",
+        })) await AssertRedirect(cancelled);
+        Assert.That(await Get(vendorInvoice), Does.Contain("Cancelled"));
+        await AssertLearningHint(vendorInvoice, "Return to the source order");
+        vendorInvoice = await OrderAction(purchase, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "V-FLOW-2" });
         await InvoiceAction(vendorInvoice, "Post");
+        await AssertLearningHint(vendorInvoice, "Match posted vendor payment to the invoice", "Apply");
         var paymentNumber = await FundNumber(payment);
-        await InvoiceAction(vendorInvoice, "Apply", new() { ["Input.PaymentNumber"] = paymentNumber, ["Input.Amount"] = "20" });
+        await InvoiceAction(vendorInvoice, "Apply", new() { ["Input.PaymentNumber"] = paymentNumber, ["Input.Amount"] = "5" });
+        await AssertLearningHint(vendorInvoice, "Match posted vendor payment to the invoice", "Apply");
+        await InvoiceAction(vendorInvoice, "Apply", new() { ["Input.PaymentNumber"] = paymentNumber, ["Input.Amount"] = "15" });
+        await AssertLearningHint(vendorInvoice, "This invoice is settled");
+        await AssertLearningHint(purchase, "Consider closing the purchase order", "Close");
         await OrderAction(purchase, "Close");
+        await AssertLearningHint(purchase, "Purchasing is complete for this order");
 
         var sale = await Create("/order-to-cash/orders/new", new()
         {
             ["Input.PartnerNumber"] = "FLOW-C", ["Input.Date"] = "2026-01-15",
         });
+        await AssertLearningHint(sale, "Add the first agreed line");
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "FLOW-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
+        await AssertLearningHint(sale, "Review the draft, then submit", "Submit");
         await OrderAction(sale, "Submit");
+        await AssertLearningHint(sale, "Fund the PREPAY order before shipping");
+        Assert.That(await Get(sale), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));
+        var receiptForm = await Get("/order-to-cash/receipts/new?sourceOrderId=" + sale.Split('/').Last());
+        var customerSelect = Regex.Match(receiptForm, "<select[^>]*name=\"Input.PartnerNumber\"[^>]*>[\\s\\S]*?</select>").Value;
+        Assert.That(customerSelect, Does.Contain("value=\"FLOW-C\""));
+        Assert.That(customerSelect, Does.Match("<option[^>]*selected=\"selected\"[^>]*value=\"FLOW-C\"|<option[^>]*value=\"FLOW-C\"[^>]*selected=\"selected\""));
+        Assert.That(decimal.Parse(Hidden(receiptForm, "Input.Amount"), System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(40m));
+        Assert.That(Hidden(receiptForm, "Input.Reference"), Does.StartWith("SO "));
         await OrderAction(sale, "Schedule");
         var receipt = await Create("/order-to-cash/receipts/new", new()
         {
             ["Input.PartnerNumber"] = "FLOW-C", ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "40", ["Input.Reference"] = "Customer card transaction",
         });
+        await AssertPaymentOption(sale, receipt, available: false);
         await PostFund(receipt);
+        await AssertPaymentOption(sale, receipt, available: true);
+        await AssertLearningHint(sale, "Fund the PREPAY order before shipping");
         await OrderAction(sale, "AssignPayment", new() { ["Input.PaymentId"] = receipt.Split('/').Last(), ["Input.PaymentMethod"] = "CreditCard" });
+        await AssertPaymentOption(sale, receipt, available: false);
+        await AssertLearningHint(sale, "Ship the remaining quantities", "Ship");
         await OrderAction(sale, "Ship", new() { ["Input.Quantity"] = "2" });
+        await AssertLearningHint(sale, "Prepare the remaining bill", "PrepareInvoice");
         var invoice = await OrderAction(sale, "PrepareInvoice");
+        await AssertLearningHint(sale, "Review the prepared invoice");
+        await AssertLearningHint(invoice, "Review and post the draft bill", "Post");
+        await AssertInvoiceOperationForms(invoice, sales: true);
         await InvoiceAction(invoice, "Post");
-        await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = await FundNumber(receipt), ["Input.Amount"] = "40" });
+        await AssertLearningHint(invoice, "Match posted customer cash to the invoice", "Apply");
+        var receiptNumber = await FundNumber(receipt);
+        async Task<string> ReceiptOptions() => Regex.Match(await Get(invoice + "?operation=Apply"),
+            "<select[^>]*name=\"Input.ReceiptNumber\"[^>]*>[\\s\\S]*?</select>").Value;
+        Assert.That(await ReceiptOptions(), Does.Contain("value=\"" + receiptNumber + "\"").And.Contain("40.00 available"));
+        await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = receiptNumber, ["Input.Amount"] = "10" });
+        await AssertLearningHint(invoice, "Match posted customer cash to the invoice", "Apply");
+        Assert.That(await ReceiptOptions(), Does.Contain("30.00 available"));
+        await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = receiptNumber, ["Input.Amount"] = "30" });
+        await AssertLearningHint(invoice, "This invoice is settled");
+        Assert.That(await ReceiptOptions(), Does.Not.Contain("value=\"" + receiptNumber + "\""));
+        await AssertLearningHint(sale, "Consider closing the order", "Close");
         await OrderAction(sale, "Close");
+        await AssertLearningHint(sale, "Order processing is complete");
         var salesHtml = await Get(sale);
         var purchaseHtml = await Get(purchase);
         Assert.Multiple(() =>
@@ -294,6 +461,7 @@ public sealed partial class WebWriteTests
         // A failed shipment leaves no downstream document that would prevent cancellation.
         await OrderAction(sale, "Cancel", new() { ["Input.Reason"] = "No stock available" });
         Assert.That(await Get(sale), Does.Contain("Cancelled"));
+        await AssertLearningHint(sale, "This order is cancelled");
     }
 
     [Test]
@@ -330,15 +498,29 @@ public sealed partial class WebWriteTests
         var vendorId = MasterId(vendorPath);
         var locationId = MasterId(locationPath);
         const string setup = "/procure-to-pay/supplier-items";
+        var setupHtml = await Get(setup);
+        Assert.That(Regex.Matches(setupHtml, "<select\\b[^>]*name=\"ItemNumber\"").Count, Is.EqualTo(1));
+        Assert.That(setupHtml, Does.Contain("name=\"Input.VendorNumber\"").And.Contain("Planning item").And.Contain("Planning vendor"));
         using (var saved = await Post(setup, new()
         {
-            ["ItemNumber"] = "PLAN-I", ["Input.VendorNumber"] = "PLAN-V", ["Input.LeadTimeDays"] = "3",
+            ["Input.ItemNumber"] = "PLAN-I", ["Input.VendorNumber"] = "PLAN-V", ["Input.LeadTimeDays"] = "3",
+            ["Input.UnitPrice"] = "10", ["Input.VendorItemNumber"] = "PLAN-SKU",
         })) await AssertRedirect(saved);
         Assert.That(await Get(setup + "?ItemNumber=PLAN-I"), Does.Contain("PLAN-V"));
         using (var invalid = await Post(setup, new()
         {
-            ["ItemNumber"] = "PLAN-I", ["Input.VendorNumber"] = "PLAN-V", ["Input.LeadTimeDays"] = "-1",
-        })) Assert.That(await invalid.Content.ReadAsStringAsync(), Does.Contain("between 0 and 3650"));
+            ["Input.ItemNumber"] = "PLAN-I", ["Input.VendorNumber"] = "PLAN-V", ["Input.LeadTimeDays"] = "-1",
+            ["Input.UnitPrice"] = "10", ["Input.VendorItemNumber"] = "PLAN-SKU",
+        }))
+        {
+            var invalidHtml = await invalid.Content.ReadAsStringAsync();
+            Assert.That(invalidHtml, Does.Contain("between 0 and 3650"));
+            foreach (var field in new[] { "Input.ItemNumber", "Input.VendorNumber" })
+            {
+                var select = Regex.Match(invalidHtml, $"<select\\b[^>]*name=\"{field}\"[^>]*>.*?</select>", RegexOptions.Singleline).Value;
+                Assert.That(select, Does.Contain("selected=\"selected\"").And.Contain(field == "Input.ItemNumber" ? "PLAN-I" : "PLAN-V"));
+            }
+        }
 
         var purchase = await Create("/procure-to-pay/orders/new", new()
         {
@@ -407,7 +589,8 @@ public sealed partial class WebWriteTests
             Assert.That(await Get(purchase), Does.Contain("Expected 2026-01-15"));
             using (var changed = await client.PostAsJsonAsync(schedulePath, new { request.commandId, locationId, expectedDate = "2026-01-16" }))
                 Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            using (var supplier = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = 5 }))
+            using (var supplier = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = 5, unitPrice = 10, vendorItemNumber = "PLAN-SKU", isPreferred = false,
+                expectedVersion = await db.SupplierItems.AsNoTracking().Where(s => s.VendorId == vendorId && s.ItemId == itemId).Select(s => s.Version).SingleAsync() }))
                 Assert.That(supplier.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             using (var invalid = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = -1 }))
                 Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -448,7 +631,7 @@ public sealed partial class WebWriteTests
         await AssertRedirect(response);
     }
 
-    private async Task<string> OrderAction(string path, string action, Dictionary<string, string>? extras = null)
+    private async Task<string> OrderAction(string path, string action, Dictionary<string, string>? extras = null, bool stayOnOrder = false)
     {
         var values = new Dictionary<string, string>
         {
@@ -457,7 +640,14 @@ public sealed partial class WebWriteTests
         };
         foreach (var pair in extras ?? []) values[pair.Key] = pair.Value;
         using var response = await Post(path, values);
-        return await AssertRedirect(response);
+        var target = await AssertRedirect(response);
+        if (action != "PrepareInvoice") return target;
+        Assert.That(target, Does.StartWith(path).And.Contain("finance=PostInvoice"));
+        if (stayOnOrder) return target;
+        // Legacy standalone-page coverage still opens the owning invoice explicitly.
+        // The order-workspace tests exercise the returned inline continuation.
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri("http://localhost" + target).Query);
+        return path.Split("/orders/")[0] + "/invoices/" + query["invoiceId"];
     }
 
     private async Task InvoiceAction(string path, string action, Dictionary<string, string>? extras = null)
@@ -473,6 +663,7 @@ public sealed partial class WebWriteTests
 
     private async Task PostFund(string path)
     {
+        await AssertFundOperationForm(path);
         using var response = await Post(path, new() { ["commandId"] = Guid.NewGuid().ToString(), ["date"] = "2026-01-15" });
         await AssertRedirect(response);
     }
@@ -481,6 +672,16 @@ public sealed partial class WebWriteTests
     {
         var html = await Get(path);
         return Regex.Match(html, @"<h1>(?:Customer receipt|Vendor payment) ([^<]+)</h1>").Groups[1].Value;
+    }
+
+    private async Task Supplier(string vendor, string item, string price)
+    {
+        using var saved = await Post("/procure-to-pay/supplier-items", new()
+        {
+            ["Input.ItemNumber"] = item, ["Input.VendorNumber"] = vendor, ["Input.UnitPrice"] = price,
+            ["Input.VendorItemNumber"] = "DEMO-" + item, ["Input.LeadTimeDays"] = "0",
+        });
+        await AssertRedirect(saved);
     }
 
     private async Task<string> Create(string path, Dictionary<string, string> values)

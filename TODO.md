@@ -1,3 +1,13 @@
+# ERP feature roadmap
+
+1. [ ] Inventory costing and cost of goods sold (COGS) — in progress; see [implementation plan](plans/inventory-costing-and-cogs.md). Confirmed: moving average per item/location, reviewed opening valuation. Pure arithmetic/tests implemented; posting, opening workflow and reconciliation remain.
+2. [ ] AR/AP aging — follow inventory costing/COGS. Use payment terms, due dates and as-of outstanding balances for aging buckets, collections and payment prioritization.
+
+## Future exploration
+
+- [ ] RMA / Returns — explore return authorization, physical returns and related credit/corrective documents.
+- [ ] Subscriptions — especially interesting future exploration: SaaS plans, recurring billing, entitlements, renewals and cancellations.
+
 # Infrastructure backlog
 
 - [ ] Implement SMTP email transport behind `IEmailSender`, with TLS, secret references, timeouts/cancellation and delivery-failure tests. Extend the email FDD with supported mappings/prerequisites; do not store credentials in interview answers. SMTP selection is blocked until implemented.

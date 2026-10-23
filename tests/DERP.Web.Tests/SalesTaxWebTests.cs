@@ -42,13 +42,16 @@ public sealed partial class WebWriteTests
             await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "TAX-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
             var charges = sale + "/charges";
             var html = await Get(charges);
+            Assert.That(html, Does.Contain("Freight charge").And.Contain("Save delivery and freight").And.Not.Contain("Shipping charge"));
             using (var saved = await Post(charges + "?handler=Delivery", new()
             {
                 ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(), ["ShippingAmount"] = "5",
             })) await AssertRedirect(saved);
+            await AssertLearningHint(sale, "Review delivery and calculate required tax");
             html = await Get(charges);
             using (var saved = await Post(charges + "?handler=Calculate", new() { ["TaxCommandId"] = Hidden(html, "TaxCommandId") })) await AssertRedirect(saved);
             Assert.That(await Get(charges), Does.Contain("Simulated"));
+            await AssertLearningHint(sale, "Review the draft, then submit", "Submit");
             var orderId = Guid.Parse(sale.Split('/').Last());
             var api = $"/api/sales/orders/{orderId}/tax";
             using (var denied = await client.PostAsJsonAsync(api + "/calculate", new { commandId = Guid.NewGuid() })) Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -73,10 +76,58 @@ public sealed partial class WebWriteTests
             using (var response = await client.GetFromJsonAsync<JsonDocument>($"/api/customers/{customerId}/addresses"))
                 Assert.That(response!.RootElement.GetProperty("data").GetProperty("billTos").GetArrayLength(), Is.EqualTo(1));
             client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+            html = await Get(charges);
+            using (var saved = await Post(charges + "?handler=Delivery", new()
+            {
+                ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
+                ["BillToId"] = billId.ToString(), ["ShippingAmount"] = "5",
+            })) await AssertRedirect(saved);
+            html = await Get(charges);
+            using (var saved = await Post(charges + "?handler=Calculate", new() { ["TaxCommandId"] = Hidden(html, "TaxCommandId") })) await AssertRedirect(saved);
+            var orderHtml = await Get(sale);
+            foreach (var (addressId, shipTo, code) in new[] { (shipId, "True", "MAIN"), (billId, "False", "HQ") })
+            {
+                var link = Regex.Matches(orderHtml, "<a href=\"([^\"]+)\">([^<]+)</a>").Cast<Match>()
+                    .Single(m => m.Groups[2].Value == code);
+                var href = WebUtility.HtmlDecode(link.Groups[1].Value);
+                Assert.That(href, Does.StartWith(addressPage).And.Contain($"addressId={addressId}").And.Contain($"shipTo={shipTo}"));
+                var addressDetail = await Get(href);
+                Assert.That(Hidden(addressDetail, "Input.Code"), Is.EqualTo(code));
+                Assert.That(Hidden(addressDetail, "Input.Id"), Is.EqualTo(addressId.ToString()));
+            }
+            var totals = Regex.Match(orderHtml, "<dl[^>]*aria-label=\"Order totals\"[\\s\\S]*?</dl>").Value;
+            foreach (var (label, value) in new[] { ("Subtotal", "40.00"), ("Freight", "5.00"), ("Tax", "4.50"), ("Total", "49.50") })
+                Assert.That(totals, Does.Match($"<dt>{label}</dt>\\s*<dd>\\s*{Regex.Escape(value)}\\s*</dd>"));
+            Assert.That(orderHtml.IndexOf("aria-label=\"Order totals\"", StringComparison.Ordinal),
+                Is.GreaterThan(orderHtml.IndexOf("</table>", StringComparison.Ordinal)));
             await OrderAction(sale, "Submit");
             var invoice = await OrderAction(sale, "PrepareInvoice");
-            Assert.That(await Get(invoice), Does.Contain("49.50"));
+            var invoiceHtml = await Get(invoice);
+            Assert.That(invoiceHtml, Does.Contain("49.50"));
+            Assert.That(invoiceHtml, Does.Contain($"href=\"{customerPath}\""));
+            Assert.That(invoiceHtml, Does.Contain("Line 1"));
+            Assert.That(invoiceHtml, Does.Contain("Shipping"));
+            Assert.That(invoiceHtml, Does.Not.Contain("Source component "));
+            var taxLinks = Regex.Matches(invoiceHtml, "href=\"([^\"]+/charges#tax-([0-9a-f-]+))\"");
+            Assert.That(taxLinks.Count, Is.EqualTo(2), "Line and shipping allocations link to their retained source components.");
+            var chargesHtml = await Get(charges);
+            Assert.That(chargesHtml, Does.Contain("Delivery, freight and tax are read-only because this order is accepted.")
+                .And.Contain("<dt>Freight charge</dt>").And.Contain("Tax calculation history")
+                .And.Not.Contain("Save delivery and freight"));
+            foreach (var code in new[] { "MAIN", "HQ" })
+                Assert.That(chargesHtml, Does.Match("href=\"/master-data/customers/[^\"]+/addresses\\?[^\"]+\">" + code + "</a>"));
+            var businessContent = Regex.Replace(chargesHtml, "<details\\b[^>]*>[\\s\\S]*?</details>", "");
+            businessContent = Regex.Replace(businessContent, "<[^>]+>", "");
+            Assert.That(businessContent, Does.Not.Match("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"));
+            foreach (Match link in taxLinks)
+            {
+                Assert.That(link.Groups[1].Value, Does.StartWith(charges + "#tax-"));
+                Assert.That(chargesHtml, Does.Contain($"id=\"tax-{link.Groups[2].Value}\""));
+            }
+            Assert.That(chargesHtml, Does.Contain("Line 1</a>"));
+            Assert.That(chargesHtml, Does.Contain("href=\"#calculation-"));
             using (var posted = await Post(invoice, new() { ["commandId"] = Guid.NewGuid().ToString(), ["date"] = "2026-01-15" })) await AssertRedirect(posted);
+            Assert.That(Regex.Matches(await Get(invoice), "href=\"[^\"]+/charges#tax-[0-9a-f-]+\"").Count, Is.EqualTo(2));
         }
         finally { client = previousClient; }
     }

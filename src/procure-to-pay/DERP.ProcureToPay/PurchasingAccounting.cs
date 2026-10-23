@@ -85,7 +85,7 @@ public sealed partial class PurchasingAccounting(NpgsqlDataSource dataSource, Pu
             select new { f.Id, f.PaymentId, f.Method, p.Amount, p.AccountingDate }).ToListAsync(ct);
         var record = new PurchaseOperation(id, order.Id, verb, request, Actor(), timeProvider.GetUtcNow(), before, order.Status,
             evaluation, order.Version, Request(new { Order = new { order.Id, order.Number, order.VendorId, order.Status,
-                Lines = order.Lines.Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitCost }).ToArray() }, Funding = funding, Evidence = evidence }));
+                Lines = order.Lines.Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitCost, l.VendorItemNumber }).ToArray() }, Funding = funding, Evidence = evidence }));
         s.Purchasing.Add(record); await s.Purchasing.SaveChangesAsync(ct); return record;
     }
     private async Task RecordPayables(PurchasingSession s, Guid id, Guid resource, string verb, string request,

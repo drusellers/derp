@@ -108,6 +108,8 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         receipts.HasOne<CustomerReference>().WithMany().HasForeignKey(e => e.CustomerId).OnDelete(DeleteBehavior.Restrict);
         receipts.HasOne<JournalReference>().WithMany().HasForeignKey(e => e.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
         receipts.HasIndex(e => e.JournalEntryId).IsUnique();
+        receipts.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.SourceOrderId).OnDelete(DeleteBehavior.Restrict);
+        receipts.HasIndex(e => e.SourceOrderId);
         PostingConstraints(receipts, "receipts");
         receipts.ToTable("receipts", t =>
         {
@@ -199,6 +201,8 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         foreach (var entry in changed.Where(e => e.Entity is Receipt && e.State == EntityState.Modified))
         {
             var stored = await Receipts.AsNoTracking().SingleAsync(r => r.Id == ((Receipt)entry.Entity).Id, cancellationToken);
+            if (stored.SourceOrderId != ((Receipt)entry.Entity).SourceOrderId)
+                throw new InvalidOperationException("Cash document origin is immutable.");
             if (stored.Status == DocumentStatus.Posted)
                 throw new InvalidOperationException("Posted receipts are immutable.");
             Touch((Receipt)entry.Entity, stored.Version);

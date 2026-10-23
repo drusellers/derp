@@ -21,7 +21,7 @@
   terms. The shared migration itself contains only PREPAY.
 
 Shared definitions are immutable, including their public codes: create a new code rather than
-changing a rule already used by documents. List/create through `terms list` / `terms create`.
+changing a rule already used by documents. Manage them at **Setup → Payment terms** (`/settings/payment-terms`), or through `terms list` / `terms create`. Web and CLI reuse `PaymentTermOperations` for independent read/create authorization, owner validation, audited inserts and unique codes. The Web form retains a stable definition UUID so replaying the same submission does not create a second term; changed replay payloads are rejected. There is no edit/delete operation.
 New orders snapshot their selected default in module-owned `order_terms` rows. Submission of legacy
 drafts captures the current agreement. Legacy accepted orders without captured terms use a
 conservative PREPAY release policy, not today's changing customer/vendor default and not a claim
@@ -107,6 +107,8 @@ Otherwise use the captured order term. The invoice captures the selected rule JS
 its due date was explicitly overridden. Terms/default changes never re-date existing invoices;
 legacy invoices retain their original dates and have no fabricated term snapshot.
 
+Web sales/purchase order invoice forms provide a shared-term dropdown. Its blank option explicitly uses the order’s captured term, not today’s customer/vendor default. The nearby management link opens a new tab to preserve unsaved invoice input. Vendor invoice number remains free text: it is the external number printed on the supplier’s bill, not an existing invoice selection.
+
 The Web order form leaves due date blank by default. CLI `ar/ap invoice prepare` accepts
 `--term` and optional `--due`. Existing explicit-date calls and their no-term-override request
 identities are preserved. Existing statements already report outstanding invoices with due dates;
@@ -134,6 +136,8 @@ The published `payment-terms-and-credit` FDD records reviewed setup/operating de
 It does not create definitions, infer limits, verify every counterparty, contact a gateway or
 write arbitrary Configuration keys. Apply domain data through the supported setup boundaries.
 
+FDD mapping remains unchanged: v1 `term-definitions` records reviewed intent about `payment_terms.terms`; verify the saved catalog at `/settings/payment-terms` or `terms list`. `counterparty-credit` still maps to customer/vendor financial settings, not the catalog create form. The new screen exposes the already-supported immutable definition setup; it adds no term kind, configurable default, auto-application or interview binding. Published v1 questions and answered sessions are not rewritten.
+
 ## Deployment and verification
 
 Apply PaymentTerms before Receivables/Payables (ModuleContexts handles ordering). Module contexts
@@ -144,4 +148,4 @@ on disposable databases; it drops retained new feature data.
 Tests cover exact/over limits, parallel acceptance/assignment, release rechecks, full PREPAY flows
 and browser payment assignment, immutable snapshots, explicit invoice overrides, application
 ownership, source reconciliation, migration/idempotent SQL, V23 loader defaults and reviewed FDD.
-The SDK is pinned by global.json to the same 10.0.300 feature band as mise.toml.
+The SDK is pinned by global.json to the same 10.0.400 feature band as mise.toml.

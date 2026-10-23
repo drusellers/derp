@@ -3,11 +3,19 @@
 @{ ViewData["Title"] = "Record vendor payment"; }
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor" autocomplete="off">
+<section class="decision-action" aria-labelledby="create-operation-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="create-operation-title">Record draft payment</h2>
+    <p id="create-operation-guidance" class="decision-action__description">Records a draft vendor payment after checking the vendor and values. This does not post to GL, send money or charge a card. Never enter card numbers or security codes.</p>
+<form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
     <input asp-for="Input.Id" type="hidden" />
+    <input asp-for="SourceOrderId" type="hidden" />
+    <div class="decision-action__fields">
     <label>Vendor number <input asp-for="Input.PartnerNumber" autocomplete="off" /></label>
     <label>Document date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     <label>Amount <input asp-for="Input.Amount" type="number" min="0" step="0.01" autocomplete="off" /></label>
     <label>Reference <input asp-for="Input.Reference" autocomplete="off" /></label>
+    </div>
     <button type="submit">Record draft</button>
 </form>
+</section>

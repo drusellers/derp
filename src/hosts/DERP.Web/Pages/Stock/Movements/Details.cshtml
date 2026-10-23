@@ -1,0 +1,24 @@
+@page "/stock/movements/{id:guid}"
+@model DERP.Web.Pages.Stock.Movements.DetailsModel
+@{ ViewData["Title"] = "Stock movement"; }
+<h1>Stock movement</h1>
+<p class="muted">Posted quantity movement. This does not record inventory valuation or cost of goods sold.</p>
+<partial name="_StatusBar" model='@(new StatusBar("Stock movement",
+    new("Kind", Model.Movement.Kind.ToString()),
+    new("Date", Model.Movement.MovementDate.ToString("yyyy-MM-dd")),
+    new("Item", Model.ItemLabel, Href: Url.Content($"~/master-data/items/{Model.Movement.ItemId}")),
+    new("Quantity", $"{Model.Movement.Quantity:0.####} {Model.Movement.StockingUnit}")))' />
+@if (Model.Movement.SourceLocationId is { } from)
+{
+    <p>From <a href="@Url.Content($"~/master-data/locations/{from}")">@Model.LocationLabels[from]</a></p>
+}
+@if (Model.Movement.DestinationLocationId is { } to)
+{
+    <p>To <a href="@Url.Content($"~/master-data/locations/{to}")">@Model.LocationLabels[to]</a></p>
+}
+<p>Reason: @Model.Movement.Reason</p>
+<details>
+    <summary>Recorded evidence</summary>
+    <p>Movement reference: @Model.Movement.Id</p>
+    <pre>@Model.Movement.Evidence</pre>
+</details>

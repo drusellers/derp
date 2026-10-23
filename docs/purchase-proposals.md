@@ -1,5 +1,7 @@
 # Purchase proposals
 
+See [vendor/item flat pricing](vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.
+
 An explicit buyer workflow across the Planning domain, JSON operations, Razor Pages and CLI:
 
 ```text
@@ -167,7 +169,7 @@ Blocked/denied previews and blocked commands exit 2; ordinary missing-key/usage 
 
 ## Deliberate limits
 
-No background engine, automatic vendor choice, purchase-price inference, MOQ/pack policy, stock reservation,
+No background engine, automatic buying, inferred purchase prices, MOQ/pack policy, stock reservation,
 release cutoff, automatic PO changes, multi-scope consolidation or durable buyer change-order workflow.
 Dates/locations are explicit; there is no invented historical logistics or accounting effect.
 Tests cover API/web/CLI round-trips, partial and pooled coverage, retries, stale dates/stock/versions, permissions,

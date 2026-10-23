@@ -10,7 +10,7 @@ public sealed class IndexModel(FunctionalDesignOperations design) : WritePageMod
     [BindProperty] public Guid CommandId { get; set; } = Guid.NewGuid();
     [BindProperty] public Guid SessionId { get; set; } = Guid.NewGuid();
     [BindProperty] public string? Name { get; set; }
-    [BindProperty] public string? DefinitionId { get; set; } = "sales-tax-and-posting";
+    [BindProperty(SupportsGet = true)] public string? DefinitionId { get; set; } = "sales-tax-and-posting";
     [BindProperty] public int DefinitionVersion { get; set; } = 1;
     [BindProperty] public string? EnvironmentName { get; set; }
     [BindProperty(SupportsGet = true)] public int Offset { get; set; }

@@ -10,9 +10,14 @@ This repository is a toy / learning ERP named `derp`. It exists to capture and m
 - Keep the architecture modular so capabilities can be composed into larger business workflows.
 - Bias toward SaaS-friendly design where it makes sense, even when borrowing from manufacturing ERP patterns.
 
+## Voice and learning content
+
+Follow [voice.md](voice.md) for user-facing copy: Jeff gives concise, firm directions; Rebecca explains the business with patience and precision. Maintain [docs/glossary.md](docs/glossary.md) when introducing or changing domain terminology. Teaching guides should use these references alongside the `teach` skill. Planned learning navigation is documented in `voice.md`; do not describe it as implemented until it exists.
+
 ## Technical Direction
 
 - Backend/API implementation: .NET.
+- UI record references: prefer meaningful links to the owning record over bare UUID text. Use document numbers or master number/name as labels and stable UUIDs in routes; resolve line references to their owning document. Never guess destinations for unknown IDs. See `docs/ui-design.md`.
 - Web routes: Razor Pages own `/`; JSON application APIs live under `/api` (including `/api/system/logs`). Health probes retain their root paths. Start UI rollout with General Ledger, then shared masters, then processes; see `docs/web-routes.md`. The local dev/test UI now supports GL writes, shared-master maintenance and initial processes. Login is intentionally deferred while building the model: `DevWebActor` stamps `web-dev`, and `DevWorkflowAuthorizer` is explicitly permissive. Retain antiforgery, concurrency, stable command UUIDs and domain posting protections; do not infer real permissions from an audit label.
 - API style: strongly inspired by PostgREST / PGRest.
 - Database: PostgreSQL only, targeting PostgreSQL 18 for local development/tests. Prefer explicit schema, constraints, auditable data models, and useful PostgreSQL/Npgsql capabilities over lowest-common-denominator SQL abstractions. Expect to evaluate PostgreSQL 19 property graph capabilities when they ship.

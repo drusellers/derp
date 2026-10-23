@@ -159,6 +159,26 @@ public sealed class LoadTests
     }
 
     [Test]
+    public async Task Supplier_commercial_updates_participate_in_unchanged_detection_and_preserve_omitted_preference()
+    {
+        await Loader().LoadAsync(fixture.Directory);
+        fixture.Change("supplier-items.json", n =>
+        {
+            n["items"]![0]!["unitPrice"] = 0;
+            n["items"]![0]!["vendorItemNumber"] = "ACTUAL-VENDOR-SKU";
+            n["items"]![0]!["isPreferred"] = true;
+        });
+        await Loader().LoadAsync(fixture.Directory);
+        var row = await Purchasing.SupplierItems.AsNoTracking().SingleAsync(s => s.VendorItemNumber == "ACTUAL-VENDOR-SKU");
+        Assert.That(row.UnitPrice, Is.Zero);
+        Assert.That(row.IsPreferred, Is.True);
+        fixture.Change("supplier-items.json", n => n["items"]![0]!.AsObject().Remove("isPreferred"));
+        var result = await Loader().LoadAsync(fixture.Directory);
+        Assert.That(result.Changes.Where(c => c.Type == "supplierItems").All(c => c.Kind == ChangeKind.Unchanged), Is.True);
+        Assert.That((await Purchasing.SupplierItems.AsNoTracking().SingleAsync(s => s.Id == row.Id)).Version, Is.EqualTo(row.Version));
+    }
+
+    [Test]
     public async Task Late_authorization_failure_rolls_back_prior_master_and_configuration_saves()
     {
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Loader(new Deny()).LoadAsync(fixture.Directory));

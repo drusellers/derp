@@ -28,14 +28,32 @@ database storage, partner mapping engine or network delivery exists yet.
 a stable UUID, editable code/name, local and remote ISA/GS identifiers, interchange/group
 versions, test/production usage and an explicit transaction-set allowlist.
 
-Profiles are JSON files for this file-only slice. Database-backed configuration,
-uniqueness enforcement across profiles, customer/vendor links, external item mappings,
+Profiles are JSON files for this offline slice. The web maintenance area at `/edi/partners`
+uses `TradingPartnerFileStore` to persist an atomic server-local catalog under the web content
+root at `App_Data/edi/partners.json` (outside wwwroot). It enforces case-insensitive code
+uniqueness, stable UUIDs, exclusive file locking and optimistic version checks. Latest-save
+actor/time is retained, not an immutable audit trail. Active/inactive controls new web exports
+only; deactivation cannot revoke earlier exports. Exports contain the existing CLI profile
+format. Storage is host-local and not company-database-scoped: retain/back up the directory,
+and do not share this setup across web instances. No migrations or new connection settings.
+Database-backed configuration, customer/vendor links, external item mappings,
 acknowledgment policy and durable control-number allocation are future work.
 Never put transport credentials in these profiles.
 
 See [the sample profile](examples/acme.partner.json). Local and remote identifiers
 reverse when validating inbound versus outbound documents. Validating against a profile
 does not rewrite a document or generate an acknowledgment.
+
+## Web maintenance
+
+- `/edi/documents` distinguishes generic envelope support from the unimplemented typed
+  transaction checklist below; unlisted sets have no typed support either.
+- `/edi/partners` lists offline enrollments; create/edit profiles, deactivate and export JSON.
+- Test usage is the default. Choosing production only changes the expected ISA indicator;
+  saving never connects a partner or processes ERP documents.
+- The current host intentionally uses permissive dev/test authorization. Keep antiforgery
+  and stale-edit protections; this is not a production enrollment permission model.
+- The `edi-partner-enrollment` FDD records reviewed intent only and does not write profiles.
 
 ## CLI
 

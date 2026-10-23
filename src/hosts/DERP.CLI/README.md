@@ -2,6 +2,10 @@
 
 .NET 10 CLI using **System.CommandLine** for parsing/help and **Spectre.Console** for human-readable tables. Master data lives under `customer`, `vendor`, `item` and `location`; database configuration under `config`; purchase-to-pay under `purchasing` and `ap`; order-to-cash under `sales` and `ar`; inventory quantities under `stock`; General Ledger commands under `gl`; file-based X12 commands under `edi`.
 
+## LLM catalog
+
+`llm catalog refresh --actor YOUR_NAME` atomically refreshes the shared models.dev provider/model/price/capability cache; `llm catalog status` reads freshness and counts without network access. Both use `--connection` / `ConnectionStrings__Derp` and support `--json`. Refresh is a write, requires an actor and returns nonzero on failure while retaining the last successful catalog. No approval/profile commands or implicit migrations. See [LLM management](../../../docs/llm-management.md).
+
 ## Mise shortcut
 
 From the repository root, forward CLI arguments with:

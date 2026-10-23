@@ -7,18 +7,24 @@ public sealed class DetailsModel(ReceivablesDbContext db, WebProcesses processes
 {
     public Receipt Document { get; private set; } = null!;
     public IReadOnlyList<ReceiptApplication> Applications { get; private set; } = [];
-    public DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    [BindProperty] public Guid CommandId { get; set; }
+    [BindProperty] public DateOnly Date { get; set; }
     public decimal Unapplied => Document.Amount - Applications.Sum(a => a.Amount);
-    public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct) => await Load(id, ct) ? Page() : NotFound();
-    public async Task<IActionResult> OnPostAsync(Guid id, Guid commandId, DateOnly date, CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
+    {
+        CommandId = Guid.NewGuid();
+        Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        return await Load(id, ct) ? Page() : NotFound();
+    }
+    public async Task<IActionResult> OnPostAsync(Guid id, CancellationToken ct)
     {
         if (!await Load(id, ct)) return NotFound();
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {
-            if (commandId == Guid.Empty || date == default) throw new ArgumentException("A command ID and accounting date are required.");
+            if (CommandId == Guid.Empty || Date == default) throw new ArgumentException("A command ID and accounting date are required.");
             var workflow = await processes.Sales(true, ct);
-            await workflow.PostReceipt(id, date, ct);
+            await workflow.PostReceipt(id, Date, ct);
         });
         return saved ? RedirectToPage(new { id }) : Page();
     }

@@ -2,6 +2,12 @@
 
 Quantity-only inventory ledger in PostgreSQL `stock.movements`. Inventory owns items and their stocking units; Locations owns places; Stock owns posted quantity documents.
 
+## Costing foundation (not yet integrated)
+
+`MovingAverageCost` supplies pure receipt, issue and transfer calculations over a `CostPoolBalance` (quantity and retained monetary value). It allocates rounded issue value directly from retained pool value, consumes exact remaining value on full depletion, and carries source value unchanged into transfers. It does not persist anything or change Stock posting behavior: quantities remain unvalued at runtime.
+
+The confirmed direction is moving average per item/location with reviewed opening valuation. See the [implementation plan](../../../plans/inventory-costing-and-cogs.md) for remaining transaction, activation, COGS, setup and reporting work.
+
 ## Operations
 
 ```csharp

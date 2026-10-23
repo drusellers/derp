@@ -1,67 +1,376 @@
 @page "/order-to-cash/orders/{id:guid}"
 @model DERP.Web.Pages.OrderToCash.Orders.DetailsModel
-@{ ViewData["Title"] = "Sales order " + Model.Order.Number; }
+@{ ViewData["Title"] = "Sales order " + Model.Order.Number;
+   var editable = Model.Order.Status == DERP.Sales.OrderStatus.Draft;
+   var shipmentFundingBlocked = Model.SelectedOperation.Action == "Ship" && !Model.Credit.ReleaseAllowed;
+   var salesRole = DERP.Abstractions.ErpRoles.Get("sales");
+   var operationRole = OperationOwnership.ForPage("/OrderToCash/Orders/Details", Model.SelectedOperation.Action)!; }
 <p><a asp-page="./Index">Sales orders</a></p>
 <h1>@ViewData["Title"]</h1>
-<p>Terms @Model.Credit.TermCode · Credit limit @Model.Credit.Limit.ToString("N2") · Exposure @Model.Credit.Exposure.ToString("N2") · Headroom @Model.Credit.Headroom.ToString("N2") · Order funded @Model.Credit.Funded.ToString("N2") / @Model.Credit.OrderTotal.ToString("N2")</p>
-<p class="muted">PREPAY orders require full funding before fulfillment. Record and post a customer receipt, then assign its UUID below. Method/reference labels do not charge a card; never enter card numbers or security codes.</p>
-<p>Customer PO number: @(Model.Order.CustomerPurchaseOrderNumber ?? "Not provided")</p>
-<p><a asp-page="Charges" asp-route-id="@Model.Order.Id">Delivery, freight and tax</a></p>
-<p>Subtotal @Model.Order.Subtotal · Shipping @Model.Order.ShippingAmount · Tax @Model.Order.TaxAmount · Total @Model.Order.Total</p>
-<p>@Model.PartnerName · @Model.Order.OrderDate.ToString("yyyy-MM-dd") · Lifecycle: <strong>@Model.Order.Status</strong></p>
-<p>Billing: @Model.Flow.Billing · Settlement: @Model.Flow.Settlement · Fulfillment: @Model.Fulfillment.Progress</p>
-<div asp-validation-summary="All" role="alert"></div>
+<partial name="_StatusBar" model='@(new StatusBar("Sales order status",
+    new("Lifecycle", Model.Order.Status.ToString(), Badge: true),
+    new("Customer", Model.PartnerName, Href: Url.Content($"~/master-data/customers/{Model.Order.CustomerId}")),
+    new("Order date", Model.Order.OrderDate.ToString("yyyy-MM-dd")),
+    new("Customer PO number", Model.Order.CustomerPurchaseOrderNumber ?? "Not provided"),
+    new("Billing", Model.Flow.Billing.ToString()),
+    new("Settlement", Model.Flow.Settlement.ToString()),
+    new("Fulfillment", Model.Fulfillment.Progress.ToString())))' />
+<section id="order-delivery" class="order-charges-summary" aria-labelledby="order-charges-title">
+    <div class="order-charges-summary__heading">
+        <h2 id="order-charges-title">Delivery, freight and tax</h2>
+        <a asp-page="Charges" asp-route-id="@Model.Order.Id">Review saved addresses and tax history <span aria-hidden="true">→</span></a>
+    </div>
+    <partial name="_StatusBar" model='@(new StatusBar("Delivery, freight and tax summary",
+        new("Ship to", Model.ShipToCode ?? (Model.Order.ShipToId is null ? "Not selected" : "Address unavailable"),
+            Href: Model.ShipToCode is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = Model.Order.CustomerId, addressId = Model.Order.ShipToId, shipTo = true })),
+        new("Bill to", Model.BillToCode ?? (Model.Order.BillToId is null ? "Not selected" : "Address unavailable"),
+            Href: Model.BillToCode is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = Model.Order.CustomerId, addressId = Model.Order.BillToId, shipTo = false })),
+        new("Freight charge", Model.Order.ShippingAmount.ToString("N2")),
+        new("Tax", Model.Order.TaxAmount.ToString("N2")),
+        new("Tax calculation", Model.Order.CurrentTaxCalculationId is not null ? "Current" : Model.Order.TaxRequired ? "Required — calculate tax" : "Not required", Badge: true)))' />
+    @if (Model.Order.ShipToId is null)
+    {
+        <p class="muted">Select delivery addresses and set the freight charge before calculating tax. A freight charge does not record a shipment.</p>
+    }
+    else if (Model.Order.TaxRequired && Model.Order.CurrentTaxCalculationId is null)
+    {
+        <p class="muted">Tax needs a current calculation before submission. Saving delivery or changing order lines clears the previous calculation.</p>
+    }
+    else
+    {
+        <p class="muted">Freight is the delivery amount charged to the customer; tax includes any tax on freight. Shipment progress is shown separately under Logistics.</p>
+    }
+    @if (Model.DeliveryConfirmation is { } deliveryConfirmation) { <p class="notice" role="status">@deliveryConfirmation</p> }
+    @if (Model.DeliveryAttempt is not null) { <partial name="_WriteValidation" model="Model" /> }
+    @if (Model.TaxCurrent)
+    {
+        <details class="charges-disclosure">
+            <summary>View tax breakdown</summary>
+            <div class="table-scroll">
+                <table>
+                    <caption>Current tax by jurisdiction, including tax on freight</caption>
+                    <thead><tr><th>Order line / freight</th><th>Jurisdiction</th><th>Tax type</th><th class="number">Taxable amount</th><th class="number">Rate</th><th class="number">Tax amount</th></tr></thead>
+                    <tbody>
+                    @foreach (var tax in Model.CurrentTaxes)
+                    {
+                        <tr><td>@(tax.SalesOrderLineId is { } lineId ? $"Line {Model.Order.Lines.Single(l => l.Id == lineId).LineNumber}" : "Freight")</td><td>@tax.Jurisdiction</td><td>@tax.TaxType</td><td class="number">@tax.TaxableAmount.ToString("N2")</td><td class="number">@tax.Rate.ToString("0.####%")</td><td class="number">@tax.Amount.ToString("N2")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.CurrentTaxes.Count == 0) { <p class="muted">No tax components were returned for this calculation.</p> }
+        </details>
+    }
+    @if (editable)
+    {
+        @if (Model.DeliverySaved)
+        {
+            <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Delivery")">
+                <summary>Change delivery and freight</summary>
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
+            </details>
+        }
+        else
+        {
+            <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
+        }
+        @if (Model.DeliverySaved || Model.DeliveryAttempt == "Calculate")
+        {
+            @if (Model.TaxCurrent)
+            {
+                <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Calculate")">
+                    <summary>Recalculate tax</summary>
+                    <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses, true))' />
+                </details>
+            }
+            else
+            {
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses, true))' />
+            }
+        }
+    }
+</section>
+@if (Model.DeliveryAttempt is null && Model.Finance.Action is null) { <partial name="_WriteValidation" model="Model" /> }
+<div class="table-scroll">
 <table>
     <caption>Agreed order lines</caption>
-    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Unit price</th></tr></thead>
+    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Unit price</th><th class="number">Shipped</th><th class="number">Remaining</th><th>Fulfillment</th>@if (editable) { <th>Actions</th> }</tr></thead>
     <tbody>
     @foreach (var line in Model.Order.Lines.OrderBy(l => l.LineNumber))
     {
-        <tr><td>@line.LineNumber</td><td><a asp-page="/MasterData/Items/Edit" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td></tr>
+        var fulfillment = Model.Fulfillment.Lines.Single(l => l.OrderLineId == line.Id);
+        var fulfillmentLabel = fulfillment.Shipped == 0 ? "Not shipped" : fulfillment.Remaining == 0 ? "Fully shipped" : "Partially shipped";
+        <tr><td>@line.LineNumber</td><td><a href="@Url.Content($"~/master-data/items/{line.ItemId}")">@Model.ItemLabels[line.ItemId]</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td>
+        <td class="number">@fulfillment.Shipped.ToString("0.####")</td><td class="number">@fulfillment.Remaining.ToString("0.####")</td><td>@fulfillmentLabel</td>
+        @if (editable)
+        {
+            <td>
+                <details>
+                    <summary>Edit line @line.LineNumber</summary>
+                    <div class="decision-action">
+                    <partial name="_DecisionActionHeader" model="salesRole" />
+                    <h3 id="edit-line-@line.LineNumber">Change draft line @line.LineNumber</h3>
+                    <p class="decision-action__help">Recheck the draft and item before saving the replacement quantity and price.</p>
+                    <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="edit-line-@line.LineNumber">
+                        <input type="hidden" name="Input.CommandId" value="@Guid.NewGuid()" />
+                        <input type="hidden" name="Input.Action" value="ChangeLine" />
+                        <input type="hidden" name="Input.LineId" value="@line.Id" />
+                        <label>Quantity <input aria-label="Quantity for line @line.LineNumber" name="Input.Quantity" autocomplete="off" type="number" step="0.0001" min="0.0001" value="@line.Quantity.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" required /></label>
+                        <label>Unit price (clear to use item standard price) <input aria-label="Unit price for line @line.LineNumber" name="Input.Price" autocomplete="off" type="number" step="0.0001" min="0" value="@line.UnitPrice.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" /></label>
+                        <button type="submit">Update line @line.LineNumber</button>
+                    </form>
+                    </div>
+                </details>
+                <details>
+                    <summary>Delete line @line.LineNumber</summary>
+                    <div class="decision-action">
+                    <partial name="_DecisionActionHeader" model="salesRole" />
+                    <h3 id="delete-line-@line.LineNumber">Delete draft line @line.LineNumber</h3>
+                    <p class="decision-action__help">Delete this draft line? This cannot be undone. The graph rechecks the draft; lines with retained tax evidence cannot be deleted.</p>
+                    <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="delete-line-@line.LineNumber">
+                        <input type="hidden" name="Input.CommandId" value="@Guid.NewGuid()" />
+                        <input type="hidden" name="Input.Action" value="RemoveLine" />
+                        <input type="hidden" name="Input.LineId" value="@line.Id" />
+                        <button type="submit">Confirm delete line @line.LineNumber</button>
+                    </form>
+                    </div>
+                </details>
+            </td>
+        }
+        </tr>
     }
     </tbody>
 </table>
+</div>
+<partial name="_StatusBar" model='@(new StatusBar("Order totals",
+    new("Subtotal", Model.Order.Subtotal.ToString("N2")),
+    new("Freight", Model.Order.ShippingAmount.ToString("N2")),
+    new("Tax", Model.Order.TaxAmount.ToString("N2")),
+    new("Total", Model.Order.Total.ToString("N2"))))' />
+@if (editable)
+{
+    <section class="decision-action department-action" style="--role-color: @salesRole.Color" aria-labelledby="add-line-title">
+        <partial name="_DecisionActionHeader" model="salesRole" />
+        <h2 id="add-line-title">Add a draft line</h2>
+        <p id="add-line-guidance" class="decision-action__description">Runs through the decision graph to check the draft and item before adding the line.</p>
+        <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="add-line-title" aria-describedby="add-line-guidance add-line-price-help">
+            <input type="hidden" name="Input.CommandId" value="@(Model.Input.Action == "AddLine" ? Model.Input.CommandId : Guid.NewGuid())" />
+            <input type="hidden" name="Input.Action" value="AddLine" />
+            <div class="decision-action__fields decision-action__fields--line">
+                <label for="add-line-item">Item number
+                    <select asp-for="Input.ItemNumber" id="add-line-item" autocomplete="off" required>
+                        <option value="">Select an item</option>
+                        @foreach (var item in Model.Items)
+                        {
+                            <option value="@item.Number" data-unit-price="@item.StandardPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">@item.Number · @item.Name</option>
+                        }
+                    </select>
+                </label>
+                <label for="add-line-quantity">Quantity <input asp-for="Input.Quantity" id="add-line-quantity" type="number" step="0.0001" min="0.0001" autocomplete="off" required /></label>
+                <label for="add-line-price">Unit price <input asp-for="Input.Price" id="add-line-price" type="number" step="0.0001" min="0" autocomplete="off" placeholder="Item standard price" aria-describedby="add-line-price-help" /></label>
+                <button type="submit">Add draft line <span aria-hidden="true">→</span></button>
+            </div>
+            <p id="add-line-price-help" class="decision-action__help">Selecting an item fills its standard price. Enter an agreed price to override it; zero means free. Blank uses the item standard price. The selected price is saved on this line.</p>
+        </form>
+    </section>
+}
+@if (!editable)
+{
+    <p class="muted">Only draft order lines can be updated or deleted. Revise a rejected order before editing.</p>
+}
+<section class="order-payments" aria-labelledby="payment-terms-title">
+    <div class="order-charges-summary__heading">
+        <h2 id="payment-terms-title">Payment and terms</h2>
+        <a asp-page="/OrderToCash/PaymentGuide" asp-fragment="customer-receipt" target="_blank" rel="noopener">Learn why <span class="sr-only">about customer receipts and order funding (opens in a new tab)</span></a>
+    </div>
+    <div class="payment-state">
+        <div>
+            <span class="payment-state__terms">@Model.Credit.TermCode</span>
+            <h3>@(Model.Credit.Prepay
+                ? Model.Credit.ReleaseAllowed ? "Fully funded" : "Prepayment required"
+                : Model.Credit.ReleaseAllowed ? "Within credit limit" : "Credit hold")</h3>
+            <p>@(Model.Credit.Prepay
+                ? Model.Credit.ReleaseAllowed ? "No additional payment needed for funding." : $"{Model.Workspace.Shortfall:N2} still needed before shipping."
+                : Model.Credit.ReleaseAllowed ? "Full prepayment is not required." : "Shipment blocked: current exposure exceeds the credit limit.")</p>
+        </div>
+        <dl class="payment-state__amount">
+            <dt>Assigned to order</dt>
+            <dd>@Model.Credit.Funded.ToString("N2") <span>/ @Model.Credit.OrderTotal.ToString("N2")</span></dd>
+        </dl>
+    </div>
+    <div id="order-workspace" tabindex="-1">
+        @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
+        @if (Model.DeliveryAttempt is null && Model.Finance.Action is not null) { <partial name="_WriteValidation" model="Model" /> }
+        <partial name="_OrderFinancialAction" model="Model.Workspace" />
+    </div>
+    <partial name="_OrderCashRecords" model="Model.Workspace" />
+    @if (Model.Workspace.Active && Model.Order.Lines.Count > 0 && !Model.Workspace.NeedsFunding && Model.Finance.Action is null)
+    {
+        <details class="charges-disclosure">
+            <summary>Other payment actions</summary>
+            <p>Record a customer receipt only if money has actually been received. You can also assign an eligible posted receipt without recording it again.</p>
+            <p><a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-route-operation="@Model.SelectedOperation.Action" asp-route-finance="RecordCash" asp-fragment="order-workspace">@(Model.Credit.Prepay && Model.Credit.ReleaseAllowed ? "Record another customer receipt" : "Record customer receipt")</a></p>
+            @if (Model.UnassignedPayments.Count > 0)
+            {
+                <p><a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-route-operation="@Model.SelectedOperation.Action" asp-route-finance="AssignCash" asp-fragment="order-workspace">Assign an existing posted customer receipt</a></p>
+            }
+        </details>
+    }
+    <details class="charges-disclosure payment-explanation" open="@(!Model.Credit.Prepay && !Model.Credit.ReleaseAllowed)">
+        <summary>Terms, credit and payment definitions</summary>
+        <div class="payment-explanation__body">
+            <partial name="_StatusBar" model='@(new StatusBar("Credit and funding",
+                new("Terms", Model.Credit.TermCode),
+                new("Credit limit", Model.Credit.Limit.ToString("N2")),
+                new("Exposure", Model.Credit.Exposure.ToString("N2")),
+                new("Headroom", Model.Credit.Headroom.ToString("N2")),
+                new("Order funded", $"{Model.Credit.Funded:N2} / {Model.Credit.OrderTotal:N2}")))' />
+            <dl class="payment-definitions">
+                <dt>Customer receipt</dt><dd>Money already received from the customer. Recording it does not request payment or charge a card.</dd>
+                <dt>Assigned</dt><dd>Posted money linked to this order for funding. Funding does not mean an invoice has been settled.</dd>
+                <dt>Unapplied</dt><dd>The receipt balance not yet used to settle invoices. Assigned money can still be unapplied.</dd>
+            </dl>
+            <p class="muted">Shipping rechecks acceptance, funding or credit, and stock. Changing a draft can change its funding requirement.</p>
+            <p><a asp-page="/MasterData/Customers/FinancialSettings" asp-route-id="@Model.Order.CustomerId">Customer financial settings</a> · Defaults do not change this order’s captured terms.</p>
+        </div>
+    </details>
+</section>
 <h2>Logistics</h2>
 @foreach (var line in Model.Fulfillment.Lines)
 {
-    <p>Line @Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber · Shipped @line.Shipped · Remaining @line.Remaining · Need date @(line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled") · Location @(line.Schedule?.LocationId.ToString() ?? "Not scheduled")</p>
+    var lineNumber = Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber;
+    <partial name="_StatusBar" model='@(new StatusBar($"Logistics for line {lineNumber}",
+        new("Line", lineNumber.ToString()),
+        new("Shipped", line.Shipped.ToString("0.####")),
+        new("Remaining", line.Remaining.ToString("0.####")),
+        new("Need date", line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled"),
+        new("Location", line.Schedule is { } schedule ? Model.LocationLabels[schedule.LocationId] : "Not scheduled",
+            Href: line.Schedule is { } scheduled ? Url.Content($"~/master-data/locations/{scheduled.LocationId}") : null)))' />
 }
 @foreach (var shipment in Model.Fulfillment.Shipments)
 {
-    <details><summary>Shipment @shipment.Id · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
+    <details id="shipment-@shipment.Id"><summary>Shipment · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
+    <p>Freight provider: @(shipment.FreightProvider ?? "Not recorded")</p>
     @foreach (var line in shipment.Lines)
     {
-        <p>@line.Description · @line.Quantity @line.StockingUnit · Stock movement @line.StockMovementId</p>
+        <p>Line @Model.Order.Lines.Single(l => l.Id == line.SalesOrderLineId).LineNumber ·
+            <a href="@Url.Content($"~/master-data/items/{line.ItemId}")">@Model.ItemLabels[line.ItemId]</a> ·
+            @line.Quantity.ToString("0.####") @line.StockingUnit ·
+            From <a href="@Url.Content($"~/master-data/locations/{line.LocationId}")">@Model.LocationLabels[line.LocationId]</a> · <a asp-page="/Stock/Movements/Details" asp-route-id="@line.StockMovementId">Stock movement</a></p>
     }
     </details>
 }
-<h2>Order operation</h2>
-<p class="muted">All actions execute existing business rules. Add/change lines requires a draft. Schedule changes logistics, not agreed terms.
-Ship issues selected line quantity from stock without COGS.
-Prepare invoice selects all remaining billable quantities. Date means need/expected date for scheduling, document date for other actions.</p>
-<form method="post" class="editor" autocomplete="off">
-    <input asp-for="Input.CommandId" type="hidden" />
-    <label>Action <select asp-for="Input.Action" autocomplete="off">
-        <option value="AddLine">Add draft line</option><option value="ChangeLine">Change draft line</option>
-        <option value="Submit">Submit</option><option value="Revise">Revise rejected order</option>
-        <option value="Cancel">Cancel</option><option value="Close">Close</option>
-        <option value="Schedule">Schedule line</option><option value="Ship">Ship line quantity</option>
-        <option value="AssignPayment">Assign posted payment to order</option>
-        <option value="PrepareInvoice">Prepare remaining invoice</option>
-    </select></label>
-    <label>Item number (add line) <input asp-for="Input.ItemNumber" autocomplete="off" /></label>
-    <label>Line number (change / schedule / ship) <input asp-for="Input.LineNumber" type="number" min="0" autocomplete="off" /></label>
-    <label>Quantity <input asp-for="Input.Quantity" type="number" step="0.0001" min="0" autocomplete="off" /></label>
-    <label>Unit price (add / change) <input asp-for="Input.Price" type="number" step="0.0001" min="0" autocomplete="off" /></label>
-    <label>Location code (schedule / ship) <input asp-for="Input.LocationCode" autocomplete="off" /></label>
-    <label>Date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
-    <label>Invoice due date override (blank uses terms) <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
-    <label>Invoice term override (optional) <input asp-for="Input.PaymentTermCode" maxlength="50" autocomplete="off" /></label>
-    <label>Posted payment UUID (assign payment) <input asp-for="Input.PaymentId" autocomplete="off" /></label>
-    <label>Payment method label (e.g. CreditCard) <input asp-for="Input.PaymentMethod" maxlength="50" autocomplete="off" /></label>
-    <label>Cancellation reason <input asp-for="Input.Reason" autocomplete="off" /></label>
-    <button type="submit">Execute operation</button>
+@if (Model.Order.Status is DERP.Sales.OrderStatus.Closed or DERP.Sales.OrderStatus.Cancelled)
+{
+    <partial name="_WorkflowHint" model="Model.NextStep" />
+}
+else
+{
+<section class="decision-action department-action" style="--role-color: @operationRole.Color" aria-labelledby="order-operation-title">
+<h2 id="order-operation-title" tabindex="-1">@Model.OperationTitle</h2>
+<partial name="_DecisionActionHeader" model="operationRole" />
+<div class="order-operation__intro">
+    <p id="order-operation-guidance" class="decision-action__help">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
+    <partial name="_WorkflowHintLink" model="Model.NextStep" />
+</div>
+<partial name="_WorkflowHint" model="Model.NextStep" view-data='@(new ViewDataDictionary(ViewData) { ["HideExploreLink"] = true, ["Compact"] = true })' />
+<details class="other-order-actions"><summary>Other available actions</summary>
+<partial name="_OperationSelector" model='@(new OperationSelector(Model.Order.Id, "order-operation-title", DERP.Web.Pages.OrderToCash.Orders.DetailsModel.OperationForms, Model.SelectedOperation.Action))' />
+</details>
+<form method="post" asp-page="./Details" asp-route-id="@Model.Order.Id" class="decision-action__form" autocomplete="off" aria-labelledby="order-operation-title" aria-describedby="operation-form-guidance">
+    <input type="hidden" name="Input.CommandId" value="@(Model.Input.Action == "AddLine" ? Guid.NewGuid() : Model.Input.CommandId)" />
+    <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
+    <h3 id="operation-form-title">@Model.SelectedOperation.Label</h3>
+    @if (shipmentFundingBlocked)
+    {
+        <p id="shipment-funding-blocker" class="decision-action__help"><strong>Unavailable now:</strong> Resolve the funding or credit hold before shipping. Use the accounting panel above for PREPAY funding.</p>
+    }
+    <partial name="_OperationLesson" model="Model.SelectedOperation" />
+    @if (Model.SelectedOperation.Action is "ChangeLine" or "Schedule" or "Ship" or "PrepareInvoice" or "AssignPayment" or "Cancel")
+    {
+        <div class="decision-action__fields @(Model.SelectedOperation.Action == "PrepareInvoice" ? "decision-action__fields--invoice" : null)">
+        @if (Model.SelectedOperation.Action is "ChangeLine" or "Schedule" or "Ship")
+        {
+            <label>Order line
+                <select asp-for="Input.LineNumber" autocomplete="off" required>
+                    <option value="">Select a line</option>
+                    @foreach (var line in Model.Order.Lines.OrderBy(line => line.LineNumber))
+                    {
+                        <option value="@line.LineNumber">Line @line.LineNumber · @Model.ItemLabels[line.ItemId]</option>
+                    }
+                </select>
+            </label>
+        }
+        @if (Model.SelectedOperation.Action is "ChangeLine" or "Ship")
+        {
+            <label>Quantity <input asp-for="Input.Quantity" type="number" step="0.0001" min="0.0001" autocomplete="off" required /></label>
+        }
+        @if (Model.SelectedOperation.Action == "ChangeLine")
+        {
+            <label>Unit price (optional) <input asp-for="Input.Price" type="number" step="0.0001" min="0" autocomplete="off" placeholder="Item standard price" /></label>
+        }
+        @if (Model.SelectedOperation.Action is "Schedule" or "Ship")
+        {
+            <div class="stock-location" data-stock-location>
+                <label for="Input_LocationCode" id="stock-location-label">Location</label>
+                <select asp-for="Input.LocationCode" asp-items="Model.Locations" autocomplete="off" required>
+                    <option value="">Select a location</option>
+                </select>
+                <div class="stock-location__control">
+                <button type="button" class="stock-location__trigger" role="combobox" aria-labelledby="stock-location-label stock-location-value"
+                        aria-controls="stock-location-options" aria-expanded="false" aria-haspopup="listbox" aria-describedby="stock-location-help" hidden>
+                    <span id="stock-location-value">Select a line first</span><span aria-hidden="true">⌄</span>
+                </button>
+                <div id="stock-location-options" class="stock-location__options" role="listbox" aria-labelledby="stock-location-label" hidden></div>
+                </div>
+                <p id="stock-location-help" class="decision-action__help" aria-live="polite">Select an order line to see on-hand inventory. Counts are not reservations.</p>
+                <script type="application/json" data-line-stock>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LineLocations))</script>
+            </div>
+        }
+        @if (Model.SelectedOperation.Action is "Schedule" or "Ship" or "PrepareInvoice")
+        {
+            <label>@(Model.SelectedOperation.Action == "Schedule" ? "Need date" : Model.SelectedOperation.Action == "Ship" ? "Shipment date" : "Invoice date") <input asp-for="Input.Date" type="date" autocomplete="off" min="@Model.Order.OrderDate.ToString("yyyy-MM-dd")" aria-describedby="@(Model.SelectedOperation.Action == "Ship" ? "shipment-date-help" : null)" required /></label>
+        }
+        @if (Model.SelectedOperation.Action == "Ship")
+        {
+            <p id="shipment-date-help" class="decision-action__help">Enter the actual date the goods ship, on or after order date @Model.Order.OrderDate.ToString("yyyy-MM-dd"). The order date is when the sale was placed, not the requested delivery date. Do not enter a future date to bypass this check.</p>
+            <label>Freight provider (optional) <input asp-for="Input.FreightProvider" maxlength="100" autocomplete="off" placeholder="e.g. FedEx" /></label>
+        }
+        @if (Model.SelectedOperation.Action == "PrepareInvoice")
+        {
+            <label>Due date override (optional) <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
+            <partial name="_PaymentTermOverride" model="@(new PaymentTermOverride(Model.Credit.TermCode, Model.PaymentTerms))" />
+        }
+        @if (Model.SelectedOperation.Action == "AssignPayment")
+        {
+            <label>Unassigned payment
+                <select asp-for="Input.PaymentId" autocomplete="off" required aria-describedby="payment-help">
+                    <option value="">Select a posted payment</option>
+                    @foreach (var payment in Model.UnassignedPayments)
+                    {
+                        <option value="@payment.Id">@payment.Number · @payment.Date.ToString("yyyy-MM-dd") · @payment.Amount.ToString("N2")</option>
+                    }
+                </select>
+            </label>
+            <p id="payment-help" class="decision-action__help">@(Model.UnassignedPayments.Count == 0 ? "No unassigned posted payments are available for this customer. Record and post one in the accounting panel above." : "Only posted payments for this customer that are not assigned to an order or applied to another order are listed.")</p>
+            <p><a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-route-finance="RecordCash" asp-route-operation="@Model.SelectedOperation.Action" asp-fragment="order-workspace">Record a customer receipt</a></p>
+            <label>Payment method label (optional) <input asp-for="Input.PaymentMethod" maxlength="50" autocomplete="off" placeholder="e.g. CreditCard" /></label>
+        }
+        @if (Model.SelectedOperation.Action == "Cancel")
+        {
+            <label>Cancellation reason <input asp-for="Input.Reason" maxlength="1000" autocomplete="off" /></label>
+        }
+        </div>
+    }
+    <button type="submit" disabled="@shipmentFundingBlocked" aria-describedby="@(shipmentFundingBlocked ? "shipment-funding-blocker" : null)">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
 </form>
+</section>
+}
+@section Scripts {
+    <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
+    <script src="~/js/sales-line-prices.js" asp-append-version="true"></script>
+    <script src="~/js/stock-location.js" asp-append-version="true"></script>
+}
 <h2>Current action previews</h2>
 <p class="muted">Advisory evaluations of current facts. Commands always recheck.</p>
 @foreach (var action in Model.Actions)
@@ -75,17 +384,12 @@ Prepare invoice selects all remaining billable quantities. Date means need/expec
         </ul>
     </details>
 }
-<h2>Related invoices</h2>
+<h2 id="related-invoices">Related invoices</h2>
 @foreach (var link in Model.Flow.Invoices)
 {
     <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@link.Id">@link.Number</a> · @link.Status · @link.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
 }
 
-<h2>Recorded history</h2>
-@foreach (var entry in Model.History)
-{
-    <details><summary>@entry.At.ToString("u") · @entry.Operation · @entry.Outcome · @entry.Actor · definition v@entry.DefinitionVersion</summary>
-        <pre>@entry.TraceJson</pre>
-        <details><summary>Recorded evidence</summary><pre>@entry.EvidenceJson</pre></details>
-    </details>
-}
+<partial name="_RecordedHistory" model="@(Model.History.Select(entry => new RecordedHistoryEntry(
+    entry.At, entry.Operation, entry.Outcome, entry.Actor, entry.DefinitionVersion,
+    entry.Before.ToString(), entry.After.ToString(), entry.TraceJson, entry.EvidenceJson)).ToArray())" />

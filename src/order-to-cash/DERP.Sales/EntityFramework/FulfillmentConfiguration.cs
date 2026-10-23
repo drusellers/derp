@@ -24,6 +24,7 @@ internal sealed class ShipmentConfiguration : IEntityTypeConfiguration<Shipment>
         b.ToTable("shipments"); SalesColumns.Configure(b);
         b.Property(e => e.SalesOrderId).HasColumnName("sales_order_id");
         b.Property(e => e.ShipmentDate).HasColumnName("shipment_date");
+        b.Property(e => e.FreightProvider).HasColumnName("freight_provider").HasMaxLength(100);
         b.HasOne<SalesOrder>().WithMany().HasForeignKey(e => e.SalesOrderId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(e => e.Lines).WithOne().HasForeignKey(e => e.ShipmentId).OnDelete(DeleteBehavior.Restrict);
         b.Navigation(e => e.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);

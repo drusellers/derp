@@ -2,20 +2,31 @@
 @model DERP.Web.Pages.OrderToCash.Receipts.DetailsModel
 @{ ViewData["Title"] = "Customer receipt " + Model.Document.Number; }
 <h1>@ViewData["Title"]</h1>
-<p>@Model.Document.Status · @Model.Document.ReceiptDate.ToString("yyyy-MM-dd") · @Model.Document.Reference</p>
-<p>Amount @Model.Document.Amount.ToString("N2") · Unapplied @Model.Unapplied.ToString("N2")</p>
+<partial name="_StatusBar" model='@(new StatusBar("Customer receipt status",
+    new("Status", Model.Document.Status.ToString(), Badge: true),
+    new("Date", Model.Document.ReceiptDate.ToString("yyyy-MM-dd")),
+    new("Reference", Model.Document.Reference),
+    new("Amount", Model.Document.Amount.ToString("N2")),
+    new("Unapplied", Model.Unapplied.ToString("N2"))))' />
 @if (Model.Document.JournalEntryId is { } journalId)
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
 }
-<div asp-validation-summary="All" role="alert"></div>
+<partial name="_PostingValidation" model="Model" />
 @if (Model.Document.Status == DERP.Receivables.DocumentStatus.Draft)
 {
-    <form method="post" class="filters" autocomplete="off">
-        <input name="commandId" value="@Guid.NewGuid()" type="hidden" />
-        <label>Accounting date <input name="date" value="@Model.Today.ToString("yyyy-MM-dd")" type="date" required autocomplete="off" /></label>
-        <button type="submit">Post receipt</button>
-    </form>
+    <section class="decision-action" aria-labelledby="post-fund-title">
+        <partial name="_DecisionActionHeader" />
+        <h2 id="post-fund-title">Post receipt</h2>
+        <p id="post-fund-guidance" class="decision-action__description">Confirm money actually received: posting debits Cash and credits Accounts Receivable, creates the GL journal and locks this receipt as posted. It does not charge a card or contact a bank. Keep expected payments in draft until the money arrives. Then assign the posted receipt to its sales order; apply it to an invoice separately.</p>
+        <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="post-fund-title" aria-describedby="post-fund-guidance">
+            <input asp-for="CommandId" type="hidden" />
+            <div class="decision-action__fields">
+                <label>Accounting date <input asp-for="Date" type="date" required autocomplete="off" /></label>
+            </div>
+            <button type="submit">Post receipt <span aria-hidden="true">→</span></button>
+        </form>
+    </section>
 }
 <h2>Applications</h2>
 <p>Allocate this receipt from the <a asp-page="/OrderToCash/Invoices/Index">invoice page</a>.</p>

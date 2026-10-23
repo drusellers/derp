@@ -159,6 +159,38 @@ public sealed class ConfigurationIntegrationTests
         }
     }
 
+    [Test]
+    public async Task Optional_load_failure_retains_settings_and_recovers_on_the_next_load()
+    {
+        await SeedAsync(new DerpConfigurationValue("Hot:Message", "before"));
+        var source = new DatabaseConfigurationSource
+        {
+            ConnectionString = ConfigurationTestConnectionStrings.Default,
+            EnvironmentName = "Development",
+            Optional = true,
+            ReloadOnChange = false
+        };
+        using var provider = new DatabaseConfigurationProvider(source);
+        provider.Load();
+        Assert.That(provider.TryGet("Hot:Message", out var initial), Is.True);
+        Assert.That(initial, Is.EqualTo("before"));
+
+        // Point at an unreachable port without disturbing any database.
+        source.ConnectionString = new NpgsqlConnectionStringBuilder(ConfigurationTestConnectionStrings.Default)
+        {
+            Port = 1, Timeout = 1, Pooling = false
+        }.ConnectionString;
+        provider.Load();
+        Assert.That(provider.TryGet("Hot:Message", out var retained), Is.True);
+        Assert.That(retained, Is.EqualTo("before"));
+
+        await SeedAsync(new DerpConfigurationValue("Hot:Message", "after"));
+        source.ConnectionString = ConfigurationTestConnectionStrings.Default;
+        provider.Load();
+        Assert.That(provider.TryGet("Hot:Message", out var recovered), Is.True);
+        Assert.That(recovered, Is.EqualTo("after"));
+    }
+
     private static IConfigurationRoot BuildConfiguration(
         bool reloadOnChange,
         TimeSpan? reloadInterval = null,

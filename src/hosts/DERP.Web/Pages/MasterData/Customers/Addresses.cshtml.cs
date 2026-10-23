@@ -7,6 +7,9 @@ public sealed class AddressesModel(CustomerAddressOperations addresses) : WriteP
 {
     public CustomerAddresses? Addresses { get; private set; }
     [BindProperty] public AddressInput Input { get; set; } = new();
+    [BindProperty] public AddressInput Shipping { get; set; } = new();
+    [BindProperty] public bool SameAsBilling { get; set; } = true;
+    public bool Editing { get; private set; }
     public sealed class AddressInput
     {
         public Guid Id { get; set; } = Guid.NewGuid();
@@ -29,6 +32,7 @@ public sealed class AddressesModel(CustomerAddressOperations addresses) : WriteP
         {
             Addresses = await addresses.List(id, ct);
             if (addressId is null) return;
+            Editing = true;
             CustomerAddressData data;
             if (shipTo)
             {
@@ -44,8 +48,36 @@ public sealed class AddressesModel(CustomerAddressOperations addresses) : WriteP
             Input.Region = data.Region; Input.PostalCode = data.PostalCode; Input.CountryCode = data.CountryCode;
         });
     }
+    public async Task<IActionResult> OnPostPairAsync(Guid id, CancellationToken ct)
+    {
+        if (SameAsBilling)
+            foreach (var key in ModelState.Keys.Where(k => k.StartsWith("Shipping.", StringComparison.Ordinal)).ToArray())
+                ModelState.Remove(key);
+        if (ModelState.IsValid && await TryWriteAsync(async () =>
+        {
+            var shipping = SameAsBilling ? Input : Shipping;
+            await addresses.CreatePair(id, RequestFor(Input, Input.Id), RequestFor(shipping, Shipping.Id), ct);
+        }))
+        {
+            if (Request.Headers["HX-Request"] == "true")
+            {
+                Response.Headers["HX-Redirect"] = Url.Page(null, new { id });
+                return new EmptyResult();
+            }
+            return RedirectToPage(new { id });
+        }
+        await TryWriteAsync(async () => Addresses = await addresses.List(id, ct));
+        return Page();
+    }
+
+    private static SaveCustomerAddress RequestFor(AddressInput input, Guid id) => new(id, input.Code,
+        new(input.Name, input.Line1, input.Line2, input.City, input.Region, input.PostalCode, input.CountryCode), input.IsActive, input.Version);
+
     public async Task<IActionResult> OnPostAsync(Guid id, CancellationToken ct)
     {
+        Editing = true;
+        foreach (var key in ModelState.Keys.Where(k => k.StartsWith("Shipping.", StringComparison.Ordinal)).ToArray())
+            ModelState.Remove(key);
         if (ModelState.IsValid && await TryWriteAsync(async () => await addresses.Save(id, Input.ShipTo,
             new(Input.Id, Input.Code, new(Input.Name, Input.Line1, Input.Line2, Input.City, Input.Region, Input.PostalCode, Input.CountryCode), Input.IsActive, Input.Version), ct)))
             return RedirectToPage(new { id });

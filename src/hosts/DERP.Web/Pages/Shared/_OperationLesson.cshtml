@@ -1,0 +1,11 @@
+@model DERP.Web.Pages.OperationForm
+<div class="operation-lesson">
+    <div>
+        <p class="operation-lesson__label">What this does</p>
+        <p id="operation-form-guidance" class="decision-action__help">@Model.Guidance</p>
+    </div>
+    <div>
+        <p class="operation-lesson__label">After this action succeeds</p>
+        <p class="decision-action__help">@Model.Afterwards</p>
+    </div>
+</div>

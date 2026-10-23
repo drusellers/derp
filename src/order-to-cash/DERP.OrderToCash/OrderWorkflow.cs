@@ -30,24 +30,64 @@ public sealed partial class SalesAccounting
     }, ct);
 
     public Task<OrderOperation> AddOrderLine(Guid commandId, Guid orderId, Guid itemId, decimal quantity,
-        decimal unitPrice, CancellationToken ct = default) => Edit(commandId, orderId, "AddOrderLine",
-            JsonSerializer.Serialize(new { itemId, Quantity = Normalize(quantity), UnitPrice = Normalize(unitPrice) }), o => o.AddLine(itemId, quantity, unitPrice),
-            itemId != Guid.Empty && LineValuesValid(quantity, unitPrice), ct);
-
-    public Task<OrderOperation> ChangeOrderLine(Guid commandId, Guid orderId, Guid lineId, decimal quantity,
-        decimal unitPrice, CancellationToken ct = default) => Edit(commandId, orderId, "ChangeOrderLine",
-            JsonSerializer.Serialize(new { lineId, Quantity = Normalize(quantity), UnitPrice = Normalize(unitPrice) }), o => o.ChangeLine(lineId, quantity, unitPrice),
-            lineId != Guid.Empty && LineValuesValid(quantity, unitPrice), ct);
-
-    private Task<OrderOperation> Edit(Guid commandId, Guid orderId, string operation, string request,
-        Action<SalesOrder> edit, bool validValues, CancellationToken ct) => Run(async session =>
+        decimal? unitPrice = null, CancellationToken ct = default) => Run(async session =>
     {
+        const string operation = "AddOrderLine";
         await RequirePermission(operation, orderId, ct);
+        // Canonicalize caller intent, not today's default: retries must not reprice the line.
+        var request = JsonSerializer.Serialize(new { itemId, Quantity = Normalize(quantity),
+            UnitPrice = unitPrice is { } supplied ? Normalize(supplied) : null });
         var prior = await Previous(session, commandId, orderId, operation, request, ct);
         if (prior is not null) return prior;
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
-        var evaluation = Decide(operation, ("state", order.Status == OrderStatus.Draft), ("values", validValues));
-        edit(order);
+        var standardPrice = order.Status == OrderStatus.Draft
+            ? await session.Inventory.Items.Where(i => i.Id == itemId).Select(i => (decimal?)i.StandardPrice).SingleOrDefaultAsync(ct)
+            : null;
+        var price = unitPrice ?? standardPrice;
+        var evaluation = Decide(operation, ("state", order.Status == OrderStatus.Draft),
+            ("item", standardPrice is not null),
+            ("values", price is { } value && LineValuesValid(quantity, value)));
+        order.AddLine(itemId, quantity, price!.Value);
+        await session.Sales.SaveChangesAsync(ct);
+        return await Record(session, commandId, orderId, operation, request, order.Status, order.Status, evaluation, ct);
+    }, ct);
+
+    public Task<OrderOperation> ChangeOrderLine(Guid commandId, Guid orderId, Guid lineId, decimal quantity,
+        decimal? unitPrice = null, CancellationToken ct = default) => Run(async session =>
+    {
+        const string operation = "ChangeOrderLine";
+        await RequirePermission(operation, orderId, ct);
+        var request = JsonSerializer.Serialize(new { lineId, Quantity = Normalize(quantity),
+            UnitPrice = unitPrice is { } supplied ? Normalize(supplied) : null });
+        var prior = await Previous(session, commandId, orderId, operation, request, ct);
+        if (prior is not null) return prior;
+        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var line = order.Lines.SingleOrDefault(l => l.Id == lineId);
+        var standardPrice = order.Status == OrderStatus.Draft && line is not null
+            ? await session.Inventory.Items.Where(i => i.Id == line.ItemId).Select(i => (decimal?)i.StandardPrice).SingleOrDefaultAsync(ct)
+            : null;
+        var price = unitPrice ?? standardPrice;
+        var evaluation = Decide(operation, ("state", order.Status == OrderStatus.Draft),
+            ("line", line is not null), ("item", standardPrice is not null),
+            ("values", price is { } value && LineValuesValid(quantity, value)));
+        order.ChangeLine(lineId, quantity, price!.Value);
+        await session.Sales.SaveChangesAsync(ct);
+        return await Record(session, commandId, orderId, operation, request, order.Status, order.Status, evaluation, ct);
+    }, ct);
+
+    public Task<OrderOperation> RemoveOrderLine(Guid commandId, Guid orderId, Guid lineId,
+        CancellationToken ct = default) => Run(async session =>
+    {
+        const string operation = "RemoveOrderLine";
+        await RequirePermission(operation, orderId, ct);
+        var request = JsonSerializer.Serialize(new { lineId });
+        var prior = await Previous(session, commandId, orderId, operation, request, ct);
+        if (prior is not null) return prior;
+        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var evaluation = Decide(operation, ("state", order.Status == OrderStatus.Draft),
+            ("line", order.Lines.Any(l => l.Id == lineId)),
+            ("unreferenced", !await session.Sales.Taxes.AnyAsync(t => t.SalesOrderLineId == lineId, ct)));
+        order.RemoveLine(lineId);
         await session.Sales.SaveChangesAsync(ct);
         return await Record(session, commandId, orderId, operation, request, order.Status, order.Status, evaluation, ct);
     }, ct);

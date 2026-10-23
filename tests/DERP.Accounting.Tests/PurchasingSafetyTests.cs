@@ -117,6 +117,7 @@ public sealed partial class PurchasingAccountingTests
         var otherItem = new Item("Other item"); var inventory = contexts.OfType<InventoryDbContext>().Single(); inventory.Add(otherItem); await inventory.SaveChangesAsync();
         var otherLocation = new Location("Overflow"); var locations = contexts.OfType<LocationsDbContext>().Single(); locations.Add(otherLocation); await locations.SaveChangesAsync();
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(),newOrder.Id,item.Id,4,2);
+        await workflow.SetSupplierItem(vendor.Id, otherItem.Id, 0, 3, "OTHER");
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(),newOrder.Id,otherItem.Id,3,3);
         var lines = (await workflow.OrderLineage(newOrder.Id)).Lines;
         await workflow.SubmitPurchaseOrder(Guid.NewGuid(),newOrder.Id);
@@ -192,6 +193,8 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(legacy.Id,Is.EqualTo(order.Id));
         Assert.That(legacy.Lines.Single().UnitCost,Is.EqualTo(5));
         Assert.That(await Po.Operations.CountAsync(),Is.Zero);
+        // Initial schema predates supplier links: the buyer must complete sourcing before submission.
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 0, 5, "LEGACY-SOURCE");
         await workflow.SetVendorFinancialSettings(vendor.Id, "NET30", 1000000,
             (await workflow.GetVendorFinancialSettings(vendor.Id))!.Version);
         await workflow.SubmitPurchaseOrder(Guid.NewGuid(),order.Id);

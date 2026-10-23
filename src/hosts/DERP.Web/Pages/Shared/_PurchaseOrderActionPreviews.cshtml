@@ -1,0 +1,28 @@
+@model DERP.Web.Pages.ProcureToPay.Orders.DetailsModel
+<details class="order-operation__previews">
+    <summary>Action availability and current previews</summary>
+    <p class="decision-action__help">Current facts, not approval. Input-dependent actions still need line, location, date or payment checks. Execution always rechecks.</p>
+    <ul class="action-availability-list">
+    @foreach (var form in DERP.Web.Pages.ProcureToPay.Orders.DetailsModel.OperationForms)
+    {
+        var availability = Model.ActionAvailability[form.Action];
+        <li data-action-availability="@form.Action">
+            <strong>@form.Label · @(availability.Available ? "Form available" : "Unavailable now")</strong>
+            <p>@availability.Summary</p>
+            @if (availability.Preview is { } preview)
+            {
+                <details>
+                    <summary>Current decision details</summary>
+                    <p>Predicted outcome: @preview.Evaluation.Outcome · graph @preview.GraphId · version @preview.DefinitionVersion</p>
+                    <ul>
+                    @foreach (var step in preview.Evaluation.Steps)
+                    {
+                        <li>@step.State · @step.Explanation</li>
+                    }
+                    </ul>
+                </details>
+            }
+        </li>
+    }
+    </ul>
+</details>

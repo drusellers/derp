@@ -67,7 +67,7 @@ Preview obtains one REPEATABLE READ, READ ONLY PostgreSQL snapshot across module
 - Scheduled lines at other locations do not participate; there is no automatic inter-location transfer.
 - Missing SO/PO schedules produce visible issues and `IsComplete = false`. Unscheduled quantities are not given invented dates/locations and are not netted.
 - An overdue incoming PO is not assumed available today. It is flagged/excluded until actually received or explicitly rescheduled. Incoming supply to inactive locations is likewise excluded.
-- Only active vendor/item links supply lead-time options. Missing eligible suppliers for a shortage are flagged; no purchase price or preferred vendor is invented.
+- Only active vendor/item links supply lead-time options. Missing eligible suppliers for a shortage are flagged. Explicit catalog prices, vendor item numbers and preferred-source markers are exposed to buyers; none are inferred. See [vendor/item pricing](vendor-item-pricing.md).
 
 The pure policy sorts demand by need date, then order/line UUID for stable ties. It consumes eligible stock/incoming supply once, in available-date order. Supply on the need date is eligible; later supply is not. Overdue demand is evaluated as needed on the planning date while retaining the original need date.
 

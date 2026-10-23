@@ -1,0 +1,5 @@
+@model DERP.Web.Pages.WorkflowHint
+@if (Model.Page is not null)
+{
+    <a class="workflow-hint__explore" asp-page="@Model.Page" asp-route-id="@Model.DocumentId" asp-route-operation="@Model.Operation" asp-route-sourceOrderId="@Model.SourceOrderId" asp-route-finance="@Model.Finance" asp-fragment="@Model.Fragment">Explore this step <span aria-hidden="true">→</span></a>
+}

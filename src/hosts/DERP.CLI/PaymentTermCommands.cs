@@ -1,7 +1,5 @@
 using System.CommandLine;
-using DERP.Data;
 using DERP.PaymentTerms;
-using Microsoft.EntityFrameworkCore;
 
 namespace DERP.CLI;
 public sealed partial class CliApp
@@ -12,8 +10,9 @@ public sealed partial class CliApp
         var list = new Command("list", "List shared payment terms.");
         BindHost(list, false, async (connectionString, actorId, p, ct) =>
         {
-            await using var db = new PaymentTermsDbContext(new DbContextOptionsBuilder<PaymentTermsDbContext>().UseNpgsql(connectionString).Options);
-            return new(await db.Terms.AsNoTracking().OrderBy(t => t.Code).ToListAsync(ct));
+            await using var source = Npgsql.NpgsqlDataSource.Create(connectionString);
+            return new(await new PaymentTermOperations(source, TimeProvider.System, new CliActor(actorId),
+                new TrustedLocalWorkflowAuthorizer()).List(ct));
         });
         group.Subcommands.Add(list);
         var code = Required("--code", "Unique term code.");
@@ -23,11 +22,9 @@ public sealed partial class CliApp
         var create = new Command("create", "Define immutable payment-term rules; use a new code to change a rule.") { code, description, kind, days };
         BindHost(create, true, async (connectionString, actorId, p, ct) =>
         {
-            var audit = new AuditingSaveChangesInterceptor(TimeProvider.System, new CliActor(actorId));
-            await using var db = new PaymentTermsDbContext(new DbContextOptionsBuilder<PaymentTermsDbContext>()
-                .UseNpgsql(connectionString).AddInterceptors(audit).Options);
-            var term = new PaymentTerm(p.GetValue(code)!, p.GetValue(description)!, p.GetValue(kind), p.GetValue(days));
-            db.Add(term); await db.SaveChangesAsync(ct); return new(term);
+            await using var source = Npgsql.NpgsqlDataSource.Create(connectionString);
+            var terms = new PaymentTermOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
+            return new(await terms.Create(new(Guid.NewGuid(), p.GetValue(code)!, p.GetValue(description)!, p.GetValue(kind), p.GetValue(days)), ct));
         });
         group.Subcommands.Add(create);
         return group;

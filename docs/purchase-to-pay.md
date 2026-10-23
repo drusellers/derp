@@ -1,5 +1,7 @@
 # Purchase orders, receiving, Payables and GL
 
+See [vendor/item flat pricing](vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.
+
 DERP's purchase-to-pay flow borrows Great Plains concepts, not its table layout. All modules share one PostgreSQL database; schema names denote ownership, not separate services.
 
 ```text

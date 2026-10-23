@@ -1,0 +1,44 @@
+/* Role identity is independent of graph execution status. Colors come from ErpRoles. */
+.erp-role-badge { display: inline-flex; align-items: center; gap: .5em; }
+.erp-role-badge::before { content: ""; inline-size: .65em; block-size: .65em; border-radius: 50%; background: var(--role-color); flex-shrink: 0; }
+.erp-role-badge > i { --fa-primary-color: var(--role-color); --fa-secondary-color: var(--role-color); --fa-secondary-opacity: .35; }
+.erp-role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.erp-role-card { background: var(--decision-action-bg); color: var(--decision-action-fg); border: 1px solid var(--decision-action-border); border-inline-start: 3px solid var(--decision-action-accent); border-radius: var(--radius-control); padding: var(--space-4); min-inline-size: 0; }
+.erp-role-card__label { margin: 0; color: var(--decision-action-muted); font-size: var(--text-sm); font-weight: 650; }
+.erp-role-card .erp-role-card__name { margin: 0; margin-inline-start: auto; font-size: var(--text-sm); font-weight: 400; }
+.erp-role-card > p { margin: 0; color: var(--decision-action-muted); }
+.erp-role-card .erp-role-badge { overflow-wrap: anywhere; }
+.role-action-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); border-block-end: 2px solid var(--role-color); padding-block-end: var(--space-2); margin-block-end: var(--space-3); }
+.role-action-header .decision-action__eyebrow { margin: 0; }
+.role-action-header__owner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); }
+.role-action-header__owner a { color: inherit; }
+.department-action {
+    --decision-action-bg: color-mix(in oklch, var(--role-color) var(--department-action-tint), var(--surface-1));
+    --decision-action-fg: var(--text-on-surface-1);
+    --decision-action-muted: var(--text-secondary);
+    --decision-action-border: color-mix(in oklch, var(--role-color) var(--department-action-border-tint), var(--border-default));
+    --decision-action-accent: var(--role-color);
+}
+#order-workspace, #order-delivery { scroll-margin-block-start: var(--space-6); }
+.order-finance { margin-block: var(--space-6); }
+.order-finance p, .order-finance a { overflow-wrap: anywhere; }
+.order-finance select { max-inline-size: 100%; }
+.action-panel__context { margin-block: 0 var(--space-2); color: var(--text-secondary); font-size: var(--text-sm); }
+.action-panel__description { margin-block: 0 var(--space-4); max-inline-size: var(--content-reading); color: var(--text-secondary); font-size: var(--text-sm); }
+.action-panel__body { display: grid; gap: var(--space-4); min-inline-size: 0; }
+.action-panel__body > dl.status-bar, .action-panel__body > p { margin: 0; }
+.action-panel__body .action-panel__form { margin-block-start: 0; min-inline-size: 0; }
+.action-panel__date { inline-size: 100%; max-inline-size: 24rem; }
+.action-panel__footer { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); padding-block-start: var(--space-4); border-block-start: 1px solid var(--border-default); }
+.action-panel__footer > a, .action-panel__learn, .action-panel__notice { font-size: var(--text-sm); }
+.action-panel__secondary { margin: 0; min-inline-size: 0; }
+.action-panel__secondary > summary { font-size: var(--text-sm); }
+.action-panel__secondary-body { display: grid; gap: var(--space-3); padding: var(--space-4); min-inline-size: 0; }
+.action-panel__secondary-body > p { margin: 0; }
+.order-cash-records { margin-block: var(--space-6); }
+.order-operation__intro { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.order-operation__intro > p { flex: 1 1 24rem; }
+.order-operation__intro > .workflow-hint__explore { flex: 0 0 auto; margin-inline-start: auto; font-size: var(--text-sm); }
+.order-operation__intro + .workflow-hint { border: 0; padding-block: 0; }
+
+

@@ -7,7 +7,7 @@ public sealed partial class SalesAccounting
     public static DecisionGraph OperationGraph(string operation, int? version = null)
     {
         if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder") return OrderGraph(operation, version);
-        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" or "ShipOrder" ? 2 : 1;
+        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" or "ShipOrder" or "AddOrderLine" or "ChangeOrderLine" ? 2 : 1;
         if (version is not null && (version < 1 || version > currentVersion)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
@@ -21,6 +21,13 @@ public sealed partial class SalesAccounting
             "SetOrderDelivery" => [("state", "Order is draft?"), ("addresses", "Active addresses belong to this customer?"), ("values", "Shipping charge is valid?")],
             "CalculateOrderTax" => [("state", "Order is draft?"), ("inputs", "Delivery and nonempty lines are configured?"), ("current", "Order still matches the quoted version?")],
             "CreateOrder" => [("valid", "Order ID and date are valid?"), ("customer", "Customer exists?")],
+            "RemoveOrderLine" => [("state", "Order is draft?"), ("line", "Line belongs to order?"),
+                ("unreferenced", "Line has no retained tax evidence? Tax-referenced lines cannot be deleted.")],
+            "AddOrderLine" when (version ?? currentVersion) >= 2 => [("state", "Order is draft?"),
+                ("item", "Item exists with a standard price?"), ("values", "Quantity and supplied or default price are valid?")],
+            "ChangeOrderLine" when (version ?? currentVersion) >= 2 => [("state", "Order is draft?"),
+                ("line", "Line belongs to order?"), ("item", "Item exists with a standard price?"),
+                ("values", "Quantity and supplied or default price are valid?")],
             "AddOrderLine" or "ChangeOrderLine" => [("state", "Order is draft?"), ("values", "Line quantities and price are valid?")],
             "PrepareInvoice" => [("state", "Order is accepted?"), ("selection", "Selected lines belong to this order?"),
                 ("quantity", "At least one positive quantity is available, with no overbilling?")],
@@ -54,7 +61,7 @@ public sealed partial class SalesAccounting
         "AssignOrderPayment" => "assigned",
         "SetOrderDelivery" => "delivery_set", "CalculateOrderTax" => "calculated",
         "ShipOrder" => "shipped", "ScheduleOrderLine" => "scheduled",
-        "CreateOrder" => "created", "AddOrderLine" or "ChangeOrderLine" => "edited",
+        "CreateOrder" => "created", "AddOrderLine" or "ChangeOrderLine" or "RemoveOrderLine" => "edited",
         "PrepareInvoice" => "prepared", "CancelDraftInvoice" => "cancelled", "RecordReceipt" => "recorded",
         "PostInvoice" or "PostReceipt" => "posted", "ApplyReceipt" => "applied",
         _ => throw new ArgumentException("Unknown business operation.", nameof(operation))

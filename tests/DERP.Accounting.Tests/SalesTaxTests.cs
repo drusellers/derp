@@ -35,6 +35,20 @@ public sealed partial class SalesAccountingTests
     }
 
     [Test]
+    public async Task Customer_exemption_retains_component_rates_and_reason_in_order_evidence()
+    {
+        var setup = await TaxDraft(new StubTaxProvider([new("State", "sales", .05m), new("City", "sales", .01m)], true,
+            [new(customer.Id, "Resale simulation")]));
+        await setup.Workflow.CalculateOrderTax(Guid.NewGuid(), setup.OrderId);
+        var history = await setup.Workflow.TaxHistory(setup.OrderId);
+        Assert.That(history.Order.TaxAmount, Is.Zero);
+        Assert.That(history.Taxes.All(t => t.TaxableAmount == 0 && t.Amount == 0), Is.True);
+        Assert.That(history.Taxes.Select(t => t.Rate).Distinct(), Is.EquivalentTo(new[] { .05m, .01m }));
+        Assert.That(history.Calculations.Single().ResponseJson, Does.Contain("Resale simulation"));
+        Assert.That((await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId)).Outcome, Is.EqualTo("accepted"));
+    }
+
+    [Test]
     public async Task Tax_components_provenance_and_header_totals_reconcile_and_are_frozen_after_acceptance()
     {
         var setup = await TaxDraft();
@@ -55,6 +69,22 @@ public sealed partial class SalesAccountingTests
         Assert.That((await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId)).Outcome, Is.EqualTo("accepted"));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await setup.Workflow.CalculateOrderTax(Guid.NewGuid(), setup.OrderId));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await setup.Workflow.SetOrderDelivery(Guid.NewGuid(), setup.OrderId, setup.ShipToId, null, 20));
+    }
+
+    [Test]
+    public async Task Deleting_a_tax_referenced_line_is_blocked_without_losing_retained_evidence()
+    {
+        var setup = await TaxDraft();
+        await setup.Workflow.CalculateOrderTax(Guid.NewGuid(), setup.OrderId);
+        // Changing terms invalidates the current quote but must not release historical references.
+        await setup.Workflow.ChangeOrderLine(Guid.NewGuid(), setup.OrderId, setup.LineId, 4, 33.33m);
+        var error = Assert.ThrowsAsync<OperationBlockedException>(async () =>
+            await setup.Workflow.RemoveOrderLine(Guid.NewGuid(), setup.OrderId, setup.LineId));
+        Assert.That(error!.Evaluation.Steps.Single(s => s.Id == "unreferenced").State, Is.EqualTo(DecisionState.Failed));
+        var history = await setup.Workflow.TaxHistory(setup.OrderId);
+        Assert.That(history.Calculations, Has.Count.EqualTo(1));
+        Assert.That(history.Taxes, Is.Not.Empty);
+        Assert.That(await Sales.SalesOrderLines.AnyAsync(l => l.Id == setup.LineId), Is.True);
     }
 
     [Test]

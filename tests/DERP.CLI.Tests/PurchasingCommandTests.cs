@@ -68,6 +68,7 @@ public sealed class PurchasingCommandPostgresTests
         await Ok("vendor", "create", "--number", "SUPPLY", "--name", "Supplier [one]");
         await Ok("item", "create", "--number", "WIDGET", "--name", "Widget", "--standard-price", "999", "--stocking-unit", "EA");
         await Ok("location", "create", "--code", "MAIN", "--name", "Main stockroom");
+        await SetSupplier(0);
         await Ok("terms", "create", "--code", "NET30", "--description", "Net 30", "--kind", "NetDays", "--days", "30");
         var financial = await Ok("purchasing", "financial-settings", "SUPPLY");
         await Ok("purchasing", "set-financial-settings", "SUPPLY", "--term", "NET30", "--credit-limit", "1000000",
@@ -97,7 +98,7 @@ public sealed class PurchasingCommandPostgresTests
     [Test]
     public async Task Proposal_CLI_refresh_preview_convert_and_history_share_the_domain_boundary()
     {
-        await Ok("purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "2");
+        await SetSupplier(2);
         await Ok("customer", "create", "--number", "BUYER", "--name", "Customer");
         var order = Id();
         await Ok("sales", "order", "create", "--id", order, "--command-id", Id(), "--customer", "BUYER", "--date", Date);
@@ -130,12 +131,12 @@ public sealed class PurchasingCommandPostgresTests
     [Test]
     public async Task Planning_setup_scheduling_and_shortages_use_supported_boundaries()
     {
-        await Ok("purchasing", "supplier-item", "set", "--vendor", "supply", "--item", "widget", "--lead-time-days", "3");
-        await Ok("purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "5");
+        await SetSupplier(3);
+        await SetSupplier(5);
         var links = await Ok("purchasing", "supplier-item", "list", "--item", "WIDGET");
         Assert.That(links.GetArrayLength(), Is.EqualTo(1));
         Assert.That(links[0].GetProperty("leadTimeDays").GetInt32(), Is.EqualTo(5));
-        Assert.That((await Run(["purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "-1"])).Code, Is.EqualTo(2));
+        Assert.That((await Run(["purchasing", "supplier-item", "set", "--vendor", "SUPPLY", "--item", "WIDGET", "--lead-time-days", "-1", "--unit-price", "5", "--vendor-item-number", "SUP-WIDGET", "--version", Guid.Empty.ToString()])).Code, Is.EqualTo(2));
         var (order, line) = await Order();
         await Ok("purchasing", "order", "submit", order, "--command-id", Id());
         var before = await Ok("purchasing", "order", "show", order);
@@ -349,6 +350,14 @@ public sealed class PurchasingCommandPostgresTests
         Assert.That((await Ok("purchasing", "order", "list", "--status", "Cancelled", "--limit", "1")).GetArrayLength(), Is.EqualTo(1));
         Assert.That((await Ok("purchasing", "order", "list", "--offset", "1")).GetArrayLength(), Is.Zero);
         Assert.That((await Run(["ap", "invoice", "list", "--limit", "0"])).Code, Is.EqualTo(2));
+    }
+
+    private async Task SetSupplier(int days)
+    {
+        var links = await Ok("purchasing", "supplier-item", "list", "--item", "WIDGET");
+        var version = links.GetArrayLength() == 0 ? Guid.Empty.ToString() : links[0].GetProperty("version").GetString()!;
+        await Ok("purchasing", "supplier-item", "set", "--vendor", "supply", "--item", "widget",
+            "--lead-time-days", days.ToString(), "--unit-price", "5", "--vendor-item-number", "SUP-WIDGET", "--version", version);
     }
 
     private async Task<(string Order, string Line)> Order()

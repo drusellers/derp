@@ -33,6 +33,7 @@
     <Project Path="src/platform/DERP.Data/DERP.Data.csproj" />
     <Project Path="src/platform/DERP.Email/DERP.Email.csproj" />
     <Project Path="src/platform/DERP.IAM/DERP.IAM.csproj" />
+    <Project Path="src/platform/DERP.Llm/DERP.Llm.csproj" />
     <Project Path="src/platform/DERP.Tax/DERP.Tax.csproj" />
   </Folder>
   <Folder Name="/src/integrations/">

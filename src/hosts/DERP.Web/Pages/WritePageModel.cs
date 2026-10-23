@@ -9,6 +9,9 @@ namespace DERP.Web.Pages;
 public abstract class WritePageModel : PageModel
 {
     public DecisionEvaluation? BlockedDecision { get; private set; }
+    public string? BlockedOperation { get; private set; }
+    public virtual OperationFailure? Failure => null;
+    public string? PostingConfigurationKey { get; private set; }
     protected static void CheckVersion(Guid actual, Guid expected)
     {
         if (expected == Guid.Empty || actual != expected)
@@ -18,9 +21,15 @@ public abstract class WritePageModel : PageModel
     protected async Task<bool> TryWriteAsync(Func<Task> action)
     {
         try { await action(); return true; }
+        catch (DERP.Web.Processes.PostingAccountSetupException ex)
+        {
+            PostingConfigurationKey = ex.ConfigurationKey;
+            ModelState.AddModelError("", ex.Message);
+        }
         catch (OperationBlockedException ex)
         {
             BlockedDecision = ex.Evaluation;
+            BlockedOperation = ex.Operation;
             ModelState.AddModelError("", ex.Message);
         }
         catch (DbUpdateConcurrencyException)

@@ -5,7 +5,7 @@ namespace DERP.Receivables;
 public sealed class Receipt : Entity<Guid>
 {
     private Receipt() { }
-    public Receipt(Guid id, Guid customerId, DateOnly receiptDate, decimal amount, string reference)
+    public Receipt(Guid id, Guid customerId, DateOnly receiptDate, decimal amount, string reference, Guid? sourceOrderId = null)
     {
         Rules.Id(id); Rules.Id(customerId); Rules.Money(amount);
         ArgumentException.ThrowIfNullOrWhiteSpace(reference);
@@ -16,7 +16,11 @@ public sealed class Receipt : Entity<Guid>
         ReceiptDate = receiptDate;
         Amount = amount;
         Reference = reference;
+        if (sourceOrderId is { } origin) Rules.Id(origin);
+        SourceOrderId = sourceOrderId;
     }
+    /// <summary>Creation provenance only; not a funding assignment or settlement.</summary>
+    public Guid? SourceOrderId { get; private set; }
     public string Number { get; private set; } = string.Empty;
     public Guid CustomerId { get; private set; }
     public DateOnly ReceiptDate { get; private set; }

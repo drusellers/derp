@@ -7,6 +7,10 @@
 {
     <p><a asp-page="FinancialSettings" asp-route-id="@financialId">Payment terms and credit limit</a></p>
 }
+@if (Model.Id is not null)
+{
+    <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-VendorNumber="@Model.Input.Number">Vendor items and prices</a></p>
+}
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />

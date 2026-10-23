@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
+    <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
     <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
     <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />

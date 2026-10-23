@@ -280,6 +280,7 @@ To initialize this workspace and see the UI (Docker must be running):
 ```bash
 mise run init                      # start/wait for PostgreSQL, create DB if missing, apply migrations
 mise run web                       # open http://localhost:5263
+mise run web:stop                  # stop DERP.Web on port 5263 if the port is already in use
 ```
 
 To load the example company explicitly after init:

@@ -11,6 +11,8 @@ using Microsoft.Extensions.Hosting;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace DERP.Web.Tests;
 
 public sealed class DerpWebApiTests
@@ -277,6 +279,7 @@ public sealed class DerpWebApiTests
     internal sealed class DerpWebApplicationFactory : WebApplicationFactory<Program>
     {
         private readonly IReadOnlyDictionary<string, string?> configurationOverrides;
+        internal LlmHttpTestHandler LlmRequests { get; } = new();
 
         public DerpWebApplicationFactory(IReadOnlyDictionary<string, string?>? configurationOverrides = null)
         {
@@ -287,6 +290,12 @@ public sealed class DerpWebApiTests
         {
             builder.UseContentRoot(GetWebProjectPath());
             builder.UseEnvironment("Development");
+            // Catalog and explicit connection tests are deterministic; CI never calls paid providers.
+            builder.ConfigureServices(services =>
+            {
+                services.AddHttpClient("LlmCatalog").ConfigurePrimaryHttpMessageHandler(() => new LlmHttpTestHandler());
+                services.AddHttpClient<DERP.Llm.LlmHealthCheck>().ConfigurePrimaryHttpMessageHandler(() => LlmRequests);
+            });
 
             if (configurationOverrides.Count > 0)
             {

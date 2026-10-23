@@ -20,27 +20,26 @@ public interface ITaxProvider
 public sealed class TaxProviderException(string message, Exception inner) : Exception(message, inner);
 
 public sealed record StubTaxRate(string Jurisdiction, string TaxType, [property: System.Text.Json.Serialization.JsonRequired] decimal Rate);
-public sealed class StubTaxProvider(IReadOnlyList<StubTaxRate> rates, bool shippingTaxable = true) : ITaxProvider
+public sealed class StubTaxProvider(IReadOnlyList<StubTaxRate> rates, bool shippingTaxable = true,
+    IReadOnlyList<StubTaxExemption>? exemptions = null) : ITaxProvider
 {
-    public static StubTaxProvider FromJson(string? json, bool shippingTaxable = true) =>
-        new(string.IsNullOrWhiteSpace(json) ? [] : JsonSerializer.Deserialize<StubTaxRate[]>(json,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? throw new ArgumentException("Tax stub rates must be an array."), shippingTaxable);
+    public static StubTaxProvider FromJson(string? json, bool shippingTaxable = true, string? exemptionsJson = null) =>
+        new(StubTaxOptions.Parse<StubTaxRate>(json), shippingTaxable, StubTaxOptions.Parse<StubTaxExemption>(exemptionsJson));
 
     public Task<TaxResult> Calculate(TaxRequest request, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        if (rates.Any(r => r is null || string.IsNullOrWhiteSpace(r.Jurisdiction) || string.IsNullOrWhiteSpace(r.TaxType)
-            || r.Jurisdiction.Length > 200 || r.TaxType.Length > 100 || r.Rate < 0 || r.Rate > 1 || decimal.Round(r.Rate, 8) != r.Rate)
-            || rates.Select(r => (r.Jurisdiction, r.TaxType)).Distinct().Count() != rates.Count)
-            throw new ArgumentException("Stub rates require unique jurisdiction/type pairs and rates from zero to one with at most eight decimals.");
+        StubTaxOptions.ValidateRates(rates);
+        StubTaxOptions.ValidateExemptions(exemptions ?? []);
+        var exemption = exemptions?.SingleOrDefault(e => e.CustomerId == request.CustomerId);
         var effective = rates.Count == 0 ? new[] { new StubTaxRate("SIMULATED-NO-RATES", "stub", 0) } : rates;
         var components = request.Lines.SelectMany(line => effective.Select(rate =>
         {
-            var taxable = line.IsShipping && !shippingTaxable ? 0 : line.Amount;
+            var taxable = exemption is not null || (line.IsShipping && !shippingTaxable) ? 0 : line.Amount;
             return new TaxComponent(line.Reference, rate.Jurisdiction, rate.TaxType, taxable, rate.Rate,
                 decimal.Round(taxable * rate.Rate, 2, MidpointRounding.AwayFromZero));
         })).ToArray();
-        return Task.FromResult(new TaxResult("stub", "1", request.RequestId.ToString(), true, components,
-            JsonSerializer.Serialize(new { Warning = "Simulated rates only; not tax advice or jurisdiction determination.", Rates = effective, shippingTaxable })));
+        return Task.FromResult(new TaxResult("stub", exemption is null ? "1" : "2", request.RequestId.ToString(), true, components,
+            JsonSerializer.Serialize(new { Warning = "Simulated rates only; not tax advice or jurisdiction determination.", Rates = effective, shippingTaxable, Exemption = exemption })));
     }
 }

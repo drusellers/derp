@@ -350,6 +350,11 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("numeric(19,4)")
                         .HasColumnName("unit_cost");
 
+                    b.Property<string>("VendorItemNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("vendor_item_number");
+
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid")
@@ -553,6 +558,10 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("character varying(200)")
                         .HasColumnName("created_by");
 
+                    b.Property<bool>("IsPreferred")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_preferred");
+
                     b.Property<Guid>("ItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
@@ -570,9 +579,20 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("character varying(200)")
                         .HasColumnName("modified_by");
 
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("unit_price");
+
                     b.Property<Guid>("VendorId")
                         .HasColumnType("uuid")
                         .HasColumnName("vendor_id");
+
+                    b.Property<string>("VendorItemNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("vendor_item_number");
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
@@ -581,14 +601,20 @@ namespace DERP.Migrations.Migrations.Purchasing
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ItemId");
+                    b.HasIndex("ItemId")
+                        .IsUnique()
+                        .HasFilter("is_preferred");
 
                     b.HasIndex("VendorId", "ItemId")
                         .IsUnique();
 
                     b.ToTable("supplier_items", "purchasing", t =>
                         {
+                            t.HasCheckConstraint("ck_supplier_item_number", "btrim(vendor_item_number) <> '' AND vendor_item_number = btrim(vendor_item_number)");
+
                             t.HasCheckConstraint("ck_supplier_lead_days", "lead_time_days BETWEEN 0 AND 3650");
+
+                            t.HasCheckConstraint("ck_supplier_price", "unit_price >= 0 AND unit_price <> 'NaN'::numeric");
                         });
                 });
 

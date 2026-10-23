@@ -11,7 +11,12 @@ namespace DERP.Web.Api;
 public static class PlanningApiEndpoints
 {
     public sealed record ScheduleRequest(Guid CommandId, Guid LocationId, DateOnly ExpectedDate);
-    public sealed record SupplierRequest([property: System.Text.Json.Serialization.JsonRequired] int LeadTimeDays);
+    public sealed record SupplierRequest(
+        [property: System.Text.Json.Serialization.JsonRequired] int LeadTimeDays,
+        [property: System.Text.Json.Serialization.JsonRequired] decimal UnitPrice,
+        [property: System.Text.Json.Serialization.JsonRequired] string VendorItemNumber,
+        [property: System.Text.Json.Serialization.JsonRequired] bool IsPreferred,
+        [property: System.Text.Json.Serialization.JsonRequired] Guid ExpectedVersion);
 
     public static IEndpointRouteBuilder MapPlanningApi(this IEndpointRouteBuilder endpoints)
     {
@@ -35,7 +40,8 @@ public static class PlanningApiEndpoints
             RequireId(vendorId); RequireId(itemId);
             if (request.LeadTimeDays is < 0 or > 3650) throw new ArgumentException("Lead time must be 0–3650 calendar days.");
             return Results.Ok(ApiDocument<object>.Create(await (await processes.Purchasing(false, ct))
-                .SetSupplierItem(vendorId, itemId, request.LeadTimeDays, ct)));
+                .SetSupplierItem(vendorId, itemId, request.LeadTimeDays, request.UnitPrice, request.VendorItemNumber,
+                    request.IsPreferred, request.ExpectedVersion, ct)));
         });
         api.MapPost("/purchasing/orders/{orderId:guid}/lines/{lineId:guid}/schedule/preview",
             async (Guid orderId, Guid lineId, ScheduleRequest request, WebProcesses processes, CancellationToken ct) =>

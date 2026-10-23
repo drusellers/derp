@@ -1,33 +1,113 @@
 @page "/planning/proposals/{id:guid}"
 @model DERP.Web.Pages.Planning.Proposals.DetailsModel
+@using DERP.Web.Pages
 @{ ViewData["Title"] = "Purchase proposal"; }
-<h1>Purchase proposal</h1>
+<header class="proposal-header">
+    <p class="eyebrow">Purchase planning · Recommendation</p>
+    <h1>Purchase proposal</h1>
+    <p class="muted">Retained buying advice—not reserved stock or an accepted purchase order.</p>
+</header>
 <div asp-validation-summary="All"></div>
 @if (Model.Detail is { } detail)
 {
     var p = detail.Proposal;
-    <p>@p.Id · Need @p.NeedDate · Quantity @p.Quantity · Converted @p.ConvertedQuantity · Superseded @p.Superseded</p>
-    <p>Item @p.ItemId / location @p.LocationId / version @p.Version</p>
-    <h2>SO demand coverage</h2>
-    <ul>@foreach (var link in p.Coverage())
-    {
-        <li><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@link.OrderId">SO @link.OrderId</a> / line @link.LineId: @link.Quantity</li>
-    }</ul>
-    <h2>Converted PO lineage</h2>
-    <ul>@foreach (var link in detail.Allocations)
-    {
-        <li><a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@link.PurchaseOrderId">PO @link.PurchaseOrderId</a> / line @link.PurchaseOrderLineId: @link.Quantity
-            <details><summary>Allocated demand</summary><pre>@link.CoverageJson</pre></details></li>
-    }</ul>
-    <h2>Recorded command history</h2>
-    @foreach (var operation in detail.History)
-    {
-        var result = operation.Result();
-        <h3>@operation.Operation — @result.Evaluation.Outcome</h3>
-        <p>@operation.CreatedAt / @operation.Actor / command @operation.Id / @result.Evaluation.GraphId v@result.Evaluation.DefinitionVersion</p>
-        <ul>@foreach (var step in result.Evaluation.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
-        <details><summary>Retained execution evidence (not today's facts)</summary><pre>@operation.EvidenceJson</pre></details>
-    }
-    <details><summary>Original planning evidence</summary><pre>@p.EvidenceJson</pre></details>
+    var status = p.Superseded ? "Superseded" : p.Remaining == 0 ? "Fully converted" : p.ConvertedQuantity > 0 ? "Partly converted" : "Not converted";
+    <p>
+        @if (Model.ItemLabel is { } item) { <a asp-page="/MasterData/Items/Details" asp-route-id="@p.ItemId">@item</a> }
+        else { <span>Item unavailable</span> }
+        <span> at </span>
+        @if (Model.LocationLabel is { } location) { <a asp-page="/MasterData/Locations/Edit" asp-route-id="@p.LocationId">@location</a> }
+        else { <span>Location unavailable</span> }
+    </p>
+    <partial name="_StatusBar" model='new StatusBar("Proposal facts",
+        new("Recommendation", status, true), new("Need date", p.NeedDate.ToString("dd MMM yyyy")),
+        new("Recommended", DetailsModel.Quantity(p.Quantity)), new("Converted", DetailsModel.Quantity(p.ConvertedQuantity)),
+        new("Remaining to convert", DetailsModel.Quantity(p.Remaining)))' />
+    <section class="workflow-hint" aria-labelledby="proposal-next">
+        <h2 id="proposal-next">Where to go next</h2>
+        @if (p.Superseded)
+        {
+            <p>A later refresh replaced this recommendation. Existing purchase-order links remain part of its history. Review current recommendations in the workspace.</p>
+        }
+        else if (p.Remaining == 0)
+        {
+            <p>All recommended quantity has been converted. Follow the linked purchase orders to review their current status and continue purchasing.</p>
+        }
+        else
+        {
+            <p>Review current demand in the workspace, then select a vendor, quantity and agreed cost to create a draft purchase order. Conversion rechecks current facts; this recommendation is not approval to buy.</p>
+        }
+        <a asp-page="Index" asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode">Review purchase planning workspace →</a>
+    </section>
+    <div class="planning-review">
+        <section class="planning-section" aria-labelledby="proposal-demand">
+            <h2 id="proposal-demand">Sales demand covered</h2>
+            <p class="proposal-help">Demand behind the original recommendation; not a stock reservation.</p>
+            @if (p.Coverage().Count == 0) { <p>No sales demand links were retained.</p> }
+            else
+            {
+                <div class="table-scroll"><table>
+                    <thead><tr><th>Sales order</th><th>Line</th><th class="number">Quantity</th></tr></thead>
+                    <tbody>@foreach (var link in p.Coverage())
+                    {
+                        <tr><td>@if (Model.SalesNumbers.TryGetValue(link.OrderId, out var number))
+                            { <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@link.OrderId">Sales order @number</a> }
+                            else { <span>Sales order unavailable</span> }</td>
+                            <td>@(Model.SalesLines.TryGetValue(link.LineId, out var line) ? line.ToString() : "Unavailable")</td>
+                            <td class="number">@DetailsModel.Quantity(link.Quantity)</td></tr>
+                    }</tbody>
+                </table></div>
+            }
+        </section>
+        <section class="planning-section" aria-labelledby="proposal-purchases">
+            <h2 id="proposal-purchases">Linked purchase orders</h2>
+            @if (detail.Allocations.Count == 0)
+            {
+                <p>No purchase orders created from this proposal yet.</p>
+                <p class="proposal-help">Converting a selection creates a draft PO, not an accepted commitment.</p>
+            }
+            else
+            {
+                <ul class="task-list">@foreach (var link in detail.Allocations)
+                {
+                    <li>@if (Model.PurchaseNumbers.TryGetValue(link.PurchaseOrderId, out var number))
+                        { <a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@link.PurchaseOrderId">Purchase order @number</a> }
+                        else { <span>Purchase order unavailable</span> }
+                        <p>@DetailsModel.Quantity(link.Quantity) converted · retained allocation, not current PO status</p>
+                        <details><summary>Allocation evidence</summary><p>PO line <code>@link.PurchaseOrderLineId</code></p><pre>@link.CoverageJson</pre></details>
+                    </li>
+                }</ul>
+            }
+        </section>
+    </div>
+    <section class="planning-section proposal-history" aria-labelledby="proposal-history">
+        <h2 id="proposal-history">Operation history</h2>
+        <p class="proposal-help">What happened at execution time. These checks are retained history, not a preview of today's facts.</p>
+        @if (detail.History.Count == 0) { <p>No operations were retained.</p> }
+        @foreach (var operation in detail.History)
+        {
+            var result = operation.Result();
+            <article class="proposal-history__entry">
+                <h3>@DetailsModel.OperationLabel(operation.Operation) <span class="muted">— @result.Evaluation.Outcome</span></h3>
+                <p class="proposal-help"><time datetime="@operation.CreatedAt.ToString("O")">@operation.CreatedAt.ToUniversalTime().ToString("dd MMM yyyy · HH:mm 'UTC'")</time> · @operation.Actor</p>
+                <h4>Decision checks</h4>
+                <ul class="proposal-checks">@foreach (var step in result.Evaluation.Steps)
+                {
+                    <li><span>@step.Explanation</span><strong>@step.State</strong></li>
+                }</ul>
+                <details><summary>Technical details and retained execution evidence</summary>
+                    <dl><dt>Command ID</dt><dd><code>@operation.Id</code></dd>
+                        <dt>Operation</dt><dd>@operation.Operation</dd>
+                        <dt>Graph</dt><dd>@result.Evaluation.GraphId · version @(result.Evaluation.DefinitionVersion)</dd></dl>
+                    <pre>@operation.EvidenceJson</pre>
+                </details>
+            </article>
+        }
+    </section>
+    <details class="proposal-diagnostics"><summary>Proposal identifiers and original planning evidence</summary>
+        <dl><dt>Proposal ID</dt><dd><code>@p.Id</code></dd><dt>Item ID</dt><dd><code>@p.ItemId</code></dd>
+            <dt>Location ID</dt><dd><code>@p.LocationId</code></dd><dt>Version</dt><dd><code>@p.Version</code></dd></dl>
+        <p class="proposal-help">Original planning evidence is retained unchanged, even after later refreshes.</p>
+        <pre>@p.EvidenceJson</pre>
+    </details>
 }
-<a asp-page="Index">Purchase planning workspace</a>

@@ -1,0 +1,20 @@
+@page "/setup/roles"
+@{ ViewData["Title"] = "ERP roles"; }
+<h1>ERP roles</h1>
+<p>Who owns each part of the ERP? These business responsibilities explain the handoffs in our processes and decision graphs.</p>
+<p>One person can wear several hats. These are not login accounts or security permissions; naming a contact does not grant access.</p>
+<p><a asp-page="/FunctionalDesign/Index">Open Functional design</a> and start <strong>ERP roles and contacts</strong> to record a primary name and email for each role. Contacts remain in that interview and its retained history; they are not a live employee directory or notification routing list.</p>
+<div class="erp-role-grid">
+@foreach (var role in DERP.Abstractions.ErpRoles.All)
+{
+    <section class="erp-role-card" id="@role.Id" style="--role-color: @role.Color">
+        <header class="role-action-header">
+            <p class="erp-role-card__label">Business role</p>
+            <h2 class="erp-role-card__name"><partial name="_RoleBadge" model="role" /></h2>
+        </header>
+        <p>@role.Responsibility</p>
+    </section>
+}
+</div>
+<p>Each role has a consistent color and Font Awesome duotone icon. Labels remain visible when icons cannot load, and color never replaces the role name. Graph success and blocked states keep their separate meaning.</p>
+<p><a asp-page="DecisionGraphs">Explore decision graphs</a></p>

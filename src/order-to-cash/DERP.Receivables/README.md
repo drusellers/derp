@@ -1,5 +1,11 @@
 # DERP.Receivables
 
+Order-local cash entry records nullable immutable `SourceOrderId` on receipts. It means
+“started from this order,” not funded, assigned, reserved or settled. Existing rows remain null.
+The process recording boundary authorizes the order, checks its partner, saves origin atomically
+and includes origin in replay matching. EF guards and deployment triggers prohibit later changes;
+a restrictive cross-schema FK retains the source order. See [order workspace UI](../../../docs/ui-design.md#order-centered-department-actions).
+
 Customer subledger in PostgreSQL schema `receivables`:
 
 - `invoices`: customer UUID/name snapshot, source sales order, invoice/due dates, rounded total, Draft/Posted/Cancelled state, accounting date and GL journal link, plus draft cancellation actor/time/reason.

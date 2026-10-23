@@ -6,6 +6,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | --- | --- | --- |
 | SystemDbContext | system | none (database extensions and migration history only) |
 | ConfigurationDbContext | configuration | configuration_entries |
+| LlmDbContext | llm | catalog_providers, catalog_models, catalog_state, approved_models, profiles, profile_entries, environment_defaults |
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers, ship_tos, bill_tos |
 | VendorsDbContext | vendors | vendors |
@@ -21,6 +22,16 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | FunctionalDesignDbContext | functional_design | sessions, operations |
 
 The System context runs first and enables `vector` before `pg_search`; these are database-wide prerequisites. Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
+
+## Order cash origin
+
+The additive Receivables and Payables `CashOrderOrigin` migrations add nullable, indexed
+`source_order_id` references on receipts/payments, restrictive FKs to their owning process order,
+and triggers rejecting later origin changes (including null-to-value changes). Existing rows
+remain null; no reference-text backfill, funding assignment or journal is created.
+Apply these migrations before deploying the inline order workspace. Origin is provenance,
+not order funding; the existing assignment/application tables and posting rules are unchanged.
+Fresh-schema/idempotent-SQL tests and a pre-origin cash upgrade test cover this addition.
 
 ## pg_search bootstrap
 

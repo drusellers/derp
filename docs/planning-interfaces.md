@@ -1,6 +1,6 @@
 # Planning interfaces
 
-Shortage inquiry, PO scheduling/previews and supplier-item lead-time maintenance are available through
+Shortage inquiry, PO scheduling/previews and vendor/item flat-price and lead-time maintenance are available through
 CLI, JSON HTTP operations and Razor Pages. They use the Planning/Purchasing boundaries. The subsequent [purchase proposals](purchase-proposals.md)
 workflow adds explicit persisted refresh and draft PO conversion through all three interfaces, with a new
 Planning migration. No reservations, automatic buying or background engine.
@@ -16,7 +16,7 @@ Help is offline. Add `--json` for the complete structured result.
 planning shortages --item WIDGET --location MAIN --date 2026-10-20 --json
 
 purchasing supplier-item list --item WIDGET --limit 100 --offset 0 --json
-purchasing supplier-item set --item WIDGET --vendor SUPPLY --lead-time-days 3 --actor buyer
+purchasing supplier-item set --item WIDGET --vendor SUPPLY --lead-time-days 3 --unit-price 5 --vendor-item-number SUP-WIDGET --version 00000000-0000-0000-0000-000000000000 --actor buyer
 
 purchasing order preview-schedule ORDER_UUID --line LINE_UUID --location MAIN --expected-date 2026-10-23 --json
 purchasing order schedule ORDER_UUID --line LINE_UUID --location MAIN --expected-date 2026-10-23 --command-id COMMAND_UUID --actor buyer
@@ -45,7 +45,7 @@ Resource descriptions are discoverable at `GET /api/schema`, with entry links at
 | --- | --- | --- |
 | GET | `/api/planning/shortages` | Required query: `itemId`, `locationId`, `planningDate` |
 | GET | `/api/purchasing/supplier-items` | Required `itemId`; optional `limit` (default 100), `offset` (default 0) |
-| PUT | `/api/purchasing/supplier-items/{vendorId}/{itemId}` | JSON: `{"leadTimeDays":3}` |
+| PUT | `/api/purchasing/supplier-items/{vendorId}/{itemId}` | JSON: `{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}` |
 | POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule/preview` | JSON: `{"locationId":"UUID","expectedDate":"2026-10-23"}` |
 | POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule` | Same JSON plus required `commandId` UUID |
 
@@ -72,7 +72,7 @@ fetch `GET /api/antiforgery`, retain the cookie and send `data.requestToken` in 
 base=http://localhost:5000 # substitute the host's actual listening URL
 token=$(curl -fsS -c /tmp/derp-cookies "$base/api/antiforgery" | jq -r '.data.requestToken')
 curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: application/json' \
-  -X PUT "$base/api/purchasing/supplier-items/VENDOR_UUID/ITEM_UUID" -d '{"leadTimeDays":3}'
+  -X PUT "$base/api/purchasing/supplier-items/VENDOR_UUID/ITEM_UUID" -d '{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}'
 ```
 
 ## Web UI
@@ -80,7 +80,7 @@ curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: appli
 - `/planning/shortages`: item number, location code and planning date; on-hand, total shortages,
   completeness/issues, time-phased demand/coverage, source references, unused supply, supplier
   order-by/expedite timing and retained snapshot versions.
-- `/procure-to-pay/supplier-items`: paged supplier-link inquiry (50 rows) and audited lead-time upsert.
+- `/procure-to-pay/supplier-items`: paged inquiry by item or vendor (50 rows), prefilled catalog edits and stale-save protection; see [vendor/item pricing](vendor-item-pricing.md).
   Inactive vendors remain visible but cannot be used for new setup updates.
 - `/procure-to-pay/orders/{id}`: existing scheduling command plus **Preview line schedule (read-only)**,
   with graph/version and evaluated decisions; current schedules appear in Logistics.
@@ -94,7 +94,7 @@ The planning date anchors a **current snapshot**, not historical stock as of tha
 movements participate in current on-hand. Stock is pooled by need date/location without reservations.
 Only unreceived accepted POs with eligible schedules supply incoming quantities; overdue receipts,
 missing schedules and missing eligible suppliers surface as issues rather than invented coverage.
-Supplier order-by dates use calendar days, with no purchase price or preferred vendor inferred.
+Supplier order-by dates use calendar days. Catalog price, vendor SKU and explicit preference are exposed without changing shortage math; preferred source is only a buyer-changeable UI default.
 
 See [fulfillment and planning](fulfillment-and-planning.md) for netting and authorization semantics,
 and [purchase proposals](purchase-proposals.md) for the implemented buyer-reviewed follow-on.

@@ -1,0 +1,19 @@
+@model DERP.Web.Pages.WritePageModel
+@if (Model.PostingConfigurationKey is not null)
+{
+    <div class="validation-summary-errors" role="alert">
+        <ul>
+        @foreach (var error in Model.ModelState.Values.SelectMany(value => value.Errors))
+        {
+            <li>@error.ErrorMessage</li>
+        }
+        </ul>
+        <p><a asp-page="/Settings/SalesPosting">Configure sales posting accounts <span aria-hidden="true">→</span></a></p>
+        <p>Choose the posting accounts and save the settings. Allow up to 30 seconds for the host to reload, then return here to retry. Environment or command-line overrides may still take precedence.</p>
+        <p><a asp-page="/Finance/Accounts/Index">Find or maintain GL accounts</a></p>
+    </div>
+}
+else
+{
+    <div asp-validation-summary="All" role="alert"></div>
+}

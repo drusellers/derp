@@ -1,0 +1,39 @@
+@page "/llm/providers"
+@model DERP.Web.Pages.Llm.ProvidersModel
+@{ ViewData["Title"] = "LLM provider connections"; }
+<h1>Provider connections</h1>
+<p><a asp-page="Index">LLM management</a> · <a asp-page="Models">Approved models</a> · <a asp-page="Profiles/Index">Profiles</a></p>
+<p>Editing <strong>@Model.Scope</strong>; global connection values may be inherited. Environment/CLI overrides still win and host reload may take 30 seconds. Profiles do not inherit across environments.</p>
+<p class="notice">Keys are plaintext in the central database. Protect database access/backups. This development host has permissive authorization; do not expose it publicly.</p>
+@if (Model.SavedMessage is not null) { <p role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.TestResult is { } result) { <p role="status">@(result.Success ? "Test passed" : "Test failed"): @result.Message (@result.ElapsedMilliseconds ms)</p> }
+<form method="post" class="editor" autocomplete="off">
+<input asp-for="Input.ExpectedVersion" type="hidden" />
+@for (var i = 0; i < Model.Input.Providers.Count; i++) {
+    var p = Model.Input.Providers[i]; var saved = Model.Current.Providers.Single(s => s.Provider == p.Provider);
+    <fieldset>
+    <legend>@p.Provider</legend>
+    <input asp-for="Input.Providers[i].Provider" type="hidden" />
+    <label asp-for="Input.Providers[i].BaseUrl">HTTPS API root</label><input asp-for="Input.Providers[i].BaseUrl" />
+    <p>Saved endpoint: @saved.BaseUrl.Value · source: @ProvidersModel.Source(saved.BaseUrl.SourceEnvironment)</p>
+    <p>Effective endpoint: @Model.RuntimeEndpoint(p.Provider) · effective key: @(Model.RuntimeKeySet(p.Provider) ? "Set (hidden)" : "Not set")</p>
+    <p>Database key: @(saved.ApiKey.IsSet ? "Set (hidden)" : "Not set") · source: @ProvidersModel.Source(saved.ApiKey.SourceEnvironment)</p>
+    <label asp-for="Input.Providers[i].ApiKey">Replace API key (blank preserves)</label><input asp-for="Input.Providers[i].ApiKey" type="password" value="" autocomplete="new-password" />
+    <label><input asp-for="Input.Providers[i].ClearApiKey" /> Clear scoped key and block inherited credentials</label>
+    @if (!string.IsNullOrEmpty(saved.Model.Value)) { <p>Legacy model suggestion: @saved.Model.Value. It is not approved; <a asp-page="Model" asp-route-provider="@p.Provider" asp-route-modelId="@saved.Model.Value">review explicitly</a>.</p> }
+    </fieldset>
+}
+<button type="submit">Save connections</button>
+</form>
+<p>Legacy default provider (@Model.Current.DefaultProvider.Value) is not a profile default. <a asp-page="Profiles/Index">Choose a default profile</a>.</p>
+<h2>Explicit billable diagnostics</h2>
+<p>Each test makes one bounded request using the selected approved model and saved database endpoint/key. Unsaved edits and host overrides are ignored. Failures may still incur charges. A successful test is not production readiness.</p>
+@foreach (var a in Model.Approvals.Where(a => a.Approval.IsApproved)) {
+<form method="post" asp-page-handler="Test" autocomplete="off">
+<input type="hidden" name="approvalId" value="@a.Approval.Id" />
+<input type="hidden" name="expectedApprovalVersion" value="@a.Approval.Version" />
+<input type="hidden" name="expectedConnectionVersion" value="@Model.Current.Version" />
+<button type="submit">Test @a.Approval.Provider / @a.Approval.ModelId (billable)</button>
+</form>
+}

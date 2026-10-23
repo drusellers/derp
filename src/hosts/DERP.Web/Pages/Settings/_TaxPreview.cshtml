@@ -1,0 +1,10 @@
+@model DERP.Tax.TaxResult
+    <h3>Unsaved simulation preview</h3>
+    <p><strong>Example tax: @Model.Components.Sum(c => c.Amount).ToString("N2")</strong></p>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Line</th><th>Jurisdiction</th><th>Type</th><th>Taxable amount</th><th>Rate (%)</th><th>Tax</th></tr></thead>
+        <tbody>@foreach (var component in Model.Components)
+        { <tr><td>@component.LineReference</td><td>@component.Jurisdiction</td><td>@component.TaxType</td><td>@component.TaxableAmount.ToString("N2")</td><td>@((component.Rate * 100).ToString("0.######"))</td><td>@component.Amount.ToString("N2")</td></tr> }
+        </tbody>
+    </table></div>
+    <details><summary>Calculation evidence (simulation)</summary><pre>@Model.EvidenceJson</pre></details>

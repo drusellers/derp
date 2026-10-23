@@ -1,0 +1,127 @@
+@page "/functional-design/learn/general-ledger"
+@{ ViewData["Title"] = "Why DERP asks for GL accounts"; }
+<article class="gl-guide">
+    <p class="eyebrow">Functional design · Learn why</p>
+    <h1>Why DERP asks for GL accounts</h1>
+    <p>The general ledger (GL) is your accounting summary: what the business owns, owes and earns.
+        These questions tell DERP <strong>where to record each part of a sale or customer payment</strong>.
+        You are choosing existing accounts, not entering amounts or moving money.</p>
+    <nav aria-label="General ledger guide">
+        <ul>
+            <li><a href="#chart-of-accounts">Chart of accounts: the starting point</a></li>
+            <li><a href="#receivables">Receivables: money customers owe</a></li>
+            <li><a href="#revenue">Revenue: what you earned</a></li>
+            <li><a href="#cash">Cash: money received</a></li>
+            <li><a href="#shipping-revenue">Shipping revenue: delivery charges</a></li>
+            <li><a href="#tax-payable">Tax payable: tax owed, not income</a></li>
+            <li><a href="#worked-example">See the entries together</a></li>
+            <li><a href="#applying-mappings">What saving and applying actually do</a></li>
+        </ul>
+    </nav>
+
+    <section id="chart-of-accounts" aria-labelledby="chart-title">
+        <h2 id="chart-title">Chart of accounts: the starting point</h2>
+        <p>Your chart of accounts is the named list of accounting buckets used in reports.
+            An <strong>Asset</strong> account holds things the business owns or is owed;
+            a <strong>Liability</strong> account holds amounts it owes others;
+            a <strong>Revenue</strong> account records income earned.</p>
+        <p>The interview needs this list before it can connect sales activity to accounting.
+            Saying “Yes” does not create accounts, load opening balances or skip validation.
+            Each selected account must already exist, be active and have the required type.</p>
+        <p><a asp-page="/Finance/Accounts/Index">View the chart of accounts</a>.
+            Use accounts agreed with the person responsible for your books; account numbers are identifiers, not universal accounting rules.</p>
+    </section>
+
+    <section id="receivables" aria-labelledby="receivables-title">
+        <h2 id="receivables-title">Receivables: money customers owe</h2>
+        <p>Choose an <strong>Asset</strong> account for Accounts Receivable (AR).
+            When you post a customer invoice, DERP increases this account by the full invoice total,
+            including shipping and tax. You have a claim on the customer, even though cash may not have arrived yet.</p>
+        <p>Posting a customer receipt reduces AR. Customer and invoice records track who owes what;
+            this GL control account holds the combined accounting balance. Applying a posted receipt to an invoice
+            allocates that payment and creates no additional GL entry.</p>
+        <p><strong>Why this matters:</strong> using the same account for invoices and receipts lets the customer records
+            reconcile to the ledger. Do not switch a used AR account as a shortcut: existing activity requires an accounting migration and reconciliation plan.</p>
+    </section>
+
+    <section id="revenue" aria-labelledby="revenue-title">
+        <h2 id="revenue-title">Revenue: what you earned</h2>
+        <p>Choose a <strong>Revenue</strong> account for merchandise or services.
+            Posting an invoice credits this account for its merchandise/service subtotal.
+            DERP records revenue at invoice posting in this sales flow, not when a draft is saved or a customer pays.</p>
+        <p><strong>Why this matters:</strong> keeping earned sales separate from cash, shipping revenue and tax
+            makes the sales total meaningful. Payment is not a second sale.
+            This mapping does not implement deferred revenue or a subscription revenue-recognition schedule.</p>
+    </section>
+
+    <section id="cash" aria-labelledby="cash-title">
+        <h2 id="cash-title">Cash: money received</h2>
+        <p>Choose an <strong>Asset</strong> account representing the cash or bank balance used for customer receipts.
+            Posting a receipt increases Cash and reduces AR by the receipt amount.
+            Posting an invoice alone does not increase Cash.</p>
+        <p><strong>Why this matters:</strong> sales and cash collection happen at different times.
+            A posted, unapplied receipt already affects Cash and AR; applying it later only identifies which invoice it settles.
+            A receipt received before an invoice can therefore leave a customer credit in AR.</p>
+        <p>This selection does not connect to a bank, charge a card or transfer funds.
+            Post receipts only for money actually received. In this version, Sales and Purchasing must use the same
+            Cash account when Purchasing is configured; the interview does not set up separate bank accounts per payment method.</p>
+    </section>
+
+    <section id="shipping-revenue" aria-labelledby="shipping-title">
+        <h2 id="shipping-title">Shipping revenue: delivery charges</h2>
+        <p>Choose a separate <strong>Revenue</strong> account for shipping charges billed to customers.
+            When an invoice includes shipping, posting credits this account for that shipping amount.</p>
+        <p><strong>Why this matters:</strong> charging a customer for delivery is income; paying a carrier is a separate expense.
+            This account is not the carrier’s payable or a freight-expense account.
+            Keeping it separate also lets you distinguish product/service revenue from delivery charges.</p>
+        <p>The interview asks for this mapping when you choose manual shipping charges.
+            Saying “No” skips the follow-up; it does not disable shipping commands or remove an existing mapping.</p>
+    </section>
+
+    <section id="tax-payable" aria-labelledby="tax-title">
+        <h2 id="tax-title">Tax payable: tax owed, not income</h2>
+        <p>Choose a <strong>Liability</strong> account for sales tax collected from customers.
+            Posting a taxed invoice credits this account for its tax amount, while AR includes that tax in the customer’s total.</p>
+        <p><strong>Why this matters:</strong> tax collected is owed to a tax authority, not earned revenue.
+            Keeping it separate prevents overstating sales income. Receiving the customer’s payment does not clear this liability;
+            remitting tax is a separate process, not something this interview performs.</p>
+        <p>The simulated-tax questionnaire requires an explicit mapping even for a zero-rate test so later nonzero test invoices
+            have a known destination. Selecting an account does not determine legal rates, exemptions or filing obligations.
+            The stub is a simulation, not a live tax service or proof of compliance.</p>
+    </section>
+
+    <section id="worked-example" aria-labelledby="example-title">
+        <h2 id="example-title">See the entries together</h2>
+        <p>Illustrative amounts: merchandise/services 100, shipping 10 and simulated tax 5.
+            The customer owes 115. “Debit” and “credit” are the two sides of a balanced journal:
+            here, debits increase Cash/AR, and credits increase Revenue/Tax Payable or reduce AR.</p>
+        <div class="table-scroll" role="region" aria-label="Example sales accounting entries" tabindex="0">
+            <table>
+                <caption>Illustration only — no documents or entries are created</caption>
+                <thead><tr><th>Event</th><th>Debit</th><th>Credit</th></tr></thead>
+                <tbody>
+                    <tr><td>Save or accept an order; prepare a draft invoice</td><td>No GL entry</td><td>No GL entry</td></tr>
+                    <tr><td>Post the invoice</td><td>AR 115</td><td>Revenue 100; Shipping Revenue 10; Tax Payable 5</td></tr>
+                    <tr><td>Post a receipt for the full payment</td><td>Cash 115</td><td>AR 115</td></tr>
+                    <tr><td>Apply that receipt to the invoice</td><td>No additional GL entry</td><td>No additional GL entry</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>After full payment, AR returns to zero for this example. Cash has increased by 115,
+            revenue by 110 in total, and the tax liability remains 5 until separately remitted.
+            Shipping stock is quantity-only in the current flow; it does not create an inventory-cost or cost-of-goods-sold journal.</p>
+    </section>
+
+    <section id="applying-mappings" aria-labelledby="applying-title">
+        <h2 id="applying-title">What saving and applying actually do</h2>
+        <p><strong>Save answer</strong> keeps a draft choice. Only reviewing and explicitly applying a valid plan
+            writes the selected database-scoped mappings. Applying them does not post invoices or receipts,
+            create accounts or opening balances, rewrite historical journals, or move money.</p>
+        <p>Posting roles must use distinct accounts: AR, Cash, merchandise/service Revenue,
+            Shipping Revenue and Tax Payable are different jobs. The Sales/Purchasing shared-Cash check is a separate requirement.
+            DERP checks account types and availability again; choosing an account is not permission to bypass posting rules.</p>
+        <p>Environment scope and runtime overrides still apply. A successfully applied database configuration
+            is not a guarantee of runtime or production readiness. If these choices affect existing books,
+            review them with the person responsible for accounting before applying.</p>
+    </section>
+</article>

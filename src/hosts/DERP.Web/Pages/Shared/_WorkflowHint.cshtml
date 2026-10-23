@@ -1,0 +1,18 @@
+@model DERP.Web.Pages.WorkflowHint
+@{ var compact = ViewData["Compact"] is true; }
+<aside class="workflow-hint" aria-labelledby="@(compact ? null : "workflow-hint-title")" aria-label="@(compact ? Model.Title : null)">
+    @if (!compact)
+    {
+        <p class="operation-lesson__label">Where to go next</p>
+        <h3 id="workflow-hint-title">@Model.Title</h3>
+    }
+    <p>@Model.Explanation</p>
+    @if (Model.Page is not null && ViewData["HideExploreLink"] is not true)
+    {
+        <p><partial name="_WorkflowHintLink" model="Model" /></p>
+    }
+    @if (!compact)
+    {
+        <p class="decision-action__help">A learning suggestion from current facts, not an approval. Other paths may be valid; commands always recheck the rules.</p>
+    }
+</aside>

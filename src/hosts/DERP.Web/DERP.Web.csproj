@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**;ClientApp/test-results/**;ClientApp/playwright-report/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
     <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
@@ -33,8 +35,27 @@
     <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
+    <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="..\..\configuration-data\DERP.FunctionalDesign\DERP.FunctionalDesign.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <GraphClientSource Include="ClientApp/src/**/*;ClientApp/build.mjs;ClientApp/tsconfig.json;ClientApp/package.json;ClientApp/package-lock.json" />
+    <Content Remove="wwwroot/dist/**" />
+    <Content Include="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/decision-graphs.js.LEGAL.txt;wwwroot/dist/elk-worker.min.js"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="RestoreGraphClient" BeforeTargets="BuildGraphClient"
+          Inputs="ClientApp/package.json;ClientApp/package-lock.json"
+          Outputs="ClientApp/node_modules/.package-lock.json">
+    <Exec WorkingDirectory="ClientApp" Command="npm ci --no-audit --no-fund" />
+  </Target>
+  <Target Name="BuildGraphClient" BeforeTargets="PrepareForBuild"
+          Inputs="@(GraphClientSource)"
+          Outputs="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/elk-worker.min.js">
+    <Exec WorkingDirectory="ClientApp" Command="npm run build" />
+  </Target>
 
 </Project>

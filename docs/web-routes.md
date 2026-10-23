@@ -5,6 +5,25 @@ Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, inc
 browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
 full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).
 
+## EDI
+
+**Setup → EDI X12 document support** and **Shared masters → Trading partners** expose the following routes.
+Trading partners remain independent profiles; customer/vendor relationships are deferred:
+
+- `/edi/documents`: generic envelope capabilities, the unsupported typed X12 document catalog and transport/automation limits.
+- `/edi/partners`: saved offline profiles, including inactive enrollments.
+- `/edi/partners/edit/{id?}`: enroll, edit and deactivate with antiforgery and optimistic version checks.
+- `/edi/partners/edit/{id}?handler=Export`: download the saved active profile in CLI-compatible JSON; read-only, not a send action.
+
+Profiles remain server-local JSON under the web content root at `App_Data/edi`, outside wwwroot;
+they are not company-database-scoped. Preserve this directory across host replacements and back it up.
+No live transport, typed transaction processing or customer/vendor linking is implied.
+The `edi-partner-enrollment` FDD records reviewed intent only. See [EDI](../src/integrations/DERP.EDI/README.md).
+
+## LLM management
+
+**Setup → LLM management** contains `/llm` overview, `/llm/providers` connections/diagnostics, `/llm/models` catalog/approvals, `/llm/models/edit/{id?}` custom/approved model maintenance, `/llm/profiles` defaults and `/llm/profiles/edit/{id?}` named System One/System Two selections. These are first-class management pages, not generic settings. `/settings/llm` redirects GET to providers and rejects old POSTs without mutation. See [LLM management](llm-management.md).
+
 ## Local dev/test mode
 
 Login is deliberately deferred while building the ERP model. The Web host explicitly uses the fixed
@@ -16,6 +35,19 @@ No database creation, migration or seeding occurs on web startup.
 Do not use `System` as an application namespace segment: .NET already owns that name. Host administration
 uses `DERP.Web.Operations`; shared extension migrations use `DERP.Migrations.Migrations.Bootstrap`.
 These namespace choices do not rename HTTP routes, database schemas, migration IDs or history tables.
+
+## Decision graph browser
+
+Setup → **Decision graphs** opens `/setup/decision-graphs`. Choose an operation from
+Order to cash, Procure to pay, Purchase proposals, Functional design or Stock.
+The page passes the owning module's executable definition to an isolated read-only React Flow
+viewer. ELK.js lays out nodes and orthogonal Yes/No branches in a web worker; React Flow provides
+pan, zoom, fit-to-view and a minimap. Bundles and the worker are served locally (no CDN).
+The text alternative and Mermaid source remain available without JavaScript or if layout fails.
+Viewing definitions does not require database access. Use `?process=sales&operation=SubmitOrder&version=1` for a specific
+retained definition; omitting version uses the current definition. Unknown definitions
+return 404, never a fallback to different rules. These are static definitions, not
+document previews, recorded evaluations or permission grants.
 
 ## General Ledger
 

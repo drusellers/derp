@@ -562,6 +562,10 @@ namespace DERP.Migrations.Migrations.Payables
                         .HasColumnType("character varying(200)")
                         .HasColumnName("reference");
 
+                    b.Property<Guid?>("SourceOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_order_id");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -582,6 +586,8 @@ namespace DERP.Migrations.Migrations.Payables
 
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("SourceOrderId");
 
                     b.HasIndex("VendorId");
 
@@ -869,6 +875,11 @@ namespace DERP.Migrations.Migrations.Payables
                     b.HasOne("DERP.Payables.JournalReference", null)
                         .WithMany()
                         .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.Payables.OrderReference", null)
+                        .WithMany()
+                        .HasForeignKey("SourceOrderId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DERP.Payables.VendorReference", null)

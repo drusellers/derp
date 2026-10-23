@@ -28,6 +28,67 @@ public sealed class DesignDocumentTests
         new DesignReference("gl-account", "4000", Guid.NewGuid(), Guid.NewGuid(), true, AccountType.Revenue),
         new DesignReference("gl-account", "2200", Guid.NewGuid(), Guid.NewGuid(), true, AccountType.Liability)
     }, []);
+    [TestCase("1100", true)]
+    [TestCase("4000", false)]
+    [TestCase("missing", false)]
+    public void Existing_scoped_mappings_are_checked_without_fabricating_answers(string number, bool completed)
+    {
+        var definition = DesignCatalog.Get("sales-tax-and-posting", 1);
+        var session = new DesignSession(Guid.NewGuid(), "Existing setup", definition, "Development");
+        DERP.Configuration.ConfigurationEntry Entry(string value, string scope) => new()
+        {
+            Key = "Sales:Accounts:Receivables", NormalizedKey = DERP.Configuration.ConfigurationKeys.NormalizeKey("Sales:Accounts:Receivables"),
+            Value = value, EnvironmentName = scope,
+        };
+        var facts = Facts() with { Configuration = [Entry("1100", ""), Entry(number, "Development"), Entry("4000", "Production")] };
+        var plan = DesignBindings.Plan(session, definition, facts, DateTimeOffset.UtcNow);
+        var current = plan.ExistingConfiguration.Single(c => c.QuestionId == "receivables-account");
+        Assert.That(current.Completed, Is.EqualTo(completed));
+        Assert.That(current.Value, Is.EqualTo(number));
+        Assert.That(current.SourceEnvironment, Is.EqualTo("Development"));
+        Assert.That(plan.Items.Single(i => i.QuestionId == "receivables-account").State, Is.EqualTo(completed ? "completed" : "unanswered"));
+        Assert.That(plan.Changes, Is.Empty);
+        Assert.That(session.Answers(), Is.Empty);
+        var changed = DesignBindings.Plan(session, definition, facts with { References = facts.References
+            .Select(r => r.Number == "1100" ? r with { IsActive = false, Version = Guid.NewGuid() } : r).ToArray() }, DateTimeOffset.UtcNow);
+        Assert.That(changed.ExistingConfiguration.Single(c => c.QuestionId == "receivables-account").Completed, Is.False);
+        Assert.That(changed.Fingerprint, Is.Not.EqualTo(plan.Fingerprint));
+    }
+
+    [Test]
+    public void Edi_enrollment_records_reviewed_intent_without_creating_profiles_or_enabling_transport()
+    {
+        var definition = DesignCatalog.Get("edi-partner-enrollment", 1);
+        Assert.That(definition.Questions.Select(q => q.Id),
+            Is.EqualTo(new[] { "partner-identifiers", "envelope-and-documents", "storage-and-verification" }));
+        Assert.That(definition.Questions.All(q => q.Binding == "review-note" && q.Markdown.Contains("Mapping notes:")), Is.True);
+        var session = new DesignSession(Guid.NewGuid(), "Offline EDI setup", definition, "");
+        var answers = definition.Questions.Select(q => Answer(q.Id, "Verified independently.")).ToArray();
+        session.ReplaceAnswers(answers);
+        Assert.That(DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow).CanApply, Is.False);
+        session.ReplaceAnswers(answers.Select(a => a with { Reviewed = true, Notes = "Offline profile inspected; live delivery unsupported." }).ToArray());
+        var plan = DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes, Is.Empty);
+        Assert.That(DesignDocuments.ReadAnswers(DesignDocuments.Export(session)).Answers.Count, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void Purchase_supplier_pricing_records_reviewed_intent_without_applying_catalog_values()
+    {
+        var definition = DesignCatalog.Get("purchase-supplier-pricing", 1);
+        Assert.That(definition.Questions.Select(q => q.Id),
+            Is.EqualTo(new[] { "supplier-catalog", "price-defaults-and-overrides", "preferred-source", "demo-values-reviewed" }));
+        Assert.That(definition.Questions.All(q => q.Binding == "review-note" && q.Markdown.Contains("Mapping notes:")), Is.True);
+        var session = new DesignSession(Guid.NewGuid(), "Supplier review", definition, "");
+        session.ReplaceAnswers(definition.Questions.Select(q => Answer(q.Id, "Checked independently.")).ToArray());
+        Assert.That(DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow).CanApply, Is.False);
+        session.ReplaceAnswers(definition.Questions.Select(q => Answer(q.Id, "Checked independently.", true, "Buyer reviewed.")).ToArray());
+        var plan = DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes, Is.Empty);
+    }
+
     [Test]
     public void Credit_setup_interview_records_reviewed_decisions_without_guessing_financial_data_or_gateway_setup()
     {
@@ -44,6 +105,22 @@ public sealed class DesignDocumentTests
         Assert.That(plan.CanApply, Is.True);
         Assert.That(plan.Changes, Is.Empty);
         Assert.That(DesignDocuments.ReadAnswers(DesignDocuments.Export(session)).Answers.Count, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void Sales_pricing_interview_requires_review_and_does_not_invent_configuration()
+    {
+        var definition = DesignCatalog.Get("sales-line-pricing", 2);
+        Assert.That(definition.Questions.All(q => q.Binding == "review-note" && q.Markdown.Contains("Mapping notes:")), Is.True);
+        var session = new DesignSession(Guid.NewGuid(), "Item pricing", definition, "");
+        var answers = definition.Questions.Select(q => Answer(q.Id, "Verified item standard prices; overrides are explicit.")).ToArray();
+        session.ReplaceAnswers(answers);
+        Assert.That(DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow).CanApply, Is.False);
+        session.ReplaceAnswers(answers.Select(a => a with { Reviewed = true, Notes = "Reviewed item maintenance and blank versus zero behavior." }).ToArray());
+        var plan = DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes, Is.Empty);
+        Assert.That(DesignDocuments.ReadAnswers(DesignDocuments.Export(session)).Answers.Count, Is.EqualTo(2));
     }
 
     [Test]

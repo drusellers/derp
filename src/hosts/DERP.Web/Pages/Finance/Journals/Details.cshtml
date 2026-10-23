@@ -6,11 +6,12 @@
 <p><a asp-page="./Index">Journals</a></p>
 <h1>@Model.Journal.Description</h1>
 <div asp-validation-summary="All" role="alert"></div>
+<partial name="_StatusBar" model='@(new StatusBar("Journal status",
+    new("Status", Model.Journal.Status.ToString(), Badge: true),
+    new("Accounting date", Model.Journal.AccountingDate.ToString("yyyy-MM-dd")),
+    new("Source module", Model.Journal.SourceModule ?? "Manual")))' />
 <dl>
     <dt>Journal ID</dt><dd>@Model.Journal.Id</dd>
-    <dt>Accounting date</dt><dd>@Model.Journal.AccountingDate.ToString("yyyy-MM-dd")</dd>
-    <dt>Status</dt><dd>@Model.Journal.Status</dd>
-    <dt>Source module</dt><dd>@(Model.Journal.SourceModule ?? "Manual")</dd>
     <dt>Source document</dt><dd>@(Model.Journal.SourceDocumentId ?? "None")</dd>
     <dt>Posted at (UTC)</dt><dd>@(Model.Journal.PostedAt?.ToString("u") ?? "Not posted")</dd>
     <dt>Posted by</dt><dd>@(Model.Journal.PostedBy ?? "Not posted")</dd>
@@ -36,21 +37,32 @@ else
 </table></div>
 @if (Model.Journal.Status == JournalEntryStatus.Draft && Model.Journal.SourceModule is null)
 {
-    <h2>Append posting</h2>
-    <form method="post" asp-page-handler="Add" class="filters" autocomplete="off">
+    <section class="decision-action" aria-labelledby="append-action-title">
+    <partial name="_OperationHeader" model='@("Business-rule action")' />
+    <h2 id="append-action-title">Append posting</h2>
+    <p id="append-action-guidance" class="decision-action__help">Add a line to this manual draft. Checks the journal version, active account and debit/credit values. This does not post to GL balances.</p>
+    <form method="post" asp-page-handler="Add" class="decision-action__form" autocomplete="off" aria-labelledby="append-action-title" aria-describedby="append-action-guidance">
+        <div class="decision-action__fields">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
         <label>Account number <input name="accountNumber" maxlength="50" required autocomplete="off" /></label>
         <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required autocomplete="off" /></label>
         <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required autocomplete="off" /></label>
-        <button type="submit">Append line</button>
+        </div>
+        <button type="submit">Append line <span aria-hidden="true">→</span></button>
     </form>
-    <h2>Posting validation</h2>
+    </section>
+    <section class="decision-action" aria-labelledby="post-journal-title">
+    <partial name="_OperationHeader" model='@("Business-rule action")' />
+    <h2 id="post-journal-title">Post journal</h2>
+    <p id="post-journal-guidance" class="decision-action__help">Recheck posting rules and the journal version, then post this balanced manual journal. Posted journals are immutable.</p>
+    <h3>Posting validation</h3>
     @foreach (var error in Model.Validation.Errors)
     {
         <p class="notice">@error</p>
     }
-    <form method="post" asp-page-handler="Post" autocomplete="off">
+    <form method="post" asp-page-handler="Post" class="decision-action__form" autocomplete="off" aria-labelledby="post-journal-title" aria-describedby="post-journal-guidance">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
-        <button type="submit" disabled="@(!Model.Validation.CanPost)">Post journal</button>
+        <button type="submit" disabled="@(!Model.Validation.CanPost)">Post journal <span aria-hidden="true">→</span></button>
     </form>
+    </section>
 }

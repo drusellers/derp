@@ -3,8 +3,10 @@
   <ItemGroup>
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
+    <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.Tax/DERP.Tax.csproj" />
     <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
     <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
     <EmbeddedResource Include="Definitions/*.md" />
   </ItemGroup>

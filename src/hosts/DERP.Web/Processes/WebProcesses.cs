@@ -31,15 +31,20 @@ public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configu
         return new(source, accounts, clock, actor, authorizer);
     }
 
+    private static ArgumentException AccountFailure(string key, string message) =>
+        key.StartsWith("Sales:Accounts:", StringComparison.Ordinal)
+            ? new PostingAccountSetupException(key, message)
+            : new ArgumentException(message);
+
     private Task<Guid> OptionalAccount(string key, CancellationToken ct) => string.IsNullOrWhiteSpace(configuration[key]) ? Task.FromResult(Guid.Empty) : Account(key, ct);
 
     private async Task<Guid> Account(string key, CancellationToken ct)
     {
         var number = configuration[key]?.Trim();
         if (string.IsNullOrWhiteSpace(number))
-            throw new ArgumentException($"Configure {key} with a GL account number before posting.");
+            throw AccountFailure(key, $"Configure {key} with a GL account number before posting.");
         return await gl.Accounts.AsNoTracking().Where(a => a.Number == number && a.IsActive)
             .Select(a => (Guid?)a.Id).SingleOrDefaultAsync(ct)
-            ?? throw new ArgumentException($"Configured account {key} was not found or is inactive.");
+            ?? throw AccountFailure(key, $"Configured account {key} was not found or is inactive.");
     }
 }

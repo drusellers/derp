@@ -1,0 +1,16 @@
+@{
+    var role = Model is DERP.Abstractions.ErpRole explicitRole ? explicitRole
+        : DERP.Web.Pages.OperationOwnership.ForPage(ViewContext.RouteData.Values["page"]?.ToString(),
+            DERP.Web.Pages.OperationOwnership.SelectedAction((object?)Model));
+}
+@if (role is not null)
+{
+    <div class="role-action-header" data-role="@role.Id" style="--role-color: @role.Color">
+        <partial name="_OperationHeader" model='@("Decision-graph action")' />
+        <p class="role-action-header__owner">Performed by <a href="@Url.Page("/Setup/Roles")#@role.Id"><partial name="_RoleBadge" model="role" /></a></p>
+    </div>
+}
+else
+{
+    <partial name="_OperationHeader" model='@("Decision-graph action")' />
+}

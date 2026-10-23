@@ -1,0 +1,58 @@
+@page "/settings/sales-posting"
+@model DERP.Web.Pages.Settings.SalesPostingModel
+@using DERP.GL
+@using DERP.OrderToCash
+@{ ViewData["Title"] = "Sales posting accounts"; }
+<h1>Sales posting accounts</h1>
+<p><a asp-page="/Settings/Tax">Manage simulated tax rates and customer exemptions</a></p>
+<p>Choose the general-ledger accounts used when posting customer receipts and sales invoices.</p>
+<p>Saving changes database settings for <strong>@Model.Scope</strong> only, overriding global defaults for this environment. It does not post any documents.</p>
+@if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Current is { } current)
+{
+    <form method="post" class="editor" autocomplete="off">
+        <input asp-for="Input.ExpectedVersion" type="hidden" />
+        <label asp-for="Input.Receivables">Accounts receivable · Asset</label>
+        <select asp-for="Input.Receivables" asp-items="Model.Accounts(AccountType.Asset)" autocomplete="off" required><option value="">Select an account</option></select>
+        <label asp-for="Input.Revenue">Sales revenue · Revenue</label>
+        <select asp-for="Input.Revenue" asp-items="Model.Accounts(AccountType.Revenue)" autocomplete="off" required><option value="">Select an account</option></select>
+        <label asp-for="Input.Cash">Cash / bank · Asset</label>
+        <select asp-for="Input.Cash" asp-items="Model.Accounts(AccountType.Asset)" autocomplete="off" required><option value="">Select an account</option></select>
+        <label asp-for="Input.ShippingRevenue">Shipping revenue · Revenue (optional)</label>
+        <select asp-for="Input.ShippingRevenue" asp-items="Model.Accounts(AccountType.Revenue)" autocomplete="off"><option value="">Not configured</option></select>
+        <label asp-for="Input.TaxPayable">Tax payable · Liability (optional)</label>
+        <select asp-for="Input.TaxPayable" asp-items="Model.Accounts(AccountType.Liability)" autocomplete="off"><option value="">Not configured</option></select>
+        <p>Only active accounts of the correct type are listed. Each role must use a different account. Cash must match Purchasing when configured. An AR control account with posted activity cannot be changed here.</p>
+        <p>Shipping revenue and tax payable are needed when posting invoices with those amounts. Blank optional selections clear their mappings for this environment; they do not remove global defaults.</p>
+        <button type="submit">Save posting accounts</button>
+    </form>
+    <h2>Saved settings and currently loaded accounts</h2>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Role</th><th>Database account</th><th>Source</th><th>Currently loaded account</th></tr></thead>
+        <tbody>
+        @foreach (var role in SalesPostingPolicy.Roles)
+        {
+            var value = current.Values[role.Key];
+            var saved = value.Value.Length == 0 ? "Not configured" : value.Value;
+            var loaded = Model.Runtime(role.Key);
+            <tr>
+                <td>@role.Label</td><td>@saved</td><td>@DERP.Web.Pages.Settings.SalesPostingModel.Source(value)</td>
+                <td>
+                    @if (loaded == saved)
+                    {
+                        <span class="account-comparison account-comparison--match" title="Matches saved account"><span role="img" aria-label="Matches saved account">✓</span> @loaded</span>
+                    }
+                    else
+                    {
+                        <span class="account-comparison" title="Currently loaded → saved in database"><span>@loaded</span> <span role="img" aria-label="differs from saved account">→</span> <strong>@saved</strong></span>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}
+<p>A green check means the loaded and saved accounts match, not that posting readiness has been verified. Differences show currently loaded → saved in database.</p>
+<p>Hosts reload database settings periodically, normally within 30 seconds. Environment variables or command-line overrides may take precedence; compare the currently loaded account column before retrying. Saving is audited but does not verify accounting readiness or alter existing journals.</p>
+<p><a asp-page="/Finance/Accounts/Index">Find or maintain GL accounts</a> · <a asp-page="/FunctionalDesign/Index">Guided setup and decision history (FDD)</a></p>

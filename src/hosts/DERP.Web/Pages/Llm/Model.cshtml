@@ -1,0 +1,43 @@
+@page "/llm/models/edit/{id:guid?}"
+@model DERP.Web.Pages.Llm.ModelModel
+@{ ViewData["Title"] = "Model approval"; }
+<h1>Model approval</h1>
+<p><a asp-page="Models">Models and prices</a> · Environment: @Model.Scope</p>
+<p>Approval binds the exact model ID to the saved provider endpoint. Revocation retains profiles but blocks their resolution. No inference or readiness check is performed.</p>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Current is { } current) {
+<p>Approved endpoint: @current.Approval.Endpoint</p>
+@foreach (var warning in current.Model.Warnings) { <p class="notice">@warning</p> }
+<h2>Saved effective metadata</h2>
+<dl>@foreach (var p in current.Model.Provenance) {
+<dt>@p.Key (@p.Value)</dt><dd>@(typeof(ModelFacts).GetProperty(p.Key)!.GetValue(current.Model.Facts) is string[] values ? string.Join(", ", values) : typeof(ModelFacts).GetProperty(p.Key)!.GetValue(current.Model.Facts)?.ToString() ?? "Unknown")</dd>
+}</dl>
+}
+<form method="post" class="editor" autocomplete="off">
+<input asp-for="Input.Id" type="hidden" /><input asp-for="Input.ExpectedVersion" type="hidden" /><input asp-for="Input.ExpectedConnectionVersion" type="hidden" />
+<label asp-for="Input.Provider">Connection</label><select asp-for="Input.Provider">@foreach (var p in LlmOptions.Providers) { <option value="@p">@p</option> }</select>
+<label asp-for="Input.ModelId">Exact provider model ID</label><input asp-for="Input.ModelId" maxlength="200" />
+<label asp-for="Input.CatalogProviderId">Catalog provider ID (blank for custom model)</label><input asp-for="Input.CatalogProviderId" maxlength="200" />
+<p>Only an endpoint-compatible catalog mapping is accepted. Never copy another provider's prices to Jev automatically.</p>
+<label><input asp-for="Input.IsApproved" /> Approved (uncheck to revoke)</label>
+<h2>Manual overrides</h2>
+<p>Blank means catalog value or unknown. These are operator declarations, not verified provider support. Custom models must explicitly declare text output. Effort labels must match the provider protocol.</p>
+<label asp-for="Input.Overrides.TextOutput">Text output</label><select asp-for="Input.Overrides.TextOutput"><option value="">Catalog / unknown</option><option value="true">Supported</option><option value="false">Unsupported</option></select>
+<label asp-for="Input.Overrides.Reasoning">Reasoning</label><select asp-for="Input.Overrides.Reasoning"><option value="">Catalog / unknown</option><option value="true">Supported</option><option value="false">Unsupported</option></select>
+<label asp-for="Input.Overrides.ToolCall">Tool calls</label><select asp-for="Input.Overrides.ToolCall"><option value="">Catalog / unknown</option><option value="true">Supported</option><option value="false">Unsupported</option></select>
+<label asp-for="Input.Overrides.StructuredOutput">Structured output</label><select asp-for="Input.Overrides.StructuredOutput"><option value="">Catalog / unknown</option><option value="true">Supported</option><option value="false">Unsupported</option></select>
+<label asp-for="Input.Overrides.Temperature">Temperature parameter</label><select asp-for="Input.Overrides.Temperature"><option value="">Catalog / unknown</option><option value="true">Supported</option><option value="false">Unsupported</option></select>
+<label asp-for="ManualEfforts">Supported effort labels (comma-separated; blank uses catalog)</label><input asp-for="ManualEfforts" />
+<p>All prices below are USD per million tokens. Blank is catalog / unknown; zero is explicitly free. Catalog tiers and additional dimensions remain applicable unless independently reviewed.</p>
+<label asp-for="Input.Overrides.InputPrice">Input price</label><input asp-for="Input.Overrides.InputPrice" type="number" min="0" step="any" />
+<label asp-for="Input.Overrides.OutputPrice">Output price</label><input asp-for="Input.Overrides.OutputPrice" type="number" min="0" step="any" />
+<label asp-for="Input.Overrides.CacheReadPrice">Cache-read price</label><input asp-for="Input.Overrides.CacheReadPrice" type="number" min="0" step="any" />
+<label asp-for="Input.Overrides.CacheWritePrice">Cache-write price</label><input asp-for="Input.Overrides.CacheWritePrice" type="number" min="0" step="any" />
+<button type="submit">Save approval</button>
+<button type="submit" asp-page-handler="Reset">Reset all overrides to catalog and save</button>
+</form>
+@if (Model.Catalog is { } catalog) {
+<h2>Source metadata — @catalog.ProviderId / @catalog.ModelId</h2>
+<p>Includes capabilities, dates, limits, modalities and complete pricing dimensions. Missing catalog entries are warnings, not approval revocation.</p>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere">@catalog.Metadata</pre>
+}

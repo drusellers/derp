@@ -1,5 +1,11 @@
 # DERP.Payables
 
+Order-local cash entry records nullable immutable `SourceOrderId` on payments. It means
+“started from this order,” not funded, assigned, reserved or settled. Existing rows remain null.
+The process recording boundary authorizes the order, checks its partner, saves origin atomically
+and includes origin in replay matching. EF guards and deployment triggers prohibit later changes;
+a restrictive cross-schema FK retains the source order. See [order workspace UI](../../../docs/ui-design.md#order-centered-department-actions).
+
 Vendor subledger in PostgreSQL schema `payables`:
 
 - `invoices`: vendor/name snapshot, source PO, internal document number and distinct vendor invoice number, invoice/due dates, total, Draft/Posted/Cancelled state, posting/journal and cancellation metadata.

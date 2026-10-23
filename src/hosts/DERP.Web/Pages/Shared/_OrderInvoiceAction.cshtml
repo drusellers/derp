@@ -1,0 +1,75 @@
+@model OrderWorkspace
+@{
+    var action = Model.SelectedAction!;
+    var applying = action.Kind is ActionKind.ApplyVendorPayment or ActionKind.ApplyCustomerReceipt;
+    var cancelling = action.Kind is ActionKind.CancelVendorInvoice or ActionKind.CancelCustomerInvoice;
+    var posting = action.Kind is ActionKind.PostVendorInvoice or ActionKind.PostCustomerInvoice;
+}
+@if (Model.Invoice is not { } invoice)
+{
+    <p class="notice">Select an invoice from Other documents and actions below.</p>
+}
+else
+{
+    <partial name="_StatusBar" model='@(new StatusBar("Invoice review",
+        new(Model.Purchasing ? "Vendor invoice" : "Customer invoice", invoice.Number, Href: Url.Page(Model.InvoicePage, new { id = invoice.Id })),
+        new("Status", invoice.Status, Badge: true),
+        new("Invoice date", invoice.Date.ToString("yyyy-MM-dd")),
+        new("Due date", invoice.DueDate.ToString("yyyy-MM-dd")),
+        new("Total", invoice.Total.ToString("N2")),
+        new("Remaining", invoice.Remaining.ToString("N2"))))' />
+    <div class="table-scroll"><table>
+        <caption>Review invoice lines</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Description</th><th scope="col" class="number">Quantity</th><th scope="col" class="number">@(Model.Purchasing ? "Unit cost" : "Unit price")</th><th scope="col" class="number">Amount</th></tr></thead>
+        <tbody>@foreach (var line in invoice.Lines) {
+            <tr><td>@line.Number</td><td>@line.Description</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td><td class="number">@line.Amount.ToString("N2")</td></tr>
+        }</tbody>
+    </table></div>
+    @if (!Model.Purchasing)
+    {
+        <partial name="_StatusBar" model='@(new StatusBar("Invoice charges", new("Freight", invoice.Shipping.ToString("N2")), new("Tax", invoice.Tax.ToString("N2"))))' />
+    }
+    @if ((invoice.Status == "Draft" && (posting || cancelling)) || (invoice.Status == "Posted" && invoice.Remaining > 0 && applying))
+    {
+        <form method="post" asp-page="@Model.OrderPage" asp-page-handler="Finance" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" class="decision-action__form action-panel__form" autocomplete="off" aria-labelledby="order-finance-title">
+            <input type="hidden" name="Finance.CommandId" value="@Model.Input.CommandId" />
+            <input type="hidden" name="Finance.DocumentId" value="@Model.Input.DocumentId" />
+            <input type="hidden" name="Finance.Action" value="@action.Command" />
+            <input type="hidden" name="Finance.InvoiceId" value="@invoice.Id" />
+            <div asp-validation-summary="All" role="alert"></div>
+            @if (cancelling)
+            {
+                <label>Cancellation reason <input autocomplete="off" name="Finance.Reason" value="@Model.Input.Reason" maxlength="1000" required /></label>
+            }
+            else
+            {
+                <label class="action-panel__date">@(applying ? "Application date" : "Accounting date") @Html.TextBox("Finance.Date", Model.Input.Date?.ToString("yyyy-MM-dd"), new { type = "date", required = "required" })</label>
+                @if (applying)
+                {
+                    <label>Posted @Model.CashName with an available balance
+                        <select autocomplete="off" name="Finance.CashId" required>
+                            <option value="">Select posted @Model.CashName</option>
+                            @foreach (var cash in Model.Snapshot.Cash.Where(c => c.CanApply))
+                            {
+                                <option value="@cash.Id" selected="@(cash.Id == Model.Input.CashId)">@cash.Number · available @cash.Remaining.ToString("N2")</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Amount to apply @Html.TextBox("Finance.Amount", Model.Input.Amount, new { type = "number", min = "0.01", step = "0.01", required = "required" })</label>
+                    @if (!Model.Snapshot.Cash.Any(c => c.CanApply)) { <p class="notice">No eligible posted cash is available. Record a new draft or post an existing linked draft using Other documents and actions below.</p> }
+                }
+            }
+            <footer class="action-panel__footer">
+                <button type="submit" disabled="@(applying && !Model.Snapshot.Cash.Any(c => c.CanApply))">@action.SubmitLabel <span aria-hidden="true">→</span></button>
+                @if (invoice.Status == "Draft")
+                {
+                    <a asp-page="@Model.OrderPage" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" asp-route-finance="@(cancelling ? "PostInvoice" : "CancelInvoice")" asp-route-invoiceId="@invoice.Id" asp-fragment="order-workspace">@(cancelling ? "Review and post instead" : "Cancel this draft instead")</a>
+                }
+            </footer>
+        </form>
+    }
+    else
+    {
+        <p class="notice">No action is needed in this form. Choose current work from Other documents and actions below.</p>
+    }
+}

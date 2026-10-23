@@ -3,11 +3,22 @@
 @{ ViewData["Title"] = "New sales order"; }
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor" autocomplete="off">
+<section class="decision-action" aria-labelledby="create-operation-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="create-operation-title">Create draft order</h2>
+    <p id="create-operation-guidance" class="decision-action__description">Checks the customer and order date through the decision graph before creating a draft. Creating the draft does not accept or post it.</p>
+<form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
     <input asp-for="Input.Id" type="hidden" />
     <input asp-for="Input.CommandId" type="hidden" />
-    <label>Customer number <input asp-for="Input.PartnerNumber" autocomplete="off" /></label>
+    <div class="decision-action__fields">
+    <label>Customer number
+        <select asp-for="Input.PartnerNumber" asp-items="Model.Customers" autocomplete="off" required>
+            <option value="">Select a customer</option>
+        </select>
+    </label>
     <label>Order date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     <label>Customer PO number (optional) <input asp-for="Input.CustomerPurchaseOrderNumber" maxlength="50" autocomplete="off" /></label>
+    </div>
     <button type="submit">Create draft order</button>
 </form>
+</section>

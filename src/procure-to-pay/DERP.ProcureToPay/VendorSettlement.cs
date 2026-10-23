@@ -6,11 +6,23 @@ namespace DERP.ProcureToPay;
 
 public sealed partial class PurchasingAccounting
 {
-    public Task<Payment> RecordVendorPayment(Guid paymentId, Guid vendorId, DateOnly paymentDate, decimal amount, string reference, CancellationToken ct = default) => Run(async s =>
+    public Task<Payment> RecordVendorPayment(Guid paymentId, Guid vendorId, DateOnly paymentDate, decimal amount, string reference, CancellationToken ct = default) =>
+        RecordVendorPayment(paymentId, vendorId, paymentDate, amount, reference, null, ct);
+
+    public Task<Payment> RecordVendorPayment(Guid paymentId, Guid vendorId, DateOnly paymentDate, decimal amount,
+        string reference, Guid? sourceOrderId, CancellationToken ct = default) => Run(async s =>
     {
         const string verb = "RecordVendorPayment";
         await Require(verb,vendorId,ct);
-        var request = Request(new { vendorId,paymentDate,Amount = Decimal(amount),reference });
+        if (sourceOrderId is { } orderId)
+        {
+            await Require("ReadPurchaseOrder", orderId, ct);
+            var origin = await s.Purchasing.PurchaseOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == orderId, ct);
+            if (origin is null || origin.VendorId != vendorId) throw new ArgumentException("Source order must belong to this vendor.");
+        }
+        // Preserve the legacy request fingerprint for callers without an origin.
+        var request = sourceOrderId is null ? Request(new { vendorId,paymentDate,Amount = Decimal(amount),reference })
+            : Request(new { vendorId,paymentDate,Amount = Decimal(amount),reference,sourceOrderId });
         if (await PreviousPayables(s,paymentId,paymentId,verb,request,ct) is not null)
         {
             await Require("ReadVendorPayment",paymentId,ct);
@@ -18,13 +30,13 @@ public sealed partial class PurchasingAccounting
         }
         var evaluation = Ready(Evaluate(verb,("vendor",await s.Vendors.Vendors.AnyAsync(v => v.Id == vendorId,ct)),
             ("values", paymentDate != default && MoneyValid(amount) && !string.IsNullOrWhiteSpace(reference) && reference.Length <= 200)));
-        var payment = new Payment(paymentId,vendorId,paymentDate,amount,reference);
+        var payment = new Payment(paymentId,vendorId,paymentDate,amount,reference,sourceOrderId);
         s.Payables.Add(payment); await s.Payables.SaveChangesAsync(ct);
         await RecordPayables(s,paymentId,paymentId,verb,request,evaluation,PaymentEvidence(payment),ct);
         return payment;
     },ct);
     private static object PaymentEvidence(Payment payment) => new { payment.Id,payment.Number,payment.VendorId,payment.PaymentDate,
-        payment.Amount,payment.Reference,payment.Status,payment.JournalEntryId,payment.AccountingDate };
+        payment.Amount,payment.Reference,payment.SourceOrderId,payment.Status,payment.JournalEntryId,payment.AccountingDate };
     private async Task<DecisionEvaluation> EvaluatePayment(PurchasingSession s, Payment payment, DateOnly date, CancellationToken ct, bool inspection = false) =>
         Evaluate("PostVendorPayment",("state",payment.Status == DocumentStatus.Draft),("date",date != default && date >= payment.PaymentDate),("accounts",await AccountsValid(s,ct,inspection)));
     public Task<Guid> PostVendorPayment(Guid commandId, Guid paymentId, DateOnly accountingDate, CancellationToken ct = default) => Run(async s =>

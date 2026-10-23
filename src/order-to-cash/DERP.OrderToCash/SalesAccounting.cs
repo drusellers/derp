@@ -100,19 +100,29 @@ public sealed partial class SalesAccounting(
     }, ct);
 
     public Task<Receipt> CreateReceipt(Guid receiptId, Guid customerId, DateOnly receiptDate, decimal amount,
-        string reference, CancellationToken ct = default) => Run(async session =>
+        string reference, CancellationToken ct = default) => CreateReceipt(receiptId, customerId, receiptDate, amount, reference, null, ct);
+
+    public Task<Receipt> CreateReceipt(Guid receiptId, Guid customerId, DateOnly receiptDate, decimal amount,
+        string reference, Guid? sourceOrderId, CancellationToken ct = default) => Run(async session =>
     {
         await RequirePermission("RecordReceipt", customerId, ct);
+        if (sourceOrderId is { } orderId)
+        {
+            await RequirePermission("ReadOrder", orderId, ct);
+            var origin = await session.Sales.SalesOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == orderId, ct);
+            if (origin is null || origin.CustomerId != customerId)
+                throw new ArgumentException("Source order must belong to this customer.");
+        }
         var existing = await session.Receivables.Receipts.SingleOrDefaultAsync(r => r.Id == receiptId, ct);
         if (existing is not null)
         {
-            if (existing.CustomerId != customerId || existing.ReceiptDate != receiptDate || existing.Amount != amount || existing.Reference != reference)
+            if (existing.CustomerId != customerId || existing.ReceiptDate != receiptDate || existing.Amount != amount || existing.Reference != reference || existing.SourceOrderId != sourceOrderId)
                 throw new InvalidOperationException("Receipt ID already belongs to a different request.");
             return existing;
         }
         Decide("RecordReceipt", ("customer", await session.Customers.Customers.AnyAsync(c => c.Id == customerId, ct)),
             ("values", receiptDate != default && MoneyValid(amount) && !string.IsNullOrWhiteSpace(reference) && reference.Length <= 200));
-        var receipt = new Receipt(receiptId, customerId, receiptDate, amount, reference);
+        var receipt = new Receipt(receiptId, customerId, receiptDate, amount, reference, sourceOrderId);
         session.Receivables.Add(receipt);
         await session.Receivables.SaveChangesAsync(ct);
         return receipt;

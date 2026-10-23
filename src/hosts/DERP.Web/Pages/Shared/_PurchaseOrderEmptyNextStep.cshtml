@@ -1,0 +1,7 @@
+@model DERP.Web.Pages.WorkflowHint
+<p>@Model.Explanation</p>
+@if (Model.Page is not null)
+{
+    <p><a asp-page="@Model.Page" asp-route-id="@Model.DocumentId" asp-route-operation="@Model.Operation"
+        asp-route-sourceOrderId="@Model.SourceOrderId" asp-fragment='@(Model.Page == "./Details" ? Model.Operation is null ? "add-line-title" : "order-operation-title" : null)'>@Model.Title <span aria-hidden="true">→</span></a></p>
+}

@@ -1,31 +1,50 @@
 @page "/procure-to-pay/supplier-items"
 @model DERP.Web.Pages.ProcureToPay.SupplierItemsModel
-@{ ViewData["Title"] = "Supplier item lead times"; }
-<h1>Supplier item lead times</h1>
-<p>Calendar days (0–3650). No purchase prices, preferred vendors, quantity conversions or automatic buying.</p>
-<p><a asp-page="/Planning/Shortages">Shortage planning</a></p>
+@{ ViewData["Title"] = "Vendor items and prices"; }
+<h1>Vendor items and prices</h1>
+<p>One flat purchase price per vendor/item, per stocking unit. Buyers may override the default on a draft PO.
+    Catalog changes never reprice existing PO lines.</p>
+<p><a asp-page="/Planning/Shortages">Shortage planning</a> · <a asp-page="/ProcureToPay/Orders/Index">Purchase orders</a></p>
 <div asp-validation-summary="All" role="alert"></div>
 <form method="get" class="editor" autocomplete="off">
-    <label>Item number <input asp-for="ItemNumber" required autocomplete="off" /></label>
-    <button type="submit">Show supplier links</button>
+    <label>Item <select asp-for="ItemNumber" asp-items="Model.Items" id="InquiryItemNumber" autocomplete="off"><option value="">All items for the vendor</option></select></label>
+    <label>Vendor <select asp-for="VendorNumber" asp-items="Model.Vendors" id="InquiryVendorNumber" autocomplete="off"><option value="">All vendors for the item</option></select></label>
+    <button type="submit">Show links / load selected pair</button>
 </form>
+<p>Choose an item or vendor to browse. Choose both to load the current values before editing an existing link.</p>
 <table>
-    <caption>Supplier links for @Model.ItemNumber (includes inactive vendors)</caption>
-    <thead><tr><th>Vendor</th><th>Active</th><th>Calendar days</th></tr></thead>
+    <caption>Supplier links (includes inactive vendors)</caption>
+    <thead><tr><th>Vendor</th><th>Item</th><th>Vendor item number</th><th>Unit price</th><th>Calendar days</th><th>Preferred</th><th></th></tr></thead>
     <tbody>
     @foreach (var row in Model.Rows)
     {
-        <tr><td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a></td><td>@row.VendorIsActive</td><td>@row.LeadTimeDays</td></tr>
+        <tr>
+            <td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a> @(row.VendorIsActive ? "" : "(inactive)")</td>
+            <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a></td>
+            <td>@row.VendorItemNumber</td><td>@row.UnitPrice.ToString("0.0000") / @row.StockingUnit</td>
+            <td>@row.LeadTimeDays</td><td>@(row.IsPreferred ? "Yes" : "No")</td>
+            <td><a asp-route-ItemNumber="@row.ItemNumber" asp-route-VendorNumber="@row.VendorNumber">Edit link</a></td>
+        </tr>
+        @if (row.VendorItemNumber.StartsWith("DEMO-", StringComparison.Ordinal))
+        {
+            <tr><td colspan="7" class="notice">Review demo values: @row.VendorItemNumber is a placeholder, not a vendor quote. Confirm the item number and price before buying.</td></tr>
+        }
     }
     </tbody>
 </table>
-@if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-Offset="@Math.Max(0, Model.Offset - 50)">Previous</a> }
-@if (Model.Rows.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
-<h2>Set supplier lead time</h2>
-<p>Creates or updates the vendor/item link through Purchasing. Active vendor required. This is audited master-data maintenance, not an immutable command receipt.</p>
+@if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-VendorNumber="@Model.VendorNumber" asp-route-Offset="@Math.Max(0, Model.Offset - 50)">Previous</a> }
+@if (Model.Rows.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-VendorNumber="@Model.VendorNumber" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
+<h2>@(Model.Input.ExpectedVersion == Guid.Empty ? "Create vendor/item link" : "Edit vendor/item link")</h2>
+<p>Active vendor required. Selecting Preferred replaces the previous preferred vendor for this item.
+    No automatic buying or fallback to an inactive preferred vendor. To edit another pair, load it above first.</p>
 <form method="post" class="editor" autocomplete="off">
-    <label>Item number <input asp-for="ItemNumber" required autocomplete="off" /></label>
-    <label>Vendor number <input asp-for="Input.VendorNumber" required autocomplete="off" /></label>
+    <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="VendorNumber" />
+    <input type="hidden" asp-for="Input.ExpectedVersion" />
+    <label>Item <select asp-for="Input.ItemNumber" asp-items="Model.Items" required autocomplete="off"><option value="">Select an item</option></select></label>
+    <label>Vendor <select asp-for="Input.VendorNumber" asp-items="Model.Vendors" required autocomplete="off"><option value="">Select a vendor</option></select></label>
+    <label>Vendor item number <input asp-for="Input.VendorItemNumber" maxlength="100" required autocomplete="off" /></label>
+    <label>Flat price per stocking unit <input asp-for="Input.UnitPrice" type="number" min="0" step="0.0001" required autocomplete="off" /></label>
     <label>Lead time in calendar days <input asp-for="Input.LeadTimeDays" type="number" min="0" max="3650" required autocomplete="off" /></label>
-    <button type="submit">Save lead time</button>
+    <label><input asp-for="Input.IsPreferred" autocomplete="off" /> Preferred vendor for this item</label>
+    <button type="submit">Save vendor item</button>
 </form>

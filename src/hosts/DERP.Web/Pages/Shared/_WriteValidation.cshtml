@@ -1,0 +1,38 @@
+@model DERP.Web.Pages.WritePageModel
+@if (Model.PostingConfigurationKey is not null)
+{
+    <partial name="_PostingValidation" model="Model" />
+}
+else if (Model.Failure is { } failure)
+{
+    <section class="validation-summary-errors operation-failure" role="alert" aria-labelledby="operation-failure-title">
+        <h2 id="operation-failure-title">@failure.Title</h2>
+        @foreach (var reason in failure.Reasons)
+        {
+            <div class="operation-failure__reason" data-failure-code="@reason.Code">
+                <p>@reason.Message</p>
+                @foreach (var action in reason.Actions)
+                {
+                    <p><a asp-page="@action.Page" asp-route-id="@action.Id" asp-route-operation="@action.Operation"
+                        asp-route-sourceOrderId="@action.SourceOrderId" asp-route-finance="@action.Finance" asp-fragment="@action.Fragment">@action.Label <span aria-hidden="true">→</span></a></p>
+                }
+            </div>
+        }
+        <details>
+            <summary>Decision details</summary>
+            <p>@failure.Operation · @Model.BlockedDecision?.GraphId · version @Model.BlockedDecision?.DefinitionVersion</p>
+            @foreach (var step in Model.BlockedDecision!.Steps)
+            {
+                <p>@step.Id · @step.State · @step.Explanation</p>
+            }
+        </details>
+    </section>
+    @foreach (var error in Model.ModelState.Where(entry => entry.Key.Length > 0).SelectMany(entry => entry.Value!.Errors))
+    {
+        <p class="validation-summary-errors" role="alert">@error.ErrorMessage</p>
+    }
+}
+else
+{
+    <div asp-validation-summary="All" role="alert"></div>
+}

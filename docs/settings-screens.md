@@ -4,6 +4,8 @@
 FDD is guided onboarding and retained decision history, not the only way to edit settings.
 
 Email is the first example: `/settings/email`, linked from navigation and Home.
+LLM connections now belong to **Setup → LLM management** at `/llm/providers` (OpenAI, Kimi and Jev); `/settings/llm` is a compatibility GET redirect.
+Sales posting accounts are maintained at `/settings/sales-posting`; posting errors link directly to this screen.
 
 ## Pattern
 
@@ -28,6 +30,52 @@ Email is the first example: `/settings/email`, linked from navigation and Home.
 Do not build a generic schema-driven settings UI or route everyday edits through hidden FDD interviews.
 Share actual owner validation and configuration persistence instead.
 
+## Payment terms
+
+`/settings/payment-terms` under Setup lists immutable shared definitions and creates new codes. This is domain-owned setup in `payment_terms.terms`, not arbitrary Configuration storage. Web and trusted-local CLI use `DERP.PaymentTerms.PaymentTermOperations`; existing `PaymentTerm` validation and database uniqueness remain authoritative. Separate `ReadPaymentTerms` / `CreatePaymentTerm` checks, audited inserts, antiforgery and stable definition UUID replay checks protect creation. Definitions cannot be edited or deleted; no migration, default change or document repricing occurs.
+
+Customer/vendor financial settings select a default and now link to this catalog. Invoice overrides select from the saved catalog, with blank meaning the order’s captured term. Due-date overrides remain separate. See [payment terms and credit](payment-terms-and-credit.md) for FDD mapping and supported rules.
+
+## Runtime configuration diagnostics
+
+The web host resolves the configuration database connection from YAML plus environment/command-line
+overrides **before** creating the database provider. Final setting precedence remains YAML → database →
+environment → command line. This keeps the provider and settings editors on the same selected database.
+Changing the database connection requires restarting the host.
+
+Provider logs identify the database host/port/name and environment at startup, successful load/reload counts,
+and optional load failures. Debug logs show each polling attempt. Credentials and setting values are never
+logged. A tolerated database failure retains the last loaded settings and polling retries normally.
+
+## Sales posting accounts
+
+- `/settings/sales-posting` is the routine editor; posting validation errors link here, not to an FDD interview.
+- `DERP.OrderToCash.SalesPostingSettingsOperations` owns authorized, audited, atomic scoped saves through
+  `DerpConfigurationStore`. Required mappings are Receivables, Revenue and Cash; optional mappings are
+  ShippingRevenue and TaxPayable. Blank optional selections explicitly mask inherited mappings in this scope.
+- Active account dropdowns are filtered by role type. `SalesPostingPolicy` shares role definitions and validation
+  with FDD: distinct accounts, active/correct types, Cash agreement with Purchasing, and no changing an AR
+  control account with posted activity. Required accounts cannot be omitted on this screen.
+- Snapshot versions include inherited/inactive/deleted configuration and account versions. Stale forms must be
+  reloaded. Other settings/environments and existing metadata are preserved; unchanged rows are not rewritten.
+- The existing `sales-tax-and-posting` v1 questions cover these exact keys and account prerequisites. No new
+  configuration keys, policy defaults or interview semantics are introduced. Direct saves invalidate stale FDD
+  review fingerprints; they do not rewrite decisions or claim tax/provider readiness.
+- The “Currently loaded account” column compares runtime values with database values/sources and explains polling/host overrides.
+  Saving never posts documents. Receipt posting means cash actually received (Cash debit / AR credit), not a
+  promise to pay, card processing, order funding assignment or invoice application. Expected receipts can stay draft.
+
+## Simulated sales tax
+
+- `/settings/tax` is linked from Setup, Home, sales posting and order delivery/tax. Two independent forms separate **Rate components** (percentage rows and shipping taxability) from **Customer exemptions** (customer/reason rows). Each has its own save, validation feedback, antiforgery and optional preview. Save one section before editing the other; a page reload does not preserve unsaved edits in the other form. Use the existing sales-posting editor for the tax-payable liability account.
+- State/county/city components are additive, never compounded. All configured rows apply to every destination, with existing per-line/component rounding. Empty rates mean simulated zero tax, not an exemption.
+- `TaxSettingsOperations` owns independently authorized reads/writes, scoped atomic audited persistence, inherited/inactive/deleted snapshot fencing and existing-customer validation. `StubTaxOptions` shares validation with runtime and FDD. Metadata/unrelated keys are preserved and unchanged scoped values are not rewritten.
+- `Tax:Stub:Exemptions` is a JSON array of `{customerId, reason}`. Unique existing customer UUIDs and explicit single-line reasons (1–500 characters) are required. Inactive customers can retain exemptions. An exemption zeroes merchandise and shipping taxable amounts and retains configured rates plus customer/reason in calculation evidence. No certificate verification, expiry or legal exemption determination is performed.
+- `SaveRates` writes only rates/shipping; `SaveExemptions` writes only exemptions. Section-specific snapshot tokens include inherited/inactive/deleted entries for that section; exemption tokens also include customer choices. Editing one section does not stale the other or pin its inherited values into the environment. Same-section stale saves remain conflicts. Existing full-settings saves retain combined validation and concurrency checks. Both commands currently retain the existing configuration read/write authorization; no new permissions or tax policy are invented.
+- Remove a row to revoke it on save. Each Preview / add row uses unsaved values from its own form and saved database values from the other section, never unsaved edits in another form or runtime overrides. It writes no configuration or document history. Percentage inputs are converted to fractional configuration rates; the diagnostic table shows saved sources and currently loaded values. Existing FDD definitions/keys remain unchanged; section saves still invalidate affected FDD review snapshots.
+- Web and CLI compose exemptions into the provider. Polling/host overrides still apply. Changes affect subsequent explicit calculations only; review/recalculate draft orders. Accepted orders and historical invoices retain their original evidence.
+- Original sales-tax-and-posting v1 remains unchanged; the supplemental `simulated-tax-exemptions` v1 FDD covers the new key, prerequisites and explicit clearing. Direct saves and FDD reviews invalidate one another's stale snapshots without rewriting decision history.
+
 ## Email behavior
 
 - Do nothing: `Email:Provider=null` (literal string); deliberately discards email.
@@ -41,3 +89,11 @@ Share actual owner validation and configuration persistence instead.
 
 Tests cover antiforgery, invalid input/unsupported adapters, scope/metadata preservation, permissions,
 inherited-value concurrency, stale saves and interoperability with FDD plans.
+
+## LLM management
+
+LLM policy is more than settings: `DERP.Llm` owns schema `llm` for durable catalog metadata/prices, multiple approved models per provider and named environment-scoped System One/System Two profiles. The selected default profile supplies the default System One. Connections alone remain in DERP.Configuration, preserving secret redaction, inheritance, blank-preserves/explicit-clear behavior and optimistic saves.
+
+The management section is nested under Setup with overview, provider, model/price and profile subitems. Browsing is database-only; refresh explicitly through `llm catalog refresh`. Paid diagnostics select an approved saved model, require independent `TestLlmConnection` authorization and antiforgery, and retain bounded public-HTTPS-only transport without retries. Saving policy never calls inference.
+
+FDD v3 records reviewed policy intent only; v1/v2 retain legacy provider-preference mappings, not profile defaults. No automatic model approval or default backfill. See [LLM management](llm-management.md) for operations, migration and security boundaries.

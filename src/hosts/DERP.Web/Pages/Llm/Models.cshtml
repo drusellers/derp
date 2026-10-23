@@ -1,0 +1,25 @@
+@page "/llm/models"
+@model DERP.Web.Pages.Llm.ModelsModel
+@{ ViewData["Title"] = "LLM models and prices"; }
+<h1>Models and prices</h1>
+<p><a asp-page="Index">LLM management</a> · <a asp-page="Model">Approve a custom model</a></p>
+<p>Prices are estimates in USD per million tokens, not your account's bill. Unknown is not free. Catalog availability does not grant approval or account access. Custom declarations and manual overrides require operator review.</p>
+<h2>Local approvals</h2>
+<div class="table-scroll"><table><thead><tr><th>Connection / model</th><th>Approval</th><th>Input</th><th>Output</th><th>Warnings</th></tr></thead><tbody>
+@foreach (var a in Model.Approvals) {
+<tr><td><a asp-page="Model" asp-route-id="@a.Approval.Id">@a.Approval.Provider / @a.Approval.ModelId</a></td><td>@(a.Approval.IsApproved ? "Approved" : "Revoked")</td><td>@ModelsModel.Price(a.Model.Facts.InputPrice)</td><td>@ModelsModel.Price(a.Model.Facts.OutputPrice)</td><td>@string.Join(" ", a.Model.Warnings)</td></tr>
+}
+</tbody></table></div>
+<h2>Public catalog</h2>
+<form method="get" autocomplete="off">
+<label asp-for="Provider">Catalog provider</label><select asp-for="Provider"><option value="">All providers</option>@foreach (var p in Model.Catalog.Providers) { <option value="@p.ProviderId">@p.Name (@p.ProviderId)</option> }</select>
+<label asp-for="Search">Model name or ID</label><input asp-for="Search" maxlength="100" /><button type="submit">Search</button>
+</form>
+<p>@Model.Catalog.Total matching text-output models. Page @Model.PageNumber (50 per page). Refresh with <code>derp llm catalog refresh</code>.</p>
+<div class="table-scroll"><table><thead><tr><th>Catalog provider</th><th>Model</th><th>Input</th><th>Output</th><th>Price notes</th></tr></thead><tbody>
+@foreach (var m in Model.Catalog.Models) { var facts = ModelFacts.Parse(m.Metadata);
+<tr><td>@m.ProviderId</td><td><a asp-page="Model" asp-route-catalogProviderId="@m.ProviderId" asp-route-modelId="@m.ModelId">@m.Name (@m.ModelId)</a></td><td>@ModelsModel.Price(m.InputPrice)</td><td>@ModelsModel.Price(m.OutputPrice)</td><td>@(facts.NonFlatPricing ? "Additional/tiered prices; inspect detail" : "Base rates") @facts.Status</td></tr>
+}
+</tbody></table></div>
+@if (Model.PageNumber > 1) { <a asp-route-provider="@Model.Provider" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.PageNumber - 1)">Previous</a> }
+@if (Model.PageNumber * 50 < Model.Catalog.Total) { <a asp-route-provider="@Model.Provider" asp-route-search="@Model.Search" asp-route-pageNumber="@(Model.PageNumber + 1)">Next</a> }

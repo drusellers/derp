@@ -1,14 +1,20 @@
 using System.Text.Json;
 using DERP.FunctionalDesign;
+using DERP.GL;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DERP.Web.Pages.FunctionalDesign;
 
-public sealed class DetailsModel(FunctionalDesignOperations design) : WritePageModel
+public sealed class DetailsModel(FunctionalDesignOperations design, GlDbContext gl) : WritePageModel
 {
     public DesignDetail? Detail { get; private set; }
+    public IReadOnlyList<Account> GlAccounts { get; private set; } = [];
+    public IEnumerable<Account> AccountsFor(DesignQuestion question) =>
+        GlAccounts.Where(a => a.Type == DesignBindings.ReferenceType(question.Binding));
     public DesignPlan? Plan { get; private set; }
     public IReadOnlySet<string> Active { get; private set; } = new HashSet<string>();
+    [BindProperty(SupportsGet = true)] public string? EditQuestion { get; set; }
     [BindProperty] public AnswerInput Input { get; set; } = new();
     [BindProperty] public string? AnswerMarkdown { get; set; }
     [BindProperty] public Guid ImportCommandId { get; set; } = Guid.NewGuid();
@@ -67,5 +73,7 @@ public sealed class DetailsModel(FunctionalDesignOperations design) : WritePageM
     {
         Detail = await design.Detail(id, ct); Plan = await design.Preview(id, ct);
         Active = DesignDocuments.Active(Detail.Definition, Detail.Session.Answers());
+        if (Detail.Definition.Questions.Any(q => q.Reference == "gl-account"))
+            GlAccounts = await gl.Accounts.AsNoTracking().Where(a => a.IsActive).OrderBy(a => a.Number).ToListAsync(ct);
     }
 }

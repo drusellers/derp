@@ -1,48 +1,68 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-density="compact">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] · DERP</title>
+    <script src="https://kit.fontawesome.com/68fe9709d9.js" crossorigin="anonymous" defer></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/roles.css" asp-append-version="true" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header>
-    <a class="brand" asp-page="/Index">DERP</a>
-    <nav aria-label="Main navigation">
-        <a asp-page="/Finance/Index">General Ledger</a>
-        <a asp-page="/Finance/Accounts/Index">Accounts</a>
-        <a asp-page="/Finance/Journals/Index">Journals</a>
-        <a asp-page="/Finance/TrialBalance">Trial balance</a>
-        <a asp-page="/MasterData/Customers/Index">Customers</a>
-        <a asp-page="/MasterData/Vendors/Index">Vendors</a>
-        <a asp-page="/MasterData/Items/Index">Items</a>
-        <a asp-page="/MasterData/Locations/Index">Locations</a>
-        <a asp-page="/OrderToCash/Orders/Index">Order to Cash</a>
-        <a asp-page="/ProcureToPay/Orders/Index">Procure to Pay</a>
-        <a asp-page="/Planning/Shortages">Shortage planning</a>
-        <a asp-page="/Planning/Proposals/Index">Purchase proposals</a>
-        <a asp-page="/Settings/Email">Email settings</a>
-        <a asp-page="/FunctionalDesign/Index">Configure DERP (FDD)</a>
-        <a asp-page="/ProcureToPay/SupplierItems">Supplier lead times</a>
-    </nav>
+<header class="app-header">
+    <a class="brand" asp-page="/Index">DERP <span>Learning ERP</span></a>
+    <div class="header-tools">
+        <form method="post" asp-page="/OpenWork" asp-page-handler="SelectRole" id="workspace-role-form" class="workspace-role-form" autocomplete="off">
+            <label for="workspace-role">Work as</label>
+            <select id="workspace-role" name="workspaceRole" autocomplete="off" aria-describedby="workspace-role-help">
+                @foreach (var role in DERP.Abstractions.ErpRoles.All)
+                {
+                    <option value="@role.Id" selected="@(role.Id == DERP.Web.Processes.WorkspaceRole.Resolve(Context.Request).Id)">@role.Name</option>
+                }
+            </select>
+            <button type="submit">Open work</button>
+            <span id="workspace-role-help" class="sr-only">Changes the workspace view, not permissions. Opens Open Work.</span>
+        </form>
+        <span class="environment-label">Dev/test workspace</span>
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false" hidden>Dark mode</button>
+    </div>
 </header>
-<p class="notice dev-banner">Dev/test mode · writes audited as web-dev · no login</p>
-<main id="main">
-    @RenderBody()
-    @if (Model is DERP.Web.Pages.WritePageModel writePage && writePage.BlockedDecision is { } decision)
-    {
-        <details open><summary>Blocked operation · @decision.GraphId v@decision.DefinitionVersion · @decision.Outcome</summary>
-            <ul>
-            @foreach (var step in decision.Steps)
-            {
-                <li>@step.State · @step.Explanation</li>
-            }
-            </ul>
+<div class="app-shell">
+    <aside class="app-sidebar">
+        <details class="mobile-navigation">
+            <summary>Workspace navigation</summary>
+            <partial name="_Navigation" />
         </details>
-    }
-</main>
-<footer>DERP · Learning ERP · Dev/test workbench</footer>
+        <div class="desktop-navigation"><partial name="_Navigation" /></div>
+    </aside>
+    <div class="workspace">
+        <p class="dev-banner"><strong>Dev/test mode</strong> · writes audited as web-dev · no login</p>
+        <main id="main" tabindex="-1">
+            @if (DERP.Web.Pages.ProcessMap.Resolve(ViewContext.RouteData.Values["page"]?.ToString(), Model) is { } process)
+            {
+                <partial name="_ProcessDrawer" model="process" />
+            }
+            @RenderBody()
+            @if (Model is DERP.Web.Pages.WritePageModel writePage && writePage.BlockedDecision is { } decision)
+            {
+                <details open class="blocked-operation"><summary>Blocked operation · @decision.GraphId v@decision.DefinitionVersion · @decision.Outcome</summary>
+                    <ul>
+                    @foreach (var step in decision.Steps)
+                    {
+                        <li>@step.State · @step.Explanation</li>
+                    }
+                    </ul>
+                </details>
+            }
+        </main>
+        <footer class="app-footer">DERP · Learning ERP · Posted documents retain their history.</footer>
+    </div>
+</div>
+<script src="~/js/workspace-role.js" asp-append-version="true" defer></script>
+<script src="~/js/process-drawer.js" asp-append-version="true" defer></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

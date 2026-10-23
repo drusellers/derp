@@ -42,17 +42,17 @@ public sealed partial class PurchasingAccountingTests
         await using (var transaction = await connection.BeginTransactionAsync())
         {
             var setup = new SupplierItemSetup(new FixedTime(), new Actor("batch"), new Allow());
-            var rows = await setup.SetInTransaction(transaction, [new(vendor.Id, item.Id, 5)]);
-            Assert.That(rows.Single().CreatedBy, Is.EqualTo("batch"));
-            Assert.That((await setup.SetInTransaction(transaction, [new(vendor.Id, item.Id, 5)])).Single().Version,
+            var rows = await setup.SetInTransaction(transaction, [new(vendor.Id, item.Id, 5, 5m, "SUP-ITEM")]);
+            Assert.That(rows.Single().ModifiedBy, Is.EqualTo("batch"));
+            Assert.That((await setup.SetInTransaction(transaction, [new(vendor.Id, item.Id, 5, 5m, "SUP-ITEM")])).Single().Version,
                 Is.EqualTo(rows.Single().Version), "Unchanged batches do not rewrite audit/version.");
             Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
                 await new SupplierItemSetup(new FixedTime(), new Actor("batch"), new Deny("SetSupplierItem"))
-                    .SetInTransaction(transaction, [new(vendor.Id, item.Id, 6)]));
+                    .SetInTransaction(transaction, [new(vendor.Id, item.Id, 6, 5m, "SUP-ITEM")]));
             await transaction.RollbackAsync();
         }
-        Assert.That(await Po.SupplierItems.CountAsync(), Is.Zero);
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 3);
+        Assert.That((await Po.SupplierItems.AsNoTracking().SingleAsync()).LeadTimeDays, Is.Zero);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 3, 5m, "SUP-ITEM");
         var row = await Po.SupplierItems.SingleAsync();
         Po.Entry(row).Property(l => l.LeadTimeDays).CurrentValue = 6;
         Assert.ThrowsAsync<InvalidOperationException>(async () => await Po.SaveChangesAsync());
@@ -61,8 +61,8 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Supplier_item_inquiry_is_bounded_authorized_and_retains_inactive_vendor_visibility()
     {
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 3);
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 7);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 3, 5m, "SUP-ITEM");
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 7, 5m, "SUP-ITEM");
         var rows = await workflow.SupplierItems(item.Id);
         Assert.That(rows.Count, Is.EqualTo(1));
         Assert.That(rows[0].LeadTimeDays, Is.EqualTo(7));
@@ -74,13 +74,13 @@ public sealed partial class PurchasingAccountingTests
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Make(new Deny("ReadVendor")).SupplierItems(item.Id));
         vendor.Deactivate(); await contexts.OfType<DERP.Vendors.VendorsDbContext>().Single().SaveChangesAsync();
         Assert.That((await workflow.SupplierItems(item.Id)).Single().VendorIsActive, Is.False);
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.SetSupplierItem(vendor.Id, item.Id, 1));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.SetSupplierItem(vendor.Id, item.Id, 1, 5m, "SUP-ITEM"));
     }
 
     [Test]
     public async Task Preview_combines_sales_orders_net_receipts_and_shipments_without_writes_or_duplicate_supply()
     {
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 2);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 2, 5m, "SUP-ITEM");
         await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, location.Id, Date.AddDays(2));
         await Receive(4);
         var first = await Demand(8, 3);
@@ -115,14 +115,14 @@ public sealed partial class PurchasingAccountingTests
         await demand.Workflow.ScheduleOrderLine(Guid.NewGuid(), demand.OrderId, demand.LineId, location.Id, Date.AddDays(3));
         var next = await Planner().PreviewShortages(item.Id, location.Id, Date);
         Assert.That(next.Calculation.TotalShortage, Is.EqualTo(12));
-        Assert.That(next.Issues.Any(i => i.Code == "NoEligibleSupplier"), Is.True);
+        Assert.That(next.Issues.Any(i => i.Code == "NoEligibleSupplier"), Is.False, "The purchasing fixture now maintains a valid supplier link.");
     }
 
     [Test]
     public async Task Rescheduling_receipts_changes_time_phased_coverage_and_cancellation_removes_demand()
     {
         var demand = await Demand(8, 1);
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 3);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 3, 5m, "SUP-ITEM");
         var id = Guid.NewGuid();
         var record = await workflow.SchedulePurchaseOrderLine(id, order.Id, lineId, location.Id, Date.AddDays(3));
         Assert.That((await workflow.SchedulePurchaseOrderLine(id, order.Id, lineId, location.Id, Date.AddDays(3))).Id, Is.EqualTo(record.Id));
@@ -143,7 +143,7 @@ public sealed partial class PurchasingAccountingTests
     public async Task Overdue_receipts_inactive_suppliers_and_other_locations_do_not_supply_false_coverage()
     {
         await Demand(12, 0);
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 4);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 4, 5m, "SUP-ITEM");
         await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, location.Id, Date);
         var preview = await Planner().PreviewShortages(item.Id, location.Id, Date.AddDays(1));
         Assert.That(preview.Issues.Any(i => i.Code == "UnavailableIncomingSupply"), Is.True);
@@ -161,7 +161,7 @@ public sealed partial class PurchasingAccountingTests
     public async Task Draft_supply_is_excluded_and_fully_received_PO_is_not_counted_twice()
     {
         await Demand(15, 3);
-        await workflow.SetSupplierItem(vendor.Id, item.Id, 1);
+        await workflow.SetSupplierItem(vendor.Id, item.Id, 1, 5m, "SUP-ITEM");
         await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, location.Id, Date.AddDays(1));
         var draft = await workflow.CreatePurchaseOrder(Guid.NewGuid(), vendor.Id, Date);
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(), draft.Id, item.Id, 100, 5);
@@ -178,7 +178,7 @@ public sealed partial class PurchasingAccountingTests
     public async Task Purchase_scheduling_preview_and_migration_upgrade_preserve_unscheduled_legacy_intent()
     {
         var migrator = Po.GetService<IMigrator>();
-        await migrator.MigrateAsync(Po.Database.GetMigrations().SkipLast(1).Last());
+        await migrator.MigrateAsync(Po.Database.GetMigrations().Single(m => m.EndsWith("_PurchaseReceiving")));
         await migrator.MigrateAsync();
         Assert.That(await Po.LineSchedules.CountAsync(), Is.Zero);
         Assert.That(await Po.SupplierItems.CountAsync(), Is.Zero);
