@@ -279,6 +279,10 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("character varying(200)")
                         .HasColumnName("created_by");
 
+                    b.Property<Guid?>("CurrentFreightCalculationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_freight_calculation_id");
+
                     b.Property<Guid?>("CurrentTaxCalculationId")
                         .HasColumnType("uuid")
                         .HasColumnName("current_tax_calculation_id");
@@ -363,6 +367,8 @@ namespace DERP.Migrations.Migrations.Sales
 
                     b.HasIndex("BillToId", "CustomerId");
 
+                    b.HasIndex("CurrentFreightCalculationId", "Id");
+
                     b.HasIndex("CurrentTaxCalculationId", "Id");
 
                     b.HasIndex("ShipToId", "CustomerId");
@@ -374,6 +380,135 @@ namespace DERP.Migrations.Migrations.Sales
                             t.HasCheckConstraint("ck_sales_orders_number", "btrim(order_number) <> ''");
 
                             t.HasCheckConstraint("ck_sales_orders_status", "status BETWEEN 0 AND 4");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Sales.SalesOrderFreightCalculation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<int>("CalendarDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("calendar_days");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("DestinationAddressJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("destination_address_json");
+
+                    b.Property<Guid>("DestinationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_id");
+
+                    b.Property<DateOnly>("EstimatedDeliveryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("estimated_delivery_date");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("OriginAddressJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("origin_address_json");
+
+                    b.Property<string>("OriginCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("origin_code");
+
+                    b.Property<Guid>("OriginLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_location_id");
+
+                    b.Property<string>("OriginName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("origin_name");
+
+                    b.Property<DateOnly>("PlannedShipDate")
+                        .HasColumnType("date")
+                        .HasColumnName("planned_ship_date");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider_version");
+
+                    b.Property<string>("RequestJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("request_json");
+
+                    b.Property<string>("ResponseJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("response_json");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sales_order_id");
+
+                    b.Property<string>("ServiceId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("service_id");
+
+                    b.Property<string>("ServiceName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("service_name");
+
+                    b.Property<bool>("Simulated")
+                        .HasColumnType("boolean")
+                        .HasColumnName("simulated");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OriginLocationId");
+
+                    b.HasIndex("SalesOrderId");
+
+                    b.ToTable("sales_order_freight_calculations", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_freight_values", "amount >= 0 AND amount <> 'NaN'::numeric AND calendar_days > 0 AND simulated AND currency = 'USD' AND estimated_delivery_date = planned_ship_date + calendar_days");
                         });
                 });
 
@@ -796,6 +931,12 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasPrincipalKey("Id", "CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("DERP.Sales.SalesOrderFreightCalculation", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentFreightCalculationId", "Id")
+                        .HasPrincipalKey("Id", "SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DERP.Sales.SalesOrderTaxCalculation", null)
                         .WithMany()
                         .HasForeignKey("CurrentTaxCalculationId", "Id")
@@ -807,6 +948,21 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasForeignKey("ShipToId", "CustomerId")
                         .HasPrincipalKey("Id", "CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DERP.Sales.SalesOrderFreightCalculation", b =>
+                {
+                    b.HasOne("DERP.Sales.LocationReference", null)
+                        .WithMany()
+                        .HasForeignKey("OriginLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Sales.SalesOrder", null)
+                        .WithMany()
+                        .HasForeignKey("SalesOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DERP.Sales.SalesOrderLine", b =>

@@ -9,7 +9,7 @@ namespace DERP.Web.Processes;
 
 /// <summary>Host composition only. Transaction and business rules remain in each process coordinator.</summary>
 public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configuration, GlDbContext gl,
-    TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider)
+    TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider, IFreightProvider freightProvider)
 {
     public async Task<SalesAccounting> Sales(bool posting, CancellationToken ct)
     {
@@ -18,7 +18,7 @@ public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configu
                 await Account("Sales:Accounts:Revenue", ct), await Account("Sales:Accounts:Cash", ct),
                 await OptionalAccount("Sales:Accounts:TaxPayable", ct), await OptionalAccount("Sales:Accounts:ShippingRevenue", ct))
             : new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty);
-        return new(source, accounts, clock, actor, authorizer, taxProvider);
+        return new(source, accounts, clock, actor, authorizer, taxProvider, freightProvider);
     }
 
     public async Task<PurchasingAccounting> Purchasing(bool posting, CancellationToken ct)

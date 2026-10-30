@@ -2,23 +2,10 @@
 @model DERP.Web.Pages.Planning.ShortagesModel
 @{ ViewData["Title"] = "Shortage planning"; }
 <h1>Shortage planning</h1>
-<p>Current snapshot, not historical as-of inventory. Advisory only: no reservations, proposals or automatic buying.</p>
-<p><a asp-page="/ProcureToPay/SupplierItems">Vendor items and prices</a> · <a asp-page="/ProcureToPay/Orders/Index">Purchase orders and delivery schedules</a></p>
-<div asp-validation-summary="All" role="alert"></div>
-<form method="get" class="editor" autocomplete="off">
-    <label>Item
-        <select asp-for="ItemNumber" asp-items="Model.Items" required autocomplete="off">
-            <option value="">Select an item</option>
-        </select>
-    </label>
-    <label>Location
-        <select asp-for="LocationCode" asp-items="Model.Locations" required autocomplete="off">
-            <option value="">Select a location</option>
-        </select>
-    </label>
-    <label>Planning date <input asp-for="PlanningDate" type="date" required autocomplete="off" /></label>
-    <button type="submit">Preview shortages</button>
-</form>
+<partial name="_InventoryWorkspace" model="Model" />
+@section Scripts {
+    <script src="~/js/inventory-filters.js" asp-append-version="true" defer></script>
+}
 @if (Model.Preview is { } preview)
 {
     <h2>@preview.ItemNumber · @preview.StockingUnit</h2>
@@ -29,41 +16,42 @@
         <div role="alert"><h3>Incomplete planning inputs — resolve before buying</h3><ul>
         @foreach (var issue in preview.Issues)
         {
-            <li><strong>@issue.Code</strong>: @issue.Explanation Quantity @issue.Quantity · document @issue.DocumentId · line @issue.LineId</li>
+            <li><strong>@issue.Code</strong>: @issue.Explanation Quantity @issue.Quantity
+                @if (Model.Reference(issue.LineId ?? issue.DocumentId) is { } issueLink) { <a asp-page="@issueLink.Page" asp-route-id="@issueLink.Id">@issueLink.Label</a> }</li>
         }
         </ul></div>
     }
-    <table>
+    <div class="table-scroll" role="region" aria-label="Time-phased coverage" tabindex="0"><table>
         <caption>Time-phased demand and coverage (quantities in @preview.StockingUnit)</caption>
         <thead><tr><th>Sales order / line</th><th>Need date</th><th>Effective need</th><th>Demand</th><th>Covered</th><th>Shortage</th><th>Coverage sources / purchase timing</th></tr></thead>
         <tbody>
         @foreach (var row in preview.Calculation.Demand)
         {
-            <tr><td><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@row.Demand.OrderId">@row.Demand.OrderId</a> / @row.Demand.LineId</td>
+            <tr><td>@if (Model.Reference(row.Demand.LineId) is { } demandLink) { <a asp-page="@demandLink.Page" asp-route-id="@demandLink.Id">@demandLink.Label</a> }</td>
                 <td>@row.Demand.NeedDate.ToString("yyyy-MM-dd")</td><td>@row.EffectiveNeedDate.ToString("yyyy-MM-dd")</td>
                 <td>@row.Demand.Quantity</td><td>@row.Covered</td><td>@row.Shortage</td>
                 <td>
-                @foreach (var source in row.Sources) { <p>@source.Kind · @source.SourceId · @source.Quantity</p> }
+                @foreach (var source in row.Sources) { <p>@source.Kind · @source.Quantity @if (Model.Reference(source.SourceId) is { } sourceLink) { <a asp-page="@sourceLink.Page" asp-route-id="@sourceLink.Id">@sourceLink.Label</a> }</p> }
                 @foreach (var timing in row.Purchasing)
                 {
-                    <p><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@timing.VendorId">Vendor @timing.VendorId</a>
+                    <p>@if (Model.Reference(timing.VendorId) is { } vendorLink) { <a asp-page="@vendorLink.Page" asp-route-id="@vendorLink.Id">@vendorLink.Label</a> }
                         · order by @timing.OrderBy.ToString("yyyy-MM-dd") · @(timing.ExpediteRequired ? "EXPEDITE required" : "Within lead time")</p>
                 }
                 </td>
             </tr>
         }
         </tbody>
-    </table>
-    <table>
+    </table></div>
+    <div class="table-scroll" role="region" aria-label="Supply detail" tabindex="0"><table>
         <caption>Supply and unused quantities</caption>
         <thead><tr><th>Kind / source</th><th>Available</th><th>Quantity</th><th>Unused</th></tr></thead>
         <tbody>
         @foreach (var row in preview.Calculation.UnusedSupply)
         {
-            <tr><td>@row.Supply.Kind · @row.Supply.SourceId</td><td>@row.Supply.AvailableDate.ToString("yyyy-MM-dd")</td><td>@row.Supply.Quantity</td><td>@row.Remaining</td></tr>
+            <tr><td>@row.Supply.Kind @if (Model.Reference(row.Supply.SourceId) is { } supplyLink) { <a asp-page="@supplyLink.Page" asp-route-id="@supplyLink.Id">@supplyLink.Label</a> }</td><td>@row.Supply.AvailableDate.ToString("yyyy-MM-dd")</td><td>@row.Supply.Quantity</td><td>@row.Remaining</td></tr>
         }
         </tbody>
-    </table>
+    </table></div>
     <details><summary>Snapshot evidence and versions</summary>
         <p>Item @preview.ItemId / @preview.ItemVersion · location @preview.LocationId / @preview.LocationVersion</p>
         @foreach (var movement in preview.StockEvidence) { <p>Stock movement @movement.MovementId · @movement.Version</p> }

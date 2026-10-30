@@ -18,6 +18,10 @@ public static class PurchaseProposalApiEndpoints
             Results.Ok(ApiDocument<object>.Create(await proposals.Detail(id, ct))));
         api.MapGet("/graphs/{operation}", (string operation, int? version) =>
             Results.Ok(ApiDocument<object>.Create(PurchaseProposalOperations.Graph(operation, version ?? 1))));
+        api.MapPost("/refresh/bulk/preview", async (ProposalRefresh[] requests, BulkProposalRefresh bulk, CancellationToken ct) =>
+            Results.Ok(ApiDocument<BulkRefreshResult>.Create(await bulk.Run(requests, true, ct))));
+        api.MapPost("/refresh/bulk", async (ProposalRefresh[] requests, BulkProposalRefresh bulk, CancellationToken ct) =>
+            Results.Ok(ApiDocument<BulkRefreshResult>.Create(await bulk.Run(requests, false, ct))));
         api.MapPost("/refresh/preview", async (ProposalRefresh request, PurchaseProposalOperations proposals, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await proposals.ExplainRefresh(request, ct))));
         api.MapPost("/refresh", async (ProposalRefresh request, PurchaseProposalOperations proposals, CancellationToken ct) =>

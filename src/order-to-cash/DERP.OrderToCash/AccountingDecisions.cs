@@ -7,7 +7,7 @@ public sealed partial class SalesAccounting
     public static DecisionGraph OperationGraph(string operation, int? version = null)
     {
         if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder") return OrderGraph(operation, version);
-        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" or "ShipOrder" or "AddOrderLine" or "ChangeOrderLine" ? 2 : 1;
+        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" or "ShipOrder" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" ? 2 : 1;
         if (version is not null && (version < 1 || version > currentVersion)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
@@ -18,6 +18,8 @@ public sealed partial class SalesAccounting
             "ShipOrder" => [("state", "Order is accepted?"), ("selection", "Positive selected quantities belong to order?"),
                 ("remaining", "Quantities do not exceed unshipped demand?"), ("date", "Shipment date is on or after order date?"),
                 ("stock", "Selected locations exist and pooled item/location stock covers the selection?")],
+            "QuoteOrderFreight" => [("state", "Order is draft?"), ("addresses", "Active origin and customer-owned addresses are complete?"),
+                ("current", "Order and address versions still match the quote?")],
             "SetOrderDelivery" => [("state", "Order is draft?"), ("addresses", "Active addresses belong to this customer?"), ("values", "Shipping charge is valid?")],
             "CalculateOrderTax" => [("state", "Order is draft?"), ("inputs", "Delivery and nonempty lines are configured?"), ("current", "Order still matches the quoted version?")],
             "CreateOrder" => [("valid", "Order ID and date are valid?"), ("customer", "Customer exists?")],
@@ -59,6 +61,7 @@ public sealed partial class SalesAccounting
     private static string Success(string operation) => operation switch
     {
         "AssignOrderPayment" => "assigned",
+        "QuoteOrderFreight" => "quoted",
         "SetOrderDelivery" => "delivery_set", "CalculateOrderTax" => "calculated",
         "ShipOrder" => "shipped", "ScheduleOrderLine" => "scheduled",
         "CreateOrder" => "created", "AddOrderLine" or "ChangeOrderLine" or "RemoveOrderLine" => "edited",

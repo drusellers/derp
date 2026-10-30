@@ -1,6 +1,29 @@
 # Glossary
 
+## Simulated freight receipt
+
+A retained test quote showing where an order will ship from/to, its fixed service, estimated calendar-day
+delivery and charge. It is not a purchased carrier service, shipping label, carrier bill or cash receipt.
+See [sales freight](sales-tax-and-shipping.md#simulated-freight).
+
+## Shipping origin
+
+The location whose postal address is saved as the starting point of a freight quote. Updating the master
+address does not change earlier receipts. An inventory location may exist without an address until used for freight.
+
 Canonical user-facing vocabulary for DERP. Follow [our voice](../voice.md): use the precise term and explain it plainly. These definitions describe concepts; supported actions and restrictions still depend on the owning workflow.
+
+## Physical shortage
+
+Demand not covered by current on-hand and eligible accepted incoming supply by its need date, within one item/location. Later supply and stock at other locations do not silently cover it. This is advisory netting, not a reservation.
+
+## Buying need
+
+The quantity still uncovered after also considering linked draft purchase-order intent. A draft is pending buying intent, not physical stock or accepted incoming supply. A physical shortage can therefore remain while buying need is zero. See [planning interfaces](planning-interfaces.md).
+
+## Unassigned planning inputs
+
+Outstanding demand or accepted supply without an explicit date/location schedule. Show these as incomplete source data, not zero demand or quantities assigned to every location.
 
 ## Tax component
 
@@ -46,7 +69,7 @@ Related: [Preview](#preview). See [decision graphs](decision-graphs.md).
 
 ## Draft
 
-A document being prepared that has not completed its relevant posting or lifecycle action. What can be edited or cancelled depends on the document type. Saving a draft is not posting it.
+A document being prepared that has not completed its relevant posting or lifecycle action. What can be edited or cancelled depends on the document type. Saving a draft is not posting it. Invoice drafts reserve billable or matched received quantities, but create no posted receivable/payable or GL journal. Continue with the same draft for review and posting rather than recording it again.
 
 Related: [Posting](#posting).
 
@@ -120,11 +143,23 @@ Manage shared definitions at `/settings/payment-terms`; choose customer/vendor d
 
 Related: [Funding assignment](#funding-assignment), [Invoice](#invoice). See [payment terms and credit](payment-terms-and-credit.md).
 
+## Review and approval
+
+Review checks a prepared document against its evidence and accounting details before posting. A preparer captures the transaction; a reviewer checks it. Approval is an organizational control, not another word for posting or a successful decision-graph preview. DERP currently has no separate approval status or requirement for a different person to post.
+
+Related: [Draft](#draft), [Posting](#posting), [Segregation of duties](#segregation-of-duties).
+
+## Segregation of duties
+
+Assigning conflicting responsibilities to different people to reduce mistakes and misuse; for example, one person prepares an invoice and another reviews it before posting. DERP's draft/post stages make the handoff visible but do not enforce this separation. Responsibility labels are not proof of permission or approval.
+
+Related: [Review and approval](#review-and-approval).
+
 ## Posting
 
 Committing a document's supported business effects through its posting operation. Invoice, customer-receipt and vendor-payment posting record accounting entries; stock posting records quantity movements. The exact effect depends on the document and operation.
 
-Posting is not another word for saving. Posting an invoice does not move cash. DERP retains posted documents; do not imply that they can be freely edited or cancelled.
+Posting is not another word for saving or approval. Draft preparation and review/posting are separate business stages, not a database two-phase commit. Supported accounting posting commits the document and GL journal together atomically. Posting an invoice does not move cash. DERP retains posted documents; do not imply that they can be freely edited or cancelled.
 
 Related: [Draft](#draft), [General Ledger](#general-ledger-gl). See [accounting flow](accounting-flow.md) and [stock operations](cli-stock.md).
 

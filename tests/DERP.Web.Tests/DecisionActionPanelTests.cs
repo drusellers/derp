@@ -6,7 +6,7 @@ namespace DERP.Web.Tests;
 public sealed partial class WebWriteTests
 {
     [Test]
-    public async Task Sales_order_places_draft_line_command_beside_lines_and_keeps_other_operations_below_logistics()
+    public async Task Sales_order_places_draft_line_command_first_and_hides_premature_logistics()
     {
         var suffix = Guid.NewGuid().ToString("N")[..8];
         await Master("customers", "PANEL-C-" + suffix, "Action panel customer");
@@ -24,13 +24,13 @@ public sealed partial class WebWriteTests
             Assert.That(operationForm, Is.Not.Empty);
             Assert.That(addForm, Does.Contain("value=\"AddLine\"").And.Contain("name=\"Input.ItemNumber\""));
             Assert.That(addForm, Does.Contain("name=\"__RequestVerificationToken\""));
-            Assert.That(html, Does.Contain("value=\"Ship\"").And.Contain("value=\"PrepareInvoice\""));
+            Assert.That(html, Does.Not.Contain("value=\"Ship\"").And.Contain("value=\"PrepareInvoice\""));
             Assert.That(operationForm, Does.Contain("value=\"Submit\"").And.Not.Contain("name=\"Input.Quantity\""));
             Assert.That(operationForm, Does.Not.Contain("value=\"AddLine\"").And.Not.Contain("name=\"Input.ItemNumber\""));
             Assert.That(Hidden(addForm, "Input.CommandId"), Is.Not.EqualTo(Hidden(operationForm, "Input.CommandId")));
             Assert.That(html.IndexOf("Agreed order lines", StringComparison.Ordinal), Is.LessThan(html.IndexOf("id=\"add-line-title\"", StringComparison.Ordinal)));
-            Assert.That(html.IndexOf("id=\"add-line-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("<h2>Logistics</h2>", StringComparison.Ordinal)));
-            Assert.That(html.IndexOf("<h2>Logistics</h2>", StringComparison.Ordinal), Is.LessThan(html.IndexOf("id=\"order-operation-title\"", StringComparison.Ordinal)));
+            Assert.That(html, Does.Not.Contain("id=\"logistics-title\"").And.Not.Contain("id=\"order-delivery\""));
+            Assert.That(html.IndexOf("id=\"add-line-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("id=\"order-operation-title\"", StringComparison.Ordinal)));
         });
         var ids = Regex.Matches(html, "\\bid=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
         Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Length), "Each field needs a unique label target.");
@@ -77,7 +77,12 @@ public sealed partial class WebWriteTests
         });
         var locationCode = "FOCUS-L-" + suffix.ToUpperInvariant();
         if (action is "Schedule" or "Ship")
+        {
             await Master("locations", locationCode, "Focused form location");
+            await Master("items", locationCode, "Focused form item");
+            await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = locationCode, ["Input.Quantity"] = "1", ["Input.Price"] = "0" });
+            await OrderAction(sale, "Submit");
+        }
         var html = await Get(sale + "?operation=" + action);
         var form = Regex.Match(html, """<form\b[^>]*aria-labelledby="order-operation-title".*?</form>""", RegexOptions.Singleline).Value;
         var actual = Regex.Matches(form, "name=\"Input\\.([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();

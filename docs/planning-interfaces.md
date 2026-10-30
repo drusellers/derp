@@ -77,16 +77,40 @@ curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: appli
 
 ## Web UI
 
-- `/planning/shortages`: item number, location code and planning date; on-hand, total shortages,
-  completeness/issues, time-phased demand/coverage, source references, unused supply, supplier
-  order-by/expedite timing and retained snapshot versions.
+- `/inventory`: combined inventory and planning by optional item number/location code. Omit both for company-wide visibility; select one for all locations/all items. Relevant pairs are the default; Options can include unused zero pairs on the inventory page. Inventory and unassigned-input lists paginate independently (50 rows).
+- `/planning/shortages`: the same workbench in Exceptions mode, including incomplete/excess/unresolved buying intent as well as physical shortages. Exact item/location links retain time-phased demand/coverage and snapshot evidence. All dates participate; planning date is not a through-date cutoff.
 - `/procure-to-pay/supplier-items`: paged inquiry by item or vendor (50 rows), prefilled catalog edits and stale-save protection; see [vendor/item pricing](vendor-item-pricing.md).
   Inactive vendors remain visible but cannot be used for new setup updates.
 - `/procure-to-pay/orders/{id}`: existing scheduling command plus **Preview line schedule (read-only)**,
   with graph/version and evaluated decisions; current schedules appear in Logistics.
 
+The compact filter toolbar has searchable item/location pickers, an Exceptions/All inventory view and **Apply filters**. Pickers suggest up to 20 authorized matches by code/number or name; exact public-key entry still works without JavaScript. Clearing either picker means all. Planning date defaults to today under Options; non-default dates and date errors expand Options. Unused zero pairs are not offered on the shortages page. Filter changes reset pagination, while paging and bulk forms retain the current selection/date.
+
 Navigation and the home workspace link to planning. Writes remain antiforgery-protected forms.
 Keep the command ID on validation/ambiguous-response retry; preview is not a guarantee of later execution.
+
+## Multi-scope inventory and proposal refresh
+
+`GET /api/planning/inventory` requires `planningDate`; optional `itemId`, `locationId`, `exceptionsOnly=false`, `showAll=false`, `limit=50` (1–100), `offset=0` and `unassignedOffset=0` (0–10000). Results include exact pair and unassigned counts; off-page contributing facts are authorized before anything returns. Denial fails the inquiry, not just a row. Responses are read-only REPEATABLE READ snapshots with one evaluation time. Opening detail later evaluates fresh facts.
+
+Physical shortage nets real on-hand and eligible dated accepted supply. **Buying need** additionally nets current linked draft PO intent; that intent is not physical stock or accepted incoming. Supply/demand column totals are descriptive: late supply can leave a shortage even when total incoming exceeds demand. No cross-item/unit totals or cross-location pooling.
+
+Unscheduled demand/accepted supply appears once per source line in a separate **Unassigned planning inputs** list, including items with no stock or known location. With a location filter, these inputs may affect the selected location but are never allocated to it. Such inputs keep affected item scopes incomplete. Inactive locations remain visible.
+
+CLI:
+```bash
+planning inventory --date 2026-10-20 --json
+planning inventory --item WIDGET --date 2026-10-20 --json
+planning inventory --location MAIN --date 2026-10-20 --exceptions-only --json
+planning proposals preview-refresh-bulk --file refresh-manifest.json --json
+planning proposals refresh-bulk --file refresh-manifest.json --actor buyer --json
+```
+
+Bulk manifest is a JSON array of 1–100 distinct `ProposalRefresh` objects (`commandId`, `itemId`, `locationId`, `planningDate`). UUIDs must be nonempty; each child has its own command UUID. Preview uses `POST /api/planning/proposals/refresh/bulk/preview`; execute uses `POST /api/planning/proposals/refresh/bulk`. Both require antiforgery.
+
+Browser selection is current-page only and previews before confirmation. Refresh replaces recommendations for each **entire scope**, including obsolete recommendations when current buying need is zero. It creates no POs. Each child is independently authorized/atomic/idempotent: valid scopes commit while blocked/denied/conflicting/missing scopes report their own outcomes. Replay the exact manifest/actor after ambiguous responses; intentional new refreshes need new child IDs. No batch receipt table is added.
+
+Expected mixed business outcomes return HTTP 200 with per-row outcomes (CLI exit 2 if any scope is not refreshed). Infrastructure/cancellation interruption stops subsequent work: completed children remain committed, current child is unknown and remaining children unattempted. HTTP 500 Problem Details includes `partial`; CLI exit 1 includes error and partial outcomes. Neither implies rollback of completed scopes.
 
 ## Interpreting a shortage
 

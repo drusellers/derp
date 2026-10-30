@@ -28,6 +28,11 @@ public static class PlanningApiEndpoints
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(ApiDocument<object>.Create(new { tokens.RequestToken, headerName = "X-CSRF-TOKEN" }));
         });
+        api.MapGet("/planning/inventory", async (Guid? itemId, Guid? locationId, DateOnly planningDate,
+            bool? exceptionsOnly, bool? showAll, int? limit, int? offset, int? unassignedOffset,
+            InventoryPlanningInquiry inquiry, CancellationToken ct) =>
+            Results.Ok(ApiDocument<InventoryPlanningResult>.Create(await inquiry.Read(
+                new(itemId, locationId, planningDate, exceptionsOnly ?? false, showAll ?? false, limit ?? 50, offset ?? 0, unassignedOffset ?? 0), ct))));
         api.MapGet("/planning/shortages", async (Guid itemId, Guid locationId, DateOnly planningDate,
             PlanningOperations planning, CancellationToken ct) =>
             Results.Ok(ApiDocument<ShortagePreview>.Create(await planning.PreviewShortages(itemId, locationId, planningDate, ct))));
@@ -84,6 +89,11 @@ public sealed class OperationHttpFilter(IAntiforgery antiforgery) : IEndpointFil
             return await next(context);
         }
         catch (AntiforgeryValidationException) { return Results.Problem(statusCode: 400, title: "A valid antiforgery token is required."); }
+        catch (BulkRefreshInterruptedException ex)
+        {
+            return Results.Json(new { title = ex.Message, status = 500, partial = ex.Partial },
+                statusCode: 500, contentType: "application/problem+json");
+        }
         catch (OperationBlockedException ex)
         {
             return Results.Json(new { title = "Operation blocked.", status = 409, evaluation = ex.Evaluation },

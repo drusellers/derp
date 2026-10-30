@@ -1,36 +1,52 @@
-using System.ComponentModel.DataAnnotations;
 using DERP.Planning;
-using DERP.Locations;
-using DERP.Inventory;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using DERP.Web.Processes;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Planning;
 
-public sealed class ShortagesModel(PlanningWorkspace workspace, PlanningOperations planning, TimeProvider clock, LocationsDbContext locations, InventoryDbContext items) : WritePageModel
+public sealed class ShortagesModel(PlanningWorkspace workspace, PlanningOperations planning,
+    InventoryPlanningInquiry inquiry, BulkProposalRefresh bulk, TimeProvider clock,
+    DERP.Sales.SalesDbContext sales, DERP.Purchasing.PurchasingDbContext purchasing, DERP.Vendors.VendorsDbContext vendors)
+    : InventoryWorkspaceModel(workspace,inquiry,bulk,clock)
 {
-    [BindProperty(SupportsGet = true), Required] public string ItemNumber { get; set; } = "";
-    [BindProperty(SupportsGet = true), Required] public string LocationCode { get; set; } = "";
-    [BindProperty(SupportsGet = true)] public DateOnly? PlanningDate { get; set; }
-    public IReadOnlyList<SelectListItem> Items { get; private set; } = [];
-    public IReadOnlyList<SelectListItem> Locations { get; private set; } = [];
+    public override bool DefaultExceptions => true;
     public ShortagePreview? Preview { get; private set; }
-
-    public async Task OnGetAsync(CancellationToken ct)
+    public sealed record SourceLink(string Page, Guid Id, string Label);
+    private readonly Dictionary<Guid, SourceLink> references = [];
+    public SourceLink? Reference(Guid id) => references.GetValueOrDefault(id);
+    public override async Task OnGetAsync(CancellationToken ct)
     {
-        Items = await items.Items.AsNoTracking().OrderBy(i => i.Number)
-            .Select(i => new SelectListItem(i.Number + " · " + i.Name, i.Number))
-            .ToListAsync(ct);
-        Locations = await locations.Locations.AsNoTracking().OrderBy(l => l.Code)
-            .Select(l => new SelectListItem(
-                l.Code + " · " + l.Name + (l.IsActive ? "" : " (inactive)"), l.Code))
-            .ToListAsync(ct);
-        PlanningDate ??= DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        if (!Request.Query.ContainsKey(nameof(ItemNumber))) { ModelState.Clear(); return; }
-        if (!ModelState.IsValid) return;
-        await TryWriteAsync(async () => Preview = await planning.PreviewShortages(
-            await workspace.Item(ItemNumber, ct), await workspace.Location(LocationCode, ct), PlanningDate.Value, ct));
+        await base.OnGetAsync(ct);
+        if (Inventory is not null && !string.IsNullOrWhiteSpace(ItemNumber) && !string.IsNullOrWhiteSpace(LocationCode))
+            await TryWriteAsync(async () =>
+            {
+                Preview = await planning.PreviewShortages(await Workspace.Item(ItemNumber,ct),await Workspace.Location(LocationCode,ct),PlanningDate!.Value,ct);
+                await LoadReferences(ct);
+            });
+    }
+    private async Task LoadReferences(CancellationToken ct)
+    {
+        var preview = Preview!;
+        references[preview.ItemId] = new("/MasterData/Items/Details",preview.ItemId,preview.ItemNumber);
+        references[preview.LocationId] = new("/MasterData/Locations/Edit",preview.LocationId,LocationCode!);
+        var orders = preview.Calculation.Demand.Select(d => d.Demand.OrderId)
+            .Concat(preview.Issues.Where(i => i.Code is "UnscheduledDemand" or "ClosedOrderHasDemand").Select(i => i.DocumentId)).Distinct().ToArray();
+        foreach (var order in await sales.SalesOrders.AsNoTracking().Where(o => orders.Contains(o.Id))
+            .Select(o => new { o.Id,o.Number,Lines=o.Lines.Select(l => new { l.Id,l.LineNumber }).ToArray() }).ToListAsync(ct))
+        {
+            references[order.Id] = new("/OrderToCash/Orders/Details",order.Id,"Sales order " + order.Number);
+            foreach (var line in order.Lines) references[line.Id] = new("/OrderToCash/Orders/Details",order.Id,$"{order.Number} · line {line.LineNumber}");
+        }
+        var poLines = preview.Supply.Where(s => s.Kind == "PurchaseOrderLine").Select(s => s.SourceId).ToArray();
+        var poIds = preview.Issues.Where(i => i.Code is "UnscheduledSupply" or "UnavailableIncomingSupply").Select(i => i.DocumentId).ToArray();
+        foreach (var order in await purchasing.PurchaseOrders.AsNoTracking().Where(o => poIds.Contains(o.Id) || o.Lines.Any(l => poLines.Contains(l.Id)))
+            .Select(o => new { o.Id,o.Number,Lines=o.Lines.Select(l => new { l.Id,l.LineNumber }).ToArray() }).ToListAsync(ct))
+        {
+            references[order.Id] = new("/ProcureToPay/Orders/Details",order.Id,"Purchase order " + order.Number);
+            foreach (var line in order.Lines) references[line.Id] = new("/ProcureToPay/Orders/Details",order.Id,$"{order.Number} · line {line.LineNumber}");
+        }
+        var vendorIds = preview.Suppliers.Select(s => s.VendorId).ToArray();
+        foreach (var vendor in await vendors.Vendors.AsNoTracking().Where(v => vendorIds.Contains(v.Id)).ToListAsync(ct))
+            references[vendor.Id] = new("/MasterData/Vendors/Edit",vendor.Id,vendor.Number + " · " + vendor.Name);
     }
 }

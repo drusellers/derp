@@ -51,6 +51,7 @@ public sealed partial class CliApp
             await using var source = NpgsqlDataSource.Create(connectionString);
             var context = new PurchasingCliContext(scope.ServiceProvider);
             var mappings = accounts ? await context.Accounts(options, parse, ct) : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
+            context.Inventory = new DERP.Planning.InventoryPlanningInquiry(source, TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
             context.Planning = new DERP.Planning.PlanningOperations(source, TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
             context.Proposals = new DERP.Planning.PurchaseProposalOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             context.Workflow = new PurchasingAccounting(source, mappings, TimeProvider.System,
@@ -62,6 +63,7 @@ public sealed partial class CliApp
     private sealed class PurchasingCliContext(IServiceProvider services)
     {
         public PurchasingAccounting Workflow { get; set; } = null!;
+        public DERP.Planning.InventoryPlanningInquiry Inventory { get; set; } = null!;
         public DERP.Planning.PlanningOperations Planning { get; set; } = null!;
         public DERP.Planning.PurchaseProposalOperations Proposals { get; set; } = null!;
         public PurchasingDbContext Po => services.GetRequiredService<PurchasingDbContext>();

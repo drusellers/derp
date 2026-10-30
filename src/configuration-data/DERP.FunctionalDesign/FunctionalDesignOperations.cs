@@ -5,6 +5,7 @@ using DERP.Configuration;
 using DERP.Customers;
 using DERP.Data;
 using DERP.GL;
+using DERP.Locations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ParadeDB.EntityFrameworkCore.Extensions;
@@ -191,6 +192,17 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
             if (shipTo is not null)
             { await Require("ReadCustomerAddress", shipTo.Id, ct); facts.Add(new("ship-to", shipTo.Code, shipTo.Id, shipTo.Version, shipTo.IsActive, CustomerId: customer.Id)); }
         }
+        var locationCodes = references.Where(q => q.Reference == "location").Select(q => answers[q.Id].Value.GetString()!).Distinct().ToArray();
+        var locations = locationCodes.Length == 0 ? [] : command
+            ? await s.Locations.Locations.FromSqlInterpolated($"SELECT * FROM locations.locations WHERE location_code = ANY({locationCodes}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
+            : await s.Locations.Locations.AsNoTracking().Where(l => locationCodes.Contains(l.Code)).ToListAsync(ct);
+        foreach (var location in locations)
+        {
+            await Require("ReadLocation", location.Id, ct);
+            facts.Add(new("location", location.Code, location.Id, location.Version, location.IsActive,
+                AddressComplete: DERP.OrderToCash.FreightOptions.Ready(location),
+                AddressFingerprint: DesignDocuments.Hash(location.AddressJson ?? "")));
+        }
         var retainedAr = config.Where(c => c.NormalizedKey == ConfigurationKeys.NormalizeKey("Sales:Accounts:Receivables")).Select(c => c.Value.Trim()).ToArray();
         var arIds = accounts.Where(a => retainedAr.Contains(a.Number)).Select(a => a.Id).ToArray();
         var usedIds = await s.Gl.Postings.Where(p => arIds.Contains(p.AccountId)
@@ -259,14 +271,15 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         internal required ConfigurationDbContext Configuration { get; init; }
         internal required GlDbContext Gl { get; init; }
         internal required CustomersDbContext Customers { get; init; }
+        internal required LocationsDbContext Locations { get; init; }
         internal static async Task<Session> Open(NpgsqlConnection connection, NpgsqlTransaction transaction, AuditingSaveChangesInterceptor audit, bool write, CancellationToken ct)
         {
             DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>().UseNpgsql(connection, pg => pg.UseParadeDb()).AddInterceptors(audit).Options;
             var s = new Session { Connection = connection, Design = new(Options<FunctionalDesignDbContext>()) { Workflow = write },
-                Configuration = new(Options<ConfigurationDbContext>()), Gl = new(Options<GlDbContext>()), Customers = new(Options<CustomersDbContext>()) };
-            try { foreach (var context in new DbContext[] { s.Design, s.Configuration, s.Gl, s.Customers }) await context.Database.UseTransactionAsync(transaction, ct); return s; }
+                Configuration = new(Options<ConfigurationDbContext>()), Gl = new(Options<GlDbContext>()), Customers = new(Options<CustomersDbContext>()), Locations = new(Options<LocationsDbContext>()) };
+            try { foreach (var context in new DbContext[] { s.Design, s.Configuration, s.Gl, s.Customers, s.Locations }) await context.Database.UseTransactionAsync(transaction, ct); return s; }
             catch { await s.DisposeAsync(); throw; }
         }
-        public async ValueTask DisposeAsync() { await Design.DisposeAsync(); await Configuration.DisposeAsync(); await Gl.DisposeAsync(); await Customers.DisposeAsync(); }
+        public async ValueTask DisposeAsync() { await Design.DisposeAsync(); await Configuration.DisposeAsync(); await Gl.DisposeAsync(); await Customers.DisposeAsync(); await Locations.DisposeAsync(); }
     }
 }

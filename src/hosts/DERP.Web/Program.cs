@@ -72,6 +72,9 @@ builder.Services.AddSingleton(new DERP.EDI.TradingPartnerFileStore(
 builder.Services.AddScoped<EmailSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.SalesPostingSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.TaxSettingsOperations>();
+builder.Services.AddScoped<DERP.OrderToCash.FreightSettingsOperations>();
+builder.Services.AddScoped<DERP.Web.Pages.OrderFreightForms>();
+builder.Services.AddSingleton<DERP.OrderToCash.IFreightProvider, DERP.OrderToCash.SimulatedFreightProvider>();
 builder.Services.AddScoped<DERP.PaymentTerms.PaymentTermOperations>();
 builder.Services.AddScoped<DERP.Llm.LlmSettingsOperations>();
 builder.Services.AddScoped<DERP.Llm.LlmStore>();
@@ -91,6 +94,8 @@ builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
+builder.Services.AddScoped<DERP.Planning.InventoryPlanningInquiry>();
+builder.Services.AddScoped<DERP.Planning.BulkProposalRefresh>();
 builder.Services.AddScoped<DERP.Planning.PurchaseProposalOperations>();
 builder.Services.AddScoped<PlanningWorkspace>();
 builder.Services.AddScoped<OpenWorkQuery>();

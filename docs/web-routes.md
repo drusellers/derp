@@ -1,9 +1,22 @@
 # Web routes and rollout
 
+Freight setup: `/settings/freight` maintains default origin/service; Locations maintenance captures origin
+postal addresses. Sales order details and `/order-to-cash/orders/{id}/charges` share simulated/manual delivery
+and readable freight receipts. JSON `GET /api/sales/orders/{id}/freight` reads history;
+`POST /api/sales/orders/{id}/freight/quote` saves fixed-service delivery with antiforgery.
+See [sales freight](sales-tax-and-shipping.md#simulated-freight).
+
 Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, including system logging at
 `/api/system/logs`. Kubernetes health probes retain existing root paths. No duplicate JSON aliases at
 browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
 full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).
+
+## Inventory and shortages
+
+- `/inventory`: combined physical quantities, dated demand/incoming supply, physical shortage and buying need; optional item/location filters and independent unassigned-input paging.
+- `/planning/shortages`: company-wide exceptions by default; same filters and exact-pair time-phased detail.
+- Both workbenches offer current-page selection → refresh preview → explicit confirmation. Each scope commits independently. No automatic buying or cross-scope PO conversion.
+- `/api/planning/inventory` and `/api/planning/proposals/refresh/bulk[/preview]`: additive explicit operations; existing pair APIs remain unchanged. See [planning interfaces](planning-interfaces.md).
 
 ## EDI
 

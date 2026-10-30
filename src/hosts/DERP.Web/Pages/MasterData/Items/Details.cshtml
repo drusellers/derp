@@ -14,6 +14,7 @@
 <p class="muted">All quantities are in @Model.Item.StockingUnit. Standard price is a selling reference, not inventory cost.</p>
 
 <h2>Inventory levels</h2>
+<p><a asp-page="/Inventory/Index" asp-route-ItemNumber="@Model.Item.Number">Inventory and buying need across all locations</a></p>
 <p class="muted">Current posted on-hand across all business dates. Stock is not reserved for the orders below.</p>
 @if (Model.Inventory.Count == 0) { <p>No posted stock movements for this item.</p> }
 else

@@ -371,7 +371,7 @@ public sealed partial class WebWriteTests
         });
         await AssertLearningHint(sale, "Add the first agreed line");
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "FLOW-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
-        await AssertLearningHint(sale, "Review the draft, then submit", "Submit");
+        await AssertLearningHint(sale, "Set delivery addresses and freight");
         await OrderAction(sale, "Submit");
         await AssertLearningHint(sale, "Fund the PREPAY order before shipping");
         Assert.That(await Get(sale), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));

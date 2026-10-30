@@ -46,6 +46,10 @@
 <section class="decision-action" aria-labelledby="invoice-operation-title">
     <partial name="_DecisionActionHeader" />
     <h2 id="invoice-operation-title" tabindex="-1">@Model.SelectedOperation.Label</h2>
+    @if (Model.SelectedOperation.Action == "Post" && Model.Invoice.Status == DERP.Receivables.DocumentStatus.Draft)
+    {
+        <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.ReviewPost, "customer invoice"))' />
+    }
     <p class="decision-action__description">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
 <partial name="_WorkflowHint" model="Model.NextStep" />
     <partial name="_OperationSelector" model='@(new OperationSelector(Model.Invoice.Id, "invoice-operation-title", DERP.Web.Pages.OrderToCash.Invoices.DetailsModel.OperationForms, Model.SelectedOperation.Action))' />

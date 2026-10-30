@@ -206,6 +206,20 @@ The map scrolls within its own labeled keyboard-focusable region at narrow width
 
 `ProcessDrawerTests` covers definitions/routes/actions/rendering and disposable-database integration. `ClientApp/browser-tests/process-drawer.spec.ts` checks 320/390/768/1440 widths in both themes, closed-on-reload behavior, current-node visibility, pinned labels, no page overflow, keyboard interaction, unchanged unsaved inputs and no-JavaScript scrolling. Browser tests need a migrated database supplied through `ConnectionStrings__Derp` when the default database is not initialized.
 
+## Current action previews
+
+`Pages/Shared/_ActionPreview.cshtml` and the typed `ActionPreview` model render
+already-authorized previews for sales, purchasing, scheduling and purchase proposals.
+Native disclosures show readable action names, a status icon plus an explicit predicted
+outcome, evaluated time and labeled Passed/Failed/Not evaluated checks. Unknown outcomes
+stay neutral; rejection is not styled as success. These are current predictions, never
+recorded transitions or permission to execute.
+
+Graph links open the catalogued process/graph at the preview's exact definition version
+in a new tab, preserving unsaved forms. “Rule definition version” identifies the rules
+evaluated, not the document's concurrency version. No reads or commands run inside the
+component; graph questions remain diagnostic detail rather than validation headlines.
+
 ## Recorded operation history
 
 Sales and purchase orders share `_RecordedHistory.cshtml`, a native Razor/CSS adaptation of shadcn's Trace pattern. Compact icon/title/outcome/time rows expand into retained decision steps, actor, definition version and lifecycle transition. Step states are explicitly labeled; color is supplementary. Recorded evidence and the original decision JSON remain in nested disclosures. No decisions are re-evaluated, history is not a live preview, and source ordering is preserved. Empty history is explicit; unparseable historical traces retain their raw diagnostic content. Native disclosures work with keyboard and without JavaScript; shared tokens support both themes and timestamps wrap on narrow screens.

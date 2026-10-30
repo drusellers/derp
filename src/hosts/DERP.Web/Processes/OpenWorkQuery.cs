@@ -33,7 +33,7 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
     {
         "sales" => [new("/OrderToCash/Orders/New", "Create sales order")],
         "purchasing" => [new("/Planning/Proposals/Index", "Review purchase proposals"), new("/ProcureToPay/Orders/New", "Create purchase order")],
-        "planning" => [new("/Planning/Shortages", "Inspect shortages"), new("/Planning/Proposals/Index", "Review and refresh proposals")],
+        "planning" => [new("/Inventory/Index", "Inventory by item and location"), new("/Planning/Shortages", "Inspect shortages"), new("/Planning/Proposals/Index", "Review and refresh proposals")],
         "warehouse" => [new("/OrderToCash/Orders/Index", "Sales orders"), new("/ProcureToPay/Orders/Index", "Purchase orders")],
         "receivables" => [new("/OrderToCash/Receipts/New", "Record customer receipt")],
         "payables" => [new("/ProcureToPay/Payments/New", "Record vendor payment")],

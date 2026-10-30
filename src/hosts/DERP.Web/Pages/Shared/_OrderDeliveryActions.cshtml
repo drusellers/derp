@@ -7,9 +7,9 @@
 <section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="delivery-action-title">
     <partial name="_DecisionActionHeader" model="role" />
     <h3 id="delivery-action-title">Set delivery and freight</h3>
-    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Enter freight explicitly, including zero, then calculate tax again.</p>
+    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Choose a simulated fixed service or enter manual freight, then calculate tax again. Simulated freight is not a carrier purchase.</p>
     <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Delivery" class="decision-action__form" aria-labelledby="delivery-action-title" aria-describedby="delivery-action-guidance" autocomplete="off">
-        <input type="hidden" name="@Model.Name("DeliveryCommandId")" value="@Model.Input.DeliveryCommandId" />
+        <input type="hidden" name="@Model.Name("DeliveryCommandId")" value="@Model.Input.DeliveryCommandId" autocomplete="off" />
         <div class="decision-action__fields">
             <label>Ship-to <select name="@Model.Name("ShipToId")" required autocomplete="off">
                 <option value="">Select destination</option>
@@ -25,7 +25,22 @@
                     <option value="@address.Id" selected="@(address.Id == Model.Input.BillToId)">@address.Code · @address.Address().City</option>
                 }
             </select></label>
-            <label>Freight charge <input name="@Model.Name("ShippingAmount")" type="number" min="0" step="0.01" value="@(Model.FreightValue ?? Model.Input.ShippingAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))" autocomplete="off" required /></label>
+            <label>Freight method <select name="@Model.Name("FreightMode")" autocomplete="off">
+                <option value="simulated" selected="@(Model.Input.FreightMode == "simulated")">Simulated fixed service</option>
+                <option value="manual" selected="@(Model.Input.FreightMode == "manual")">Manual freight</option>
+            </select></label>
+            <label>Origin (simulated only) <select name="@Model.Name("OriginLocationId")" autocomplete="off">
+                <option value="">Choose an addressed origin</option>
+                @foreach (var origin in Model.Input.Origins)
+                { <option value="@origin.Id" selected="@(origin.Id == Model.Input.OriginLocationId)" disabled="@(!origin.Ready)">@origin.Code · @origin.Name @(!origin.Ready ? "(inactive or address missing)" : "")</option> }
+            </select></label>
+            <label>Service (simulated only) <select name="@Model.Name("ServiceId")" autocomplete="off">
+                @foreach (var service in DERP.OrderToCash.SimulatedFreightProvider.Services)
+                { <option value="@service.Id" selected="@(service.Id == Model.Input.ServiceId)">@service.Name · $@service.Amount.ToString("N2") USD</option> }
+            </select></label>
+            <label>Planned ship date (simulated only) <input name="@Model.Name("PlannedShipDate")" type="date" value="@Model.Input.PlannedShipDate.ToString("yyyy-MM-dd")" autocomplete="off" /></label>
+            <label>Manual freight charge (manual only) <input name="@Model.Name("ShippingAmount")" type="number" min="0" step="0.01" value="@(Model.FreightValue ?? Model.Input.ShippingAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))" autocomplete="off" /></label>
+            <p><a asp-page="/Settings/Freight">Freight defaults</a> · <a asp-page="/MasterData/Locations/Index">Location addresses</a>. Calendar-day estimates include weekends. FedEx, USPS and UPS shopping is not available.</p>
         </div>
         <button type="submit">Save delivery and freight</button>
     </form>
@@ -38,7 +53,7 @@ else
     <h3 id="tax-action-title">Calculate tax</h3>
     <p id="tax-action-guidance" class="decision-action__help">Request a provider quote and recheck the order version before applying it. Saving delivery or changing lines invalidates prior tax. Provider failure leaves no new calculation applied. Stub results are simulated, not real tax compliance.</p>
     <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Calculate" class="decision-action__form" autocomplete="off" aria-labelledby="tax-action-title" aria-describedby="tax-action-guidance">
-        <input type="hidden" name="@Model.Name("TaxCommandId")" value="@Model.Input.TaxCommandId" />
+        <input type="hidden" name="@Model.Name("TaxCommandId")" value="@Model.Input.TaxCommandId" autocomplete="off" />
         <button type="submit">Calculate tax <span aria-hidden="true">→</span></button>
     </form>
 </section>

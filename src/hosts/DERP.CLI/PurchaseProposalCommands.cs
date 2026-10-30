@@ -47,6 +47,22 @@ public sealed partial class CliApp
             });
             group.Subcommands.Add(command);
         }
+        foreach (var preview in new[] { true, false })
+        {
+            var file = Required("--file", "JSON array of fixed ProposalRefresh child requests; '-' for stdin. Retain command UUIDs for retries.");
+            var command = new Command(preview ? "preview-refresh-bulk" : "refresh-bulk", "Independent scope refresh; partial success is explicit.") { file };
+            BindPurchasing(command, options, !preview, async (s, p, ct) =>
+            {
+                var requests = await SelectionInput<ProposalRefresh>(p.GetValue(file)!, ct);
+                try
+                {
+                    var result = await new BulkProposalRefresh(s.Proposals).Run(requests, preview, ct);
+                    return new(result, result.Rows.Any(r => r.Outcome != "refreshed") ? 2 : 0);
+                }
+                catch (BulkRefreshInterruptedException ex) { return new(new { error = ex.Message, partial = ex.Partial }, 1); }
+            });
+            group.Subcommands.Add(command);
+        }
         var id = new Argument<Guid>("proposal-id");
         var show = new Command("show", "Retained demand evidence, PO lineage and command history.") { id };
         BindPurchasing(show, options, false, async (s, p, ct) => new(await s.Proposals.Detail(Nonempty(p.GetValue(id)), ct)));

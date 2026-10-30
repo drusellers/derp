@@ -31,6 +31,10 @@ namespace DERP.Migrations.Migrations.Locations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AddressJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("address");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

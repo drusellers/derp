@@ -16,6 +16,7 @@ internal static class DataSetValidator
         Unique(data.Vendors, r => r.Number, r => r.Source);
         Unique(data.Items, r => r.Number, r => r.Source);
         Unique(data.Locations, r => r.Code, r => r.Source);
+        foreach (var location in data.Locations.Where(r => r.AddressPresent)) location.Address?.Normalize();
         Unique(data.Accounts, r => r.Number, r => r.Source);
         Unique(data.SupplierItems, r => r.VendorNumber + "/" + r.ItemNumber, r => r.Source);
         foreach (var group in data.SupplierItems.Where(r => r.IsPreferred == true).GroupBy(r => r.ItemNumber).Where(g => g.Count() > 1))

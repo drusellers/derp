@@ -7,7 +7,7 @@ using DERP.Tax;
 
 namespace DERP.FunctionalDesign;
 
-public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null);
+public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null, bool AddressComplete = false, string? AddressFingerprint = null);
 public sealed record DesignFacts(string Database, IReadOnlyList<ConfigurationEntry> Configuration, IReadOnlyList<DesignReference> References, IReadOnlyList<string> UsedArAccounts, string Server = "");
 public sealed record DesignPlanItem(string QuestionId, string State, string Explanation, string? Target = null, string? ActionLink = null);
 public sealed record ExistingDesignConfiguration(string QuestionId, string? Value, string? SourceEnvironment, bool Completed, string Explanation);
@@ -30,6 +30,7 @@ public static class DesignBindings
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
     public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
     {
+        "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
         "erp-roles-and-contacts" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -39,9 +40,11 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "freight-provider" or "freight-service" => kind == "single",
+        "freight-origin" => kind == "reference",
         "role-contact-name" or "role-contact-email" => kind == "text",
         "llm-default-provider" or "llm-policy-decision" => kind == "single",
         "email-provider" => kind == "single", "email-directory" => kind == "text",
@@ -107,6 +110,25 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "freight-provider":
+                    items.Add(new(q.Id, answer.Value.GetString() == "simulated" ? "decision" : "blocked",
+                        "Only simulated fixed freight is installed. FedEx, USPS and UPS are future intentions, not activated adapters. No provider key is written."));
+                    break;
+                case "freight-origin":
+                    var origin = facts.References.SingleOrDefault(r => r.Kind == "location" && r.Number == answer.Value.GetString());
+                    if (origin is { IsActive: true, AddressComplete: true })
+                        Change(q, DERP.OrderToCash.FreightOptions.OriginKey, origin.Id.ToString());
+                    else items.Add(new(q.Id, "blocked", "Choose an active location with a complete postal address. Maintain the location, then refresh this plan.",
+                        DERP.OrderToCash.FreightOptions.OriginKey, origin is null ? "/master-data/locations" : $"/master-data/locations/{origin.Id}"));
+                    break;
+                case "freight-service":
+                    try
+                    {
+                        var service = DERP.OrderToCash.SimulatedFreightProvider.Service(answer.Value.GetString()!);
+                        Change(q, DERP.OrderToCash.FreightOptions.ServiceKey, service.Id);
+                    }
+                    catch (ArgumentException ex) { items.Add(new(q.Id, "blocked", ex.Message)); }
+                    break;
                 case "role-contact-name":
                 case "role-contact-email":
                     var contact = answer.Value.GetString()!;

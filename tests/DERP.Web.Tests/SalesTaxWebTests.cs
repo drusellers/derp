@@ -42,7 +42,8 @@ public sealed partial class WebWriteTests
             await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "TAX-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
             var charges = sale + "/charges";
             var html = await Get(charges);
-            Assert.That(html, Does.Contain("Freight charge").And.Contain("Save delivery and freight").And.Not.Contain("Shipping charge"));
+            Assert.That(html, Does.Contain("Freight charge").And.Contain("Save delivery and freight").And.Not.Contain("Shipping charge")
+                .And.Not.Contain("id=\"tax-action-title\""));
             using (var saved = await Post(charges + "?handler=Delivery", new()
             {
                 ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(), ["ShippingAmount"] = "5",

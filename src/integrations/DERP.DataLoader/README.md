@@ -1,5 +1,7 @@
 # DERP.DataLoader
 
+Locations accept an optional `address` object (`name`, `line1`, optional `line2`, `city`, `region`, `postalCode`, two-letter `countryCode`). Omission preserves the address; explicit null clears it. Complete normalized addresses enable simulated freight; no address is invented for legacy locations. V23 MAIN has a fictional demonstration address.
+
 See [vendor/item flat pricing](../../../docs/vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.
 
 Customer/vendor inputs now accept optional `paymentTermCode` and `creditLimit`. Codes must already exist in shared PaymentTerms; omitted fields preserve financial settings, null is rejected. New masters always receive PREPAY / zero credit defaults. Financial overrides require their resource-specific setup permissions, are batch-planned and commit with all other setup. V23 explicitly uses PREPAY only. See [payment terms and credit](../../../docs/payment-terms-and-credit.md).

@@ -18,6 +18,7 @@
     <section class="decision-action" aria-labelledby="post-fund-title">
         <partial name="_DecisionActionHeader" />
         <h2 id="post-fund-title">Post payment</h2>
+    <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.ReviewPost, "vendor payment"))' />
         <p id="post-fund-guidance" class="decision-action__description">Post this draft payment and its payables/cash GL journal atomically. Posting does not send money or charge a card. The graph rechecks the date and posting configuration.</p>
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="post-fund-title" aria-describedby="post-fund-guidance">
             <input asp-for="CommandId" type="hidden" />

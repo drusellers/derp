@@ -11,16 +11,7 @@
             <p>@availability.Summary</p>
             @if (availability.Preview is { } preview)
             {
-                <details>
-                    <summary>Current decision details</summary>
-                    <p>Predicted outcome: @preview.Evaluation.Outcome · graph @preview.GraphId · version @preview.DefinitionVersion</p>
-                    <ul>
-                    @foreach (var step in preview.Evaluation.Steps)
-                    {
-                        <li>@step.State · @step.Explanation</li>
-                    }
-                    </ul>
-                </details>
+                <partial name="_ActionPreview" model='@(new ActionPreview("purchasing", preview))' />
             }
         </li>
     }

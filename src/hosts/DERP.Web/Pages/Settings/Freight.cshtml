@@ -1,0 +1,37 @@
+@page "/settings/freight"
+@model DERP.Web.Pages.Settings.FreightModel
+@using DERP.OrderToCash
+@{ ViewData["Title"] = "Freight settings"; }
+<h1>Freight settings</h1>
+<p>Simulated freight charges the customer a fixed amount per sales order. It does not buy a carrier service or create a carrier bill.</p>
+<p>FedEx, USPS and UPS rate shopping is planned, not available. No carrier account is needed.</p>
+<table><thead><tr><th>Service</th><th>Calendar days</th><th>Fixed charge (USD)</th></tr></thead><tbody>
+@foreach (var service in SimulatedFreightProvider.Services)
+{ <tr><td>@service.Name</td><td>@service.CalendarDays</td><td>@service.Amount.ToString("C2")</td></tr> }
+</tbody></table>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.SavedMessage is { } message) { <p role="status">@message</p> }
+@if (Model.Current is { } current)
+{
+    <p>Database scope: @Model.Scope. Omitted scoped values inherit global settings, then built-in defaults.</p>
+    <form method="post" autocomplete="off">
+        <input asp-for="ExpectedVersion" type="hidden" autocomplete="off" />
+        <label>Default origin <select asp-for="OriginLocationId" required autocomplete="off">
+            <option value="">Choose an addressed location</option>
+            @foreach (var location in current.Locations)
+            { <option value="@location.Id" disabled="@(!location.Ready)">@location.Code · @location.Name @(!location.Ready ? "(inactive or address missing)" : "")</option> }
+        </select></label>
+        <p><a asp-page="/MasterData/Locations/Index">Maintain location addresses</a>. Orders can override this default.</p>
+        <label>Default service <select asp-for="ServiceId" autocomplete="off">
+            @foreach (var service in SimulatedFreightProvider.Services)
+            { <option value="@service.Id">@service.Name · $@service.Amount.ToString("N2")</option> }
+        </select></label>
+        <button type="submit">Save freight defaults</button>
+    </form>
+    <h2>Saved and running values</h2>
+    <p>Saved origin: @current.Origin.Value (source: @(current.Origin.SourceEnvironment ?? "Built-in"); blank scope means global).</p>
+    <p>Saved service: @current.Service.Value (source: @(current.Service.SourceEnvironment ?? "Built-in")).</p>
+    <p>Currently loaded origin: @Model.RuntimeOrigin. Service: @Model.RuntimeService.</p>
+    <p>Hosts may take 30 seconds to reload. Environment variables and command-line values override database settings. Saving does not change existing orders.</p>
+    <p><a asp-page="/FunctionalDesign/Index">Review freight setup in FDD</a> · <a asp-page="/Settings/SalesPosting">Freight revenue posting account</a></p>
+}

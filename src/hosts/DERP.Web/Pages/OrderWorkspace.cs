@@ -24,7 +24,7 @@ public sealed record OrderWorkspace(Guid OrderId, string OrderNumber, string Par
 {
     public ActionDefinition? SelectedAction => ActionCatalog.FromFinance(Input.Action, Purchasing);
     public ActionPanelModel? Panel => SelectedAction is { } action
-        ? new("order-finance", action.Kind, $"{Partner} · {(Purchasing ? "Purchase order" : "Sales order")} {OrderNumber}") : null;
+        ? new("order-finance", action.Kind, $"{Partner} · {(Purchasing ? "Purchase order" : "Sales order")} {OrderNumber}") { AccountingStage = AccountingStage } : null;
     public string OrderPage => Purchasing ? "/ProcureToPay/Orders/Details" : "/OrderToCash/Orders/Details";
     public string CashPage => Purchasing ? "/ProcureToPay/Payments/Details" : "/OrderToCash/Receipts/Details";
     public string InvoicePage => Purchasing ? "/ProcureToPay/Invoices/Details" : "/OrderToCash/Invoices/Details";
@@ -34,6 +34,13 @@ public sealed record OrderWorkspace(Guid OrderId, string OrderNumber, string Par
     public OrderInvoiceRow? Invoice => Snapshot.Invoices.SingleOrDefault(i => i.Id == Input.InvoiceId);
     public static IReadOnlyList<string> Actions { get; } = Array.AsReadOnly(ActionCatalog.All.Select(a => a.Command).Distinct().ToArray());
     public string CashName => Purchasing ? "vendor payment" : "customer receipt";
+    public AccountingStage? AccountingStage => Input.Action switch
+    {
+        "RecordCash" => new(AccountingPhase.Prepare, CashName),
+        "PostCash" when Cash is { Status: "Draft" } => new(AccountingPhase.ReviewPost, CashName),
+        "PostInvoice" when Invoice is { Status: "Draft" } => new(AccountingPhase.ReviewPost, Purchasing ? "vendor invoice" : "customer invoice"),
+        _ => null
+    };
 
     public string? SuggestedAction => NeedsFunding
         ? Snapshot.Cash.Any(c => c.Status == "Draft" && c.SourceOrderId == OrderId) ? "PostCash"

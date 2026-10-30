@@ -24,6 +24,7 @@ public sealed partial class SalesAccounting
     /// <summary>Transport-neutral discovery. HTTP exposure belongs to the common API layer, not entity CRUD.</summary>
     public static IReadOnlyList<ProcessOperation> Operations { get; } = Array.AsReadOnly(new ProcessOperation[]
     {
+        new("QuoteOrderFreight", "Draft order", "Simulated freight receipt", "Snapshot origin, destination and a fixed service; invalidate tax"),
         new("SetOrderDelivery", "Draft order", "Draft order", "Snapshot customer addresses and freight; invalidate prior tax"),
         new("CalculateOrderTax", "Draft order", "Tax calculation evidence", "Quote through the configured provider; atomically retain components and totals"),
         new("ScheduleOrderLine", "Draft / Accepted order", "Line schedule", "Set need date and fulfillment location; no stock reservation"),

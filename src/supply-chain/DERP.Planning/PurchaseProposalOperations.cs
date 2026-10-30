@@ -230,44 +230,10 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
     private async Task<ProposalPlan> Plan(Session s, Guid item, Guid location, DateOnly date, CancellationToken ct)
     {
         Validate(item, location, date);
-        var snapshot = await new PlanningOperations(source, clock, authorizer).PreviewInTransaction(s.Connection, s.Transaction, item, location, date, ct);
-        // Count linked draft quantities as intent, not real incoming stock. Rejected/cancelled intent releases coverage.
-        // Follow current schedules across locations as well: moving linked intent must not make it
-        // disappear from its new destination's netting while still warning the original scope.
-        var origins = await (from a in s.Db.Allocations join p in s.Db.Proposals on a.ProposalId equals p.Id
-            where p.ItemId == item select new { a.PurchaseOrderLineId, p.LocationId }).Distinct().ToArrayAsync(ct);
-        var linked = origins.Select(a => a.PurchaseOrderLineId).Distinct().ToArray();
-        var lines = await s.Purchasing.PurchaseOrderLines.AsNoTracking().Where(l => linked.Contains(l.Id)).ToListAsync(ct);
-        var orderIds = lines.Select(l => l.PurchaseOrderId).ToArray();
-        var orders = await s.Purchasing.PurchaseOrders.AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, ct);
-        var schedules = await s.Purchasing.LineSchedules.AsNoTracking().Where(l => linked.Contains(l.Id)).ToDictionaryAsync(l => l.Id, ct);
-        var supply = snapshot.Supply.ToList();
-        var issues = snapshot.Issues.ToList();
-        foreach (var line in lines)
-        {
-            await Require("ReadPurchaseOrder", line.PurchaseOrderId, ct);
-            if (orders[line.PurchaseOrderId].Status != PurchaseOrderStatus.Draft) continue;
-            var originalScope = origins.Any(a => a.PurchaseOrderLineId == line.Id && a.LocationId == location);
-            if (!schedules.TryGetValue(line.Id, out var schedule) || schedule.LocationId != location)
-            {
-                if (originalScope) issues.Add(new("UnresolvedDraftIntent", line.PurchaseOrderId, line.Id, line.Quantity,
-                    "Converted draft intent is moved or unscheduled; review it before recommending more purchases."));
-                continue;
-            }
-            if (schedule.ExpectedDate < date)
-            {
-                issues.Add(new("UnresolvedDraftIntent", line.PurchaseOrderId, line.Id, line.Quantity,
-                    "Converted draft intent is overdue; review it before recommending more purchases."));
-                continue;
-            }
-            supply.Add(new("DraftPurchaseIntent", line.Id, orders[line.PurchaseOrderId].Version, schedule.Version, schedule.ExpectedDate, line.Quantity));
-        }
-        snapshot = snapshot with { Issues = issues };
-        var calculation = ShortagePolicy.Calculate(date, snapshot.Calculation.Demand.Select(d => d.Demand).ToArray(), supply, snapshot.Suppliers);
-        var exceptions = calculation.UnusedSupply.Where(u => u.Remaining > 0 && u.Supply.Kind != "OnHand")
-            .Select(u => new ProposalException("ExcessBuyingIntent", u.Supply.SourceId, u.Remaining,
-                "Incoming PO or pending draft intent exceeds current demand coverage. Buyer review required; no PO was changed.")).ToArray();
-        return new(snapshot, calculation, exceptions);
+        var scope = new PlanningScope(item, location);
+        var facts = await new PlanningFactReader(s.Connection, s.Transaction, authorizer)
+            .Read([scope], date, clock.GetUtcNow(), true, ct);
+        return facts[scope].Plan;
     }
 
     private async Task AuthorizeEvidence(Session s, IEnumerable<string> evidence, CancellationToken ct)
@@ -346,6 +312,11 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
     private static Task<bool> Active(Session s, Guid id, CancellationToken ct) => s.Locations.Locations.AnyAsync(l => l.Id == id && l.IsActive, ct);
     private static async Task Touch(Session s, Guid item, Guid location, CancellationToken ct)
     {
+        await using (var exists = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM inventory.items WHERE id=@item) AND EXISTS(SELECT 1 FROM locations.locations WHERE id=@location)", s.Connection, s.Transaction))
+        {
+            exists.Parameters.AddWithValue("item", item); exists.Parameters.AddWithValue("location", location);
+            if (!(bool)(await exists.ExecuteScalarAsync(ct))!) throw new KeyNotFoundException("Item or location was not found.");
+        }
         var scope = await s.Db.Scopes.SingleOrDefaultAsync(p => p.ItemId == item && p.LocationId == location, ct);
         if (scope is null) s.Db.Scopes.Add(new ProposalScope(item, location));
         else scope.Version = Guid.NewGuid();

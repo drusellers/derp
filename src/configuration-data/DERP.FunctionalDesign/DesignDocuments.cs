@@ -87,7 +87,9 @@ public static class DesignDocuments
                 throw new ArgumentException("Invalid/duplicate question, binding or forward/cyclic condition.");
             if (q.Kind is "single" or "multiple" && (q.Options is null || q.Options.Count == 0 || q.Options.Any(o => o is null || !Id(o.Id) || string.IsNullOrWhiteSpace(o.Label))
                 || q.Options.Select(o => o.Id).Distinct().Count() != q.Options.Count)) throw new ArgumentException("Choice questions require distinct stable option IDs and labels.");
-            if (q.Kind == "reference" && (q.Reference is not ("gl-account" or "customer") || (q.Binding == "customer-ship-to" ? q.Reference != "customer" : q.Reference != "gl-account"))) throw new ArgumentException("Unknown reference kind.");
+            if (q.Kind == "reference" && q.Reference != (q.Binding switch
+                { "customer-ship-to" => "customer", "freight-origin" => "location", _ => "gl-account" }))
+                throw new ArgumentException("Unknown reference kind.");
             questions.Add(q with { Markdown = body.Remove(blocks[0].Index, blocks[0].Length).Trim() });
         }
         if (questions.Count is < 1 or > 100 || Blocks(source, "fdd-question").Count != questions.Count)
@@ -119,7 +121,7 @@ public static class DesignDocuments
         var value = question.Kind switch
         {
             "multiple" => JsonSerializer.SerializeToElement(answer.Value.EnumerateArray().Select(v => v.GetString()!).Order(StringComparer.Ordinal).ToArray(), Json),
-            "reference" => JsonSerializer.SerializeToElement(question.Reference == "customer" ? answer.Value.GetString()!.Trim().ToUpperInvariant() : answer.Value.GetString()!.Trim(), Json),
+            "reference" => JsonSerializer.SerializeToElement(question.Reference == "location" ? DERP.Locations.Location.NormalizeCode(answer.Value.GetString()!) : question.Reference == "customer" ? answer.Value.GetString()!.Trim().ToUpperInvariant() : answer.Value.GetString()!.Trim(), Json),
             _ => Canonical(answer.Value)
         };
         return answer with { Value = value, Notes = string.IsNullOrWhiteSpace(answer.Notes) ? null : answer.Notes.Trim() };

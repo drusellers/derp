@@ -30,7 +30,7 @@ public sealed partial class WebWriteTests
         var html = await Get(path);
         Assert.That(html, Does.Contain("Save delivery and freight").And.Not.Contain("id=\"tax-action-title\""));
         Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"order-delivery\"").Count, Is.EqualTo(1));
-        Assert.That(html.IndexOf("id=\"delivery-action-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal)));
+        Assert.That(html.IndexOf("id=\"delivery-action-title\"", StringComparison.Ordinal), Is.GreaterThan(html.IndexOf("id=\"add-line-title\"", StringComparison.Ordinal)));
         using (var saved = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"),
@@ -77,7 +77,7 @@ public sealed partial class WebWriteTests
             AssertChargeDisclosure(retry, "Change delivery and freight", true);
             Assert.That(Hidden(retry, "Delivery.DeliveryCommandId"), Is.EqualTo(deliveryCommand));
             Assert.That(Hidden(retry, "Delivery.ShippingAmount"), Is.EqualTo("bad-freight"));
-            Assert.That(retry.IndexOf("role=\"alert\"", StringComparison.Ordinal), Is.LessThan(retry.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal)));
+            Assert.That(retry.IndexOf("role=\"alert\"", StringComparison.Ordinal), Is.GreaterThan(retry.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal)));
         }
         using (var unrelated = await Post(path, new()
         {
@@ -187,7 +187,10 @@ public sealed partial class WebWriteTests
             Assert.That(Hidden(retry, "Finance.Amount"), Is.EqualTo("bad-amount"));
             Assert.That(Hidden(retry, "Finance.CommandId"), Is.EqualTo(commandId));
             Assert.That(Hidden(retry, "Finance.DocumentId"), Is.EqualTo(documentId));
-            Assert.That(Hidden(OperationFormHtml(retry, "order-operation-title"), "Input.Action"), Is.EqualTo(operation));
+            if (purchasing)
+                Assert.That(Hidden(OperationFormHtml(retry, "order-operation-title"), "Input.Action"), Is.EqualTo(operation));
+            else
+                Assert.That(retry, Does.Contain("Resolve the funding or credit hold").And.Not.Contain("name=\"Input.LocationCode\""));
         }
         var secondId = Guid.NewGuid().ToString();
         foreach (var (id, amount) in new[] { (documentId, "4"), (secondId, "6") })
@@ -247,11 +250,12 @@ public sealed partial class WebWriteTests
         var html = await Get(selected);
         AssertFinanceHeading(html, purchasing ? "Record a vendor payment" : "Record a customer receipt");
         Assert.That(html, Does.Contain("10.00 still needed"));
+        AccountingStageTests.AssertStage(html, 1);
         if (!purchasing)
         {
             Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"order-workspace\"").Count, Is.EqualTo(1));
             Assert.That(html.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal), Is.GreaterThan(html.IndexOf("id=\"payment-terms-title\"", StringComparison.Ordinal)));
-            Assert.That(html.IndexOf("id=\"order-finance-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("<h2>Logistics</h2>", StringComparison.Ordinal)));
+            Assert.That(html, Does.Not.Contain("id=\"logistics-title\"").And.Not.Contain("name=\"Input.LocationCode\""));
             Assert.That(html, Does.Contain("class=\"payment-state\"").And.Contain("Prepayment required"));
             AssertChargeDisclosure(html, "Terms, credit and payment definitions", false);
             Assert.That(html, Does.Contain("/order-to-cash/learn/customer-payments#customer-receipt").And.Contain("/order-to-cash/learn/customer-payments#payment-steps"));
@@ -272,6 +276,11 @@ public sealed partial class WebWriteTests
         using (var replay = await Post(postPath, values)) await AssertRedirect(replay);
         html = await Get(selected); // No query/session continuation is needed to find the linked draft.
         Assert.That(Hidden(html, "Finance.Action"), Is.EqualTo("PostCash"));
+        AccountingStageTests.AssertStage(html, 2);
+        Assert.That(html, Does.Contain("saved, not posted to accounting"));
+        var cashPage = purchasing ? "/procure-to-pay/payments/" : "/order-to-cash/receipts/";
+        AccountingStageTests.AssertStage(await Get(cashPage + cashId), 2);
+        await AssertDraftHasNoJournal(purchasing, false, Guid.Parse(cashId));
         AssertFinanceHeading(html, purchasing ? "Review and post the vendor payment" : "Review and post the customer receipt");
         using (var posted = await Post(postPath, new()
         {
@@ -280,6 +289,8 @@ public sealed partial class WebWriteTests
         })) await AssertRedirect(posted);
         html = await Get(selected);
         Assert.That(Hidden(html, "Finance.Action"), Is.EqualTo("AssignCash"));
+        Assert.That(html, Does.Not.Contain("class=\"accounting-stage\""));
+        Assert.That(await Get(cashPage + cashId), Does.Not.Contain("class=\"accounting-stage\""));
         AssertFinanceHeading(html, purchasing ? "Assign a posted vendor payment to this order" : "Assign a posted customer receipt to this order");
         using (var failed = await Post(postPath, new()
         {
@@ -299,7 +310,7 @@ public sealed partial class WebWriteTests
             AssertChargeDisclosure(html, "Terms, credit and payment definitions", false);
             Assert.That(html, Does.Contain("<th scope=\"col\">Receipt</th>").And.Contain("<th scope=\"col\" class=\"number\">Unapplied</th>"));
             AssertChargeDisclosure(html, "Other payment actions", false);
-            Assert.That(html.IndexOf("id=\"order-cash-records-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("<h2>Logistics</h2>", StringComparison.Ordinal)));
+            Assert.That(html.IndexOf("id=\"order-cash-records-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("id=\"logistics-title\"", StringComparison.Ordinal)));
             Assert.That(html, Does.Contain("Customer receipts for this order").And.Contain("/order-to-cash/learn/customer-payments#customer-receipt"));
         }
         Assert.That(Hidden(OperationFormHtml(html, "order-operation-title"), "Input.Action"), Is.EqualTo(operation));
@@ -311,11 +322,27 @@ public sealed partial class WebWriteTests
             var invoiceAction = await Get(path + "?operation=PrepareInvoice");
             var title = System.Text.RegularExpressions.Regex.Match(invoiceAction, "<h2 id=\"order-operation-title\"[^>]*>([^<]+)</h2>").Groups[1].Value;
             Assert.That(WebUtility.HtmlDecode(title), Is.EqualTo("Prepare the vendor’s remaining bill"));
+            var workspaceStart = invoiceAction.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal);
+            Assert.That(invoiceAction.IndexOf("id=\"physical-receipts\"", StringComparison.Ordinal), Is.InRange(0, workspaceStart - 1));
+            Assert.That(invoiceAction.IndexOf("id=\"order-cash-records-title\"", StringComparison.Ordinal), Is.InRange(0, workspaceStart - 1));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(invoiceAction, "id=\"physical-receipts\"").Count, Is.EqualTo(1));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(invoiceAction, "id=\"order-cash-records-title\"").Count, Is.EqualTo(1));
+            Assert.That(invoiceAction, Does.Contain("<caption class=\"sr-only\">Inventory received for this order</caption>")
+                .And.Contain("<caption class=\"sr-only\">Vendor payment balances and order links</caption>")
+                .And.Contain("<th scope=\"col\">Stock movement</th>")
+                .And.Contain("<th scope=\"col\">Payment</th>"));
         }
+        AccountingStageTests.AssertStage(await Get(path + "?operation=PrepareInvoice"), 1);
         var prepared = await OrderAction(path, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "INLINE-" + suffix }, stayOnOrder: true);
         Assert.That(prepared, Does.StartWith(path).And.Contain("finance=PostInvoice"));
         html = await Get(prepared);
         var invoiceId = Hidden(html, "Finance.InvoiceId");
+        AccountingStageTests.AssertStage(html, 2);
+        Assert.That(html, Does.Contain("saved, not posted to accounting"));
+        var invoicePage = purchasing ? "/procure-to-pay/invoices/" : "/order-to-cash/invoices/";
+        AccountingStageTests.AssertStage(await Get(invoicePage + invoiceId), 2);
+        await AssertDraftHasNoJournal(purchasing, true, Guid.Parse(invoiceId));
+        Assert.That(await Get(invoicePage + invoiceId + "?operation=Cancel"), Does.Not.Contain("class=\"accounting-stage\""));
         AssertFinanceHeading(html, purchasing ? "Review and post the vendor invoice" : "Review and post the customer invoice");
         Assert.That(html, Does.Contain("data-action-kind=\"" + (purchasing ? "PostVendorInvoice" : "PostCustomerInvoice") + "\""));
         AssertChargeDisclosure(html, "Other documents and actions", false);
@@ -332,6 +359,31 @@ public sealed partial class WebWriteTests
         if (purchasing) await OrderAction(path, "Close"); // Settlement must remain available after order completion.
         html = await Get(selected);
         Assert.That(html, Does.Contain("Apply posted cash"));
+        if (!purchasing)
+        {
+            var payments = html.IndexOf("class=\"order-payments\"", StringComparison.Ordinal);
+            var cashRecords = html.IndexOf("id=\"order-cash-records-title\"", payments, StringComparison.Ordinal);
+            var invoices = html.IndexOf("id=\"related-invoices\"", StringComparison.Ordinal);
+            var definitions = html.IndexOf("Terms, credit and payment definitions", payments, StringComparison.Ordinal);
+            Assert.That(cashRecords, Is.GreaterThan(payments));
+            Assert.That(invoices, Is.GreaterThan(cashRecords).And.LessThan(definitions),
+                "Invoice records belong with receipts and settlement, not below logistics and action previews.");
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"related-invoices\"").Count, Is.EqualTo(1));
+        }
+        if (purchasing)
+        {
+            foreach (var query in new[] { "", "?operation=Submit", "?operation=Close" })
+            {
+                var closed = await Get(path + query);
+                Assert.That(closed, Does.Contain("Purchasing is complete for this order")
+                    .And.Not.Contain("Submit purchase order")
+                    .And.Not.Contain("Other available actions")
+                    .And.Not.Contain("name=\"Input.Action\""));
+                Assert.That(closed, Does.Contain("name=\"Finance.Action\""),
+                    "Closing purchasing must not hide outstanding invoice settlement.");
+            }
+        }
+        Assert.That(await Get(invoicePage + invoiceId), Does.Not.Contain("class=\"accounting-stage\""));
         AssertFinanceHeading(html, purchasing ? "Apply a vendor payment to the invoice" : "Apply a customer receipt to the invoice");
         using (var applied = await Post(postPath, new()
         {

@@ -1,5 +1,22 @@
 # DERP.CLI
 
+## Simulated freight
+
+`location create|update --address-json '{"name":"Warehouse","line1":"100 Example Lane","city":"Austin","region":"TX","postalCode":"78701","countryCode":"US"}'`
+stores a complete postal origin; JSON null clears it. Omitted input preserves the address on update.
+
+`sales order quote-freight ORDER_UUID --command-id COMMAND_UUID --ship-to MAIN [--bill-to HQ]
+[--origin LOCATION_CODE] [--service one-day|two-day|three-day] [--ship-date yyyy-MM-dd] --actor sales --json`
+saves simulated delivery/receipt. Omitted origin/service use scoped freight defaults; service falls back to
+three-day/$10, and ship date to today UTC. Keep dates/UUIDs explicit for repeatable retries.
+The other rates are 1 calendar day/$30 and 2 days/$20. Server policy derives the price.
+`sales order freight ORDER_UUID --json` reads current/historical receipts.
+Existing `sales order delivery ... --shipping 0` remains the manual alternative.
+`fdd definition simulated-freight --version 1` covers address/default/posting readiness.
+No FedEx/USPS/UPS shopping, labels or carrier purchase is implemented.
+
+Inventory workbench: `planning inventory --date yyyy-MM-dd [--item NUMBER] [--location CODE] [--exceptions-only] [--show-all] [--limit 50] [--offset 0] [--unassigned-offset 0] --json`. Bulk proposals: `planning proposals preview-refresh-bulk --file manifest.json --json`, then `refresh-bulk --file manifest.json --actor buyer --json`. Keep the exact child command UUIDs after ambiguous responses; mixed business results exit 2 and interrupted batches exit 1 with partial outcomes. See [planning interfaces](../../../docs/planning-interfaces.md).
+
 .NET 10 CLI using **System.CommandLine** for parsing/help and **Spectre.Console** for human-readable tables. Master data lives under `customer`, `vendor`, `item` and `location`; database configuration under `config`; purchase-to-pay under `purchasing` and `ap`; order-to-cash under `sales` and `ar`; inventory quantities under `stock`; General Ledger commands under `gl`; file-based X12 commands under `edi`.
 
 ## LLM catalog

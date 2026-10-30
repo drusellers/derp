@@ -1,0 +1,8 @@
+@page "/inventory"
+@model DERP.Web.Pages.Inventory.IndexModel
+@{ ViewData["Title"] = "Inventory"; }
+<h1>Inventory</h1>
+<partial name="_InventoryWorkspace" model="Model" />
+@section Scripts {
+    <script src="~/js/inventory-filters.js" asp-append-version="true" defer></script>
+}

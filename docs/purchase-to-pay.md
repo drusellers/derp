@@ -1,5 +1,14 @@
 # Purchase orders, receiving, Payables and GL
 
+## Draft → review → post
+
+Preparing a matched vendor invoice saves a draft and reserves received quantities; it does not create a posted payable or another GL journal. Receiving may already have recorded inventory and receipt accrual. Review the same draft, then post it to clear receipt accrual into accounts payable. Recording a vendor payment also saves a draft; posting records AP/Cash accounting for money already paid outside DERP, not a bank transfer. Assignment and invoice application remain separate.
+
+A preparer captures the transaction; a reviewer checks it before posting. Organizations often separate these responsibilities (segregation of duties), but DERP currently allows the same actor to prepare and post. There is no separate approval status or enforced second-person approval. A graph preview is not approval. These two business stages are not a database two-phase commit; posting itself atomically commits the document and journal.
+
+The shared in-app guide at `/learn/draft-review-post` connects these stages for vendor/customer invoices and payments/receipts.
+
+
 See [vendor/item flat pricing](vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.
 
 DERP's purchase-to-pay flow borrows Great Plains concepts, not its table layout. All modules share one PostgreSQL database; schema names denote ownership, not separate services.

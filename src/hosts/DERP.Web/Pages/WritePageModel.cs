@@ -30,7 +30,15 @@ public abstract class WritePageModel : PageModel
         {
             BlockedDecision = ex.Evaluation;
             BlockedOperation = ex.Operation;
-            ModelState.AddModelError("", ex.Message);
+            // Graph explanations are diagnostic questions, not validation messages.
+            var failure = Failure;
+            if (failure is { Reasons.Count: > 0 })
+            {
+                foreach (var reason in failure.Reasons)
+                    ModelState.AddModelError("", reason.Message);
+            }
+            else
+                ModelState.AddModelError("", "This action is blocked. Review the document status and decision details before retrying.");
         }
         catch (DbUpdateConcurrencyException)
         {

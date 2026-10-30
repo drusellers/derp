@@ -10,7 +10,7 @@ using Npgsql;
 namespace DERP.FunctionalDesign.Tests;
 
 [NonParallelizable]
-public sealed class FunctionalDesignOperationsTests
+public sealed partial class FunctionalDesignOperationsTests
 {
     private NpgsqlDataSource source = null!;
     private NpgsqlConnection admin = null!;

@@ -17,7 +17,7 @@ public sealed class GlQuestionHelpTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var questions = DesignCatalog.All.SelectMany(d => d.Questions)
             .Where(q => q.Reference == "gl-account" || q.Binding == "chart-loaded").ToArray();
-        Assert.That(questions, Has.Length.EqualTo(6));
+        Assert.That(questions.Select(GlQuestionHelp.Target).Distinct().ToArray(), Has.Length.EqualTo(6));
         foreach (var question in questions)
         {
             var target = GlQuestionHelp.Target(question);

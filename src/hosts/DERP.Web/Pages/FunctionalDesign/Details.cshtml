@@ -130,9 +130,9 @@
                 <h3 id="answer-@q.Id">Your answer</h3>
                 <p class="decision-action__help">Save your answer to this interview. This won't change your configuration.</p>
                 <form method="post" asp-page-handler="Answer" class="decision-action__form" autocomplete="off" aria-labelledby="answer-@q.Id">
-                    <input type="hidden" name="Input.CommandId" value="@(submitted ? Model.Input.CommandId : Guid.NewGuid())" />
-                    <input type="hidden" name="Input.Version" value="@(submitted ? Model.Input.Version : session.Version)" />
-                    <input type="hidden" name="Input.QuestionId" value="@q.Id" />
+                    <input type="hidden" name="Input.CommandId" value="@(submitted ? Model.Input.CommandId : Guid.NewGuid())" autocomplete="off" />
+                    <input type="hidden" name="Input.Version" value="@(submitted ? Model.Input.Version : session.Version)" autocomplete="off" />
+                    <input type="hidden" name="Input.QuestionId" value="@q.Id" autocomplete="off" />
                     @if (q.Kind == "boolean")
                     {
                         <select name="Input.Value" autocomplete="off" aria-label="@questionText.Title"><option value="">Not decided</option><option value="true" selected="@(value == "true")">Yes</option><option value="false" selected="@(value == "false")">No</option></select>
@@ -166,6 +166,11 @@
                             }
                         </select>
                         <p class="decision-action__notes">Active @DERP.FunctionalDesign.DesignBindings.ReferenceType(q.Binding) accounts only. <a asp-page="/Finance/Accounts/Edit" target="_blank" rel="noopener">Create a new GL account (opens in a new tab)</a>. Refresh this interview after creating it.</p>
+                    }
+                    else if (q.Reference == "location")
+                    {
+                        <label>Exact location code <input name="Input.Value" value="@value" maxlength="50" autocomplete="off" /></label>
+                        <p><a asp-page="/MasterData/Locations/Index">Maintain location addresses</a>. Choose an active location with a complete address, then refresh the plan.</p>
                     }
                     else if (q.Kind is "essay" or "json")
                     { <textarea name="Input.Value" rows="5" autocomplete="off" aria-label="@questionText.Title">@value</textarea> }
@@ -206,7 +211,7 @@
             <h3 id="apply-design-title">Apply reviewed configuration</h3>
             <p id="apply-design-guidance" class="decision-action__help">The decision graph rechecks the session version, prerequisites and reviewed plan fingerprint before applying these scoped database settings.</p>
             <form method="post" asp-page-handler="Apply" class="decision-action__form" autocomplete="off" aria-labelledby="apply-design-title" aria-describedby="apply-design-guidance">
-                <input type="hidden" name="ApplyCommandId" value="@Guid.NewGuid()" /><input type="hidden" name="ExpectedVersion" value="@plan.SessionVersion" /><input type="hidden" name="PlanFingerprint" value="@plan.Fingerprint" />
+                <input type="hidden" name="ApplyCommandId" value="@Guid.NewGuid()" autocomplete="off" /><input type="hidden" name="ExpectedVersion" value="@plan.SessionVersion" autocomplete="off" /><input type="hidden" name="PlanFingerprint" value="@plan.Fingerprint" autocomplete="off" />
                 <button>I reviewed these database changes — apply</button>
             </form>
             </section>
@@ -217,7 +222,7 @@
     <h2 id="import-design-title">Import answered Markdown</h2>
     <p id="import-design-guidance" class="decision-action__help">Use the exported identity/hash/version header. Import checks and saves answers only; it does not execute imported prose or apply settings.</p>
     <form method="post" asp-page-handler="Import" class="decision-action__form" autocomplete="off" aria-labelledby="import-design-title" aria-describedby="import-design-guidance">
-        <input asp-for="ImportCommandId" type="hidden" /><textarea asp-for="AnswerMarkdown" rows="8" autocomplete="off"></textarea><button>Import draft answers</button>
+        <input asp-for="ImportCommandId" type="hidden" autocomplete="off" /><textarea asp-for="AnswerMarkdown" rows="8" autocomplete="off"></textarea><button>Import draft answers</button>
     </form>
     </section>
     <h2>Retained decisions and application history</h2>

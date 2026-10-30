@@ -6,6 +6,7 @@
 <section class="decision-action" aria-labelledby="create-operation-title">
     <partial name="_DecisionActionHeader" />
     <h2 id="create-operation-title">Record draft payment</h2>
+    <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.Prepare, "vendor payment"))' />
     <p id="create-operation-guidance" class="decision-action__description">Records a draft vendor payment after checking the vendor and values. This does not post to GL, send money or charge a card. Never enter card numbers or security codes.</p>
 <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
     <input asp-for="Input.Id" type="hidden" />

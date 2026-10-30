@@ -22,6 +22,7 @@ internal sealed class LocationConfiguration : IEntityTypeConfiguration<Location>
         builder.HasIndex(c => c.Code).IsUnique().HasDatabaseName("ux_locations_code");
         builder.Property(c => c.Name).HasColumnName("name").HasMaxLength(Location.NameMaxLength).IsRequired();
         builder.Property(c => c.IsActive).HasColumnName("is_active");
+        builder.Property(c => c.AddressJson).HasColumnName("address").HasColumnType("jsonb");
         builder.Property(c => c.CreatedAt).HasColumnName("created_at");
         builder.Property(c => c.CreatedBy).HasColumnName("created_by");
         builder.Property(c => c.ModifiedAt).HasColumnName("modified_at");

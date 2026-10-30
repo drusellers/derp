@@ -2,9 +2,10 @@
 @model DERP.Web.Pages.OrderToCash.Orders.DetailsModel
 @{ ViewData["Title"] = "Sales order " + Model.Order.Number;
    var editable = Model.Order.Status == DERP.Sales.OrderStatus.Draft;
-   var shipmentFundingBlocked = Model.SelectedOperation.Action == "Ship" && !Model.Credit.ReleaseAllowed;
    var salesRole = DERP.Abstractions.ErpRoles.Get("sales");
-   var operationRole = OperationOwnership.ForPage("/OrderToCash/Orders/Details", Model.SelectedOperation.Action)!; }
+   var operationRole = Model.ShowOperationForm
+       ? OperationOwnership.ForPage("/OrderToCash/Orders/Details", Model.SelectedOperation.Action)!
+       : salesRole; }
 <p><a asp-page="./Index">Sales orders</a></p>
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Sales order status",
@@ -15,93 +16,18 @@
     new("Billing", Model.Flow.Billing.ToString()),
     new("Settlement", Model.Flow.Settlement.ToString()),
     new("Fulfillment", Model.Fulfillment.Progress.ToString())))' />
-<section id="order-delivery" class="order-charges-summary" aria-labelledby="order-charges-title">
-    <div class="order-charges-summary__heading">
-        <h2 id="order-charges-title">Delivery, freight and tax</h2>
-        <a asp-page="Charges" asp-route-id="@Model.Order.Id">Review saved addresses and tax history <span aria-hidden="true">→</span></a>
-    </div>
-    <partial name="_StatusBar" model='@(new StatusBar("Delivery, freight and tax summary",
-        new("Ship to", Model.ShipToCode ?? (Model.Order.ShipToId is null ? "Not selected" : "Address unavailable"),
-            Href: Model.ShipToCode is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = Model.Order.CustomerId, addressId = Model.Order.ShipToId, shipTo = true })),
-        new("Bill to", Model.BillToCode ?? (Model.Order.BillToId is null ? "Not selected" : "Address unavailable"),
-            Href: Model.BillToCode is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = Model.Order.CustomerId, addressId = Model.Order.BillToId, shipTo = false })),
-        new("Freight charge", Model.Order.ShippingAmount.ToString("N2")),
-        new("Tax", Model.Order.TaxAmount.ToString("N2")),
-        new("Tax calculation", Model.Order.CurrentTaxCalculationId is not null ? "Current" : Model.Order.TaxRequired ? "Required — calculate tax" : "Not required", Badge: true)))' />
-    @if (Model.Order.ShipToId is null)
-    {
-        <p class="muted">Select delivery addresses and set the freight charge before calculating tax. A freight charge does not record a shipment.</p>
-    }
-    else if (Model.Order.TaxRequired && Model.Order.CurrentTaxCalculationId is null)
-    {
-        <p class="muted">Tax needs a current calculation before submission. Saving delivery or changing order lines clears the previous calculation.</p>
-    }
-    else
-    {
-        <p class="muted">Freight is the delivery amount charged to the customer; tax includes any tax on freight. Shipment progress is shown separately under Logistics.</p>
-    }
-    @if (Model.DeliveryConfirmation is { } deliveryConfirmation) { <p class="notice" role="status">@deliveryConfirmation</p> }
-    @if (Model.DeliveryAttempt is not null) { <partial name="_WriteValidation" model="Model" /> }
-    @if (Model.TaxCurrent)
-    {
-        <details class="charges-disclosure">
-            <summary>View tax breakdown</summary>
-            <div class="table-scroll">
-                <table>
-                    <caption>Current tax by jurisdiction, including tax on freight</caption>
-                    <thead><tr><th>Order line / freight</th><th>Jurisdiction</th><th>Tax type</th><th class="number">Taxable amount</th><th class="number">Rate</th><th class="number">Tax amount</th></tr></thead>
-                    <tbody>
-                    @foreach (var tax in Model.CurrentTaxes)
-                    {
-                        <tr><td>@(tax.SalesOrderLineId is { } lineId ? $"Line {Model.Order.Lines.Single(l => l.Id == lineId).LineNumber}" : "Freight")</td><td>@tax.Jurisdiction</td><td>@tax.TaxType</td><td class="number">@tax.TaxableAmount.ToString("N2")</td><td class="number">@tax.Rate.ToString("0.####%")</td><td class="number">@tax.Amount.ToString("N2")</td></tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-            @if (Model.CurrentTaxes.Count == 0) { <p class="muted">No tax components were returned for this calculation.</p> }
-        </details>
-    }
-    @if (editable)
-    {
-        @if (Model.DeliverySaved)
-        {
-            <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Delivery")">
-                <summary>Change delivery and freight</summary>
-                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
-            </details>
-        }
-        else
-        {
-            <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
-        }
-        @if (Model.DeliverySaved || Model.DeliveryAttempt == "Calculate")
-        {
-            @if (Model.TaxCurrent)
-            {
-                <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Calculate")">
-                    <summary>Recalculate tax</summary>
-                    <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses, true))' />
-                </details>
-            }
-            else
-            {
-                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses, true))' />
-            }
-        }
-    }
-</section>
 @if (Model.DeliveryAttempt is null && Model.Finance.Action is null) { <partial name="_WriteValidation" model="Model" /> }
 <div class="table-scroll">
 <table>
     <caption>Agreed order lines</caption>
-    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Unit price</th><th class="number">Shipped</th><th class="number">Remaining</th><th>Fulfillment</th>@if (editable) { <th>Actions</th> }</tr></thead>
+    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Unit price</th>@if (!editable) { <th class="number">Shipped</th><th class="number">Remaining</th><th>Fulfillment</th> }@if (editable) { <th>Actions</th> }</tr></thead>
     <tbody>
     @foreach (var line in Model.Order.Lines.OrderBy(l => l.LineNumber))
     {
         var fulfillment = Model.Fulfillment.Lines.Single(l => l.OrderLineId == line.Id);
         var fulfillmentLabel = fulfillment.Shipped == 0 ? "Not shipped" : fulfillment.Remaining == 0 ? "Fully shipped" : "Partially shipped";
         <tr><td>@line.LineNumber</td><td><a href="@Url.Content($"~/master-data/items/{line.ItemId}")">@Model.ItemLabels[line.ItemId]</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td>
-        <td class="number">@fulfillment.Shipped.ToString("0.####")</td><td class="number">@fulfillment.Remaining.ToString("0.####")</td><td>@fulfillmentLabel</td>
+        @if (!editable) { <td class="number">@fulfillment.Shipped.ToString("0.####")</td><td class="number">@fulfillment.Remaining.ToString("0.####")</td><td>@fulfillmentLabel</td> }
         @if (editable)
         {
             <td>
@@ -178,6 +104,89 @@
 {
     <p class="muted">Only draft order lines can be updated or deleted. Revise a rejected order before editing.</p>
 }
+@if (Model.HasLines || Model.DeliverySaved || Model.TaxCurrent)
+{
+<section id="order-delivery" class="order-charges-summary" aria-labelledby="order-charges-title">
+    <div class="order-charges-summary__heading">
+        <h2 id="order-charges-title">Delivery, freight and tax</h2>
+        <a asp-page="Charges" asp-route-id="@Model.Order.Id">Review saved addresses and tax history <span aria-hidden="true">→</span></a>
+    </div>
+    <partial name="_StatusBar" model='@(new StatusBar("Delivery, freight and tax summary",
+        new("Ship to", Model.ShipToCode ?? (Model.Order.ShipToId is null ? "Not selected" : "Address unavailable"),
+            Href: Model.ShipToCode is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = Model.Order.CustomerId, addressId = Model.Order.ShipToId, shipTo = true })),
+        new("Bill to", Model.BillToCode ?? (Model.Order.BillToId is null ? "Not selected" : "Address unavailable"),
+            Href: Model.BillToCode is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = Model.Order.CustomerId, addressId = Model.Order.BillToId, shipTo = false })),
+        new("Freight charge", Model.Order.ShippingAmount.ToString("N2")),
+        new("Tax", Model.Order.TaxAmount.ToString("N2")),
+        new("Tax calculation", Model.Order.CurrentTaxCalculationId is not null ? "Current" : Model.Order.TaxRequired ? "Required — calculate tax" : "Not required", Badge: true)))' />
+    @if (Model.Order.ShipToId is null)
+    {
+        <p class="muted">Select delivery addresses and set the freight charge before calculating tax. A freight charge does not record a shipment.</p>
+    }
+    else if (Model.Order.TaxRequired && Model.Order.CurrentTaxCalculationId is null)
+    {
+        <p class="muted">Tax needs a current calculation before submission. Saving delivery or changing order lines clears the previous calculation.</p>
+    }
+    else
+    {
+        <p class="muted">Freight is the delivery amount charged to the customer; tax includes any tax on freight. Shipment progress is shown separately under Logistics.</p>
+    }
+    @if (Model.DeliveryConfirmation is { } deliveryConfirmation) { <p class="notice" role="status">@deliveryConfirmation</p> }
+    @if (Model.DeliveryAttempt is not null) { <partial name="_WriteValidation" model="Model" /> }
+    @if (Model.TaxCurrent)
+    {
+        <details class="charges-disclosure">
+            <summary>View tax breakdown</summary>
+            <div class="table-scroll">
+                <table>
+                    <caption>Current tax by jurisdiction, including tax on freight</caption>
+                    <thead><tr><th>Order line / freight</th><th>Jurisdiction</th><th>Tax type</th><th class="number">Taxable amount</th><th class="number">Rate</th><th class="number">Tax amount</th></tr></thead>
+                    <tbody>
+                    @foreach (var tax in Model.CurrentTaxes)
+                    {
+                        <tr><td>@(tax.SalesOrderLineId is { } lineId ? $"Line {Model.Order.Lines.Single(l => l.Id == lineId).LineNumber}" : "Freight")</td><td>@tax.Jurisdiction</td><td>@tax.TaxType</td><td class="number">@tax.TaxableAmount.ToString("N2")</td><td class="number">@tax.Rate.ToString("0.####%")</td><td class="number">@tax.Amount.ToString("N2")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.CurrentTaxes.Count == 0) { <p class="muted">No tax components were returned for this calculation.</p> }
+        </details>
+    }
+    @if (Model.CanEditDelivery)
+    {
+        @if (Model.DeliverySaved)
+        {
+            <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Delivery")">
+                <summary>Change delivery and freight</summary>
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
+            </details>
+        }
+        else
+        {
+            <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
+        }
+        @if (Model.CanCalculateTax)
+        {
+            @if (Model.TaxCurrent)
+            {
+                <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Calculate")">
+                    <summary>Recalculate tax</summary>
+                    <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses, true))' />
+                </details>
+            }
+            else
+            {
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses, true))' />
+            }
+        }
+    }
+</section>
+}
+else if (Model.DeliveryAttempt is not null)
+{
+    <partial name="_WriteValidation" model="Model" />
+    <p>Add an order line before setting delivery, freight and tax.</p>
+}
 <section class="order-payments" aria-labelledby="payment-terms-title">
     <div class="order-charges-summary__heading">
         <h2 id="payment-terms-title">Payment and terms</h2>
@@ -204,6 +213,16 @@
         <partial name="_OrderFinancialAction" model="Model.Workspace" />
     </div>
     <partial name="_OrderCashRecords" model="Model.Workspace" />
+    @if (Model.Flow.Invoices.Count > 0)
+    {
+        <section aria-labelledby="related-invoices">
+            <h3 id="related-invoices">Related invoices</h3>
+            @foreach (var link in Model.Flow.Invoices)
+            {
+                <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@link.Id">@link.Number</a> · @link.Status · @link.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
+            }
+        </section>
+    }
     @if (Model.Workspace.Active && Model.Order.Lines.Count > 0 && !Model.Workspace.NeedsFunding && Model.Finance.Action is null)
     {
         <details class="charges-disclosure">
@@ -235,31 +254,6 @@
         </div>
     </details>
 </section>
-<h2>Logistics</h2>
-@foreach (var line in Model.Fulfillment.Lines)
-{
-    var lineNumber = Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber;
-    <partial name="_StatusBar" model='@(new StatusBar($"Logistics for line {lineNumber}",
-        new("Line", lineNumber.ToString()),
-        new("Shipped", line.Shipped.ToString("0.####")),
-        new("Remaining", line.Remaining.ToString("0.####")),
-        new("Need date", line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled"),
-        new("Location", line.Schedule is { } schedule ? Model.LocationLabels[schedule.LocationId] : "Not scheduled",
-            Href: line.Schedule is { } scheduled ? Url.Content($"~/master-data/locations/{scheduled.LocationId}") : null)))' />
-}
-@foreach (var shipment in Model.Fulfillment.Shipments)
-{
-    <details id="shipment-@shipment.Id"><summary>Shipment · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
-    <p>Freight provider: @(shipment.FreightProvider ?? "Not recorded")</p>
-    @foreach (var line in shipment.Lines)
-    {
-        <p>Line @Model.Order.Lines.Single(l => l.Id == line.SalesOrderLineId).LineNumber ·
-            <a href="@Url.Content($"~/master-data/items/{line.ItemId}")">@Model.ItemLabels[line.ItemId]</a> ·
-            @line.Quantity.ToString("0.####") @line.StockingUnit ·
-            From <a href="@Url.Content($"~/master-data/locations/{line.LocationId}")">@Model.LocationLabels[line.LocationId]</a> · <a asp-page="/Stock/Movements/Details" asp-route-id="@line.StockMovementId">Stock movement</a></p>
-    }
-    </details>
-}
 @if (Model.Order.Status is DERP.Sales.OrderStatus.Closed or DERP.Sales.OrderStatus.Cancelled)
 {
     <partial name="_WorkflowHint" model="Model.NextStep" />
@@ -268,6 +262,10 @@ else
 {
 <section class="decision-action department-action" style="--role-color: @operationRole.Color" aria-labelledby="order-operation-title">
 <h2 id="order-operation-title" tabindex="-1">@Model.OperationTitle</h2>
+@if (Model.SelectedOperation.Action == "PrepareInvoice")
+{
+    <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.Prepare, "customer invoice"))' />
+}
 <partial name="_DecisionActionHeader" model="operationRole" />
 <div class="order-operation__intro">
     <p id="order-operation-guidance" class="decision-action__help">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
@@ -275,16 +273,18 @@ else
 </div>
 <partial name="_WorkflowHint" model="Model.NextStep" view-data='@(new ViewDataDictionary(ViewData) { ["HideExploreLink"] = true, ["Compact"] = true })' />
 <details class="other-order-actions"><summary>Other available actions</summary>
-<partial name="_OperationSelector" model='@(new OperationSelector(Model.Order.Id, "order-operation-title", DERP.Web.Pages.OrderToCash.Orders.DetailsModel.OperationForms, Model.SelectedOperation.Action))' />
+<partial name="_OperationSelector" model='@(new OperationSelector(Model.Order.Id, "order-operation-title", Model.AvailableOperationForms, Model.SelectedOperation.Action))' />
 </details>
+@if (!Model.ShowOperationForm)
+{
+    <p role="note">@Model.LogisticsBlocker <a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-fragment="@(editable ? "add-line-title" : "payment-terms-title")">@(editable ? "Review the draft" : "Review payment and terms")</a></p>
+}
+else
+{
 <form method="post" asp-page="./Details" asp-route-id="@Model.Order.Id" class="decision-action__form" autocomplete="off" aria-labelledby="order-operation-title" aria-describedby="operation-form-guidance">
     <input type="hidden" name="Input.CommandId" value="@(Model.Input.Action == "AddLine" ? Guid.NewGuid() : Model.Input.CommandId)" />
     <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
     <h3 id="operation-form-title">@Model.SelectedOperation.Label</h3>
-    @if (shipmentFundingBlocked)
-    {
-        <p id="shipment-funding-blocker" class="decision-action__help"><strong>Unavailable now:</strong> Resolve the funding or credit hold before shipping. Use the accounting panel above for PREPAY funding.</p>
-    }
     <partial name="_OperationLesson" model="Model.SelectedOperation" />
     @if (Model.SelectedOperation.Action is "ChangeLine" or "Schedule" or "Ship" or "PrepareInvoice" or "AssignPayment" or "Cancel")
     {
@@ -362,8 +362,39 @@ else
         }
         </div>
     }
-    <button type="submit" disabled="@shipmentFundingBlocked" aria-describedby="@(shipmentFundingBlocked ? "shipment-funding-blocker" : null)">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
+    <button type="submit">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
 </form>
+}
+</section>
+}
+@if (Model.ShowLogistics)
+{
+<section class="order-logistics" aria-labelledby="logistics-title">
+<h2 id="logistics-title">Logistics</h2>
+@foreach (var line in Model.Fulfillment.Lines)
+{
+    var lineNumber = Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber;
+    <partial name="_StatusBar" model='@(new StatusBar($"Logistics for line {lineNumber}",
+        new("Line", lineNumber.ToString()),
+        new("Shipped", line.Shipped.ToString("0.####")),
+        new("Remaining", line.Remaining.ToString("0.####")),
+        new("Need date", line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled"),
+        new("Location", line.Schedule is { } schedule ? Model.LocationLabels[schedule.LocationId] : "Not scheduled",
+            Href: line.Schedule is { } scheduled ? Url.Content($"~/master-data/locations/{scheduled.LocationId}") : null)))' />
+    @foreach (var shipment in Model.Fulfillment.Shipments.Where(s => s.Lines.Any(l => l.SalesOrderLineId == line.OrderLineId)))
+{
+    <details id="shipment-@shipment.Id-line-@line.OrderLineId"><summary>Shipment · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
+    <p>Freight provider: @(shipment.FreightProvider ?? "Not recorded")</p>
+    @foreach (var shippedLine in shipment.Lines.Where(l => l.SalesOrderLineId == line.OrderLineId))
+    {
+        <p>Line @Model.Order.Lines.Single(l => l.Id == shippedLine.SalesOrderLineId).LineNumber ·
+            <a href="@Url.Content($"~/master-data/items/{shippedLine.ItemId}")">@Model.ItemLabels[shippedLine.ItemId]</a> ·
+            @shippedLine.Quantity.ToString("0.####") @shippedLine.StockingUnit ·
+            From <a href="@Url.Content($"~/master-data/locations/{shippedLine.LocationId}")">@Model.LocationLabels[shippedLine.LocationId]</a> · <a asp-page="/Stock/Movements/Details" asp-route-id="@shippedLine.StockMovementId">Stock movement</a></p>
+    }
+    </details>
+}
+}
 </section>
 }
 @section Scripts {
@@ -375,21 +406,9 @@ else
 <p class="muted">Advisory evaluations of current facts. Commands always recheck.</p>
 @foreach (var action in Model.Actions)
 {
-    <details><summary>@action.Operation · @action.Evaluation.Outcome · graph @action.GraphId v@action.DefinitionVersion</summary>
-        <ul>
-        @foreach (var step in action.Evaluation.Steps)
-        {
-            <li>@step.State · @step.Explanation</li>
-        }
-        </ul>
-    </details>
+    <partial name="_ActionPreview" model='@(new ActionPreview("sales", action))' />
 }
-<h2 id="related-invoices">Related invoices</h2>
-@foreach (var link in Model.Flow.Invoices)
-{
-    <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@link.Id">@link.Number</a> · @link.Status · @link.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
-}
-
+<partial name="_FreightReceipt" model="Model.FreightHistory" />
 <partial name="_RecordedHistory" model="@(Model.History.Select(entry => new RecordedHistoryEntry(
     entry.At, entry.Operation, entry.Outcome, entry.Actor, entry.DefinitionVersion,
     entry.Before.ToString(), entry.After.ToString(), entry.TraceJson, entry.EvidenceJson)).ToArray())" />

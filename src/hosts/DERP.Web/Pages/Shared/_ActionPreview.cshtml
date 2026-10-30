@@ -1,0 +1,33 @@
+@using DERP.Abstractions
+@model ActionPreview
+<details class="trace-entry action-preview" data-preview-status="@Model.Status">
+    <summary class="trace-line">
+        <span class="action-preview__icon" aria-hidden="true">@Model.Icon</span>
+        <span class="trace-title">@Model.Title</span>
+        <span class="trace-description">Predicted: @Model.Outcome</span>
+        <svg class="trace-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4" /></svg>
+    </summary>
+    <div class="trace-content">
+        <p class="trace-description">Current facts only; execution rechecks the rules. Evaluated
+            <time datetime="@Model.Preview.EvaluatedAt.ToString("O")">@Model.Preview.EvaluatedAt.ToString("u")</time>.
+        </p>
+        <p class="trace-description">
+            @if (Model.HasGraph)
+            {
+                <a asp-page="/Setup/DecisionGraphs" asp-route-process="@Model.Process" asp-route-operation="@Model.Preview.GraphId" asp-route-version="@Model.Preview.DefinitionVersion" target="_blank" rel="noopener">View decision graph <span class="sr-only">(opens in a new tab)</span></a><span> · </span>
+            }
+            Rule definition version @(Model.Preview.DefinitionVersion)
+        </p>
+        <ol class="trace-steps" aria-label="Preview decision checks">
+            @foreach (var step in Model.Preview.Evaluation.Steps)
+            {
+                var state = step.State switch { DecisionState.Passed => "passed", DecisionState.Failed => "failed", _ => "neutral" };
+                var label = step.State == DecisionState.NotEvaluated ? "Not evaluated" : step.State.ToString();
+                <li class="trace-step" data-state="@state">
+                    <span class="trace-step-icon" aria-hidden="true">@(step.State == DecisionState.Passed ? "✓" : step.State == DecisionState.Failed ? "×" : "−")</span>
+                    <div><span class="trace-step-title">@label</span><p>@step.Explanation</p></div>
+                </li>
+            }
+        </ol>
+    </div>
+</details>

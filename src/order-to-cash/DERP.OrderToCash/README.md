@@ -1,5 +1,15 @@
 # DERP.OrderToCash
 
+## Simulated outbound freight
+
+`IFreightProvider`/`SimulatedFreightProvider` return fixed order-level USD charges: one-day/$30,
+two-day/$20, three-day/$10 (default), using calendar days from an explicit planned ship date.
+`QuoteOrderFreight` prepares snapshots, calls outside transaction retries, compares order/master versions
+and atomically saves delivery plus immutable Sales evidence. `FreightHistory` authorizes history reads.
+Manual delivery clears the current receipt but retains history; either path invalidates tax.
+No carrier purchase, real shopping, payable or shipment occurs. Existing invoice freight allocation/GL is reused.
+`FreightSettingsOperations` and supplemental FDD share typed origin/service validation and scoped stale-save fences.
+
 ## Order-local finance workspace
 
 DERP.Web composes inline cash entry/posting/assignment and invoice review/post/cancel/application

@@ -32,6 +32,20 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "address": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["name", "line1", "city", "region", "postalCode", "countryCode"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "maxLength": 200},
+              "line1": {"type": "string", "minLength": 1, "maxLength": 200},
+              "line2": {"type": ["string", "null"], "maxLength": 200},
+              "city": {"type": "string", "minLength": 1, "maxLength": 100},
+              "region": {"type": "string", "minLength": 1, "maxLength": 100},
+              "postalCode": {"type": "string", "minLength": 1, "maxLength": 30},
+              "countryCode": {"type": "string", "pattern": "^[A-Za-z]{2}$"}
+            }
           }
         }
       }

@@ -38,6 +38,7 @@
     --text-lg: 1.125rem;
     --text-title: clamp(1.8rem, 3vw, 2.4rem);
     --radius-control: .2rem;
+    --radius-pill: 999px;
     --radius-panel: .875rem;
     --content-reading: 68ch;
     --space-stack: var(--space-4);

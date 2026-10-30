@@ -1,5 +1,12 @@
 # DERP.Locations
 
+Locations now own nullable `address` JSONB using `LocationAddressData`: addressee/name, line1,
+optional line2, city, region, postalCode and two-letter countryCode. `SetAddress` normalizes complete
+single-line fields; null explicitly clears. Legacy/inventory-only locations need no address.
+Simulated outbound freight requires an active addressed location and snapshots it on the order.
+Web edit preserves concurrency/auditing; CLI accepts `--address-json` (object or null).
+DataLoader omission preserves the address; explicit null clears it. No carrier verification is claimed.
+
 Flat inventory location master in PostgreSQL `locations.locations`. A location names a place where stock is held; [DERP.Stock](../../supply-chain/DERP.Stock/README.md) owns quantities and movements. Locations does not own valuation.
 
 | Column | Model | Meaning |

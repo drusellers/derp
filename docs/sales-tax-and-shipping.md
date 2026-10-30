@@ -1,9 +1,36 @@
 # Sales-order tax, customer addresses and shipping charges
 
+## Simulated freight
+
+For outbound sales, choose **Simulated fixed service** on the order or its delivery/charges page.
+The fixed USD charge is per order: **1 calendar day/$30, 2 days/$20, 3 days/$10**.
+Three-day is the built-in default. Planned ship date defaults to today UTC and may be edited;
+estimated delivery adds service days including weekends. Weight, dimensions and distance do not change the price.
+FedEx, USPS and UPS shopping is future work: no carrier accounts, labels, purchases or tracking are involved.
+
+Maintain a complete origin postal address at `/master-data/locations/{id}`, then select the default
+origin/service at `/settings/freight` or through `simulated-freight` v1 FDD. Orders can override the origin.
+Inventory-only/legacy locations may remain addressless; simulated quoting requires an active addressed origin
+and active customer-owned destination. Missing defaults never cause a guessed origin.
+
+Saving simulated delivery records immutable `sales.sales_order_freight_calculations` with origin/destination
+snapshots, provider/version, service, currency/amount, planned/estimated dates and input/output evidence.
+Order pages render readable current/historical receipts suitable for browser printing. These are simulated
+quotes, not payment receipts or purchased carrier services. Requote explicitly after master/default edits;
+old evidence never changes. Manual freight (including zero) clears the current quote, not its history.
+
+Both paths invalidate tax and feed existing `ShippingAmount`, tax-on-freight, split-invoice allocation and
+shipping-revenue posting. Fixed freight is charged once across split invoices, not per shipment.
+Saving a quote creates no GL journal, stock movement, cash receipt or carrier bill.
+
+API: `POST /api/sales/orders/{id}/freight/quote` takes `commandId, originLocationId, shipToId, billToId,
+serviceId, plannedShipDate`; prices are server-derived and extra request properties are rejected.
+`GET /api/sales/orders/{id}/freight` reads retained evidence. Commands require antiforgery and stable UUIDs.
+
 ## Implemented flow
 
 1. Maintain customer-owned ship-to/bill-to addresses.
-2. Configure delivery and a **manually entered shipping charge** on a draft order.
+2. Configure delivery using a simulated fixed freight service or an explicit manual charge on a draft order.
 3. Explicitly calculate tax through `DERP.Tax.ITaxProvider`.
 4. Accept the order only with a current calculation when delivery tax is required.
 5. Prepare full/split invoices with retained tax allocations and freight; post AR, merchandise revenue,

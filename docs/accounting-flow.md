@@ -26,6 +26,14 @@ customer receipt → receipt application → reduced open receivable
 
 Documents remain in their owning modules: an order does not disappear into an invoice, and a receivable does not disappear into GL. Preserve source links throughout.
 
+## Draft → review → post
+
+Invoice preparation and cash recording save drafts without creating GL journals. Invoice drafts do reserve billable quantities. Review the same draft before posting; do not create a second document to continue the process. Posting establishes the supported accounting effect and atomically commits the document and journal.
+
+A preparer captures the transaction; a reviewer checks the evidence and accounting details. Organizations often separate these duties, but DERP currently allows the same actor to prepare and post: there is no separate approval status or enforced second-person control. A graph preview is not approval. These are two business stages, not a database two-phase commit.
+
+The in-app guide at `/learn/draft-review-post` explains both processes and the distinction between posting, funding assignment and settlement.
+
 ## Explainable lifecycle and clear verbs
 
 Orders flow through `CreateOrder` → edit → `SubmitOrder` (accept/reject), with `ReviseOrder`, `CancelOrder` and `CloseOrder` for explicit transitions. Only accepted orders can prepare new invoices. `CancelDraftInvoice` retains the invoice while releasing its quantity reservation; posted documents are never cancelled or edited. Closing requires all quantities invoiced and shipped, not customer settlement.

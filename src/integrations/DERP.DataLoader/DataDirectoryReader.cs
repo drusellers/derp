@@ -63,8 +63,21 @@ public sealed class DataDirectoryReader
         });
         var locations = Rows(documents["locations"], (e, f, p) =>
         {
-            Shape(e, f, p, ["code", "name", "isActive"], [], false);
-            return new LocationInput(Key(e, "code", f, p), Name(e, f, p), Boolean(e, "isActive", f, p), new(f, p));
+            Shape(e, f, p, ["code", "name", "isActive"], ["address"], false);
+            var present = e.TryGetProperty("address", out var raw);
+            DERP.Locations.LocationAddressData? address = null;
+            if (present && raw.ValueKind != JsonValueKind.Null)
+            {
+                Shape(raw, f, p + ".address", ["name", "line1", "city", "region", "postalCode", "countryCode"], ["line2"], false);
+                try
+                {
+                    address = new DERP.Locations.LocationAddressData(Text(raw, "name", f, p), Text(raw, "line1", f, p),
+                        Optional(raw, "line2", f, p, 200).Value, Text(raw, "city", f, p), Text(raw, "region", f, p),
+                        Text(raw, "postalCode", f, p), Text(raw, "countryCode", f, p)).Normalize();
+                }
+                catch (ArgumentException ex) { Fail(f, p + ".address", "address", ex.Message); }
+            }
+            return new LocationInput(Key(e, "code", f, p), Name(e, f, p), Boolean(e, "isActive", f, p), new(f, p), present, address);
         });
         var accounts = Rows(documents["accounts"], (e, f, p) =>
         {

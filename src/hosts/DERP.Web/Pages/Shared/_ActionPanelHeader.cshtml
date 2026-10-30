@@ -1,6 +1,10 @@
 @model ActionPanelModel
 <partial name="_DecisionActionHeader" model="Model.Definition.Owner" />
 <h2 id="@Model.HeadingId">@Model.Definition.Title</h2>
+@if (Model.AccountingStage is { } stage)
+{
+    <partial name="_AccountingStage" model="stage" />
+}
 @if (Model.Context is { Length: > 0 } context)
 {
     <p class="action-panel__context">@context</p>

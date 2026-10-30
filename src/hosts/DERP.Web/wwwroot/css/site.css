@@ -135,6 +135,12 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .decision-action__selector label { flex: 1 1 15rem; max-inline-size: 48rem; font-size: var(--text-sm); }
 .decision-action__selector select { inline-size: 100%; min-inline-size: 0; }
 .operation-lesson { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4); }
+.accounting-stage { display: grid; gap: var(--space-2); margin-block: var(--space-3); }
+.accounting-stage__steps { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); }
+.accounting-stage__steps li { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); color: var(--text-secondary); }
+.accounting-stage__steps li[aria-current="step"] { background: var(--action-selected-bg); color: var(--action-selected-fg); font-weight: 750; }
+.accounting-stage__steps svg { flex-shrink: 0; inline-size: 1rem; block-size: 1rem; }
+.accounting-stage .accounting-stage__help { margin: 0; max-inline-size: var(--content-reading); font-size: var(--text-sm); }
 .operation-lesson__label { font-size: var(--text-sm); font-weight: 700; margin-block: 0 var(--space-1); }
 .workflow-hint { border-block: 1px solid var(--decision-action-border); margin-block: var(--space-4); padding-block: var(--space-4); }
 .workflow-hint h3 { margin-block: 0 var(--space-2); }
@@ -207,6 +213,16 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .process-map__branch-label { font-style: italic; }
 .process-map__owner { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .filters { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-stack); margin-block: var(--space-6); }
+.inventory-filters { display: grid; gap: var(--space-2); margin-block: var(--space-4); }
+.inventory-filters__row { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); }
+.inventory-filters__picker { flex: 1 1 14rem; }
+.inventory-filters__view { display: grid; gap: var(--space-2); flex: 1 1 8rem; max-inline-size: 11rem; }
+.inventory-filters__row input, .inventory-filters__row select { inline-size: 100%; min-inline-size: 0; }
+.inventory-filters label { font-size: var(--text-sm); }
+.inventory-filters__options { margin: 0; min-inline-size: 0; }
+.inventory-filters__options > summary { font-size: var(--text-sm); font-weight: 400; }
+.inventory-filters__secondary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); margin-block: var(--space-3); }
+.inventory-filters__options p { max-inline-size: var(--content-reading); font-size: var(--text-sm); margin-block-end: var(--space-2); }
 label { display: grid; gap: var(--space-2); font-family: var(--font-ui); font-weight: 600; min-inline-size: 0; }
 input, select, textarea, button, .button { font: inherit; min-block-size: var(--control-min-block); padding: var(--space-control-y) var(--space-control-x); border: 1px solid var(--field-border); border-radius: var(--radius-control); max-inline-size: 100%; }
 input, select, textarea { background: var(--field-bg); color: var(--field-fg); }
@@ -341,6 +357,9 @@ summary { cursor: pointer; font-weight: 600; padding-block: var(--space-2); }
 .trace-step-icon { flex: none; inline-size: 1rem; text-align: center; color: var(--text-secondary); }
 .trace-step[data-state="passed"] .trace-step-icon { color: var(--feedback-success-fg); }
 .trace-step[data-state="failed"] .trace-step-icon { color: var(--feedback-error-fg); }
+.action-preview__icon { inline-size: 1rem; flex: none; text-align: center; color: var(--text-secondary); }
+.action-preview[data-preview-status="ready"] .action-preview__icon { color: var(--feedback-success-fg); }
+.action-preview[data-preview-status="blocked"] .action-preview__icon { color: var(--feedback-error-fg); }
 .trace-technical { margin-block: var(--space-1); font-size: var(--text-sm); }
 .trace-technical > summary { color: var(--text-secondary); font-weight: 400; }
 @media (max-width: 40rem) {

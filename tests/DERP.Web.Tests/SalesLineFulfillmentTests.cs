@@ -43,7 +43,8 @@ public sealed partial class WebWriteTests
                 .And.Contain("<th class=\"number\">Remaining</th>").And.Contain("<th>Fulfillment</th>"));
             Assert.That(table, Does.Contain($"<td class=\"number\">{shipped}</td><td class=\"number\">{remaining}</td><td>{status}</td>"));
         }
-        await AssertLine("0", "2", "Not shipped");
+        Assert.That(Regex.Match(await Get(sale), "<caption>Agreed order lines</caption>[\\s\\S]*?</table>").Value,
+            Does.Not.Contain("<th>Fulfillment</th>").And.Not.Contain(">Shipped</th>"));
         var overview = await Get(itemOverview);
         Assert.That(overview, Does.Contain("Inventory levels").And.Contain("Shipping location")
             .And.Contain("Shipping vendor").And.Contain("DEMO-" + item)
@@ -53,23 +54,13 @@ public sealed partial class WebWriteTests
         var draftHtml = await Get(sale);
         var addLinePosition = draftHtml.IndexOf("id=\"add-line-title\"", StringComparison.Ordinal);
         var paymentPosition = draftHtml.IndexOf("id=\"payment-terms-title\"", StringComparison.Ordinal);
-        var logisticsPosition = draftHtml.IndexOf("<h2>Logistics</h2>", StringComparison.Ordinal);
+        var logisticsPosition = draftHtml.IndexOf("id=\"logistics-title\"", StringComparison.Ordinal);
         Assert.That(addLinePosition, Is.GreaterThanOrEqualTo(0));
         Assert.That(paymentPosition, Is.GreaterThan(addLinePosition));
-        Assert.That(logisticsPosition, Is.GreaterThan(paymentPosition));
+        Assert.That(logisticsPosition, Is.EqualTo(-1));
         Assert.That(draftHtml, Does.Contain("Prepayment required").And.Contain("Customer financial settings"));
         Assert.That(Hidden(draftHtml, "Finance.Action"), Is.EqualTo("RecordCash"));
-        Assert.That(await Get(sale + "?operation=Ship"), Does.Contain("name=\"Input.FreightProvider\""));
-        var scheduleHtml = await Get(sale + "?operation=Schedule");
-        var stockJson = Regex.Match(scheduleHtml, """<script type="application/json" data-line-stock>([\s\S]*?)</script>""").Groups[1].Value;
-        using (var stockData = System.Text.Json.JsonDocument.Parse(stockJson))
-        {
-            var stockLocation = stockData.RootElement.GetProperty("1").EnumerateArray()
-                .Single(row => row.GetProperty("Code").GetString() == location);
-            Assert.That(stockLocation.GetProperty("OnHand").GetDecimal(), Is.EqualTo(2));
-            Assert.That(stockLocation.GetProperty("Unit").GetString(), Is.EqualTo("EA"));
-        }
-        Assert.That(scheduleHtml, Does.Contain("role=\"combobox\"").And.Contain("stock-location.js"));
+        Assert.That(await Get(sale + "?operation=Ship"), Does.Not.Contain("name=\"Input.FreightProvider\""));
         await OrderAction(sale, "Submit");
         overview = await Get(itemOverview);
         Assert.That(overview, Does.Contain("2 EA remaining across 1 sales order lines.")
@@ -81,6 +72,17 @@ public sealed partial class WebWriteTests
         });
         await PostFund(receipt);
         await OrderAction(sale, "AssignPayment", new() { ["Input.PaymentId"] = receipt.Split('/').Last(), ["Input.PaymentMethod"] = "CreditCard" });
+        Assert.That(await Get(sale + "?operation=Ship"), Does.Contain("name=\"Input.FreightProvider\""));
+        var scheduleHtml = await Get(sale + "?operation=Schedule");
+        var stockJson = Regex.Match(scheduleHtml, """<script type="application/json" data-line-stock>([\s\S]*?)</script>""").Groups[1].Value;
+        using (var stockData = System.Text.Json.JsonDocument.Parse(stockJson))
+        {
+            var stockLocation = stockData.RootElement.GetProperty("1").EnumerateArray()
+                .Single(row => row.GetProperty("Code").GetString() == location);
+            Assert.That(stockLocation.GetProperty("OnHand").GetDecimal(), Is.EqualTo(2));
+            Assert.That(stockLocation.GetProperty("Unit").GetString(), Is.EqualTo("EA"));
+        }
+        Assert.That(scheduleHtml, Does.Contain("role=\"combobox\"").And.Contain("stock-location.js"));
         var shipmentForm = await Get(sale + "?operation=Ship");
         Assert.That(shipmentForm, Does.Contain("min=\"2026-01-15\"")
             .And.Contain("id=\"shipment-date-help\"").And.Contain("actual date the goods ship"));
@@ -114,8 +116,11 @@ public sealed partial class WebWriteTests
         await AssertLine("2", "0", "Fully shipped");
         Assert.That(await Get(itemOverview), Does.Contain("No open demand for this item."));
         var shippedHtml = await Get(sale);
-        var logistics = shippedHtml[shippedHtml.IndexOf("<h2>Logistics</h2>", StringComparison.Ordinal)..];
-        logistics = logistics[..logistics.IndexOf("<section", StringComparison.Ordinal)];
+        var logisticsStart = shippedHtml.IndexOf("<h2 id=\"logistics-title\">Logistics</h2>", StringComparison.Ordinal);
+        Assert.That(logisticsStart, Is.GreaterThan(shippedHtml.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal))
+            .And.GreaterThan(shippedHtml.IndexOf("class=\"order-payments\"", StringComparison.Ordinal)));
+        var logistics = shippedHtml[logisticsStart..];
+        logistics = logistics[..logistics.IndexOf("</section>", StringComparison.Ordinal)];
         Assert.That(logistics, Does.Match("href=\"/master-data/locations/[^\"]+\"[^>]*>" + location)
             .And.Match("href=\"/master-data/items/[^\"]+\"[^>]*>" + item));
         Assert.That(Regex.Replace(logistics, "<[^>]+>", ""), Does.Not.Match("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"));

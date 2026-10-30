@@ -167,6 +167,10 @@ planning proposals convert --item WIDGET --location MAIN --date 2026-10-20 \
 `selections.json` is the `selections` array shown above; `--file -` reads stdin. Keep proposal versions from list/show.
 Blocked/denied previews and blocked commands exit 2; ordinary missing-key/usage conventions remain unchanged.
 
+## Multi-scope refresh
+
+The [inventory workbench](planning-interfaces.md#multi-scope-inventory-and-proposal-refresh) adds current-page multi-selection and an explicit preview/confirm flow. API/CLI accept fixed manifests of independent child refresh commands. Partial success is intentional; keep each child UUID for retries. Existing graphs, scope fences and receipts remain the execution boundary. Conversion remains single-scope and buyer-reviewed.
+
 ## Deliberate limits
 
 No background engine, automatic buying, inferred purchase prices, MOQ/pack policy, stock reservation,

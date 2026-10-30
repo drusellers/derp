@@ -26,6 +26,11 @@ public sealed class Location : Entity<Guid>
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public bool IsActive { get; private set; } = true;
+    public string? AddressJson { get; private set; }
+    public LocationAddressData? Address() => AddressJson is null ? null
+        : global::System.Text.Json.JsonSerializer.Deserialize<LocationAddressData>(AddressJson);
+    public void SetAddress(LocationAddressData? address) => AddressJson = address is null ? null
+        : global::System.Text.Json.JsonSerializer.Serialize(address.Normalize());
 
     /// <summary>Canonical lookup key: uppercase ASCII letters/digits, dots, underscores and hyphens.</summary>
     public static string NormalizeCode(string code)

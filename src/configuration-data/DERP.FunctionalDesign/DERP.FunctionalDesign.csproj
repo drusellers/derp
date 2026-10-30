@@ -8,6 +8,7 @@
     <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
     <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
     <EmbeddedResource Include="Definitions/*.md" />
   </ItemGroup>
 </Project>

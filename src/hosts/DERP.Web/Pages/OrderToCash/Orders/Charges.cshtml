@@ -9,6 +9,12 @@
 @if (Model.History is { } history && Model.Addresses is { } addresses)
 {
     var order = history.Order;
+    var canEditDelivery = order.Status == DERP.Sales.OrderStatus.Draft && order.Lines.Count > 0;
+    var canCalculateTax = canEditDelivery && order.ShipToId is not null && order.TaxRequired;
+    if (order.Status == DERP.Sales.OrderStatus.Draft && order.Lines.Count == 0)
+    {
+        <p>Add an order line before setting delivery, freight and tax. <a asp-page="Details" asp-route-id="@order.Id" asp-fragment="add-line-title">Add a draft line</a></p>
+    }
     <p><a asp-page="Details" asp-route-id="@order.Id">Sales order @order.Number</a> · @order.Status</p>
     <partial name="_StatusBar" model='@(new StatusBar("Order totals",
         new("Subtotal", order.Subtotal.ToString("N2")),
@@ -30,10 +36,11 @@
                     Href: order.BillToId is null ? null : Url.Page("/MasterData/Customers/Addresses", new { id = order.CustomerId, addressId = order.BillToId, shipTo = false }))))' />
             <p>Freight is the delivery amount charged on this order, not a carrier bill or inventory cost.</p>
             <p><a asp-page="/MasterData/Customers/Addresses" asp-route-id="@order.CustomerId">Manage customer's bill-to and ship-to addresses</a>. Changing an address master does not update this order's saved address.</p>
-            @if (order.Status == DERP.Sales.OrderStatus.Draft)
+            @if (canEditDelivery)
             {
-                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/OrderToCash/Orders/Charges", "", new OrderDeliveryInput { DeliveryCommandId = Model.DeliveryCommandId, TaxCommandId = Model.TaxCommandId, ShipToId = Model.ShipToId, BillToId = Model.BillToId, ShippingAmount = Model.ShippingAmount }, addresses, false))' />
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/OrderToCash/Orders/Charges", "", Model.Delivery, addresses, false))' />
             }
+            <partial name="_FreightReceipt" model="Model.FreightHistory" />
             <details><summary>Saved address snapshots (technical details)</summary><pre>@order.ShipToSnapshotJson</pre><pre>@order.BillToSnapshotJson</pre></details>
         </section>
         <section aria-labelledby="tax-heading">
@@ -52,9 +59,9 @@
                 }
                 </dd>
             </dl>
-            @if (order.Status == DERP.Sales.OrderStatus.Draft)
+            @if (canCalculateTax)
             {
-                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/OrderToCash/Orders/Charges", "", new OrderDeliveryInput { DeliveryCommandId = Model.DeliveryCommandId, TaxCommandId = Model.TaxCommandId, ShipToId = Model.ShipToId, BillToId = Model.BillToId, ShippingAmount = Model.ShippingAmount }, addresses, true))' />
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/OrderToCash/Orders/Charges", "", Model.Delivery, addresses, true))' />
                 <p>Saving delivery or changing order lines requires a fresh calculation before acceptance.</p>
                 <p>Stub results are simulated, not real tax compliance.</p>
             }

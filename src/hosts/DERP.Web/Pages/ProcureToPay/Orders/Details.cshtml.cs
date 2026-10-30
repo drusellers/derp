@@ -188,7 +188,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                     var invoice = await workflow.PrepareVendorInvoice(Input.CommandId, id, Input.VendorInvoiceNumber ?? "", Date(),
                         Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode);
                     InvoiceId = invoice.Id;
-                    Confirmation = $"Draft invoice {invoice.Number} prepared. Review and post it below."; break;
+                    Confirmation = $"Draft invoice {invoice.Number} saved, not posted to accounting. Review and post this invoice below."; break;
                 default: throw new ArgumentException("Unknown order action.");
             }
         });
@@ -223,7 +223,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                     var recorded = await workflow.RecordVendorPayment(Finance.DocumentId, Order.VendorId, Date(),
                         Finance.Amount, Finance.Reference ?? "", id, ct);
                     Finance.CashId = Finance.DocumentId;
-                    Confirmation = $"Draft vendor payment {recorded.Number} recorded. Review and post it next.";
+                    Confirmation = $"Draft vendor payment {recorded.Number} saved, not posted to accounting. Review and post this document next.";
                     break;
                 case "PostCash":
                     var cash = FinanceSnapshot.Cash.SingleOrDefault(c => c.Id == Finance.CashId && c.SourceOrderId == id)

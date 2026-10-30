@@ -39,11 +39,16 @@ public sealed partial class CliApp
         var number = new Option<string?>("--code") { Description = "Explicit public code; omitted means sequence-generated." };
         var name = Required("--name", "Location name.");
 
-        var create = new Command("create", "Create a location; never creates transactions.") { number, name };
+        var addressJson = new Option<string?>("--address-json") { Description = "Complete postal object, or null to clear." };
+        static LocationAddressData? Address(string json) =>
+            global::System.Text.Json.JsonSerializer.Deserialize<LocationAddressData>(json,
+                new global::System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true, UnmappedMemberHandling = global::System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow });
+        var create = new Command("create", "Create a location; never creates transactions.") { number, name, addressJson };
         BindCommand(create, true, async (db, p, ct) =>
         {
             var entity = new Location(p.GetValue(name)!);
             if (p.GetValue(number) is { } explicitKey) entity.ChangeCode(explicitKey);
+            if (p.GetValue(addressJson) is { } postal) entity.SetAddress(Address(postal));
             db.Locations.Add(entity);
             await db.SaveChangesAsync(ct);
             return new(entity);
@@ -54,14 +59,15 @@ public sealed partial class CliApp
         var newKey = new Option<string?>("--code") { Description = "New public code; UUID is retained. Old key is released." };
         var newName = new Option<string?>("--name");
 
-        var update = new Command("update", "Update supplied fields only; empty optional text clears it.") { currentKey, newKey, newName };
+        var update = new Command("update", "Update supplied fields only; empty optional text clears it.") { currentKey, newKey, newName, addressJson };
         BindCommand(update, true, async (db, p, ct) =>
         {
-            if (p.GetValue(newKey) is null && p.GetValue(newName) is null)
+            if (p.GetValue(newKey) is null && p.GetValue(newName) is null && p.GetValue(addressJson) is null)
                 throw new ArgumentException("Supply at least one field to update.");
             var entity = await LocationAsync(db, p.GetValue(currentKey)!, ct);
             if (p.GetValue(newKey) is { } keyValue) entity.ChangeCode(keyValue);
             if (p.GetValue(newName) is { } nameValue) entity.Rename(nameValue);
+            if (p.GetValue(addressJson) is { } postal) entity.SetAddress(Address(postal));
             await db.SaveChangesAsync(ct);
             return new(entity);
         });

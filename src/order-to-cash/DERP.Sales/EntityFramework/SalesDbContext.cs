@@ -17,6 +17,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     internal bool Charges { get; set; }
     public DbSet<SalesOrderTaxCalculation> TaxCalculations => Set<SalesOrderTaxCalculation>();
     public DbSet<SalesOrderTax> Taxes => Set<SalesOrderTax>();
+    public DbSet<SalesOrderFreightCalculation> FreightCalculations => Set<SalesOrderFreightCalculation>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
@@ -46,6 +47,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
         foreach (var name in new[] { "ShipToId", "BillToId", "ShipToSnapshotJson", "BillToSnapshotJson", "Subtotal", "ShippingAmount", "TaxAmount", "Total", "TaxRequired", "CurrentTaxCalculationId" })
             header.Property(name).HasColumnName(SalesTaxCalculationConfiguration.Snake(name));
         foreach (var name in new[] { "Subtotal", "ShippingAmount", "TaxAmount", "Total" }) header.Property<decimal>(name).HasPrecision(19, 2);
+        header.Property(e => e.CurrentFreightCalculationId).HasColumnName("current_freight_calculation_id");
+        header.HasOne<SalesOrderFreightCalculation>().WithMany().HasForeignKey(e => new { e.CurrentFreightCalculationId, e.Id })
+            .HasPrincipalKey(e => new { e.Id, e.SalesOrderId }).OnDelete(DeleteBehavior.Restrict);
         header.Property(e => e.ShipToSnapshotJson).HasColumnType("jsonb"); header.Property(e => e.BillToSnapshotJson).HasColumnType("jsonb");
         header.ToTable(t => t.HasCheckConstraint("ck_order_financial_totals",
             "subtotal >= 0 AND shipping_amount >= 0 AND tax_amount >= 0 AND total = subtotal + shipping_amount + tax_amount AND total <> 'NaN'::numeric AND (current_tax_calculation_id IS NOT NULL OR tax_amount = 0)"));
@@ -88,7 +92,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ChangeTracker.DetectChanges();
-        var taxChanges = ChangeTracker.Entries().Where(e => e.Entity is SalesOrderTax or SalesOrderTaxCalculation
+        var taxChanges = ChangeTracker.Entries().Where(e => e.Entity is SalesOrderTax or SalesOrderTaxCalculation or SalesOrderFreightCalculation
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
         if (taxChanges.Any(e => !Charges || e.State != EntityState.Added)) throw new InvalidOperationException("Tax evidence is immutable; calculate through SalesAccounting.");
         var fulfillment = ChangeTracker.Entries().Where(e => e.Entity is Shipment or ShipmentLine or SalesLineSchedule
@@ -115,9 +119,19 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
             var order = SalesOrders.Local.SingleOrDefault(o => o.Id == id)
                 ?? await SalesOrders.SingleAsync(o => o.Id == id, cancellationToken);
             var entry = Entry(order);
+            if (!Charges && entry.Property(o => o.CurrentFreightCalculationId).IsModified)
+                throw new InvalidOperationException("Set freight through SalesAccounting.");
             var taxTotal = order.CurrentTaxCalculationId is { } calculation
                 ? (TaxCalculations.Local.Any(c => c.Id == calculation) ? Taxes.Local.Where(t => t.CalculationId == calculation).Sum(t => t.Amount)
                     : await Taxes.Where(t => t.CalculationId == calculation).SumAsync(t => t.Amount, cancellationToken)) : 0;
+            if (order.CurrentFreightCalculationId is { } freightId)
+            {
+                var freight = FreightCalculations.Local.SingleOrDefault(f => f.Id == freightId)
+                    ?? await FreightCalculations.AsNoTracking().SingleAsync(f => f.Id == freightId, cancellationToken);
+                if (freight.SalesOrderId != order.Id || freight.Amount != order.ShippingAmount
+                    || freight.DestinationId != order.ShipToId || freight.DestinationAddressJson != order.ShipToSnapshotJson)
+                    throw new InvalidOperationException("Current freight receipt must match order delivery.");
+            }
             if (order.TaxAmount != taxTotal) throw new InvalidOperationException("Current tax detail must match the order tax amount.");
             var validTransition = stored.Status == order.Status || (stored.Status, order.Status) switch
             {

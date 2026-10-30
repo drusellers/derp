@@ -6,6 +6,7 @@
 <section class="decision-action" aria-labelledby="create-operation-title">
     <partial name="_DecisionActionHeader" />
     <h2 id="create-operation-title">Record draft receipt</h2>
+    <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.Prepare, "customer receipt"))' />
     <p id="create-operation-guidance" class="decision-action__description">Records a draft customer receipt after checking the customer and values. This does not post to GL or charge a card. Never enter card numbers or security codes.</p>
 <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
     <input asp-for="Input.Id" type="hidden" />

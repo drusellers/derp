@@ -106,7 +106,7 @@ public sealed class MigrationPostgresTests
                 "locations.locations", "locations.__EFMigrationsHistory",
                 "stock.movements", "stock.__EFMigrationsHistory",
                 "gl.accounts", "gl.journal_entries", "gl.postings", "gl.__EFMigrationsHistory",
-                "sales.sales_order_tax_calculations", "sales.sales_orders_tax", "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
+                "sales.sales_order_freight_calculations", "sales.sales_order_tax_calculations", "sales.sales_orders_tax", "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
                 "sales.line_schedules", "sales.shipments", "sales.shipment_lines",
                 "receivables.invoice_taxes", "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",
                 "receivables.receipt_applications", "receivables.__EFMigrationsHistory",

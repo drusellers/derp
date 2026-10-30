@@ -18,6 +18,7 @@
     <section class="decision-action" aria-labelledby="post-fund-title">
         <partial name="_DecisionActionHeader" />
         <h2 id="post-fund-title">Post receipt</h2>
+    <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.ReviewPost, "customer receipt"))' />
         <p id="post-fund-guidance" class="decision-action__description">Confirm money actually received: posting debits Cash and credits Accounts Receivable, creates the GL journal and locks this receipt as posted. It does not charge a card or contact a bank. Keep expected payments in draft until the money arrives. Then assign the posted receipt to its sales order; apply it to an invoice separately.</p>
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="post-fund-title" aria-describedby="post-fund-guidance">
             <input asp-for="CommandId" type="hidden" />

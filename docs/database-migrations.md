@@ -1,5 +1,14 @@
 # PostgreSQL migrations
 
+## Location addresses and simulated freight
+
+`LocationPostalAddress` adds nullable `locations.locations.address` JSONB; legacy locations remain addressless.
+`SalesOrderFreight` adds immutable `sales.sales_order_freight_calculations` and nullable current receipt references
+on orders, with restrictive same-order FKs, precision/date checks and SQL UPDATE/DELETE/TRUNCATE retention.
+Deferred checks require the current freight amount/destination to match the order. Existing orders are unchanged.
+Apply Locations before Sales (existing runner order). Downgrade Sales before removing origin addresses;
+only test downgrades on disposable data. Neither migration seeds addresses, defaults, quotes or carrier services.
+
 Initial EF Core migrations and snapshots for all implemented persistent modules live in `src/hosts/DERP.Migrations/Migrations/`. The standalone runner does not boot the web host or its database-backed configuration provider.
 
 | Context | Module schema | Business tables |

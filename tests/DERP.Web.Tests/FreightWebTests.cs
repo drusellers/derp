@@ -1,0 +1,85 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using DERP.Customers;
+using DERP.Locations;
+using DERP.Migrations;
+using Microsoft.EntityFrameworkCore;
+
+namespace DERP.Web.Tests;
+
+public sealed partial class WebWriteTests
+{
+    [Test]
+    public async Task Freight_web_defaults_receipts_api_and_manual_delivery_use_the_same_boundary()
+    {
+        var customerPath = await Master("customers", "FREIGHT-C", "Freight customer");
+        await Master("items", "FREIGHT-I", "Freight item");
+        var customerId = Guid.Parse(global::System.Text.RegularExpressions.Regex.Match(customerPath, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value);
+        var shipId = Guid.NewGuid();
+        await using (var customers = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString)))
+        {
+            customers.Add(new CustomerShipTo(shipId, customerId, "MAIN", new("Receiver", "1 Destination St", null, "Austin", "TX", "78701", "US")));
+            await customers.SaveChangesAsync();
+        }
+        var locationPath = await Master("locations", "FREIGHT", "Origin");
+        var locationId = Guid.Parse(global::System.Text.RegularExpressions.Regex.Match(locationPath, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value);
+        var locationHtml = await Get(locationPath);
+        using (var save = await Post(locationPath, new()
+        {
+            ["Input.Version"] = Hidden(locationHtml, "Input.Version"), ["Input.Number"] = "FREIGHT",
+            ["Input.Name"] = "Origin", ["Input.IsActive"] = "true", ["Input.HasAddress"] = "true",
+            ["Input.AddressName"] = "Warehouse", ["Input.Line1"] = "100 Example Lane",
+            ["Input.City"] = "Austin", ["Input.Region"] = "TX", ["Input.PostalCode"] = "78701", ["Input.CountryCode"] = "US"
+        })) await AssertRedirect(save);
+        var settingsHtml = await Get("/settings/freight");
+        Assert.That(settingsHtml, Does.Contain("FedEx").And.Contain("USPS").And.Contain("UPS"));
+        using (var saved = await Post("/settings/freight", new()
+        {
+            ["ExpectedVersion"] = Hidden(settingsHtml, "ExpectedVersion"),
+            ["OriginLocationId"] = locationId.ToString(), ["ServiceId"] = "three-day"
+        })) await AssertRedirect(saved);
+        var sale = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = "FREIGHT-C", ["Input.Date"] = "2026-01-15" });
+        await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "FREIGHT-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
+        var html = await Get(sale);
+        Assert.That(html, Does.Contain("Simulated fixed service"));
+        using (var saved = await Post(sale + "?handler=Delivery", new()
+        {
+            ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"), ["Delivery.ShipToId"] = shipId.ToString(),
+            ["Delivery.FreightMode"] = "simulated", ["Delivery.OriginLocationId"] = locationId.ToString(),
+            ["Delivery.ServiceId"] = "three-day", ["Delivery.PlannedShipDate"] = "2026-10-23",
+            ["Delivery.ShippingAmount"] = "0"
+        })) await AssertRedirect(saved);
+        html = await Get(sale + "/charges");
+        Assert.That(html, Does.Contain("100 Example Lane").And.Contain("1 Destination St").And.Contain("2026-10-26").And.Contain("10.00 USD"));
+        var orderId = Guid.Parse(sale.Split('/').Last());
+        using (var denied = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", new { commandId = Guid.NewGuid() }))
+            Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
+            client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
+        try
+        {
+            var commandId = Guid.NewGuid();
+            var request = new { commandId, originLocationId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23" };
+            for (var i = 0; i < 2; i++)
+            {
+                using var result = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", request);
+                Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.OK), await result.Content.ReadAsStringAsync());
+            }
+            using var forged = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
+                new { commandId = Guid.NewGuid(), originLocationId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23", shippingAmount = 0 });
+            Assert.That(forged.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            using var history = await client.GetFromJsonAsync<JsonDocument>($"/api/sales/orders/{orderId}/freight");
+            Assert.That(history!.RootElement.GetProperty("data").GetProperty("calculations").GetArrayLength(), Is.EqualTo(2));
+        }
+        finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
+        html = await Get(sale + "/charges");
+        using (var saved = await Post(sale + "/charges?handler=Delivery", new()
+        {
+            ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
+            ["FreightMode"] = "manual", ["ShippingAmount"] = "0"
+        })) await AssertRedirect(saved);
+        var after = await Get(sale + "/charges");
+        Assert.That(after, Does.Contain("Historical").And.Contain("100 Example Lane"));
+    }
+}

@@ -5,17 +5,29 @@
     @if (Model.Purchasing)
     {
         <h2 id="order-cash-records-title">Related cash documents</h2>
-        @foreach (var cash in Model.Snapshot.Cash.Where(c => c.SourceOrderId == Model.OrderId || c.AssignedOrderId == Model.OrderId || c.AppliedHere))
-        {
-            <p><a asp-page="/ProcureToPay/Payments/Details" asp-route-id="@cash.Id">@cash.Number</a>
-                · @cash.Status · @cash.Amount.ToString("N2") · unapplied @cash.Remaining.ToString("N2")
-                · @(cash.AssignedOrderId == Model.OrderId ? "Assigned to this order" : cash.SourceOrderId == Model.OrderId ? "Started here; not assigned to this order" : "Applied to this order’s invoices")
-                @if (cash.JournalEntryId is { } journal)
-                {
-                    <a asp-page="/Finance/Journals/Details" asp-route-id="@journal">Cash posting journal</a>
-                }
-            </p>
-        }
+        <div class="table-scroll"><table>
+            <caption class="sr-only">Vendor payment balances and order links</caption>
+            <thead><tr><th scope="col">Payment</th><th scope="col">Status</th><th scope="col" class="number">Amount</th><th scope="col" class="number">Unapplied</th><th scope="col">Order link</th><th scope="col">Journal</th></tr></thead>
+            <tbody>
+            @foreach (var cash in Model.Snapshot.Cash.Where(c => c.SourceOrderId == Model.OrderId || c.AssignedOrderId == Model.OrderId || c.AppliedHere))
+            {
+                <tr>
+                    <th scope="row"><a asp-page="/ProcureToPay/Payments/Details" asp-route-id="@cash.Id">@cash.Number</a></th>
+                    <td><span class="status-bar__badge">@cash.Status</span></td>
+                    <td class="number">@cash.Amount.ToString("N2")</td>
+                    <td class="number">@cash.Remaining.ToString("N2")</td>
+                    <td>@(cash.AssignedOrderId == Model.OrderId ? "Assigned to this order" : cash.SourceOrderId == Model.OrderId ? "Started here; not assigned to this order" : "Applied to this order’s invoices")</td>
+                    <td>
+                        @if (cash.JournalEntryId is { } journal)
+                        {
+                            <a asp-page="/Finance/Journals/Details" asp-route-id="@journal" aria-label="View journal for payment @cash.Number">Cash posting journal</a>
+                        }
+                        else { <span class="muted">Not posted</span> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
         <p class="muted">Creation origin, funding assignment and invoice settlement are separate facts.</p>
     }
     else

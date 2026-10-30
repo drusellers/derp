@@ -48,8 +48,9 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
                         Master("locations", row.Code, row.Source, target.Locations,
                             () => new Location(row.Code, row.Name), l =>
                             {
-                                var changed = l.Name != row.Name || l.IsActive != row.IsActive;
-                                if (changed) { l.Rename(row.Name); if (row.IsActive) l.Activate(); else l.Deactivate(); }
+                                var address = row.AddressPresent ? row.Address?.Normalize() : l.Address();
+                                var changed = l.Name != row.Name || l.IsActive != row.IsActive || l.Address() != address;
+                                if (changed) { l.Rename(row.Name); l.SetAddress(address); if (row.IsActive) l.Activate(); else l.Deactivate(); }
                                 return changed;
                             }, l => session.Locations.Add(l));
                     break;

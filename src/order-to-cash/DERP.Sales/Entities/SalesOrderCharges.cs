@@ -14,6 +14,8 @@ public sealed partial class SalesOrder
     public decimal Total { get; private set; }
     public bool TaxRequired { get; private set; }
     public Guid? CurrentTaxCalculationId { get; private set; }
+    public Guid? CurrentFreightCalculationId { get; private set; }
+    internal void ApplyFreight(Guid id) { Require(OrderStatus.Draft); CurrentFreightCalculationId = id; }
 
     internal void SetDelivery(Guid shipToId, Guid? billToId, string shipToJson, string? billToJson, decimal shipping)
     {
@@ -21,7 +23,7 @@ public sealed partial class SalesOrder
         if (shipToId == Guid.Empty || billToId == Guid.Empty) throw new ArgumentException("Select valid addresses.");
         Money(shipping); Money(Subtotal + shipping);
         ShipToId = shipToId; BillToId = billToId; ShipToSnapshotJson = shipToJson; BillToSnapshotJson = billToJson;
-        ShippingAmount = shipping; TaxRequired = true; Reprice();
+        ShippingAmount = shipping; CurrentFreightCalculationId = null; TaxRequired = true; Reprice();
     }
     internal void ApplyTax(Guid calculationId, decimal amount)
     {

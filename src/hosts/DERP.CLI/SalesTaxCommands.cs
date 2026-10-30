@@ -30,20 +30,30 @@ public sealed partial class CliApp
             addresses.Subcommands.Add(command);
         }
         sales.Subcommands.Add(addresses);
-        foreach (var verb in new[] { "delivery", "calculate-tax", "tax" })
+        foreach (var verb in new[] { "delivery", "calculate-tax", "tax", "quote-freight", "freight" })
         {
             var id = new Argument<Guid>("order-id");
             var commandId = CallerId("--command-id");
             var ship = Required("--ship-to", "Ship-to code belonging to the order customer.");
             var bill = new Option<string?>("--bill-to");
             var freight = new Option<decimal>("--shipping") { Required = true };
+            var origin = new Option<string?>("--origin") { Description = "Location code; omitted uses freight setup." };
+            var service = new Option<string?>("--service");
+            var shipDate = new Option<DateOnly?>("--ship-date");
+            var readOnly = verb is "tax" or "freight";
             var command = new Command(verb) { id };
-            if (verb != "tax") command.Options.Add(commandId);
+            if (!readOnly) command.Options.Add(commandId);
+            if (verb == "quote-freight")
+            {
+                command.Options.Add(ship); command.Options.Add(bill);
+                command.Options.Add(origin); command.Options.Add(service); command.Options.Add(shipDate);
+            }
             if (verb == "delivery") { command.Options.Add(ship); command.Options.Add(bill); command.Options.Add(freight); }
-            BindSales(command, options, verb != "tax", async (s, p, ct) =>
+            BindSales(command, options, !readOnly, async (s, p, ct) =>
             {
                 var orderId = Nonempty(p.GetValue(id));
                 if (verb == "tax") return new(await s.Workflow.TaxHistory(orderId, ct));
+                if (verb == "freight") return new(await s.Workflow.FreightHistory(orderId, ct));
                 if (verb == "calculate-tax") return new(await s.Workflow.CalculateOrderTax(Nonempty(p.GetValue(commandId)), orderId, ct));
                 var order = await s.Order(orderId, ct);
                 var code = Customer.NormalizeNumber(p.GetValue(ship)!);
@@ -55,6 +65,17 @@ public sealed partial class CliApp
                     var key = Customer.NormalizeNumber(billCode);
                     billId = await s.Customers.BillTos.Where(a => a.CustomerId == order.CustomerId && a.Code == key).Select(a => (Guid?)a.Id).SingleOrDefaultAsync(ct)
                         ?? throw new KeyNotFoundException("Bill-to code was not found.");
+                }
+                if (verb == "quote-freight")
+                {
+                    var prior = (await s.Workflow.FreightHistory(orderId, ct)).Calculations.SingleOrDefault(f => f.Id == p.GetValue(commandId));
+                    var originId = p.GetValue(origin) is { } codeValue ? await s.Location(codeValue, ct)
+                        : prior?.OriginLocationId ?? (Guid.TryParse(await s.Setting(DERP.OrderToCash.FreightOptions.OriginKey, options, p, ct), out var configured)
+                            ? configured : throw new ArgumentException("Configure a default origin or supply --origin."));
+                    var serviceId = p.GetValue(service) ?? prior?.ServiceId ?? await s.Setting(DERP.OrderToCash.FreightOptions.ServiceKey, options, p, ct)
+                        ?? DERP.OrderToCash.SimulatedFreightProvider.DefaultService;
+                    return new(await s.Workflow.QuoteOrderFreight(Nonempty(p.GetValue(commandId)), orderId, originId, shipId, billId,
+                        serviceId, p.GetValue(shipDate) ?? prior?.PlannedShipDate ?? DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime), ct));
                 }
                 return new(await s.Workflow.SetOrderDelivery(Nonempty(p.GetValue(commandId)), orderId, shipId, billId, p.GetValue(freight), ct));
             });

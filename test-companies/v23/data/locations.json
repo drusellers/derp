@@ -4,7 +4,15 @@
     {
       "code": "MAIN",
       "name": "Main Fulfillment Stockroom",
-      "isActive": true
+      "isActive": true,
+      "address": {
+        "name": "Fictional V23 Stockroom",
+        "line1": "100 Example Lane",
+        "city": "Austin",
+        "region": "TX",
+        "postalCode": "78701",
+        "countryCode": "US"
+      }
     },
     {
       "code": "OVERFLOW",

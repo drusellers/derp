@@ -39,9 +39,8 @@
 }
 @if (Model.OperationPreview is { } preview)
 {
-    <h2>@preview.Operation: @preview.Evaluation.Outcome</h2>
-    <p>@preview.GraphId v@preview.DefinitionVersion · @preview.EvaluatedAt · advisory only</p>
-    <ul>@foreach (var step in preview.Evaluation.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
+    <h2>Current action preview</h2>
+    <partial name="_ActionPreview" model='@(new ActionPreview("planning", preview))' />
 }
 @if (Model.BlockedDecision is { } blocked)
 {

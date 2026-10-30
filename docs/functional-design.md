@@ -1,5 +1,21 @@
 # Functional design documents (FDD)
 
+## Freight and location-address setup
+
+The supplemental [simulated-freight v1](../src/configuration-data/DERP.FunctionalDesign/Definitions/simulated-freight.md)
+covers fixed outbound freight, default origin/service, sample customer ship-to readiness and freight revenue.
+It leaves existing sales-tax-and-posting v1/v2 interviews unchanged. Origin references use exact normalized
+location codes and resolve to stable UUIDs. An origin must be active and have a complete postal address;
+FDD links to Locations maintenance rather than fabricating addresses.
+
+Only `Freight:DefaultOriginLocationId`, `Freight:DefaultService` and the existing
+`Sales:Accounts:ShippingRevenue` mapping are written. Rates are fixed: one-day/$30, two-day/$20,
+three-day/$10, with three-day as the built-in default. Provider intent maps to no invented key.
+FedEx/USPS/UPS intentions block apply instead of activating or silently substituting adapters.
+Reviewed fingerprints include location versions/address fingerprints; apply stabilizes referenced rows.
+Direct edits in `/settings/freight` invalidate stale FDD reviews and vice versa.
+Host overrides/polling still apply. Existing orders/receipts are not rewritten.
+
 An FDD is a **versioned configuration interview and retained decision artifact**, not a generic key/value
 editor or an AI agent that guesses settings from prose.
 

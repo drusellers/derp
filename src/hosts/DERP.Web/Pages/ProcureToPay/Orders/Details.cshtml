@@ -86,12 +86,52 @@ else
             Href: schedule is null ? null : Url.Page("/MasterData/Locations/Edit", new { id = schedule.LocationId }))))' />
 }
 </section>
+@if (Model.Flow.Receipts.Count > 0)
+{
+<section aria-labelledby="physical-receipts">
+<h2 id="physical-receipts">Physical receipts</h2>
+<div class="table-scroll"><table>
+    <caption class="sr-only">Inventory received for this order</caption>
+    <thead><tr><th scope="col">Receipt</th><th scope="col">Accounting date</th><th scope="col">Item</th><th scope="col" class="number">Quantity</th><th scope="col">Stock movement</th><th scope="col">Journal</th></tr></thead>
+    <tbody>
+    @foreach (var receipt in Model.Flow.Receipts)
+    {
+        @foreach (var line in receipt.Lines)
+        {
+            <tr>
+                <th scope="row">@receipt.Number</th>
+                <td>@receipt.AccountingDate.ToString("yyyy-MM-dd")</td>
+                <td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td>
+                <td class="number">@line.Quantity.ToString("0.####")</td>
+                <td>@line.StockMovementId</td>
+                <td><a asp-page="/Finance/Journals/Details" asp-route-id="@receipt.JournalEntryId" aria-label="View receipt accrual journal for @receipt.Number">Receipt accrual journal</a></td>
+            </tr>
+        }
+    }
+    </tbody>
+</table></div>
+</section>
+}
+<partial name="_OrderCashRecords" model="Model.Workspace" />
 <div id="order-workspace" tabindex="-1">
 @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
 <partial name="_OrderFinancialAction" model="Model.Workspace" />
 </div>
+@if (Model.Order.Status is DERP.Purchasing.PurchaseOrderStatus.Closed or DERP.Purchasing.PurchaseOrderStatus.Cancelled)
+{
+<section class="order-operation" aria-labelledby="order-operation-title">
+    <h2 id="order-operation-title" tabindex="-1">@Model.NextStep.Title</h2>
+    <p>@Model.NextStep.Explanation</p>
+</section>
+}
+else
+{
 <section class="decision-action department-action order-operation" style="--role-color: @operationRole.Color" aria-labelledby="order-operation-title">
 <h2 id="order-operation-title" tabindex="-1">@Model.OperationTitle</h2>
+@if (Model.SelectedOperation.Action == "PrepareInvoice")
+{
+    <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.Prepare, "vendor invoice"))' />
+}
 <partial name="_DecisionActionHeader" model="operationRole" />
 <div class="order-operation__intro">
     <p id="order-operation-guidance" class="decision-action__help">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
@@ -179,17 +219,16 @@ else
 @if (Model.SchedulePreview is { } preview)
 {
     <section class="order-operation__preview" aria-labelledby="schedule-preview-title">
-        <h3 id="schedule-preview-title">Schedule preview · @preview.Evaluation.Outcome</h3>
-        <p>Advisory only; no schedule changed. Graph @preview.GraphId v@preview.DefinitionVersion</p>
-        <ul>@foreach (var step in preview.Evaluation.Steps) { <li>@step.State · @step.Explanation</li> }</ul>
+        <h3 id="schedule-preview-title">Schedule preview</h3>
+        <partial name="_ActionPreview" model='@(new ActionPreview("purchasing", preview))' />
     </section>
 }
 </section>
+}
 @section Scripts {
     <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
     <script src="~/js/purchase-line-prices.js" asp-append-version="true" defer></script>
 }
-<partial name="_OrderCashRecords" model="Model.Workspace" />
 <h2 id="related-invoices">Related invoices</h2>
 @if (Model.Flow.Invoices.Count == 0)
 {
@@ -202,23 +241,13 @@ else
 {
     <p><a asp-page="/ProcureToPay/Invoices/Details" asp-route-id="@link.Invoice.Id">@link.Invoice.Number</a> · @link.Invoice.Status · @link.Invoice.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
 }
-<h2 id="physical-receipts">Physical receipts</h2>
 @if (Model.Flow.Receipts.Count == 0)
 {
+<h2 id="physical-receipts">Physical receipts</h2>
     <div class="related-records-empty">
         <p>No goods have been received for this order. Record a physical receipt when goods arrive to add stock and post receipt accrual. A schedule does not record receipt.</p>
         <partial name="_PurchaseOrderEmptyNextStep" model='@Model.EmptyRecordNextStep("Receive")' />
     </div>
-}
-@foreach (var receipt in Model.Flow.Receipts)
-{
-    <details><summary>Receipt @receipt.Number · @receipt.AccountingDate.ToString("yyyy-MM-dd")</summary>
-        <p><a asp-page="/Finance/Journals/Details" asp-route-id="@receipt.JournalEntryId">Receipt accrual journal</a></p>
-        @foreach (var line in receipt.Lines)
-        {
-            <p>Quantity @line.Quantity · stock movement @line.StockMovementId</p>
-        }
-    </details>
 }
 <partial name="_RecordedHistory" model="@(Model.History.Select(entry => new RecordedHistoryEntry(
     entry.At, entry.Operation, entry.Outcome, entry.Actor, entry.DefinitionVersion,

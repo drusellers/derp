@@ -19,6 +19,10 @@ async function exerciseDelivery(page: Page) {
     'Input.PostalCode': '66601', 'Input.CountryCode': 'US',
   });
   const order = await post(page, '/order-to-cash/orders/new', { 'Input.PartnerNumber': number, 'Input.Date': '2026-01-15' });
+  await page.goto(order);
+  await expect(page.getByRole('button', { name: 'Add draft line' })).toBeVisible();
+  await expect(page.locator('#order-delivery')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Logistics', exact: true })).toHaveCount(0);
   await post(page, order, { 'Input.Action': 'AddLine', 'Input.ItemNumber': number, 'Input.Quantity': '1', 'Input.Price': '5' });
   await page.goto(order);
   const panel = page.locator('#order-delivery');
@@ -112,7 +116,12 @@ async function exercise(page: Page, purchasing: boolean) {
   expect(await panel.evaluate(node => getComputedStyle(node).getPropertyValue('--role-color').trim())).toBe(purchasing ? '#be185d' : '#047857');
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText(purchasing ? 'Record a vendor payment' : 'Record a customer receipt');
   await expect(panel).toContainText('10.00 still needed');
-  await expect(page.locator('section[aria-labelledby="order-operation-title"] form[method="post"] > button[type="submit"]')).toBeDisabled();
+  if (purchasing) {
+    await expect(page.locator('section[aria-labelledby="order-operation-title"] form[method="post"] > button[type="submit"]')).toBeDisabled();
+  } else {
+    await expect(page.locator('form[aria-labelledby="order-operation-title"]')).toHaveCount(0);
+    await expect(page.locator('#logistics-title')).toHaveCount(0);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('funding.png'), fullPage: true });
   const background = await panel.evaluate(node => getComputedStyle(node).backgroundColor);

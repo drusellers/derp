@@ -61,6 +61,7 @@ public sealed partial class WebWriteTests
             var setup = await Get(link);
             Assert.That(setup, Does.Contain("Input.Receivables").And.Contain("Input.Cash").And.Contain("Save posting accounts"));
             Assert.That(html, Does.Contain(command));
+            AccountingStageTests.AssertStage(html, 2);
         }
         finally { client = previous; }
 

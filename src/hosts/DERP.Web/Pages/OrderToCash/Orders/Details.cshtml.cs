@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Orders;
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners, InventoryDbContext items,
     LocationsDbContext locations, DERP.Stock.StockDbContext stock, WebProcesses processes, TimeProvider clock,
-    CustomerAddressOperations addresses, DERP.PaymentTerms.PaymentTermOperations paymentTerms) : WritePageModel
+    CustomerAddressOperations addresses, DERP.PaymentTerms.PaymentTermOperations paymentTerms, OrderFreightForms freightForms) : WritePageModel
 {
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
         ? operation == "ShipOrder"
@@ -22,11 +22,25 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public string PartnerName { get; private set; } = "";
     public IReadOnlyList<DERP.PaymentTerms.PaymentTerm> PaymentTerms { get; private set; } = [];
     [BindProperty] public OrderDeliveryInput Delivery { get; set; } = new();
+    public OrderFreightHistory? FreightHistory { get; private set; }
     public CustomerAddresses DeliveryAddresses { get; private set; } = new([], []);
     public string? ShipToCode { get; private set; }
     public string? BillToCode { get; private set; }
     public bool DeliverySaved => Order.ShipToId is not null;
     public bool TaxCurrent => Order.CurrentTaxCalculationId is not null;
+    public bool HasLines => Order.Lines.Count > 0;
+    public bool CanEditDelivery => Order.Status == OrderStatus.Draft && HasLines;
+    public bool CanCalculateTax => CanEditDelivery && DeliverySaved && Order.TaxRequired;
+    public bool LogisticsReady => Order.Status == OrderStatus.Accepted && Credit.ReleaseAllowed;
+    public bool ShowLogistics => LogisticsReady || Fulfillment.Shipments.Count > 0;
+    public bool LogisticsOperationBlocked => Input.Action is ("Schedule" or "Ship") && !LogisticsReady;
+    public bool ShowOperationForm => !LogisticsOperationBlocked
+        && !(Order.Status == OrderStatus.Accepted && !Credit.ReleaseAllowed && Input.Action == "Submit");
+    public string LogisticsBlocker => Order.Status == OrderStatus.Accepted
+        ? "Resolve the funding or credit hold before scheduling or shipping. Review Payment and terms above."
+        : "Accept the order and satisfy its funding or credit requirements before scheduling or shipping.";
+    public IReadOnlyList<OperationForm> AvailableOperationForms => OperationForms
+        .Where(form => LogisticsReady || form.Action is not ("Schedule" or "Ship")).ToArray();
     public string? DeliveryAttempt { get; private set; }
     public IReadOnlyList<SalesOrderTax> CurrentTaxes { get; private set; } = [];
     [TempData] public string? DeliveryConfirmation { get; set; }
@@ -64,7 +78,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         new("PrepareInvoice", "Prepare remaining invoice", "Create a draft bill; do not post it yet", "Prepare a draft invoice for all remaining billable quantities. Leave overrides blank to use the customer’s payment terms. This does not post the invoice.", "Open the new invoice, review its quantities, dates, freight and tax, then post it to record what the customer owes.")
     ];
     public OperationForm SelectedOperation => OperationForms.FirstOrDefault(form => form.Action == Input.Action) ?? OperationForms[0];
-    public string OperationTitle => NextStep.Operation == SelectedOperation.Action && NextStep.Finance is null
+    public string OperationTitle => !ShowOperationForm || (NextStep.Operation == SelectedOperation.Action && NextStep.Finance is null)
         ? NextStep.Title : SelectedOperation.Label;
 
     public WorkflowHint NextStep
@@ -81,6 +95,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
             {
                 if (Order.Lines.Count == 0)
                     return new("Add the first agreed line", "Use Add a draft line beneath the lines table. An order needs an item, agreed quantity and price before it can be submitted.");
+                if (!DeliverySaved)
+                    return new("Set delivery addresses and freight", "Choose the ship-to and optional bill-to, then enter the freight charged to the customer, including zero.", "./Details", Order.Id, Fragment: "order-delivery");
                 if (Order.TaxRequired && Order.CurrentTaxCalculationId is null)
                     return new("Review delivery and calculate required tax", "Submission needs current tax when tax is required. Set the delivery addresses and freight, then calculate tax after the last line change.", "./Details", Order.Id, Fragment: "order-delivery");
                 return new("Review the draft, then submit", "Review Payment and terms after finishing the lines, delivery charges and tax. Submission evaluates acceptance; it does not ship goods, create a bill or collect cash. Accepted commercial terms become frozen.", "./Details", Order.Id, "Submit");
@@ -92,7 +108,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                 if (Credit.Prepay && !Credit.ReleaseAllowed)
                     return new("Fund the PREPAY order before shipping",
                         "Record, review, post and assign cash in the accounting panel on this page. Assignment earmarks cash; invoice settlement remains separate.",
-                        "./Details", Order.Id, Input.Action, Finance: Workspace.SuggestedAction, Fragment: "order-workspace");
+                        "./Details", Order.Id, Finance: Workspace.SuggestedAction, Fragment: "order-workspace");
                 if (!Credit.ReleaseAllowed)
                     return new("Review the credit hold before shipping", "Current exposure exceeds the credit limit. Review customer credit and posted receipts; selecting Ship is not permission to bypass release rules.");
                 if (Fulfillment.Lines.Any(line => line.Remaining > 0 && line.Schedule is null))
@@ -181,7 +197,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                     var invoice = await workflow.PrepareInvoice(Input.CommandId, id, Date(),
                         Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode);
                     InvoiceId = invoice.Id;
-                    Confirmation = $"Draft invoice {invoice.Number} prepared. Review and post it below."; break;
+                    Confirmation = $"Draft invoice {invoice.Number} saved, not posted to accounting. Review and post this invoice below."; break;
                 default: throw new ArgumentException("Unknown order action.");
             }
         });
@@ -213,8 +229,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                     throw new InvalidOperationException("Tax provider failed; no new calculation was applied. Check provider configuration and retry.", ex);
                 }
             }
-            else await workflow.SetOrderDelivery(Delivery.DeliveryCommandId, id, Delivery.ShipToId, Delivery.BillToId,
-                Delivery.ShippingAmount ?? throw new ArgumentException("Enter the shipping charge explicitly, including zero."), ct);
+            else await OrderFreightForms.Save(workflow, id, Delivery, ct);
         });
         if (saved)
         {
@@ -245,7 +260,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                     var recorded = await workflow.RecordReceipt(Finance.DocumentId, Order.CustomerId, Date(),
                         Finance.Amount, Finance.Reference ?? "", id, ct);
                     Finance.CashId = Finance.DocumentId;
-                    Confirmation = $"Draft customer receipt {recorded.Number} recorded. Review and post it next.";
+                    Confirmation = $"Draft customer receipt {recorded.Number} saved, not posted to accounting. Review and post this document next.";
                     break;
                 case "PostCash":
                     var cash = FinanceSnapshot.Cash.SingleOrDefault(c => c.Id == Finance.CashId && c.SourceOrderId == id)
@@ -299,6 +314,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
             Delivery.BillToId = Order.BillToId;
             Delivery.ShippingAmount = Order.ShippingAmount;
         }
+        FreightHistory = await freightForms.Load(await processes.Sales(false, ct), Order, Delivery, DeliveryAttempt == "Delivery", ct);
         PartnerName = await partners.Customers.AsNoTracking().Where(p => p.Id == Order.CustomerId).Select(p => p.Name).SingleAsync(ct);
         DeliveryAddresses = await addresses.List(Order.CustomerId, ct);
         if (Order.ShipToId is not null || Order.BillToId is not null)

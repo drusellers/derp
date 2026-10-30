@@ -1,0 +1,62 @@
+@page "/learn/draft-review-post"
+@{ ViewData["Title"] = "Draft, review and post"; }
+<article class="gl-guide">
+    <p class="eyebrow">Accounting · Learn why</p>
+    <h1>Draft, review and post</h1>
+    <p>Preparing a document and recording it in accounting are deliberately separate actions. Use the draft to capture the transaction; review it before posting the accounting effect.</p>
+    <nav aria-label="Draft and posting guide">
+        <ul>
+            <li><a href="#two-stages">Two stages, one document</a></li>
+            <li><a href="#review-controls">Why separate preparation and review?</a></li>
+            <li><a href="#accounting-effects">What changes in accounting?</a></li>
+            <li><a href="#worked-example">A vendor invoice example</a></li>
+            <li><a href="#next-steps">Where to go next</a></li>
+        </ul>
+    </nav>
+    <section id="two-stages" aria-labelledby="stages-title">
+        <h2 id="stages-title">Two stages, one document</h2>
+        <ol>
+            <li><strong>Prepare draft.</strong> Save the proposed invoice, customer receipt or vendor payment. It is not yet posted to accounting. Continue with this same draft rather than recording it again.</li>
+            <li><strong>Review and post.</strong> Check the customer or vendor, source document, lines or amount, reference and accounting date. For invoices, also check the invoice and due dates. Post only when the document is correct.</li>
+        </ol>
+        <p>A draft is not consequence-free: invoice drafts reserve billable quantities or matched received quantities. Cancelling a draft invoice releases those quantities; it does not reverse a posted transaction. What can be changed or cancelled depends on the document type.</p>
+        <p>These are two business stages, not a database “two-phase commit.” When you post, DERP commits the document and its General Ledger (GL) journal together in one atomic transaction: both succeed or neither is posted.</p>
+        <p>The decision graph checks business rules when the command executes. Viewing a graph or preview is not approval and does not guarantee that a later posting will succeed.</p>
+    </section>
+    <section id="review-controls" aria-labelledby="review-title">
+        <h2 id="review-title">Why separate preparation and review?</h2>
+        <p>The <strong>preparer</strong> captures the transaction. The <strong>reviewer</strong> checks the evidence and accounting details before posting. Organizations often assign these responsibilities to different people to catch errors and reduce the risk of misuse. This is a form of <strong>segregation of duties</strong>.</p>
+        <p>Approval is a human or organizational control; posting is the action that records the accounting effect. They are not synonyms. <strong>DERP currently allows the same actor to prepare and post.</strong> It does not require a second person, record a separate approval status or enforce a preparer/approver separation. Role labels describe responsibility, not granted permissions or proof of approval.</p>
+        <p>If a review finds an error, do not post. Use the supported correction or draft-cancellation action for that document. Posted documents are retained as accounting history, not freely editable drafts.</p>
+    </section>
+    <section id="accounting-effects" aria-labelledby="effects-title">
+        <h2 id="effects-title">What changes in accounting?</h2>
+        <div class="table-scroll"><table>
+            <caption>Posting effects by document</caption>
+            <thead><tr><th scope="col">Document</th><th scope="col">Preparing the draft</th><th scope="col">Posting</th></tr></thead>
+            <tbody>
+                <tr><td>Customer invoice</td><td>Reserves billable quantities; no posted receivable or GL journal.</td><td>Records accounts receivable (money the customer owes) and revenue, with freight and tax where applicable.</td></tr>
+                <tr><td>Vendor invoice</td><td>Reserves matched received quantities; no posted payable or new GL journal. Goods receipt may already have posted receipt accrual.</td><td>Clears receipt accrual into accounts payable (money owed to the vendor).</td></tr>
+                <tr><td>Customer receipt</td><td>Saves the record of money received outside DERP; no GL journal.</td><td>Debits Cash and credits Accounts receivable.</td></tr>
+                <tr><td>Vendor payment</td><td>Saves the record of money paid outside DERP; no GL journal.</td><td>Debits Accounts payable and credits Cash.</td></tr>
+            </tbody>
+        </table></div>
+        <p>Posting an invoice does not move cash or stock. Recording or posting a receipt or payment does not charge a card, contact a bank or send money. Check the external payment evidence and avoid recording the same money twice.</p>
+        <p>Assigning posted money to an order funds that order; applying posted money to an invoice settles that invoice. Neither creates another GL journal. Posting alone is not assignment or invoice settlement.</p>
+        <p><a asp-page="/OrderToCash/PaymentGuide" asp-fragment="payment-steps">Learn about customer receipts, order funding and invoice settlement</a>.</p>
+    </section>
+    <section id="worked-example" aria-labelledby="example-title">
+        <h2 id="example-title">Example: a 100.00 vendor invoice</h2>
+        <p>This is an illustration, not activity on your records. Assume goods worth 100.00 have already been received: receiving debited Inventory and credited Received not invoiced (receipt accrual).</p>
+        <ol>
+            <li>Prepare a vendor invoice matched to those received goods. The draft reserves the matched quantity, but creates no new journal or posted payable.</li>
+            <li>Review the vendor's bill number, matched lines, total and accounting date. Post the same draft: debit Received not invoiced 100.00 and credit Accounts payable 100.00. No money is sent.</li>
+            <li>Once the vendor has been paid outside DERP, record and post that payment: debit Accounts payable 100.00 and credit Cash 100.00. Apply it to the invoice to settle its outstanding balance, without another journal.</li>
+        </ol>
+    </section>
+    <section id="next-steps" aria-labelledby="next-title">
+        <h2 id="next-title">Where to go next</h2>
+        <p>Return to your original tab and continue with the draft already prepared. Review it before posting. After posting, follow the separate funding or invoice-settlement action if needed.</p>
+        <p><a asp-page="/ProcureToPay/Invoices/Index">Vendor invoices</a> · <a asp-page="/ProcureToPay/Payments/Index">Vendor payments</a> · <a asp-page="/OrderToCash/Invoices/Index">Customer invoices</a> · <a asp-page="/OrderToCash/Receipts/Index">Customer receipts</a></p>
+    </section>
+</article>

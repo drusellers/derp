@@ -42,11 +42,11 @@ Web paths below are relative to `src/hosts/DERP.Web/`:
 - `voice.md`: Jeff for next action, Rebecca for business meaning; save ≠ post, previews ≠ approval.
 
 ## Steps
-- [ ] Implement the small shared presentation partial and explicit stage/document inputs; no workflow engine or lifecycle additions.
-- [ ] Add stage 1 at both PrepareInvoice actions and all RecordCash/new cash forms; add stage 2 at inline PostInvoice/PostCash and standalone draft invoice/cash posting actions. Avoid duplicate cues in nested partials.
-- [ ] Preserve the screenshot's heading “Review and post the vendor invoice”; put the stage explanation directly below it. Make successful draft messages state that the draft is saved, not posted, and name review/post as the next action.
-- [ ] Add the shared guide and contextual links; connect the existing customer-payment guide, glossary and process docs.
-- [ ] Add positive and negative stage coverage plus guide/link tests. Keep command IDs, antiforgery, redirects, validation recovery, authorization, graph identities/history and accounting behavior unchanged.
+- [x] Implement the small shared presentation partial and explicit stage/document inputs; no workflow engine or lifecycle additions.
+- [x] Add stage 1 at both PrepareInvoice actions and all RecordCash/new cash forms; add stage 2 at inline PostInvoice/PostCash and standalone draft invoice/cash posting actions. Avoid duplicate cues in nested partials.
+- [x] Preserve the screenshot's heading “Review and post the vendor invoice”; put the stage explanation directly below it. Make successful draft messages state that the draft is saved, not posted, and name review/post as the next action.
+- [x] Add the shared guide and contextual links; connect the existing customer-payment guide, glossary and process docs.
+- [x] Add positive and negative stage coverage plus guide/link tests. Keep command IDs, antiforgery, redirects, validation recovery, authorization, graph identities/history and accounting behavior unchanged.
 
 ## Verification
 - Build: `dotnet build derp.slnx`.
@@ -56,6 +56,15 @@ Web paths below are relative to `src/hosts/DERP.Web/`:
 - Guide loads with an unavailable database connection, contains no forms/commands, and all emitted learning anchors resolve exactly once. Links use `target="_blank"`, `rel="noopener"` and accessible new-tab disclosure.
 - Manually inspect inline and standalone flows at desktop/mobile widths and supported themes; keyboard/screen-reader order clearly identifies the current stage. Confirm learning links do not submit forms or discard unsaved input.
 - Review diff for presentation/docs/test changes only: no persistence migrations, permissions, business-state changes, graph version changes or new approval workflow.
+
+## Execution results
+- Incorporated review feedback: both draft and review/post icons remain visible on relevant panels; the current stage has highlighted styling, emphasized text and `aria-current="step"`.
+- Integrated with the newer `ActionPanelModel` / `_ActionPanelHeader.cshtml` structure so the inline stage appears directly after its heading; no duplicate cue in nested document partials.
+- `dotnet build derp.slnx`: passed (final incremental build: no warnings/errors).
+- Targeted stage, guide, workspace, recovery and existing teaching/component tests: 48 passed.
+- Full Web suite: 461 passed, 6 failed outside these flows: autofill assertion, GL question-link count, three database-independent planning/setup pages and planning schedule text. Left these unrelated failures untouched. Logs: `/tmp/derp-draft-tests-final.log` and `/tmp/derp-draft-targeted.log`.
+- `git diff --check`: passed. Existing unrelated working-tree changes were preserved.
+- Browser/mobile/theme visual inspection was not performed: no browser automation tool was available. Server-rendered tests verify both icons, one current stage, real guide links, draft identity, no draft journal, negative states and retained failed-post inputs.
 
 ## Confirmed decisions and discoveries
 - Dru selected teaching only (no enforced second-person approval), covering invoices, payments and receipts in both processes; General Ledger screens are out of scope.
