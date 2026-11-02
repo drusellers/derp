@@ -65,9 +65,9 @@ trusted: raw SQL INSERT is not an authorized business API.
 
 ## Tax maintenance
 
-Open `/settings/tax` from Setup or an order's delivery/tax page. Maintain percentage-based jurisdiction/type rows, taxable shipping and explicit customer exemptions, and preview unsaved form values. State/county/city rows add together for every destination; there is no automatic jurisdiction lookup. Tax-payable account maintenance links to `/settings/sales-posting`.
+Open `/settings/tax` from Setup or an order's delivery/tax page. Maintain percentage-based jurisdiction/type rows, taxable shipping and explicit customer exemptions, and preview unsaved form values. Unscoped rows apply everywhere; paired country/region codes select rows matching the ship-to destination. Matching rows add together without compounding; no county/city/postal-code lookup or nexus determination is inferred. Tax-payable account maintenance links to `/settings/sales-posting`.
 
-`Tax:Stub:Exemptions` stores `[{"customerId":"EXISTING-CUSTOMER-UUID","reason":"Resale simulation"}]`. Each customer must exist and occur once, with a single-line reason of 1–500 characters. `[]` explicitly clears exemptions for the scope. Exemptions zero merchandise and shipping taxable amounts while retaining component rates and customer/reason evidence. They are not verified legal certificates. The web and CLI use the same stub behavior; non-exempt calculations retain provider v1, exempt calculations use v2. No filing/remittance is added.
+`Tax:Stub:Exemptions` stores `[{"customerId":"EXISTING-CUSTOMER-UUID","reason":"Resale simulation"}]`. Each customer must exist and occur once, with a single-line reason of 1–500 characters. `[]` explicitly clears exemptions for the scope. Exemptions zero merchandise and shipping taxable amounts while retaining component rates and customer/reason evidence. They are not verified legal certificates. The web and CLI use the same stub behavior; legacy unscoped non-exempt calculations retain provider v1 and exempt calculations use v2. Destination-scoped calculations use v3 and retain the matched rates and ship-to country/region. No filing/remittance is added.
 
 The FDD `sales-tax-and-posting` v2 covers rates, shipping taxability, exemptions and posting mappings in one reviewed atomic plan. The supplemental `simulated-tax-exemptions` v1 remains available for exemption-only setup; sales-tax-and-posting v1 and existing interviews are retained unchanged. See [settings screens](settings-screens.md) for scoping, authorization, stale-save and runtime-override details. Recalculate affected draft orders explicitly; accepted orders and historical invoices are not re-rated.
 
@@ -109,8 +109,16 @@ Use the [Functional Design Document workflow](functional-design.md) at `/functio
 ```
 
 `Tax:Stub:ShippingTaxable` is `true` by default. Set false to retain an explicit zero-taxable shipping result.
-Rates must be 0–1 with at most eight decimals and unique jurisdiction/type pairs. The stub applies the configured
-rates to every merchandise line and, if enabled, freight, rounding **each component** to cents away from zero.
+Rates must be 0–1 with at most eight decimals and unique jurisdiction/type/country/region pairs.
+Global and scoped rows cannot share the same jurisdiction/type component key.
+Optional `countryCode` and `region` must both be present (uppercase two-letter codes) or both absent/null.
+Unscoped rows apply everywhere; scoped rows match ship-to country/region case-insensitively. Matching and
+global rows add together. If scoped rows exist, an unmatched destination blocks calculation rather than
+inventing zero tax. Selected rates apply to merchandise and, if enabled, freight, rounding **each component**
+to cents away from zero. Example scoped row:
+`{"jurisdiction":"US-TX","taxType":"sales","rate":0.03,"countryCode":"US","region":"TX"}`.
+Use `mise run starter:tax` for the [59-jurisdiction 3% demo layer](../test-data/tax/us/README.md).
+The supplemental `simulated-tax-destinations` v1 FDD captures reviewed rates/shipping without changing exemptions.
 Unconfigured/empty rates produce explicitly labeled `SIMULATED-NO-RATES` zero components, not a real exemption.
 All request amounts are currently USD, matching this slice's single-currency limitation.
 

@@ -21,10 +21,16 @@ public static class StubTaxOptions
     public static void ValidateRates(IReadOnlyList<StubTaxRate> rates)
     {
         if (rates.Any(r => r is null || string.IsNullOrWhiteSpace(r.Jurisdiction) || string.IsNullOrWhiteSpace(r.TaxType)
-            || r.Jurisdiction.Length > 200 || r.TaxType.Length > 100 || r.Rate < 0 || r.Rate > 1 || decimal.Round(r.Rate, 8) != r.Rate)
-            || rates.Select(r => (r.Jurisdiction, r.TaxType)).Distinct().Count() != rates.Count)
-            throw new ArgumentException("Stub rates require unique jurisdiction/type pairs and rates from zero to one with at most eight decimals.");
+            || r.Jurisdiction.Length > 200 || r.TaxType.Length > 100 || r.Rate < 0 || r.Rate > 1 || decimal.Round(r.Rate, 8) != r.Rate
+            || (r.CountryCode is null) != (r.Region is null)
+            || (r.CountryCode is not null && (!Code(r.CountryCode) || !Code(r.Region!))))
+            || rates.Select(r => (r.Jurisdiction, r.TaxType, r.CountryCode, r.Region)).Distinct().Count() != rates.Count
+            || rates.Where(r => r.CountryCode is null).Any(global => rates.Any(r => r.CountryCode is not null
+                && r.Jurisdiction == global.Jurisdiction && r.TaxType == global.TaxType)))
+            throw new ArgumentException("Stub rates require unique jurisdiction/type/destination pairs, rates from zero to one with at most eight decimals, and either no destination or both uppercase two-letter country and region codes.");
     }
+
+    private static bool Code(string value) => value.Length == 2 && value.All(c => c is >= 'A' and <= 'Z');
 
     public static void ValidateExemptions(IReadOnlyList<StubTaxExemption> exemptions)
     {

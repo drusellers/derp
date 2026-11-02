@@ -6,7 +6,7 @@ See [vendor/item flat pricing](../../../docs/vendor-item-pricing.md) for require
 
 Customer/vendor inputs now accept optional `paymentTermCode` and `creditLimit`. Codes must already exist in shared PaymentTerms; omitted fields preserve financial settings, null is rejected. New masters always receive PREPAY / zero credit defaults. Financial overrides require their resource-specific setup permissions, are batch-planned and commit with all other setup. V23 explicitly uses PREPAY only. See [payment terms and credit](../../../docs/payment-terms-and-credit.md).
 
-Reusable .NET 10 DLL for the [version-1 data-directory contract](../../../test-companies/README.md).
+Reusable .NET 10 DLL for the [version-1 data-directory contract](../../../test-data/test-companies/README.md).
 No CLI/host dependency, migration runner, database creation or automatic seed behavior.
 
 ## CLI quick start
@@ -15,9 +15,9 @@ From the repository root, with Docker running:
 
 ```sh
 mise run init
-mise run cli -- data-load validate test-companies/v23/data --json
-mise run cli -- data-load preview test-companies/v23/data --json
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run cli -- data-load validate test-data/test-companies/v23/data --json
+mise run cli -- data-load preview test-data/test-companies/v23/data --json
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader
 mise run web
 # http://localhost:5263
 ```
@@ -100,7 +100,7 @@ No UUIDs or nested JSON are shown; `--json` always returns the full structured r
 `--detailed`.
 
 ```sh
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader --detailed
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader --detailed
 ```
 
 Results contain company metadata, mode/scope, committed flag, per-record changes/skip reasons, per-type

@@ -24,7 +24,7 @@ Open `/functional-design`, or use `fdd` in the CLI. The first interview guides s
 
 ## Example company datasets
 
-The [test-company data convention](../../test-companies/README.md) captures portable JSON setup inputs using public master keys, starting with [v23](../../test-companies/v23/README.md). The files follow the ownership boundaries above; they are not new persistence modules or automatic seeds. [DERP.DataLoader](../integrations/DERP.DataLoader/README.md) explicitly loads these files through CLI `data-load` commands in one transaction. Posting mappings populate existing Sales/Purchasing host-configuration keys (account numbers, not UUIDs); no domain setup table or company/currency record is introduced. v23 starts with purchased finished shirts and records in-house printing and print-on-demand fulfillment as future scenarios.
+The [test-company data convention](../../test-data/test-companies/README.md) captures portable JSON setup inputs using public master keys, starting with [v23](../../test-data/test-companies/v23/README.md). The files follow the ownership boundaries above; they are not new persistence modules or automatic seeds. [DERP.DataLoader](../integrations/DERP.DataLoader/README.md) explicitly loads these files through CLI `data-load` commands in one transaction. Posting mappings populate existing Sales/Purchasing host-configuration keys (account numbers, not UUIDs); no domain setup table or company/currency record is introduced. v23 starts with purchased finished shirts and records in-house printing and print-on-demand fulfillment as future scenarios.
 
 ## Future business setup
 

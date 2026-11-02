@@ -106,10 +106,10 @@ public sealed class LoadTests
         Assert.That(preview.Changes.All(c => c.Kind == ChangeKind.Inserted), Is.True);
         Assert.That(await Items.Items.CountAsync(), Is.Zero);
         Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.Zero);
-        Customers.Add(new Customer("CUST-AVERY", "Manual name"));
+        Customers.Add(new Customer("0001", "Manual name"));
         await Customers.SaveChangesAsync();
         var result = await Loader().LoadAsync(fixture.Directory);
-        Assert.That(result.Changes.Single(c => c.Key == "CUST-AVERY").Kind, Is.EqualTo(ChangeKind.Updated));
+        Assert.That(result.Changes.Single(c => c.Key == "0001").Kind, Is.EqualTo(ChangeKind.Updated));
         Assert.That(await Customers.Customers.CountAsync(), Is.EqualTo(3));
     }
 
@@ -133,7 +133,7 @@ public sealed class LoadTests
     public async Task Updates_merge_optional_fields_preserve_profiles_and_retain_UUIDs()
     {
         await Loader().LoadAsync(fixture.Directory);
-        var before = await Customers.Customers.AsNoTracking().SingleAsync(c => c.Number == "CUST-AVERY");
+        var before = await Customers.Customers.AsNoTracking().SingleAsync(c => c.Number == "0001");
         var item = await Items.Items.Include(i => i.MeasurementProfiles).OrderBy(i => i.Number).FirstAsync();
         var profile = item.AddPackagedMeasurements(1, 1, 1, 1, LengthUnit.Inch, 1, MassUnit.Pound);
         await Items.SaveChangesAsync();
@@ -192,7 +192,7 @@ public sealed class LoadTests
     public async Task Late_failure_rolls_back_updates_to_preexisting_records_too()
     {
         await Loader().LoadAsync(fixture.Directory);
-        var before = await Customers.Customers.AsNoTracking().SingleAsync(c => c.Number == "CUST-AVERY");
+        var before = await Customers.Customers.AsNoTracking().SingleAsync(c => c.Number == "0001");
         fixture.Change("customers.json", n => n["items"]![0]!["name"] = "Must roll back");
         fixture.Change("supplier-items.json", n => n["items"]![0]!["leadTimeDays"] = 100);
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Loader(new Deny()).LoadAsync(fixture.Directory));
@@ -233,7 +233,7 @@ public sealed class LoadTests
     [Test]
     public async Task Update_only_mixed_targets_skips_missing_and_never_creates_them()
     {
-        Customers.Add(new Customer("CUST-AVERY", "Old"));
+        Customers.Add(new Customer("0001", "Old"));
         Vendors.Add(new Vendor("VEND-THREAD", "Old vendor"));
         Items.Add(new Item("UNRELATED", "Keep unrelated"));
         await Customers.SaveChangesAsync(); await Vendors.SaveChangesAsync(); await Items.SaveChangesAsync();

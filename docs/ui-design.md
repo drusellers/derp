@@ -10,6 +10,34 @@ Purchase proposals separate current totals, input problems, buyer exceptions and
 
 Sales-order Logistics shows the freight provider retained on each shipment (or “Not recorded”) and links each stock movement to `/stock/movements/{id}`. The read-only movement page uses Stock's authorized history boundary and displays quantity, item/location links and retained evidence. The optional provider is captured when shipping; it does not change historical shipments or book a carrier.
 
+## Customer workspace
+
+`/master-data/customers/{id}` keeps Customer details, Bill-to, Ship-to and Terms and credit in on-page tabs.
+Switching tabs never fetches another page or submits a form, and retains unsaved DOM values.
+Each address has an independent antiforgery-protected, version-checked form using the existing
+CustomerAddressOperations boundary; saves return to the customer and the appropriate tab.
+Failed saves retain the attempted address and reopen its editor/tab without overwriting sibling forms.
+Customer details, address and terms handlers bind only their own inputs. Terms and credit uses the
+existing authorized SalesAccounting financial-settings boundary, retaining the expected version and
+failed inputs; saving updates defaults only, not captured order/invoice terms. The shared payment-term
+catalog remains a separate setup destination. Forms have distinct DOM IDs and
+are never nested. Finish one form at a time: a save reloads the page rather than preserving unsaved
+changes in other forms. Address changes still do not rewrite order snapshots.
+
+Tabs support arrow keys, Home/End and deep-link fragments. Without JavaScript, the same page shows
+all sections with anchor navigation and working forms. New customers must be saved before address
+tabs appear. The legacy `/addresses` and `/financial-settings` routes and atomic bill-to/ship-to pair
+operation remain compatible for existing callers. Sales-order financial-settings links target the
+customer’s Terms and credit tab.
+
+`CustomerTabsWebTests` covers inline create/update/deactivation, isolated validation, stale versions,
+foreign ownership and independent customer saves; existing paired-address tests still pass.
+`CustomerTermsTabWebTests` covers audited saves, antiforgery, form isolation, invalid terms/limits,
+retained inputs and stale versions.
+`ClientApp/browser-tests/customer-tabs.spec.ts` uses an explicit `DERP_CUSTOMER_URL` for 16 read-only
+checks at 320/390/768/1440 in both themes, with and without JavaScript, including unsaved values,
+keyboard/deep-link navigation, no accidental POSTs, unique IDs and no horizontal overflow.
+
 ## Item overview
 
 `/master-data/items/{id}` is a read-only overview: vendor links and commercial terms,
@@ -115,6 +143,30 @@ Labels and values sit inline with a quiet status badge, compact padding and cont
 Workflow commands use the shared `.decision-action` panel and `_DecisionActionHeader` partial: a soft sage/olive surface, branching icon and explicit “Decision-graph action” label. This is an invitation to act, not success feedback or a claim that the graph will allow the command. The semantic `--decision-action-*` tokens support both themes.
 
 Place commands near the content they affect. “Add a draft line” sits immediately below agreed lines, with a compact item/quantity/optional-price row. The remaining operation dropdown stays below Logistics in the same panel treatment. Selection performs a read-only GET (`?operation=Ship`, etc.) and renders only that action’s fields, guidance and named submit button. JavaScript automatically loads the selection; without JavaScript, “Show form” performs the same GET. Selection never executes a command. Switching actions starts a fresh form; failed submissions retain the selected action, values and command UUID. Fields reflow at narrow widths and keep the shared control-height minimum. Each form retains its own command UUID and antiforgery token; failed add-line submissions retain their command UUID and entered values. Execution still uses the existing workflow boundary.
+
+### Sales item availability
+
+Draft sales-order item options show total posted on-hand, conservative available-to-promise (ATP) now,
+unreceived accepted purchase quantities and expected receipt dates. Ineligible receipts remain visible
+but are marked excluded from ATP. The selected-item summary uses the entered quantity to show current
+coverage or the earliest eligible receipt date covering it; changing quantity does not change agreed price.
+Expected receipts are not customer delivery promises. Totals span locations, and a single shipment still
+requires sufficient stock at its chosen location. Missing demand destinations show unknown ATP rather
+than zero. The calculation explanation is a native disclosure; option facts remain available without JS.
+
+The picker is a native customizable HTML select (`button` / `selectedcontent`, `appearance: base-select`
+and `::picker(select)`). Supporting Chromium browsers show item identity, three quantity columns and
+expected-receipt rows in a theme-aware, viewport-bounded popover. The closed control shows just item
+identity; selection, keyboard interaction and submission stay browser-owned. Feature-scoped CSS leaves
+unsupported browsers with the native text-option fallback. No custom listbox or JavaScript picker is used.
+`ClientApp/browser-tests/sales-item-picker.spec.ts` provides 16 read-only checks (set
+`DERP_SALES_DRAFT_URL` to an existing draft route and select its database explicitly), including native
+keyboard/pointer selection, no accidental POSTs, popup bounds, both themes and the no-JS path.
+
+Verified read-only against the referenced draft at 320/390/768/1440 widths in both themes with and
+without JavaScript: no page overflow, visible option facts and selected summary, unchanged price on
+quantity edits. Planning policy, disposable-database inquiry/web tests and Node tests cover netting,
+partial receipts/shipments, inactive/overdue/missing supply, permissions and validation redisplay.
 
 ### Teaching the operation
 

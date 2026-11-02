@@ -34,6 +34,7 @@ public sealed partial class WebWriteTests
         })) await AssertRedirect(save);
         var settingsHtml = await Get("/settings/freight");
         Assert.That(settingsHtml, Does.Contain("FedEx").And.Contain("USPS").And.Contain("UPS"));
+        Assert.That(settingsHtml, Does.Contain("class=\"editor\""), "Use the shared grid spacing between fields and the save button.");
         using (var saved = await Post("/settings/freight", new()
         {
             ["ExpectedVersion"] = Hidden(settingsHtml, "ExpectedVersion"),

@@ -19,7 +19,8 @@ public interface ITaxProvider
 
 public sealed class TaxProviderException(string message, Exception inner) : Exception(message, inner);
 
-public sealed record StubTaxRate(string Jurisdiction, string TaxType, [property: System.Text.Json.Serialization.JsonRequired] decimal Rate);
+public sealed record StubTaxRate(string Jurisdiction, string TaxType, [property: System.Text.Json.Serialization.JsonRequired] decimal Rate,
+    string? CountryCode = null, string? Region = null);
 public sealed class StubTaxProvider(IReadOnlyList<StubTaxRate> rates, bool shippingTaxable = true,
     IReadOnlyList<StubTaxExemption>? exemptions = null) : ITaxProvider
 {
@@ -32,14 +33,22 @@ public sealed class StubTaxProvider(IReadOnlyList<StubTaxRate> rates, bool shipp
         StubTaxOptions.ValidateRates(rates);
         StubTaxOptions.ValidateExemptions(exemptions ?? []);
         var exemption = exemptions?.SingleOrDefault(e => e.CustomerId == request.CustomerId);
-        var effective = rates.Count == 0 ? new[] { new StubTaxRate("SIMULATED-NO-RATES", "stub", 0) } : rates;
+        var scoped = rates.Where(r => r.CountryCode is not null).ToArray();
+        var matched = scoped.Where(r => string.Equals(r.CountryCode, request.ShipTo.CountryCode.Trim(), StringComparison.OrdinalIgnoreCase)
+            && string.Equals(r.Region, request.ShipTo.Region.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (scoped.Length > 0 && matched.Length == 0)
+            throw new TaxProviderException("No simulated rate is configured for this ship-to country/region; no tax calculation was applied.",
+                new InvalidOperationException("Unmatched demo tax destination."));
+        IReadOnlyList<StubTaxRate> effective = rates.Count == 0 ? [new("SIMULATED-NO-RATES", "stub", 0)]
+            : rates.Where(r => r.CountryCode is null).Concat(matched).ToArray();
         var components = request.Lines.SelectMany(line => effective.Select(rate =>
         {
             var taxable = exemption is not null || (line.IsShipping && !shippingTaxable) ? 0 : line.Amount;
             return new TaxComponent(line.Reference, rate.Jurisdiction, rate.TaxType, taxable, rate.Rate,
                 decimal.Round(taxable * rate.Rate, 2, MidpointRounding.AwayFromZero));
         })).ToArray();
-        return Task.FromResult(new TaxResult("stub", exemption is null ? "1" : "2", request.RequestId.ToString(), true, components,
-            JsonSerializer.Serialize(new { Warning = "Simulated rates only; not tax advice or jurisdiction determination.", Rates = effective, shippingTaxable, Exemption = exemption })));
+        return Task.FromResult(new TaxResult("stub", scoped.Length > 0 ? "3" : exemption is null ? "1" : "2", request.RequestId.ToString(), true, components,
+            JsonSerializer.Serialize(new { Warning = "Simulated rates only; not tax advice or jurisdiction determination.", Rates = effective, shippingTaxable, Exemption = exemption,
+                Destination = new { request.ShipTo.CountryCode, request.ShipTo.Region } })));
     }
 }

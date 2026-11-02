@@ -1,12 +1,12 @@
 # Test companies
 
-Named, fictional businesses for thinking through DERP and loading repeatable setup data with [DERP.DataLoader](../src/integrations/DERP.DataLoader/README.md). Start with [v23](v23/README.md), an online t-shirt retailer.
+Named, fictional businesses for thinking through DERP and loading repeatable setup data with [DERP.DataLoader](../../src/integrations/DERP.DataLoader/README.md). Start with [v23](v23/README.md), an online t-shirt retailer.
 
 These are business datasets, not .NET test projects. Each company lives in `<company-code>/`, with a business narrative in `README.md` and portable inputs in `data/`. DERP currently supports one company per database; these are alternative datasets, not multi-tenant Company records.
 
 ## Financial defaults
 
-Customer/vendor records optionally include `paymentTermCode` (an existing normalized shared code) and `creditLimit` (nonnegative exact numeric(19,2)). Omitted fields preserve current financial setup; null is not allowed for these fields. New counterparties receive PREPAY / zero credit defaults in the same transaction. V23 explicitly specifies those values and defines no additional terms. See [payment terms and credit](../docs/payment-terms-and-credit.md).
+Customer/vendor records optionally include `paymentTermCode` (an existing normalized shared code) and `creditLimit` (nonnegative exact numeric(19,2)). Omitted fields preserve current financial setup; null is not allowed for these fields. New counterparties receive PREPAY / zero credit defaults in the same transaction. V23 explicitly specifies those values and defines no additional terms. See [payment terms and credit](../../docs/payment-terms-and-credit.md).
 
 ## Version 1 JSON contract
 
@@ -37,7 +37,7 @@ Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null
 - Account numbers are unique nonblank trimmed strings of at most 50 characters (GL does not impose the master-number character rule). `type` is exactly `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`.
 - `standardPrice` is a nonnegative selling-price default fitting numeric(19,4), at most 999999999999999.9999 with at most four decimal places. It is **not purchase cost or inventory valuation**. The loader validates raw number tokens exactly before decimal persistence, without binary floating-point arithmetic.
 - `stockingUnit` matches `^[A-Z0-9][A-Z0-9._-]{0,9}$` and is immutable after creation. v23 uses `EA`; separate size/color combinations are separate items, not a new variants subsystem. Items have no active flag.
-- Supplier/item pairs are unique; both public-key references must resolve. Lead times are calendar days, integer 0–3650. Flat unitPrice fits nonnegative numeric(19,4) in the item's stocking unit; vendorItemNumber is required trimmed text (maximum 100). At most one preferred vendor per item; omitted isPreferred preserves existing preference, new links default false. v23 uses explicit 1.0000 / DEMO-<item number> placeholders for buyer review, not quotes. See [vendor/item pricing](../docs/vendor-item-pricing.md).
+- Supplier/item pairs are unique; both public-key references must resolve. Lead times are calendar days, integer 0–3650. Flat unitPrice fits nonnegative numeric(19,4) in the item's stocking unit; vendorItemNumber is required trimmed text (maximum 100). At most one preferred vendor per item; omitted isPreferred preserves existing preference, new links default false. v23 uses explicit 1.0000 / DEMO-<item number> placeholders for buyer review, not quotes. See [vendor/item pricing](../../docs/vendor-item-pricing.md).
 - Company fields are descriptive metadata, not an existing persisted Company entity. `currencyCode` is a three-uppercase-letter example assumption, not multi-currency configuration.
 
 Use public keys in files, never preassigned database UUIDs. The loader batch-resolves public keys once at the start of each database attempt, before invoking domain behavior; relationships in PostgreSQL still target UUIDs. Input keys identify records, not permission to renumber persisted masters.
@@ -49,17 +49,17 @@ Use public keys in files, never preassigned database UUIDs. The loader batch-res
 - `orderToCash`: `receivables` (Asset), `revenue` (Revenue), `cash` (Asset).
 - `procureToPay`: `inventory` (Asset), `receivedNotInvoiced` (Liability), `payables` (Liability), `cash` (Asset).
 
-Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../src/configuration-data/README.md).
+Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../../src/configuration-data/README.md).
 
 ## Editor schemas and validation
 
-Versioned [JSON Schemas](schemas/v1/) use Draft 2020-12. Every example includes a relative `$schema` reference, so schema-aware editors can offer completion, descriptions and validation without editor-specific configuration. Keep the `schemas/` directory alongside company folders when copying datasets.
+Versioned [JSON Schemas](../schemas/v1/) use Draft 2020-12. Every example includes a relative `$schema` reference, so schema-aware editors can offer completion, descriptions and validation without editor-specific configuration. Keep the `test-data/schemas/` and `test-data/test-companies/` layout when copying datasets.
 
 Collection documents use this envelope (including items themselves):
 
 ```json
 {
-  "$schema": "../../schemas/v1/items.schema.json",
+  "$schema": "../../../schemas/v1/items.schema.json",
   "items": [
     {
       "number": "SHIRT-BLK-S",
@@ -79,19 +79,19 @@ Run the repeatable schema tests (no database or .NET host needed):
 
 ```sh
 python3 -m venv /tmp/derp-schema-venv
-/tmp/derp-schema-venv/bin/pip install -r test-companies/schema-tests/requirements.txt
-/tmp/derp-schema-venv/bin/python -m unittest discover -s test-companies/schema-tests -v
+/tmp/derp-schema-venv/bin/pip install -r test-data/schema-tests/requirements.txt
+/tmp/derp-schema-venv/bin/python -m unittest discover -s test-data/schema-tests -v
 ```
 
 ## Loading boundaries
 
-[DERP.DataLoader](../src/integrations/DERP.DataLoader/README.md) owns directory parsing, validation, batched public-key resolution and atomic dependency-ordered loading; the CLI is a thin host:
+[DERP.DataLoader](../../src/integrations/DERP.DataLoader/README.md) owns directory parsing, validation, batched public-key resolution and atomic dependency-ordered loading; the CLI is a thin host:
 
 ```sh
 mise run init
-mise run cli -- data-load validate test-companies/v23/data --json
-mise run cli -- data-load preview test-companies/v23/data --json
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run cli -- data-load validate test-data/test-companies/v23/data --json
+mise run cli -- data-load preview test-data/test-companies/v23/data --json
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader
 mise run web
 ```
 
@@ -106,7 +106,7 @@ No automatic seeding, database creation/migration/reset, company/currency entiti
 Run from the repository root. These are focused checks for the v23 example, not a complete reusable schema validator. jq number checks are a review aid; the C# loader performs exact numeric(19,4) validation independently.
 
 ```sh
-D=test-companies/v23/data
+D=test-data/test-companies/v23/data
 for file in "$D"/*.json; do jq -e . "$file" >/dev/null || exit 1; done
 jq -r '.files[].path' "$D/manifest.json" | while IFS= read -r file; do
   test -f "$D/$file" || exit 1

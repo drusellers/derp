@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schemas/v1/manifest.schema.json",
+  "$schema": "../../../schemas/v1/manifest.schema.json",
   "formatVersion": 1,
   "companyCode": "v23",
   "files": [

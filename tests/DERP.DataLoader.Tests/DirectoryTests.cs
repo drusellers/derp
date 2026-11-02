@@ -18,7 +18,7 @@ public sealed class DataFixture : IDisposable
     public DataFixture()
     {
         System.IO.Directory.CreateDirectory(Directory);
-        foreach (var file in System.IO.Directory.GetFiles(Path.Combine(Repo, "test-companies/v23/data"), "*.json"))
+        foreach (var file in System.IO.Directory.GetFiles(Path.Combine(Repo, "test-data/test-companies/v23/data"), "*.json"))
             File.Copy(file, Path.Combine(Directory, Path.GetFileName(file)));
     }
     public void Change(string file, Action<JsonNode> change)

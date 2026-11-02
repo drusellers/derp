@@ -17,7 +17,20 @@
     }
 </header>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" class="editor customer-editor" autocomplete="off">
+@if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
+<div class="customer-tabs" data-customer-tabs data-active-tab="@Model.ActiveTab" data-save-attempt="@Model.SaveAttempt.ToString().ToLowerInvariant()">
+@if (Model.Id is not null)
+{
+    <nav class="customer-tabs__list" data-tab-list aria-label="Customer sections">
+        <a id="customer-tab-details" href="#customer-details" data-tab="details">Customer details</a>
+        <a id="customer-tab-bill-to" href="#customer-bill-to" data-tab="bill-to">Bill-to</a>
+        <a id="customer-tab-ship-to" href="#customer-ship-to" data-tab="ship-to">Ship-to</a>
+        <a id="customer-tab-terms" href="#customer-terms" data-tab="terms">Terms and credit</a>
+    </nav>
+    <p class="muted customer-tabs__help">Finish and save one form at a time. Switching tabs keeps unsaved entries; saving reloads the page.</p>
+}
+<section id="customer-details" data-tab-panel="details" aria-label="Customer details">
+<form method="post" asp-page="./Edit" asp-route-id="@Model.Id" class="editor customer-editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />
     <input asp-for="Input.Version" type="hidden" />
     <fieldset>
@@ -39,7 +52,7 @@
     </fieldset>
     <fieldset>
         <legend>Primary contact</legend>
-        <p class="muted customer-editor__help">Optional contact details for this customer. Billing and delivery addresses are maintained separately.</p>
+        <p class="muted customer-editor__help">Optional contact details for this customer. @(Model.Id is null ? "Add postal addresses after saving the customer." : "Use the Bill-to and Ship-to tabs for postal addresses.")</p>
         <div class="customer-editor__fields">
             <label>Contact name <input asp-for="Input.ContactName" autocomplete="off" /></label>
             <label>Email <input asp-for="Input.Email" type="email" autocomplete="off" /></label>
@@ -56,20 +69,54 @@
         <a asp-page="./Index">Back to customers</a>
     </div>
 </form>
-@if (Model.Id is { } customerId)
+</section>
+@if (Model.Id is not null)
 {
-    <section class="customer-setup" aria-labelledby="customer-setup-title">
-        <h2 id="customer-setup-title">Related setup</h2>
-        <p class="muted">These pages maintain separate customer settings. Save any changes above before leaving this page.</p>
-        <ul class="task-list">
-            <li>
-                <a asp-page="Addresses" asp-route-id="@customerId">Bill-to and ship-to addresses</a>
-                <p>Maintain where invoices are sent and where goods are delivered.</p>
-            </li>
-            <li>
-                <a asp-page="FinancialSettings" asp-route-id="@customerId">Payment terms and credit limit</a>
-                <p>Set when payment is due and the customer’s credit limit.</p>
-            </li>
-        </ul>
+    <section id="customer-bill-to" data-tab-panel="bill-to" aria-labelledby="customer-tab-bill-to">
+        <h2>Bill-to addresses</h2>
+        <p class="muted">Maintain where invoices are sent. Deactivate an address to keep it for history without offering it on new orders.</p>
+        @if (Model.Addresses.BillTos.Count == 0) { <p>No bill-to addresses yet.</p> }
+        @foreach (var editor in Model.AddressEditors(false))
+        {
+            <partial name="_CustomerAddressEditor" model="editor" />
+        }
+        <p class="muted customer-tabs__help">Orders retain a snapshot of postal details. Editing an address does not change existing orders.</p>
     </section>
+    <section id="customer-ship-to" data-tab-panel="ship-to" aria-labelledby="customer-tab-ship-to">
+        <h2>Ship-to addresses</h2>
+        <p class="muted">Maintain where goods are delivered. Deactivate an address to keep it for history without offering it on new orders.</p>
+        @if (Model.Addresses.ShipTos.Count == 0) { <p>No ship-to addresses yet.</p> }
+        @foreach (var editor in Model.AddressEditors(true))
+        {
+            <partial name="_CustomerAddressEditor" model="editor" />
+        }
+        <p class="muted customer-tabs__help">Orders retain a snapshot of postal details. Editing an address does not change existing orders.</p>
+    </section>
+    <section id="customer-terms" data-tab-panel="terms" aria-labelledby="customer-tab-terms">
+        <h2>Terms and credit</h2>
+        <p class="muted" id="customer-terms-help">Defaults apply to new orders. Existing order and invoice terms are retained. PREPAY means full order funding before fulfillment, not Net 0.</p>
+        <form method="post" asp-page="./Edit" asp-page-handler="Terms" asp-route-id="@Model.Id" asp-fragment="customer-terms" class="editor customer-terms-form" autocomplete="off">
+            <input asp-for="TermsInput.Version" type="hidden" />
+            <label>Default payment term
+                <select asp-for="TermsInput.TermCode" autocomplete="off" aria-describedby="customer-terms-help" required>
+                    @if (!Model.Terms.Any(t => t.Code == Model.TermsInput.TermCode))
+                    {
+                        <option value="@Model.TermsInput.TermCode">@(string.IsNullOrWhiteSpace(Model.TermsInput.TermCode) ? "Select a payment term" : Model.TermsInput.TermCode + " · Not a defined payment term")</option>
+                    }
+                    @foreach (var term in Model.Terms)
+                    {
+                        <option value="@term.Code">@term.Code · @term.Description</option>
+                    }
+                </select>
+            </label>
+            <label>Credit limit <input asp-for="TermsInput.CreditLimit" type="number" min="0" step="0.01" autocomplete="off" aria-describedby="customer-credit-help" required /></label>
+            <p class="muted customer-tabs__help" id="customer-credit-help">The limit is credit we extend to this customer. Zero does not mean unlimited.</p>
+            <div class="customer-editor__actions"><button type="submit">Save terms and credit</button></div>
+        </form>
+        <p class="muted customer-tabs__help"><a asp-page="/Settings/PaymentTerms" target="_blank" rel="noopener">Manage shared payment terms <span class="sr-only">(opens in a new tab)</span></a>. Creating a term does not select it as this customer’s default.</p>
+    </section>
+}
+</div>
+@section Scripts {
+    <script src="~/js/customer-tabs.js" asp-append-version="true" defer></script>
 }

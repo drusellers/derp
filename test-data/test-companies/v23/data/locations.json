@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schemas/v1/locations.schema.json",
+  "$schema": "../../../schemas/v1/locations.schema.json",
   "items": [
     {
       "code": "MAIN",

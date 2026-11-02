@@ -1,0 +1,39 @@
+@model DERP.Web.Pages.MasterData.Customers.CustomerAddressEditor
+@{
+    var role = Model.ShipTo ? "ship-to" : "bill-to";
+    var key = $"{role}-{Model.Input.Id:N}";
+    string Field(string name) => key + "-" + name;
+}
+<details class="customer-address-editor" open="@Model.Expanded">
+    <summary>
+        @if (Model.Existing)
+        {
+            <span><strong>@Model.Input.Code</strong> · @Model.Input.Name · @Model.Input.City · @(Model.Input.IsActive ? "Active" : "Inactive")</span>
+        }
+        else
+        {
+            <span>Add @role address</span>
+        }
+    </summary>
+    <form method="post" asp-page="/MasterData/Customers/Edit" asp-page-handler="Address" asp-route-id="@Model.CustomerId" asp-route-shipTo="@Model.ShipTo" asp-fragment="@($"customer-{role}")" class="editor customer-address-form" autocomplete="off" aria-label="@(Model.Existing ? $"Edit {role} address {Model.Input.Code}" : $"Add {role} address")">
+        @* Each independent form posts Address.*, but its DOM IDs and displayed values are its own.
+           Do not use ModelState-backed field helpers here: a failed address must not overwrite its siblings. *@
+        <input name="Address.Id" type="hidden" value="@Model.Input.Id" />
+        <input name="Address.Version" type="hidden" value="@Model.Input.Version" />
+        <div class="customer-editor__fields">
+            <label for="@Field("Code")">Code <input id="@Field("Code")" name="Address.Code" value="@Model.Input.Code" maxlength="50" autocomplete="off" required /></label>
+            <label for="@Field("Name")">Recipient <input id="@Field("Name")" name="Address.Name" value="@Model.Input.Name" maxlength="200" autocomplete="off" required /></label>
+        </div>
+        <label for="@Field("Line1")">Address line 1 <input id="@Field("Line1")" name="Address.Line1" value="@Model.Input.Line1" maxlength="200" autocomplete="off" required /></label>
+        <label for="@Field("Line2")">Address line 2 <input id="@Field("Line2")" name="Address.Line2" value="@Model.Input.Line2" maxlength="200" autocomplete="off" /></label>
+        <div class="address-locality">
+            <label for="@Field("City")">City <input id="@Field("City")" name="Address.City" value="@Model.Input.City" maxlength="100" autocomplete="off" required /></label>
+            <label for="@Field("Region")">State / province <input id="@Field("Region")" name="Address.Region" value="@Model.Input.Region" maxlength="100" autocomplete="off" required /></label>
+            <label for="@Field("PostalCode")">Postal code <input id="@Field("PostalCode")" name="Address.PostalCode" value="@Model.Input.PostalCode" maxlength="30" autocomplete="off" required /></label>
+            <label for="@Field("CountryCode")">Country (two-letter code) <input id="@Field("CountryCode")" name="Address.CountryCode" value="@Model.Input.CountryCode" maxlength="2" autocomplete="off" required /></label>
+        </div>
+        <label for="@Field("IsActive")"><span><input id="@Field("IsActive")" name="Address.IsActive" type="checkbox" value="true" checked="@Model.Input.IsActive" autocomplete="off" /> Active</span></label>
+        <input name="Address.IsActive" type="hidden" value="false" />
+        <div class="customer-editor__actions"><button type="submit">Save @role address</button></div>
+    </form>
+</details>

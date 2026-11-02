@@ -1,4 +1,5 @@
 using DERP.Customers;
+using AddressInput = DERP.Web.Pages.MasterData.Customers.CustomerAddressInput;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DERP.Web.Pages.MasterData.Customers;
@@ -10,21 +11,6 @@ public sealed class AddressesModel(CustomerAddressOperations addresses) : WriteP
     [BindProperty] public AddressInput Shipping { get; set; } = new();
     [BindProperty] public bool SameAsBilling { get; set; } = true;
     public bool Editing { get; private set; }
-    public sealed class AddressInput
-    {
-        public Guid Id { get; set; } = Guid.NewGuid();
-        public Guid? Version { get; set; }
-        public bool ShipTo { get; set; } = true;
-        public bool IsActive { get; set; } = true;
-        public string Code { get; set; } = "";
-        public string Name { get; set; } = "";
-        public string Line1 { get; set; } = "";
-        public string? Line2 { get; set; }
-        public string City { get; set; } = "";
-        public string Region { get; set; } = "";
-        public string PostalCode { get; set; } = "";
-        public string CountryCode { get; set; } = "";
-    }
     public async Task OnGetAsync(Guid id, Guid? addressId, bool shipTo = true, CancellationToken ct = default)
     {
         ModelState.Clear();

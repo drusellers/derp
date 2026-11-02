@@ -33,6 +33,31 @@ public sealed partial class WebWriteTests
         Assert.That(await Get(path + "/charges"), Does.Not.Contain("id=\"delivery-action-title\""));
     }
 
+    [TestCase("AddLine")]
+    [TestCase("ChangeLine")]
+    [TestCase("RemoveLine")]
+    public async Task Draft_line_saves_return_to_line_entry_not_the_payment_workspace(string action)
+    {
+        var number = "LINE-STAY-" + Guid.NewGuid().ToString("N")[..8];
+        await Master("customers", number, "Line entry customer");
+        await Master("items", number, "Line entry item");
+        var path = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = number, ["Input.Date"] = "2026-01-15" });
+        await OrderAction(path, "AddLine", new() { ["Input.ItemNumber"] = number, ["Input.Quantity"] = "1", ["Input.Price"] = "5" });
+        using var saved = await Post(path, new()
+        {
+            ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = action,
+            ["Input.ItemNumber"] = number, ["Input.LineNumber"] = "1",
+            ["Input.Quantity"] = "2", ["Input.Price"] = "5"
+        });
+        var redirect = await AssertRedirect(saved);
+        Assert.That(redirect, Is.EqualTo(path + "#add-line-title"));
+        var html = await Get(redirect);
+        Assert.That(html, Does.Contain("id=\"add-line-title\""));
+        if (action != "RemoveLine")
+            Assert.That(html.IndexOf("id=\"order-delivery\"", StringComparison.Ordinal),
+                Is.GreaterThan(html.IndexOf("id=\"add-line-title\"", StringComparison.Ordinal)));
+    }
+
     [Test]
     public async Task Funded_draft_still_requires_acceptance_before_logistics()
     {

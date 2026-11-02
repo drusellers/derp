@@ -14,7 +14,7 @@
 @if (Model.Current is { } current)
 {
     <p>Database scope: @Model.Scope. Omitted scoped values inherit global settings, then built-in defaults.</p>
-    <form method="post" autocomplete="off">
+    <form method="post" class="editor" autocomplete="off">
         <input asp-for="ExpectedVersion" type="hidden" autocomplete="off" />
         <label>Default origin <select asp-for="OriginLocationId" required autocomplete="off">
             <option value="">Choose an addressed location</option>

@@ -15,7 +15,7 @@ public sealed class DataLoadParsingTests
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
             while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "derp.slnx"))) dir = dir.Parent;
-            return Path.Combine(dir!.FullName, "test-companies/v23/data");
+            return Path.Combine(dir!.FullName, "test-data/test-companies/v23/data");
         }
     }
     [TestCase("data-load", "--help")]
@@ -186,7 +186,7 @@ public sealed class DataLoadPostgresTests
             Assert.That(inserted, Does.Contain("Configuration scope: global"));
             Assert.That(inserted, Does.Contain("Sales:Accounts:Cash"));
             Assert.That(inserted, detailed ? Does.Contain("Completed actions") : Does.Contain("Use --detailed"));
-            Assert.That(inserted, detailed ? Does.Contain("CUST-AVERY") : Does.Not.Contain("CUST-AVERY"));
+            Assert.That(inserted, detailed ? Does.Contain("0001") : Does.Not.Contain("0001"));
             Assert.That(await contexts.OfType<GlDbContext>().Single().Accounts.CountAsync(), Is.EqualTo(8));
 
             var repeated = await Report();
@@ -195,13 +195,13 @@ public sealed class DataLoadPostgresTests
             Assert.That(repeated, Does.Not.Contain("Use --detailed"));
 
             var customers = contexts.OfType<DERP.Customers.CustomersDbContext>().Single();
-            var customer = await customers.Customers.SingleAsync(c => c.Number == "CUST-AVERY");
+            var customer = await customers.Customers.SingleAsync(c => c.Number == "0001");
             var originalName = customer.Name;
             customer.Rename("Needs correction");
             await customers.SaveChangesAsync();
             var updated = await Report();
             Assert.That(updated, Does.Contain("Updated"));
-            Assert.That(updated, detailed ? Does.Contain("CUST-AVERY") : Does.Not.Contain("CUST-AVERY"));
+            Assert.That(updated, detailed ? Does.Contain("0001") : Does.Not.Contain("0001"));
             Assert.That(await customers.Customers.AsNoTracking().Where(c => c.Id == customer.Id).Select(c => c.Name).SingleAsync(),
                 Is.EqualTo(originalName), "The run report describes updates that were actually committed.");
 
@@ -282,7 +282,7 @@ public sealed class DataLoadPostgresTests
             Assert.That(human, Does.Contain("Use --detailed"));
             var detailedHuman = await HumanPreview("--detailed");
             Assert.That(detailedHuman, Does.Contain("Planned actions"));
-            Assert.That(detailedHuman, Does.Contain("CUST-AVERY"));
+            Assert.That(detailedHuman, Does.Contain("0001"));
             Assert.That(detailedHuman, Does.Not.Contain("Use --detailed"));
             Assert.That(await contexts.OfType<GlDbContext>().Single().Accounts.CountAsync(), Is.Zero);
             var missing = await HumanPreview("--mode", "update-only");
@@ -306,7 +306,7 @@ public sealed class DataLoadPostgresTests
             Assert.That(detailedJson.GetRawText(), Is.EqualTo(summaryJson.GetRawText()), "--detailed must not alter JSON output.");
             Assert.That(await HumanPreview("--environment", "Development"), Does.Contain("Configuration scope: Development"));
             var customers = contexts.OfType<DERP.Customers.CustomersDbContext>().Single();
-            var customer = await customers.Customers.SingleAsync(c => c.Number == "CUST-AVERY");
+            var customer = await customers.Customers.SingleAsync(c => c.Number == "0001");
             var originalName = customer.Name;
             customer.Rename("Edited outside the dataset");
             await customers.SaveChangesAsync();

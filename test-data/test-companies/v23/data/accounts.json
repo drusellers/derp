@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schemas/v1/accounts.schema.json",
+  "$schema": "../../../schemas/v1/accounts.schema.json",
   "items": [
     {
       "number": "1000",

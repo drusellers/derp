@@ -1,0 +1,38 @@
+[
+  {
+    "customerNumber": "0001",
+    "address": {
+      "name": "Jeff Vanlandingham",
+      "line1": "101 Example Lane",
+      "line2": null,
+      "city": "Austin",
+      "region": "TX",
+      "postalCode": "78701",
+      "countryCode": "US"
+    }
+  },
+  {
+    "customerNumber": "0002",
+    "address": {
+      "name": "Rebecca Jackson",
+      "line1": "202 Example Lane",
+      "line2": null,
+      "city": "Austin",
+      "region": "TX",
+      "postalCode": "78701",
+      "countryCode": "US"
+    }
+  },
+  {
+    "customerNumber": "0003",
+    "address": {
+      "name": "Charlie Copa",
+      "line1": "303 Example Lane",
+      "line2": null,
+      "city": "Austin",
+      "region": "TX",
+      "postalCode": "78701",
+      "countryCode": "US"
+    }
+  }
+]

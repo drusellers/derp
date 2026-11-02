@@ -34,7 +34,7 @@
 - Web discovery/copy: `Pages/Index.cshtml`, `Pages/Shared/_Navigation.cshtml`, `Pages/Planning/Shortages.cshtml`; rename “Supplier lead times” to “Vendor items and prices”.
 - Adapters: `src/hosts/DERP.Web/Api/PlanningApiEndpoints.cs`, `src/hosts/DERP.CLI/PlanningCommands.cs`; extend setup requests/inquiry output with price, vendor item number, preference and interactive concurrency token.
 - Imports: `src/integrations/DERP.DataLoader/{DataSet,DataDirectoryReader,DataSetValidator,LoadPlanner}.cs`; update supplier import comparison and batch payloads, validating required fields and contradictory preferences. Omitted preference on update preserves it; new links default false.
-- Demo data/schema: `test-companies/schemas/v1/supplier-items.schema.json`, `test-companies/v23/data/supplier-items.json`, schema tests as needed. Update examples to explicit prices/SKUs, not silent parser defaults.
+- Demo data/schema: `test-data/schemas/v1/supplier-items.schema.json`, `test-data/test-companies/v23/data/supplier-items.json`, schema tests as needed. Update examples to explicit prices/SKUs, not silent parser defaults.
 - Guidance: new `src/configuration-data/DERP.FunctionalDesign/Definitions/purchase-supplier-pricing.md`; module READMEs, `src/configuration-data/README.md`, `docs/{purchase-to-pay,planning-interfaces,purchase-proposals}.md`, DataLoader README and test-company documentation.
 - Tests: Purchasing, Accounting, Web, CLI, DataLoader, FunctionalDesign and Migrations test projects (listed below).
 
@@ -74,7 +74,7 @@
 - Full affected suites passed at the full run: Accounting 126, CLI 175, DataLoader 51, Purchasing 13, FunctionalDesign 41, Migrations 3. Additional follow-up supplier tests added afterward passed (including inactive preferred source, conflicting import preference and mode-aware preference preservation logic).
 - Focused end-to-end Web checks passed for catalog edits/stale saves, PO default/override snapshots, proposal preferred source and purchasing/accounting walkthroughs on isolated migrated databases.
 - `node --test tests/DERP.Web.Tests/supplier-prices.test.cjs`: 2 passed.
-- `uv run --with jsonschema python -m unittest discover -s test-companies/schema-tests`: 7 passed.
+- `uv run --with jsonschema python -m unittest discover -s test-data/schema-tests`: 7 passed.
 - EF and idempotent SQL migration upgrade tests passed with real legacy supplier rows; generated deployment SQL under `/tmp/derp-vendor-pricing-sql` without modifying the review database.
 - `git diff --check`: passed.
 - No interactive browser walkthrough or deployment migration was performed. Apply the new migration to the intended local database before using the new screens there.

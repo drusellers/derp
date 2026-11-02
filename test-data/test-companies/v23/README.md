@@ -1,6 +1,6 @@
 # v23 — online t-shirts
 
-Payment terms: **PREPAY only**, with zero unsecured credit for every customer/vendor. Orders can be accepted before payment, but shipping/receiving requires full assigned posted funds. See [payment terms and credit](../../docs/payment-terms-and-credit.md).
+Payment terms: **PREPAY only**, with zero unsecured credit for every customer/vendor. Orders can be accepted before payment, but shipping/receiving requires full assigned posted funds. See [payment terms and credit](../../../docs/payment-terms-and-credit.md).
 
 v23 is a fictional direct-to-consumer t-shirt brand. Its web storefront is business context, not an implemented DERP e-commerce integration. The company provides a small, understandable example for testing buying, stocking, selling and collecting payments over time.
 
@@ -11,7 +11,7 @@ v23 buys already-printed shirts from two fictional suppliers, holds stock and fu
 - Two designs: Logo ($25) and Orbit ($30).
 - Each design comes in black and white, sizes S/M/L: **12 distinct EA SKUs**. Each shirt is one stocking unit; no implicit pack conversion or variant tables.
 - Threadline supplies Logo shirts with a seven-calendar-day lead time; Inkworks supplies Orbit shirts with a fourteen-calendar-day lead time. Every SKU has one supplier relationship; this is not preferred-vendor selection logic.
-- Three individual customer masters with synthetic contacts, not IAM accounts or an anonymous catch-all customer.
+- Three individual customer masters: **Jeff Vanlandingham**, **Rebecca Jackson**, and **Charlie Copa**, each with **PREPAY terms and zero credit**. Contacts and postal addresses are fictional demo data, not IAM accounts. Name-independent customer numbers are `0001` (Jeff), `0002` (Rebecca), and `0003` (Charlie), so future name changes do not require renumbering.
 - MAIN fulfillment stockroom and OVERFLOW storage are independent flat locations, not a hierarchy.
 - Eight active GL accounts cover Cash, AR, Inventory, AP, Received Not Invoiced, Owner Equity, Sales Revenue and Operating Expenses. Both workflow mappings use Cash 1000.
 
@@ -25,22 +25,52 @@ We want to explore **all three models over time**, not choose one permanently:
 2. **In-house printing — later:** buy blanks and transform them into printed shirts. Explore materials, production and costing when manufacturing capabilities exist. No BOMs, routings or pretend production stock movements are included now.
 3. **Print-on-demand / supplier fulfillment — later:** a supplier prints and ships customer orders. Explore dropship procurement, fulfillment evidence and settlement explicitly; do not pretend warehouse receipts/issues implement this model.
 
-## What these files do not do
+See [composable demo data](../../README.md) to layer this company with `starter:tax` (destination-matched 3% demo rates, exemptions preserved).
+
+## Starter pack: 50 of every SKU
+
+For a ready-to-sell quantity demo, load setup and post **50 EA of each of the 12
+size/color/design SKUs at MAIN (600 shirts total)**:
+
+```sh
+mise run init
+mise run starter:v23
+mise run web
+```
+
+The starter uses the selected local database (`DERP_DB`, as with `mise run cli`).
+It loads setup first, then posts twelve standalone Stock receipts through the CLI.
+It also creates a MAIN ship-to and MAIN bill-to for each customer from
+[customer-addresses.json](customer-addresses.json), outside the version-1 setup directory.
+Both roles use the same fictional demo postal address for that customer. Existing MAIN
+addresses are preserved on rerun, including user edits or inactivation; missing roles
+are created through the normal customer address commands. Address writes commit separately.
+Fixed command UUIDs, business date `2026-01-01`, reason and actor `v23-starter`
+make reruns safe: they replay receipts, not add another 50 or replenish sold stock.
+OVERFLOW receives nothing. Existing stock is not reset; these receipts add 50 per SKU.
+Each receipt commits separately; on failure, correct the problem and rerun to resume.
+Do not change the retained command identity/request to retry.
+
+These are **quantity-only opening receipts**, not purchases: no vendor invoice,
+payment, inventory valuation or GL opening balance is created.
+The version-1 setup JSON remains transaction-free.
+
+## Setup only (no stock)
 
 Load the setup explicitly (not an automatic seed):
 
 ```sh
 mise run init
-mise run cli -- data-load validate test-companies/v23/data --json
-mise run cli -- data-load preview test-companies/v23/data --json
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run cli -- data-load validate test-data/test-companies/v23/data --json
+mise run cli -- data-load preview test-data/test-companies/v23/data --json
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader
 mise run web
 ```
 
 Open http://localhost:5263. Default upsert is repeatable; insert-only/update-only modes are also supported.
-See [loader behavior](../../src/integrations/DERP.DataLoader/README.md). Company metadata creates no
+See [loader behavior](../../../src/integrations/DERP.DataLoader/README.md). Company metadata creates no
 company/currency entity; posting mappings populate existing host configuration keys, not new domain setup tables.
 
-There are no opening balances, stock quantities, orders, shipments, invoices, payments or journals here. Begin any future transaction scenario from separately loaded setup and use supported domain posting operations. Setup alone leaves stock and financial balances at zero in a fresh database.
+The setup JSON contains no opening balances, stock quantities, orders, shipments, invoices, payments or journals. Begin any future transaction scenario from separately loaded setup and use supported domain posting operations. Setup alone leaves stock and financial balances at zero in a fresh database.
 
 Taxes, COGS, full inventory valuation, payment terms, fiscal periods, production, dropshipping and storefront integration are deliberately not modeled as working features. Future scenarios should make these limitations explicit rather than imply a complete retail ERP accounting loop.

@@ -31,7 +31,7 @@ class SchemaTests(unittest.TestCase):
         )
 
     def example(self, name):
-        return load(ROOT / "v23" / "data" / f"{name}.json")
+        return load(ROOT / "test-companies" / "v23" / "data" / f"{name}.json")
 
     def assert_invalid(self, name, document):
         self.assertTrue(list(self.validator(name).iter_errors(document)))
@@ -42,7 +42,7 @@ class SchemaTests(unittest.TestCase):
                 Draft202012Validator.check_schema(load(path))
 
     def test_all_datasets_and_editor_links(self):
-        for manifest_path in ROOT.glob("*/data/manifest.json"):
+        for manifest_path in ROOT.glob("test-companies/*/data/manifest.json"):
             manifest = load(manifest_path)
             entries = [("manifest", "manifest.json")] + [
                 (entry["type"], entry["path"]) for entry in manifest["files"]

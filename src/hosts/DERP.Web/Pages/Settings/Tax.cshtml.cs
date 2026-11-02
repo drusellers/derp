@@ -22,6 +22,8 @@ public sealed class TaxModel(TaxSettingsOperations settings, IWebHostEnvironment
         public Guid PreviewCustomerId { get; set; }
         public decimal Subtotal { get; set; } = 100;
         public decimal Shipping { get; set; } = 10;
+        public string CountryCode { get; set; } = "US";
+        public string Region { get; set; } = "TX";
     }
     public sealed class RatesInput : ExampleInput
     {
@@ -36,6 +38,8 @@ public sealed class TaxModel(TaxSettingsOperations settings, IWebHostEnvironment
     {
         public string? Jurisdiction { get; set; }
         public string? TaxType { get; set; }
+        public string? CountryCode { get; set; }
+        public string? Region { get; set; }
         public decimal? Percent { get; set; }
         public bool Remove { get; set; }
     }
@@ -48,8 +52,10 @@ public sealed class TaxModel(TaxSettingsOperations settings, IWebHostEnvironment
     public string Runtime(string key) => configuration[key] ?? (key == StubTaxOptions.ShippingKey ? "true" : "[]");
     private StubTaxRate[] BuildRates()
     {
-        var rates = Input.Rates.Where(r => !r.Remove && (r.Jurisdiction is not null || r.TaxType is not null || r.Percent is not null))
-            .Select(r => new StubTaxRate(r.Jurisdiction?.Trim() ?? "", r.TaxType?.Trim() ?? "", (r.Percent ?? throw new ArgumentException("Enter a percentage for every rate row.")) / 100)).ToArray();
+        var rates = Input.Rates.Where(r => !r.Remove && (r.Jurisdiction is not null || r.TaxType is not null || r.Percent is not null || r.CountryCode is not null || r.Region is not null))
+            .Select(r => new StubTaxRate(r.Jurisdiction?.Trim() ?? "", r.TaxType?.Trim() ?? "", (r.Percent ?? throw new ArgumentException("Enter a percentage for every rate row.")) / 100,
+                string.IsNullOrWhiteSpace(r.CountryCode) ? null : r.CountryCode.Trim().ToUpperInvariant(),
+                string.IsNullOrWhiteSpace(r.Region) ? null : r.Region.Trim().ToUpperInvariant())).ToArray();
         StubTaxOptions.ValidateRates(rates);
         return rates;
     }
@@ -69,7 +75,8 @@ public sealed class TaxModel(TaxSettingsOperations settings, IWebHostEnvironment
         {
             var rates = StubTaxOptions.Parse<StubTaxRate>(Current.Values[StubTaxOptions.RatesKey].Value);
             StubTaxOptions.ValidateRates(rates);
-            Input.Rates = rates.Select(r => new RateInput { Jurisdiction = r.Jurisdiction, TaxType = r.TaxType, Percent = r.Rate * 100 }).ToList();
+            Input.Rates = rates.Select(r => new RateInput { Jurisdiction = r.Jurisdiction, TaxType = r.TaxType, Percent = r.Rate * 100,
+                CountryCode = r.CountryCode, Region = r.Region }).ToList();
             Input.ShippingTaxable = bool.Parse(Current.Values[StubTaxOptions.ShippingKey].Value);
         }
         catch (Exception ex) when (ex is ArgumentException or FormatException)
@@ -114,7 +121,7 @@ public sealed class TaxModel(TaxSettingsOperations settings, IWebHostEnvironment
         if (!preview)
         {
             var prefix = exemptions ? "Exemptions" : "Input";
-            foreach (var field in new[] { "PreviewCustomerId", "Subtotal", "Shipping" }) ModelState.Remove(prefix + "." + field);
+            foreach (var field in new[] { "PreviewCustomerId", "Subtotal", "Shipping", "CountryCode", "Region" }) ModelState.Remove(prefix + "." + field);
         }
         try
         {
@@ -138,10 +145,14 @@ public sealed class TaxModel(TaxSettingsOperations settings, IWebHostEnvironment
                     throw new ArgumentException("Preview amounts must be from zero to 1,000,000 with at most two decimals.");
                 if (example.PreviewCustomerId != Guid.Empty && !Current.Customers.Any(c => c.Id == example.PreviewCustomerId))
                     throw new ArgumentException("Choose an existing customer for the preview.");
-                Preview = await new StubTaxProvider(rates, shippingTaxable, customerExemptions).Calculate(
-                    new(Guid.NewGuid(), Guid.Empty, example.PreviewCustomerId, DateOnly.FromDateTime(DateTime.Today), "USD",
-                        new("Preview", "", null, "", "", "", ""), null,
-                        [new("merchandise", 1, example.Subtotal, example.Subtotal), new("shipping", 1, example.Shipping, example.Shipping, true)]), ct);
+                try
+                {
+                    Preview = await new StubTaxProvider(rates, shippingTaxable, customerExemptions).Calculate(
+                        new(Guid.NewGuid(), Guid.Empty, example.PreviewCustomerId, DateOnly.FromDateTime(DateTime.Today), "USD",
+                            new("Preview", "", null, "", example.Region?.Trim() ?? "", "", example.CountryCode?.Trim() ?? ""), null,
+                            [new("merchandise", 1, example.Subtotal, example.Subtotal), new("shipping", 1, example.Shipping, example.Shipping, true)]), ct);
+                }
+                catch (TaxProviderException ex) { throw new InvalidOperationException(ex.Message, ex); }
             }) && !preview)
             {
                 SavedMessage = exemptions

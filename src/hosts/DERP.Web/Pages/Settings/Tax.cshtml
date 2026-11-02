@@ -15,13 +15,13 @@
 <h2 id="rates-title">Rate components</h2>
 <p>Set the rates and whether shipping is taxable. Saving this section does not change customer exemptions.</p>
 @if (Model.RatesWarning is { } ratesWarning) { <p class="notice" role="alert">@ratesWarning</p> }
-<form method="post" aria-labelledby="rates-title" autocomplete="off">
+<form method="post" class="editor" aria-labelledby="rates-title" autocomplete="off">
     @if (Model.ActiveSection == "rates") { <div asp-validation-summary="All" role="alert"></div> }
     <input asp-for="Input.ExpectedVersion" type="hidden" />
-    <p>Enter percentages: <strong>5 means 5%</strong>. State, county and city rows add together; they do not compound. Every configured row applies to every destination. Each line/component rounds separately to cents, away from zero.</p>
+    <p>Enter percentages: <strong>5 means 5%</strong>. Matching rows add together; they do not compound. Blank country/region applies everywhere. Supply both codes to match the ship-to destination (for example US / TX). If destination-scoped rates exist, an unmatched destination blocks calculation rather than silently charging zero. Each line/component rounds separately to cents, away from zero.</p>
     <p>Leave unused rows blank. Select Remove to exclude a row. An empty list means simulated zero tax, not an exemption.</p>
     <div class="table-scroll"><table>
-        <thead><tr><th>Jurisdiction</th><th>Tax type</th><th>Rate (%)</th><th>Remove</th></tr></thead>
+        <thead><tr><th>Jurisdiction</th><th>Tax type</th><th>Rate (%)</th><th>Country</th><th>Region</th><th>Remove</th></tr></thead>
         <tbody>
         @for (var i = 0; i < Model.Input.Rates.Count; i++)
         {
@@ -29,6 +29,8 @@
                 <td><input asp-for="Input.Rates[i].Jurisdiction" aria-label="Jurisdiction row @(i + 1)" maxlength="200" autocomplete="off" /></td>
                 <td><input asp-for="Input.Rates[i].TaxType" aria-label="Tax type row @(i + 1)" maxlength="100" placeholder="sales" autocomplete="off" /></td>
                 <td><input asp-for="Input.Rates[i].Percent" aria-label="Rate percentage row @(i + 1)" type="number" min="0" max="100" step="0.000001" autocomplete="off" /></td>
+                <td><input asp-for="Input.Rates[i].CountryCode" aria-label="Country code row @(i + 1)" maxlength="2" placeholder="All" autocomplete="off" /></td>
+                <td><input asp-for="Input.Rates[i].Region" aria-label="Region code row @(i + 1)" maxlength="2" placeholder="All" autocomplete="off" /></td>
                 <td><input asp-for="Input.Rates[i].Remove" aria-label="Remove rate row @(i + 1)" autocomplete="off" /></td>
             </tr>
         }
@@ -38,13 +40,17 @@
     <button type="submit">Save rate components</button>
     <details>
     <summary>Preview rate changes / add a row</summary>
-    <p>Uses the unsaved rates above with <strong>saved database exemptions</strong>, not unsaved exemption edits or the running host’s overrides. No settings or history are written. Preview also adds a blank rate row.</p>
+    <p>Uses the unsaved rates above with <strong>saved database exemptions</strong> and the example destination, not unsaved exemption edits or the running host’s overrides. No settings or history are written. Preview also adds a blank rate row.</p>
     <div class="editor">
         <label asp-for="Input.PreviewCustomerId">Preview customer</label>
         <select asp-for="Input.PreviewCustomerId" autocomplete="off">
             <option value="@Guid.Empty">Non-exempt example</option>
             @foreach (var customer in current.Customers) { <option value="@customer.Id">@customer.Number · @customer.Name</option> }
         </select>
+        <label asp-for="Input.CountryCode">Example ship-to country</label>
+        <input asp-for="Input.CountryCode" maxlength="2" autocomplete="off" />
+        <label asp-for="Input.Region">Example ship-to region</label>
+        <input asp-for="Input.Region" maxlength="2" autocomplete="off" />
         <label asp-for="Input.Subtotal">Example merchandise amount</label>
         <input asp-for="Input.Subtotal" type="number" min="0" max="1000000" step="0.01" autocomplete="off" />
         <label asp-for="Input.Shipping">Example shipping amount</label>
@@ -63,7 +69,7 @@
 <h2 id="exemptions-title">Customer exemptions</h2>
 <p>Choose which customers are exempt and record why. Saving this section does not change rate components or shipping taxability.</p>
 @if (Model.ExemptionsWarning is { } exemptionsWarning) { <p class="notice" role="alert">@exemptionsWarning</p> }
-<form method="post" asp-page-handler="Exemptions" aria-labelledby="exemptions-title" autocomplete="off">
+<form method="post" class="editor" asp-page-handler="Exemptions" aria-labelledby="exemptions-title" autocomplete="off">
     @if (Model.ActiveSection == "exemptions") { <div asp-validation-summary="All" role="alert"></div> }
     <input asp-for="Exemptions.ExpectedVersion" type="hidden" />
     <p>An explicit exemption makes merchandise and shipping taxable amounts zero for that customer, while retaining the rates and exemption reason in calculation evidence. These are simulation instructions, not verified exemption certificates. Remove the row to revoke an exemption for future calculations.</p>
@@ -97,6 +103,10 @@
             <option value="@Guid.Empty">Non-exempt example</option>
             @foreach (var customer in current.Customers) { <option value="@customer.Id">@customer.Number · @customer.Name</option> }
         </select>
+        <label asp-for="Exemptions.CountryCode">Example ship-to country</label>
+        <input asp-for="Exemptions.CountryCode" maxlength="2" autocomplete="off" />
+        <label asp-for="Exemptions.Region">Example ship-to region</label>
+        <input asp-for="Exemptions.Region" maxlength="2" autocomplete="off" />
         <label asp-for="Exemptions.Subtotal">Example merchandise amount</label>
         <input asp-for="Exemptions.Subtotal" type="number" min="0" max="1000000" step="0.01" autocomplete="off" />
         <label asp-for="Exemptions.Shipping">Example shipping amount</label>

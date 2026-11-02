@@ -26,6 +26,14 @@ description = "Run DERP.CLI against the selected local database; forward CLI arg
 raw = true
 run = "bash scripts/local-db.sh cli"
 
+[tasks."starter:v23"]
+description = "Load v23 setup and post 50 shirts per SKU at MAIN (repeatable; run init first)."
+run = "node test-data/test-companies/v23/starter.mjs"
+
+[tasks."starter:tax"]
+description = "Load destination-matched US demo tax rates (3%); preserves exemptions. Run init first."
+run = "node test-data/tax/us/starter.mjs"
+
 [tasks.test]
 description = "Run dotnet tests with disposable worktree/run-isolated databases; forward test arguments."
 run = "bash scripts/local-db.sh test"

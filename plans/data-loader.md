@@ -2,7 +2,7 @@
 
 ## Context
 - Add a reusable DLL that owns the `data/` directory convention, JSON parsing/validation and dependency-ordered database loading. `DERP.CLI` exposes it under `data-load`; the library must not depend on CLI.
-- Existing `test-companies/README.md` and `test-companies/schemas/v1/` define format version 1; `test-companies/v23/data/manifest.json` is the first real input.
+- Existing `test-data/test-companies/README.md` and `test-data/schemas/v1/` define format version 1; `test-data/test-companies/v23/data/manifest.json` is the first real input.
 - Inputs cover descriptive company metadata, customers, vendors, items, locations, GL accounts, posting-account mappings and supplier/item calendar-day lead times. No opening balances or transactions.
 - Current files explicitly defer an importer and repeat-load/conflict policy. Existing uncommitted interface/init work must be preserved.
 
@@ -24,7 +24,7 @@
 
 ### DLL and directory contract
 - Build `DERP.DataLoader` as a .NET 10 class library under integrations, referencing the required master/GL/Configuration modules, ProcureToPay and shared abstractions/data. No dependency on hosts, migrations or CLI; no generic plugin/import framework.
-- Public intent-level entry points: validate a directory offline, preview against a database, and load. Accept a directory path, defaulting to `./data`; examples use `test-companies/v23/data`. Require that directory's `manifest.json`; no recursive discovery, arbitrary JSON import or inferred company selection. Retain folder/company/profile agreement from version 1.
+- Public intent-level entry points: validate a directory offline, preview against a database, and load. Accept a directory path, defaulting to `./data`; examples use `test-data/test-companies/v23/data`. Require that directory's `manifest.json`; no recursive discovery, arbitrary JSON import or inferred company selection. Retain folder/company/profile agreement from version 1.
 - Split cohesive code into input DTOs, `DataDirectoryReader`, `DataSetValidator`, mode/change planning, load session and `DataLoader` orchestration. Return structured diagnostics with file/record/property/public key, per-type inserted/updated/unchanged/skipped counts and skip reasons, company metadata and resolved posting mappings. Do not echo connection secrets or contact payloads.
 - Use System.Text.Json with case-sensitive, strict known fields, required/null/type checks and duplicate-property detection at every object depth. Treat `$schema` solely as optional document metadata. Implement runtime contract validation in C# with domain constants/constructors; do not add a schema-fetching engine or depend on Python at runtime. Keep runtime/schema parity covered by fixtures/tests.
 - Read each listed file once into a validated, immutable in-memory dataset, preserving optional-field presence. Require all eight known types exactly once and valid dependency order (company first, then all independent masters/accounts in any order, then referencing posting/supplier setup). Honor valid manifest ordering, not incidental filesystem ordering.
@@ -57,11 +57,11 @@
 ### CLI surface
 ```sh
 mise run init
-mise run cli -- data-load validate test-companies/v23/data --json
-mise run cli -- data-load preview test-companies/v23/data --mode upsert --json
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader
-mise run cli -- data-load run test-companies/v23/data --mode insert-only --actor demo-loader
-mise run cli -- data-load run test-companies/v23/data --mode update-only --actor demo-loader
+mise run cli -- data-load validate test-data/test-companies/v23/data --json
+mise run cli -- data-load preview test-data/test-companies/v23/data --mode upsert --json
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader
+mise run cli -- data-load run test-data/test-companies/v23/data --mode insert-only --actor demo-loader
+mise run cli -- data-load run test-data/test-companies/v23/data --mode update-only --actor demo-loader
 mise run web
 ```
 - `validate` and all help are offline and require neither connection nor actor. Validation includes dataset references but cannot certify target database state.
@@ -73,13 +73,13 @@ mise run web
 - New `tests/DERP.DataLoader.Tests/` NUnit project, fixtures and validation/load tests; reference existing migration tooling only from tests.
 - New `src/procure-to-pay/DERP.ProcureToPay/SupplierItemSetup.cs`; refactor `PurchasingSchedules.cs` to delegate existing setup to the shared rule implementation. Update relevant module docs/tests. No migration or public bypass in PurchasingDbContext.
 - New `src/hosts/DERP.CLI/DataLoadCommands.cs`; update `CliApp.cs`, `DERP.CLI.csproj`, CLI README and new `tests/DERP.CLI.Tests/DataLoadCommandTests.cs`.
-- `derp.slnx`, `src/README.md`, root `README.md`, `AGENT.md`, `test-companies/README.md`, `test-companies/v23/README.md`, `src/configuration-data/README.md` and affected schema descriptions that still say initial-load only. Retain JSON v1 shapes; document patch/mode/config-persistence semantics explicitly.
+- `derp.slnx`, `src/README.md`, root `README.md`, `AGENT.md`, `test-data/test-companies/README.md`, `test-data/test-companies/v23/README.md`, `src/configuration-data/README.md` and affected schema descriptions that still say initial-load only. Retain JSON v1 shapes; document patch/mode/config-persistence semantics explicitly.
 - Existing worktree test wrapper: reuse `DERP_MIGRATIONS_TEST_POSTGRES_CONNECTION_STRING` for newly GUID-named loader-test databases and fixture-owned cleanup; no new fixed database or wrapper variable needed.
 
 ## Reuse
-- `test-companies/README.md`: authoritative version-1 shapes, constraints, references and loading boundaries.
-- `test-companies/schemas/v1/`: trusted, versioned editor schemas; never fetch schemas from input `$schema` URLs.
-- `test-companies/v23/data/`: first end-to-end fixture.
+- `test-data/test-companies/README.md`: authoritative version-1 shapes, constraints, references and loading boundaries.
+- `test-data/schemas/v1/`: trusted, versioned editor schemas; never fetch schemas from input `$schema` URLs.
+- `test-data/test-companies/v23/data/`: first end-to-end fixture.
 - `src/configuration-data/README.md`: business setup ownership.
 - `src/procure-to-pay/DERP.ProcureToPay/PurchasingSchedules.cs`: supported supplier-item maintenance.
 - `src/hosts/DERP.CLI/CliApp.cs`: `BindHost`, `Failure`, shared options, write actor checks and exit conventions. Offline validation must bind without `BindHost`'s connection requirement; follow `EdiCommands`' offline-host pattern.

@@ -84,11 +84,38 @@
             <input type="hidden" name="Input.Action" value="AddLine" />
             <div class="decision-action__fields decision-action__fields--line">
                 <label for="add-line-item">Item number
-                    <select asp-for="Input.ItemNumber" id="add-line-item" autocomplete="off" required>
+                    <select asp-for="Input.ItemNumber" id="add-line-item" class="item-picker" autocomplete="off" aria-describedby="add-line-atp-help" required>
+                        <button type="button"><selectedcontent></selectedcontent></button>
                         <option value="">Select an item</option>
                         @foreach (var item in Model.Items)
                         {
-                            <option value="@item.Number" data-unit-price="@item.StandardPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">@item.Number · @item.Name</option>
+                            <option value="@item.Number" data-unit-price="@item.StandardPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-availability="@item.AvailabilityLabel" data-atp-now="@item.Promise?.AvailableNow?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-atp-dates="@System.Text.Json.JsonSerializer.Serialize(item.Promise?.Dates)">
+                                <span class="item-picker__option">
+                                    <span class="item-picker__identity"><strong>@item.Number</strong> · <span>@item.Name</span></span>
+                                    @if (item.Promise is { } promise)
+                                    {
+                                        <span class="item-picker__details">
+                                            <span class="item-picker__quantities">
+                                                <span>On hand: <strong>@promise.OnHand.ToString("0.####") @item.Unit</strong></span>
+                                                <span>ATP now: <strong>@(promise.AvailableNow?.ToString("0.####") ?? "Unknown") @item.Unit</strong></span>
+                                                <span>On order: <strong>@promise.OnOrder.ToString("0.####") @item.Unit</strong></span>
+                                            </span>
+                                            @if (promise.AvailableNow is null)
+                                            {
+                                                <span class="item-picker__receipt">Unscheduled sales demand — ATP unknown.</span>
+                                            }
+                                            @foreach (var receipt in promise.Receipts)
+                                            {
+                                                <span class="item-picker__receipt">Incoming: @receipt.Quantity.ToString("0.####") @item.Unit · @(receipt.ExpectedDate is { } expected ? $"Expected receipt {expected:yyyy-MM-dd}" : "Receipt not scheduled")@(receipt.Usable ? "" : " · Excluded from ATP")</span>
+                                            }
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="item-picker__details">Availability unavailable</span>
+                                    }
+                                </span>
+                            </option>
                         }
                     </select>
                 </label>
@@ -96,6 +123,12 @@
                 <label for="add-line-price">Unit price <input asp-for="Input.Price" id="add-line-price" type="number" step="0.0001" min="0" autocomplete="off" placeholder="Item standard price" aria-describedby="add-line-price-help" /></label>
                 <button type="submit">Add draft line <span aria-hidden="true">→</span></button>
             </div>
+            <p id="add-line-availability" class="decision-action__help" aria-live="polite"></p>
+            <p id="add-line-atp-help" class="decision-action__help">Available to promise (ATP) is stock left to offer after existing accepted orders. Expected receipt dates are not customer delivery dates. This preview reserves nothing.</p>
+            <details class="charges-disclosure">
+                <summary>How ATP is calculated</summary>
+                <p class="decision-action__help">This conservative preview protects all outstanding accepted sales demand before offering stock at active locations. Totals span locations; a single shipment still needs enough stock at its chosen location. No transfers are assumed. On-hand includes inactive locations. On-order means unreceived accepted purchases; overdue, unscheduled and inactive-destination receipts are excluded from ATP. Unscheduled demand destinations make ATP unknown. Draft orders, including these draft lines, do not reserve or reduce ATP.</p>
+            </details>
             <p id="add-line-price-help" class="decision-action__help">Selecting an item fills its standard price. Enter an agreed price to override it; zero means free. Blank uses the item standard price. The selected price is saved on this line.</p>
         </form>
     </section>
@@ -250,7 +283,7 @@ else if (Model.DeliveryAttempt is not null)
                 <dt>Unapplied</dt><dd>The receipt balance not yet used to settle invoices. Assigned money can still be unapplied.</dd>
             </dl>
             <p class="muted">Shipping rechecks acceptance, funding or credit, and stock. Changing a draft can change its funding requirement.</p>
-            <p><a asp-page="/MasterData/Customers/FinancialSettings" asp-route-id="@Model.Order.CustomerId">Customer financial settings</a> · Defaults do not change this order’s captured terms.</p>
+            <p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Order.CustomerId" asp-fragment="customer-terms">Customer financial settings</a> · Defaults do not change this order’s captured terms.</p>
         </div>
     </details>
 </section>
@@ -400,6 +433,7 @@ else
 @section Scripts {
     <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
     <script src="~/js/sales-line-prices.js" asp-append-version="true"></script>
+    <script src="~/js/sales-line-availability.js" asp-append-version="true"></script>
     <script src="~/js/stock-location.js" asp-append-version="true"></script>
 }
 <h2>Current action previews</h2>

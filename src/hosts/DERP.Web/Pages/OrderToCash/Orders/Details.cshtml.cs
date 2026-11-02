@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Orders;
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners, InventoryDbContext items,
     LocationsDbContext locations, DERP.Stock.StockDbContext stock, WebProcesses processes, TimeProvider clock,
-    CustomerAddressOperations addresses, DERP.PaymentTerms.PaymentTermOperations paymentTerms, OrderFreightForms freightForms) : WritePageModel
+    CustomerAddressOperations addresses, DERP.PaymentTerms.PaymentTermOperations paymentTerms, OrderFreightForms freightForms,
+    DERP.Planning.AvailableToPromiseInquiry availability) : WritePageModel
 {
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
         ? operation == "ShipOrder"
@@ -53,7 +54,13 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public OrderWorkspace Workspace => new(Order.Id, Order.Number, PartnerName, false,
         Order.Status is OrderStatus.Draft or OrderStatus.Accepted, Credit, FinanceSnapshot, Input.Action, Finance);
     public DERP.PaymentTerms.CreditCheck Credit { get; private set; } = null!;
-    public sealed record ItemOption(string Number, string Name, decimal StandardPrice);
+    public sealed record ItemOption(Guid Id, string Number, string Name, decimal StandardPrice, string Unit)
+    {
+        public DERP.Planning.ItemPromise? Promise { get; init; }
+        public string AvailabilityLabel => Promise is not { } p ? "Availability unavailable"
+            : $"{p.OnHand:0.####} {Unit} on hand · ATP now {(p.AvailableNow is { } now ? now.ToString("0.####") : "unknown — unscheduled demand")} · {p.OnOrder:0.####} on order"
+              + string.Concat(p.Receipts.Select(r => $" · {r.Quantity:0.####} due {r.ExpectedDate?.ToString("yyyy-MM-dd") ?? "not scheduled"}{(r.Usable ? "" : " (excluded from ATP)")}"));
+    }
     public IReadOnlyList<ItemOption> Items { get; private set; } = [];
     public IReadOnlyDictionary<Guid, string> ItemLabels { get; private set; } = new Dictionary<Guid, string>();
     public IReadOnlyDictionary<Guid, string> LocationLabels { get; private set; } = new Dictionary<Guid, string>();
@@ -204,6 +211,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         if (saved)
         {
             if (InvoiceId is null) Confirmation = "Order action completed.";
+            if (Input.Action is "AddLine" or "ChangeLine" or "RemoveLine")
+                return RedirectToPage(null, null, new { id }, "add-line-title");
             return RedirectToPage(null, null, new { id, finance = InvoiceId is not null ? "PostInvoice" : (string?)null,
                 invoiceId = InvoiceId }, "order-workspace");
         }
@@ -325,8 +334,13 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         }
         Items = Order.Status == OrderStatus.Draft
             ? await items.Items.AsNoTracking().OrderBy(i => i.Number)
-                .Select(i => new ItemOption(i.Number, i.Name, i.StandardPrice)).ToListAsync(ct)
+                .Select(i => new ItemOption(i.Id, i.Number, i.Name, i.StandardPrice, i.StockingUnit)).ToListAsync(ct)
             : [];
+        if (Items.Count > 0)
+        {
+            var promises = await availability.Read(Items.Select(i => i.Id).ToArray(), ct);
+            Items = Items.Select(i => i with { Promise = promises[i.Id] }).ToArray();
+        }
         var ids = Order.Lines.Select(l => l.ItemId).ToArray();
         ItemLabels = await items.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Number + " · " + i.Name, ct);
         LocationLabels = await locations.Locations.AsNoTracking()

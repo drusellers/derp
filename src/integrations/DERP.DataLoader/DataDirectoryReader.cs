@@ -7,7 +7,7 @@ using DERP.GL;
 
 namespace DERP.DataLoader;
 
-/// <summary>Reads the v1 data/manifest contract documented in test-companies/README.md. Never fetches schemas.</summary>
+/// <summary>Reads the v1 data/manifest contract documented in test-data/test-companies/README.md. Never fetches schemas.</summary>
 public sealed class DataDirectoryReader
 {
     private static readonly string[] Types = ["company", "customers", "vendors", "items", "locations", "accounts", "postingAccounts", "supplierItems"];

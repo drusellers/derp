@@ -19,7 +19,7 @@ Browse the [ERP source map](src/README.md): shared masters, procure-to-pay, orde
 
 ## Test Companies
 
-[Test companies](test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-companies/v23/README.md), an online t-shirt retailer. [DERP.DataLoader](src/integrations/DERP.DataLoader/README.md) validates and atomically loads their setup through `data-load` CLI commands, with batched public-key resolution and insert-only/update-only/upsert modes.
+[Composable demo data](test-data/README.md) supports `mise run starter:v23 ::: starter:tax` after `mise run init`. The tax layer supplies destination-matched 3% demo rates without changing customer exemptions. [Test companies](test-data/test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-data/test-companies/v23/README.md), an online t-shirt retailer. [DERP.DataLoader](src/integrations/DERP.DataLoader/README.md) validates and atomically loads their setup through `data-load` CLI commands, with batched public-key resolution and insert-only/update-only/upsert modes.
 
 ## Architecture Direction
 
@@ -286,9 +286,9 @@ mise run web:stop                  # stop DERP.Web on port 5263 if the port is a
 To load the example company explicitly after init:
 
 ```bash
-mise run cli -- data-load validate test-companies/v23/data --json
-mise run cli -- data-load preview test-companies/v23/data --json
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run cli -- data-load validate test-data/test-companies/v23/data --json
+mise run cli -- data-load preview test-data/test-companies/v23/data --json
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader
 ```
 
 Init is safe to rerun: it does not reset data or seed a demo company. Database isolation is per checkout/worktree,

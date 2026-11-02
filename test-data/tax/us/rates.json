@@ -1,0 +1,419 @@
+{
+  "description": "DEMO ONLY: 3% for every listed US postal jurisdiction, including military codes. Not legal rates; no local taxes or nexus determination.",
+  "shippingTaxable": true,
+  "rates": [
+    {
+      "jurisdiction": "US-AL",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AL"
+    },
+    {
+      "jurisdiction": "US-AK",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AK"
+    },
+    {
+      "jurisdiction": "US-AZ",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AZ"
+    },
+    {
+      "jurisdiction": "US-AR",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AR"
+    },
+    {
+      "jurisdiction": "US-CA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "CA"
+    },
+    {
+      "jurisdiction": "US-CO",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "CO"
+    },
+    {
+      "jurisdiction": "US-CT",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "CT"
+    },
+    {
+      "jurisdiction": "US-DE",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "DE"
+    },
+    {
+      "jurisdiction": "US-FL",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "FL"
+    },
+    {
+      "jurisdiction": "US-GA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "GA"
+    },
+    {
+      "jurisdiction": "US-HI",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "HI"
+    },
+    {
+      "jurisdiction": "US-ID",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "ID"
+    },
+    {
+      "jurisdiction": "US-IL",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "IL"
+    },
+    {
+      "jurisdiction": "US-IN",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "IN"
+    },
+    {
+      "jurisdiction": "US-IA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "IA"
+    },
+    {
+      "jurisdiction": "US-KS",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "KS"
+    },
+    {
+      "jurisdiction": "US-KY",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "KY"
+    },
+    {
+      "jurisdiction": "US-LA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "LA"
+    },
+    {
+      "jurisdiction": "US-ME",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "ME"
+    },
+    {
+      "jurisdiction": "US-MD",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MD"
+    },
+    {
+      "jurisdiction": "US-MA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MA"
+    },
+    {
+      "jurisdiction": "US-MI",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MI"
+    },
+    {
+      "jurisdiction": "US-MN",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MN"
+    },
+    {
+      "jurisdiction": "US-MS",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MS"
+    },
+    {
+      "jurisdiction": "US-MO",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MO"
+    },
+    {
+      "jurisdiction": "US-MT",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MT"
+    },
+    {
+      "jurisdiction": "US-NE",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NE"
+    },
+    {
+      "jurisdiction": "US-NV",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NV"
+    },
+    {
+      "jurisdiction": "US-NH",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NH"
+    },
+    {
+      "jurisdiction": "US-NJ",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NJ"
+    },
+    {
+      "jurisdiction": "US-NM",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NM"
+    },
+    {
+      "jurisdiction": "US-NY",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NY"
+    },
+    {
+      "jurisdiction": "US-NC",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "NC"
+    },
+    {
+      "jurisdiction": "US-ND",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "ND"
+    },
+    {
+      "jurisdiction": "US-OH",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "OH"
+    },
+    {
+      "jurisdiction": "US-OK",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "OK"
+    },
+    {
+      "jurisdiction": "US-OR",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "OR"
+    },
+    {
+      "jurisdiction": "US-PA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "PA"
+    },
+    {
+      "jurisdiction": "US-RI",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "RI"
+    },
+    {
+      "jurisdiction": "US-SC",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "SC"
+    },
+    {
+      "jurisdiction": "US-SD",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "SD"
+    },
+    {
+      "jurisdiction": "US-TN",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "TN"
+    },
+    {
+      "jurisdiction": "US-TX",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "TX"
+    },
+    {
+      "jurisdiction": "US-UT",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "UT"
+    },
+    {
+      "jurisdiction": "US-VT",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "VT"
+    },
+    {
+      "jurisdiction": "US-VA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "VA"
+    },
+    {
+      "jurisdiction": "US-WA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "WA"
+    },
+    {
+      "jurisdiction": "US-WV",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "WV"
+    },
+    {
+      "jurisdiction": "US-WI",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "WI"
+    },
+    {
+      "jurisdiction": "US-WY",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "WY"
+    },
+    {
+      "jurisdiction": "US-DC",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "DC"
+    },
+    {
+      "jurisdiction": "US-AS",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AS"
+    },
+    {
+      "jurisdiction": "US-GU",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "GU"
+    },
+    {
+      "jurisdiction": "US-MP",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "MP"
+    },
+    {
+      "jurisdiction": "US-PR",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "PR"
+    },
+    {
+      "jurisdiction": "US-VI",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "VI"
+    },
+    {
+      "jurisdiction": "US-AA",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AA"
+    },
+    {
+      "jurisdiction": "US-AE",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AE"
+    },
+    {
+      "jurisdiction": "US-AP",
+      "taxType": "sales",
+      "rate": 0.03,
+      "countryCode": "US",
+      "region": "AP"
+    }
+  ]
+}

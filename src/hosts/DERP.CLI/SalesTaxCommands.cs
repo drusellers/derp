@@ -14,6 +14,31 @@ public sealed partial class CliApp
     }
     private void AddSalesTaxCommands(Command sales, Command orders, SalesCliOptions options)
     {
+        var taxSettings = new Command("tax-settings", "Read/save simulated tax rates; does not change customer exemptions.");
+        foreach (var verb in new[] { "show", "save-rates" })
+        {
+            var environment = new Option<string?>("--environment") { Description = "Exact scope; omitted means global." };
+            var file = Required("--file", "SaveTaxRates JSON with expectedVersion, rates and shippingTaxable; '-' for stdin.");
+            var command = new Command(verb) { environment };
+            if (verb == "save-rates") command.Options.Add(file);
+            BindHost(command, verb == "save-rates", async (connection, actor, p, ct) =>
+            {
+                await using var source = Npgsql.NpgsqlDataSource.Create(connection);
+                var settings = new DERP.OrderToCash.TaxSettingsOperations(source, TimeProvider.System,
+                    new CliActor(actor), new TrustedLocalWorkflowAuthorizer());
+                var scope = ConfigurationScope(p.GetValue(environment));
+                if (verb == "show") return new(await settings.Read(scope, ct));
+                var path = p.GetValue(file)!;
+                var json = path == "-" ? await input.ReadToEndAsync(ct) : await File.ReadAllTextAsync(path, ct);
+                var request = System.Text.Json.JsonSerializer.Deserialize<DERP.OrderToCash.SaveTaxRates>(json, CliOutput.JsonOptions)
+                    ?? throw new ArgumentException("A tax rate request is required.");
+                if (request.Rates is null) throw new ArgumentException("Supply a rates array.");
+                await settings.SaveRates(scope, request, ct);
+                return new(new { saved = true, environment = scope });
+            });
+            taxSettings.Subcommands.Add(command);
+        }
+        sales.Subcommands.Add(taxSettings);
         var addresses = new Command("address", "Customer-owned bill-to and ship-to setup; deactivate rather than delete.");
         foreach (var verb in new[] { "list", "set-ship-to", "set-bill-to" })
         {

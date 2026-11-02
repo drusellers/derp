@@ -13,6 +13,10 @@ address does not change earlier receipts. An inventory location may exist withou
 
 Canonical user-facing vocabulary for DERP. Follow [our voice](../voice.md): use the precise term and explain it plainly. These definitions describe concepts; supported actions and restrictions still depend on the owning workflow.
 
+## Available to promise (ATP)
+
+Quantity that can be offered to a new customer order after protecting existing commitments. DERP's sales item picker uses a conservative preview: subtract all outstanding accepted sales demand from on-hand at each active location, then add eligible accepted purchase receipts by expected date. Positive balances are summed without assuming transfers; a single shipment still needs enough stock at its chosen location. Unscheduled demand destinations make ATP unknown. Overdue, unscheduled and inactive-destination receipts remain on order but do not increase ATP. ATP now excludes unposted receipts, even those expected today. Expected receipt dates are not customer delivery dates. Draft orders do not reserve stock, and this preview is not a reservation or shipment approval.
+
 ## Physical shortage
 
 Demand not covered by current on-hand and eligible accepted incoming supply by its need date, within one item/location. Later supply and stock at other locations do not silently cover it. This is advisory netting, not a reservation.
@@ -28,6 +32,10 @@ Outstanding demand or accepted supply without an explicit date/location schedule
 ## Tax component
 
 One jurisdiction/type share of calculated sales tax, such as a state or county amount. DERP's simulation adds components rather than taxing one component on top of another; it rounds each line/component separately. A jurisdiction label does not determine where tax legally applies. See [sales tax and shipping](sales-tax-and-shipping.md).
+
+## Destination-scoped demo tax rate
+
+A simulated rate selected by an explicitly configured ship-to country and region code. Matching components and unscoped components add together; no legal jurisdiction, local tax or nexus is inferred. When scoped rates exist, missing destination coverage blocks calculation rather than silently returning zero. The US demo starter assigns a fictional 3% to every supported postal jurisdiction, including territories and military codes.
 
 ## Customer tax exemption
 

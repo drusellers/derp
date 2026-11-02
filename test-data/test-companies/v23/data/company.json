@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schemas/v1/company.schema.json",
+  "$schema": "../../../schemas/v1/company.schema.json",
   "code": "v23",
   "name": "v23",
   "description": "Fictional online t-shirt retailer, initially buying finished printed shirts for stocked fulfillment.",

@@ -264,7 +264,7 @@ Optional `--environment` selects the exact posting-configuration scope; omitted 
 No implicit migration/reset/deletion. Example:
 
 ```sh
-mise run cli -- data-load run test-companies/v23/data --actor demo-loader
+mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader
 ```
 
 The [DataLoader DLL](../../integrations/DERP.DataLoader/README.md) owns the JSON contract, validation,
@@ -284,6 +284,19 @@ No reservations or automatic buying.
 ## Sales tax, addresses and freight
 
 `sales address list|set-ship-to|set-bill-to`, `sales order delivery|calculate-tax|tax` expose the same address/tax boundaries as the web/API. Existing invoice commands include allocated charges and separate GL credits. See [sales tax and shipping](../../../docs/sales-tax-and-shipping.md) for JSON files, stub-rate configuration and account mappings.
+
+### Simulated tax configuration layers
+
+After `mise run init`, compose `mise run starter:v23 ::: starter:tax` (Mise requires
+`:::` between tasks). See [demo layers](../../../test-data/README.md).
+
+`sales tax-settings show [--environment <scope>]` returns a rate-section fingerprint.
+`sales tax-settings save-rates --file <SaveTaxRates.json|-> [--environment <scope>]`
+accepts `expectedVersion`, `rates` and `shippingTaxable`. It saves only rates/shipping
+atomically through TaxSettingsOperations, preserving exemptions; stale fingerprints fail.
+Both support `--json`; writes require `--actor`. Omitted scope is global.
+Rates may include paired `countryCode`/`region` selectors. Unmatched destinations
+block scoped calculations. No tax GL mappings, exemptions or existing orders are changed.
 
 ## Functional design interviews
 

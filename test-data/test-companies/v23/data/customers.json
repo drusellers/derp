@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../schemas/v1/customers.schema.json",
+  "items": [
+    {
+      "number": "0001",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
+      "name": "Jeff Vanlandingham",
+      "contactName": "Jeff Vanlandingham",
+      "email": "jeff@example.com",
+      "phone": null,
+      "isActive": true
+    },
+    {
+      "number": "0002",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
+      "name": "Rebecca Jackson",
+      "contactName": "Rebecca Jackson",
+      "email": "rebecca@example.com",
+      "phone": null,
+      "isActive": true
+    },
+    {
+      "number": "0003",
+      "paymentTermCode": "PREPAY",
+      "creditLimit": 0,
+      "name": "Charlie Copa",
+      "contactName": "Charlie Copa",
+      "email": "charlie@example.com",
+      "phone": null,
+      "isActive": true
+    }
+  ]
+}

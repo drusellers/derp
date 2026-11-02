@@ -33,6 +33,7 @@ public static class DesignBindings
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
         "erp-roles-and-contacts" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
+        "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
         "sales-tax-and-posting" when definition.Header.Version >= 2 => [.. ConfigurationKeys, StubTaxOptions.ExemptionsKey],
         // Credentials must never enter exported plans, answers or immutable FDD evidence.

@@ -95,6 +95,7 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
 builder.Services.AddScoped<DERP.Planning.InventoryPlanningInquiry>();
+builder.Services.AddScoped<DERP.Planning.AvailableToPromiseInquiry>();
 builder.Services.AddScoped<DERP.Planning.BulkProposalRefresh>();
 builder.Services.AddScoped<DERP.Planning.PurchaseProposalOperations>();
 builder.Services.AddScoped<PlanningWorkspace>();

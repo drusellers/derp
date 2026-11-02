@@ -31,6 +31,8 @@ public sealed partial class WebWriteTests
             new("Unrelated:TaxTest", "keep", "Development")]);
         var html = await Get(TaxPath);
         Assert.That(html, Does.Contain("Tax settings").And.Contain("Currently loaded value").And.Contain("Development"));
+        Assert.That(html, Does.Contain("class=\"editor\" aria-labelledby=\"rates-title\"")
+            .And.Contain("class=\"editor\" aria-labelledby=\"exemptions-title\""));
         Assert.That(await Get("/"), Does.Contain("href=\"/settings/tax\""));
         using (var noCsrf = await client.PostAsync(TaxPath, new FormUrlEncodedContent(TaxForm(html))))
             Assert.That(noCsrf.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));

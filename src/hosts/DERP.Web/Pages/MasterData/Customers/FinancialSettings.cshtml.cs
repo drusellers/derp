@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+using SettingsInput = DERP.Web.Pages.MasterData.Customers.CustomerFinancialSettingsInput;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,12 +10,6 @@ public sealed class FinancialSettingsModel(DERP.Customers.CustomersDbContext par
     [BindProperty] public SettingsInput Input { get; set; } = new();
     public string PartyName { get; private set; } = "";
     public IReadOnlyList<DERP.PaymentTerms.PaymentTerm> Terms { get; private set; } = [];
-    public sealed class SettingsInput
-    {
-        [Required, StringLength(50)] public string TermCode { get; set; } = "PREPAY";
-        public decimal CreditLimit { get; set; }
-        public Guid? Version { get; set; }
-    }
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
     {
         if (!await Load(id, ct)) return NotFound();
