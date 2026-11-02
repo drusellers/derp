@@ -33,7 +33,7 @@ public sealed partial class WebWriteTests
             ["Input.City"] = "Austin", ["Input.Region"] = "TX", ["Input.PostalCode"] = "78701", ["Input.CountryCode"] = "US"
         })) await AssertRedirect(save);
         var settingsHtml = await Get("/settings/freight");
-        Assert.That(settingsHtml, Does.Contain("FedEx").And.Contain("USPS").And.Contain("UPS"));
+        Assert.That(settingsHtml, Does.Contain("Demo Express").And.Contain("Demo Postal").And.Contain("First Class"));
         Assert.That(settingsHtml, Does.Contain("class=\"editor\""), "Use the shared grid spacing between fields and the save button.");
         using (var saved = await Post("/settings/freight", new()
         {
@@ -43,17 +43,25 @@ public sealed partial class WebWriteTests
         var sale = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = "FREIGHT-C", ["Input.Date"] = "2026-01-15" });
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "FREIGHT-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
         var html = await Get(sale);
-        Assert.That(html, Does.Contain("Simulated fixed service"));
+        Assert.That(html, Does.Contain("Carrier").And.Contain("Service level").And.Not.Contain("name=\"Delivery.ShippingAmount\""));
         using (var saved = await Post(sale + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"), ["Delivery.ShipToId"] = shipId.ToString(),
-            ["Delivery.FreightMode"] = "simulated", ["Delivery.OriginLocationId"] = locationId.ToString(),
+            ["Delivery.CarrierId"] = "demo-express", ["Delivery.OriginLocationId"] = locationId.ToString(),
             ["Delivery.ServiceId"] = "three-day", ["Delivery.PlannedShipDate"] = "2026-10-23",
             ["Delivery.ShippingAmount"] = "0"
         })) await AssertRedirect(saved);
         html = await Get(sale + "/charges");
         Assert.That(html, Does.Contain("100 Example Lane").And.Contain("1 Destination St").And.Contain("2026-10-26").And.Contain("10.00 USD"));
         var orderId = Guid.Parse(sale.Split('/').Last());
+        using (var offerings = await client.GetFromJsonAsync<JsonDocument>("/api/sales/freight/services"))
+        {
+            var rows = offerings!.RootElement.GetProperty("data");
+            Assert.That(rows.GetArrayLength(), Is.EqualTo(4));
+            var postal = rows.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "first-class");
+            Assert.That(postal.GetProperty("carrierId").GetString(), Is.EqualTo("demo-postal"));
+            Assert.That(!postal.TryGetProperty("calendarDays", out var days) || days.ValueKind == JsonValueKind.Null, Is.True);
+        }
         using (var denied = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", new { commandId = Guid.NewGuid() }))
             Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
@@ -61,12 +69,15 @@ public sealed partial class WebWriteTests
         try
         {
             var commandId = Guid.NewGuid();
-            var request = new { commandId, originLocationId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23" };
+            var request = new { commandId, originLocationId = locationId, shipToId = shipId, carrierId = "demo-express", serviceId = "one-day", plannedShipDate = "2026-10-23" };
             for (var i = 0; i < 2; i++)
             {
                 using var result = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", request);
                 Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.OK), await result.Content.ReadAsStringAsync());
             }
+            using (var wrongCarrier = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
+                new { commandId = Guid.NewGuid(), originLocationId = locationId, shipToId = shipId, carrierId = "demo-postal", serviceId = "one-day", plannedShipDate = "2026-10-23" }))
+                Assert.That(wrongCarrier.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             using var forged = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
                 new { commandId = Guid.NewGuid(), originLocationId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23", shippingAmount = 0 });
             Assert.That(forged.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -75,11 +86,20 @@ public sealed partial class WebWriteTests
         }
         finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
         html = await Get(sale + "/charges");
-        using (var saved = await Post(sale + "/charges?handler=Delivery", new()
+        using (var rejected = await Post(sale + "/charges?handler=Delivery", new()
         {
             ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
             ["FreightMode"] = "manual", ["ShippingAmount"] = "0"
-        })) await AssertRedirect(saved);
+        })) Assert.That(await rejected.Content.ReadAsStringAsync(), Does.Contain("External freight amounts use the delivery API"));
+        using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
+            client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
+        try
+        {
+            using var external = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/delivery",
+                new { commandId = Guid.NewGuid(), shipToId = shipId, shippingAmount = 0 });
+            Assert.That(external.StatusCode, Is.EqualTo(HttpStatusCode.OK), await external.Content.ReadAsStringAsync());
+        }
+        finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
         var after = await Get(sale + "/charges");
         Assert.That(after, Does.Contain("Historical").And.Contain("100 Example Lane"));
     }

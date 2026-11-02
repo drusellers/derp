@@ -8,7 +8,7 @@ internal sealed class SalesFreightConfiguration : IEntityTypeConfiguration<Sales
     public void Configure(EntityTypeBuilder<SalesOrderFreightCalculation> b)
     {
         b.ToTable("sales_order_freight_calculations", t => t.HasCheckConstraint("ck_freight_values",
-            "amount >= 0 AND amount <> 'NaN'::numeric AND calendar_days > 0 AND simulated AND currency = 'USD' AND estimated_delivery_date = planned_ship_date + calendar_days"));
+            "amount >= 0 AND amount <> 'NaN'::numeric AND simulated AND currency = 'USD' AND ((calendar_days IS NULL AND estimated_delivery_date IS NULL) OR (calendar_days IS NOT NULL AND calendar_days BETWEEN 1 AND 365 AND estimated_delivery_date IS NOT NULL AND estimated_delivery_date = planned_ship_date + calendar_days)) AND ((carrier_id IS NULL AND carrier_name IS NULL) OR (carrier_id IS NOT NULL AND carrier_name IS NOT NULL))"));
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
         b.HasAlternateKey(x => new { x.Id, x.SalesOrderId });

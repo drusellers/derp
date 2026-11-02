@@ -64,6 +64,7 @@ public sealed partial class CliApp
             var freight = new Option<decimal>("--shipping") { Required = true };
             var origin = new Option<string?>("--origin") { Description = "Location code; omitted uses freight setup." };
             var service = new Option<string?>("--service");
+            var carrier = new Option<string?>("--carrier") { Description = "Optional carrier ID; must own the selected service level." };
             var shipDate = new Option<DateOnly?>("--ship-date");
             var readOnly = verb is "tax" or "freight";
             var command = new Command(verb) { id };
@@ -71,7 +72,7 @@ public sealed partial class CliApp
             if (verb == "quote-freight")
             {
                 command.Options.Add(ship); command.Options.Add(bill);
-                command.Options.Add(origin); command.Options.Add(service); command.Options.Add(shipDate);
+                command.Options.Add(origin); command.Options.Add(service); command.Options.Add(carrier); command.Options.Add(shipDate);
             }
             if (verb == "delivery") { command.Options.Add(ship); command.Options.Add(bill); command.Options.Add(freight); }
             BindSales(command, options, !readOnly, async (s, p, ct) =>
@@ -100,7 +101,7 @@ public sealed partial class CliApp
                     var serviceId = p.GetValue(service) ?? prior?.ServiceId ?? await s.Setting(DERP.OrderToCash.FreightOptions.ServiceKey, options, p, ct)
                         ?? DERP.OrderToCash.SimulatedFreightProvider.DefaultService;
                     return new(await s.Workflow.QuoteOrderFreight(Nonempty(p.GetValue(commandId)), orderId, originId, shipId, billId,
-                        serviceId, p.GetValue(shipDate) ?? prior?.PlannedShipDate ?? DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime), ct));
+                        serviceId, p.GetValue(shipDate) ?? prior?.PlannedShipDate ?? DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime), ct, p.GetValue(carrier)));
                 }
                 return new(await s.Workflow.SetOrderDelivery(Nonempty(p.GetValue(commandId)), orderId, shipId, billId, p.GetValue(freight), ct));
             });

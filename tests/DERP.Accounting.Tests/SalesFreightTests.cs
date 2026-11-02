@@ -17,6 +17,7 @@ public sealed partial class SalesAccountingTests
         return origin;
     }
 
+    [TestCase("first-class", 5)]
     [TestCase("one-day", 30)]
     [TestCase("two-day", 20)]
     [TestCase("three-day", 10)]
@@ -72,6 +73,36 @@ public sealed partial class SalesAccountingTests
         origin.SetAddress(null); await contexts.OfType<LocationsDbContext>().Single().SaveChangesAsync();
         Assert.ThrowsAsync<OperationBlockedException>(() => setup.Workflow.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId, origin.Id, setup.ShipToId, null, "three-day", Date));
         Assert.That((await setup.Workflow.FreightHistory(setup.OrderId)).Calculations, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Configured_charges_and_carrier_names_are_snapshotted_and_replay_ignores_later_changes()
+    {
+        var setup = await TaxDraft(); var origin = await FreightOrigin();
+        IReadOnlyList<FreightCarrier> catalog = [new("demo-postal", "Teaching Mail", [new("first-class", "Economy", null, 7.25m)])];
+        var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(), freightCatalog: () => catalog);
+        var command = Guid.NewGuid();
+        await wf.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "first-class", Date, carrierId: "demo-postal");
+        var receipt = (await wf.FreightHistory(setup.OrderId)).Calculations.Single();
+        Assert.That(receipt.CarrierName, Is.EqualTo("Teaching Mail"));
+        Assert.That(receipt.ServiceName, Is.EqualTo("Economy"));
+        Assert.That(receipt.Amount, Is.EqualTo(7.25m));
+        Assert.That(receipt.CalendarDays, Is.Null);
+        Assert.That(receipt.EstimatedDeliveryDate, Is.Null);
+        catalog = [new("demo-postal", "Renamed", [new("first-class", "Economy", null, 99m)])];
+        await wf.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "first-class", Date, carrierId: "demo-postal");
+        Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Single().Amount, Is.EqualTo(7.25m));
+        Assert.ThrowsAsync<ArgumentException>(() => wf.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId, origin.Id,
+            setup.ShipToId, null, "first-class", Date, carrierId: "demo-express"));
+        var late = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(),
+            freightProvider: new CallbackFreight(async request =>
+            {
+                catalog = [new("demo-postal", "Renamed", [new("first-class", "Economy", null, 88m)])];
+                return await new SimulatedFreightProvider().Quote(request);
+            }), freightCatalog: () => catalog);
+        Assert.ThrowsAsync<OperationBlockedException>(() => late.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
+            origin.Id, setup.ShipToId, null, "first-class", Date));
+        Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Count, Is.EqualTo(1));
     }
 
     private sealed class DenyFreight(string denied) : IOperationAuthorizer

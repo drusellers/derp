@@ -8,7 +8,8 @@ namespace DERP.Web.Pages.OrderToCash.Orders;
 public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperations addresses, OrderFreightForms freightForms) : WritePageModel
 {
     public OrderDeliveryInput Delivery { get; set; } = new();
-    [BindProperty] public string? FreightMode { get; set; } = "manual";
+    [BindProperty] public string? FreightMode { get; set; } = "simulated";
+    [BindProperty] public string? CarrierId { get; set; }
     [BindProperty] public Guid OriginLocationId { get; set; }
     [BindProperty] public string? ServiceId { get; set; } = SimulatedFreightProvider.DefaultService;
     [BindProperty] public DateOnly PlannedShipDate { get; set; }
@@ -20,12 +21,11 @@ public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperatio
     [BindProperty] public Guid TaxCommandId { get; set; } = Guid.NewGuid();
     [BindProperty] public Guid ShipToId { get; set; }
     [BindProperty] public Guid? BillToId { get; set; }
-    [BindProperty] public decimal? ShippingAmount { get; set; }
     public async Task OnGetAsync(Guid id, CancellationToken ct)
     {
         ModelState.Clear();
         await TryWriteAsync(async () => await Load(id, ct));
-        if (History is { } history) { ShipToId = history.Order.ShipToId ?? Guid.Empty; BillToId = history.Order.BillToId; ShippingAmount = history.Order.ShippingAmount; }
+        if (History is { } history) { ShipToId = history.Order.ShipToId ?? Guid.Empty; BillToId = history.Order.BillToId; }
     }
     public Task<IActionResult> OnPostDeliveryAsync(Guid id, CancellationToken ct) => Execute(id, false, ct);
     public Task<IActionResult> OnPostCalculateAsync(Guid id, CancellationToken ct) => Execute(id, true, ct);
@@ -33,8 +33,8 @@ public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperatio
     {
         preserveDelivery = !calculate;
         Delivery = new() { DeliveryCommandId = DeliveryCommandId, TaxCommandId = TaxCommandId,
-            ShipToId = ShipToId, BillToId = BillToId, ShippingAmount = ShippingAmount,
-            FreightMode = FreightMode ?? "manual", OriginLocationId = OriginLocationId, ServiceId = ServiceId ?? SimulatedFreightProvider.DefaultService, PlannedShipDate = PlannedShipDate };
+            ShipToId = ShipToId, BillToId = BillToId,
+            FreightMode = FreightMode ?? "simulated", CarrierId = CarrierId, OriginLocationId = OriginLocationId, ServiceId = ServiceId ?? SimulatedFreightProvider.DefaultService, PlannedShipDate = PlannedShipDate };
         if (ModelState.IsValid && await TryWriteAsync(async () =>
         {
             var workflow = await processes.Sales(false, ct);
@@ -56,7 +56,6 @@ public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperatio
         {
             Delivery.ShipToId = History.Order.ShipToId ?? Guid.Empty;
             Delivery.BillToId = History.Order.BillToId;
-            Delivery.ShippingAmount = History.Order.ShippingAmount;
         }
         FreightHistory = await freightForms.Load(await processes.Sales(false, ct), History.Order, Delivery, preserveDelivery, ct);
     }

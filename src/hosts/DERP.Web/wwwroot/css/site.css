@@ -278,6 +278,8 @@ input[readonly] { background: var(--surface-2); }
 button, .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); background: var(--action-primary-bg); color: var(--action-primary-fg); border-color: var(--action-primary-bg); cursor: pointer; font-weight: 600; text-decoration: none; }
 button:hover, .button:hover { background: var(--action-primary-hover-bg); color: var(--action-primary-fg); }
 .editor > button { justify-self: start; }
+.freight-catalog { max-inline-size: none; }
+.freight-catalog table { min-inline-size: 48rem; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 .input-validation-error, [aria-invalid="true"] { border: 2px solid var(--feedback-error-fg); }
 .field-validation-error { color: var(--feedback-error-fg); }

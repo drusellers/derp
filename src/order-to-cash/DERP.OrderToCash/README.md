@@ -2,13 +2,17 @@
 
 ## Simulated outbound freight
 
-`IFreightProvider`/`SimulatedFreightProvider` return fixed order-level USD charges: one-day/$30,
-two-day/$20, three-day/$10 (default), using calendar days from an explicit planned ship date.
-`QuoteOrderFreight` prepares snapshots, calls outside transaction retries, compares order/master versions
+`FreightCatalog` owns editable demo carriers/service levels, active flags, fixed order-level USD charges
+and optional calendar-day estimates. Built-ins: Demo Express one-day/$30, two-day/$20, three-day/$10
+(default); Demo Postal first-class/$5 with no promised date. `IFreightProvider`/`SimulatedFreightProvider`
+quote the selected runtime offering; the browser never supplies a charge. No ship-via abstraction.
+`QuoteOrderFreight` prepares snapshots, calls outside transaction retries, compares selected offering and order/master versions
 and atomically saves delivery plus immutable Sales evidence. `FreightHistory` authorizes history reads.
 Manual delivery clears the current receipt but retains history; either path invalidates tax.
 No carrier purchase, real shopping, payable or shipment occurs. Existing invoice freight allocation/GL is reused.
-`FreightSettingsOperations` and supplemental FDD share typed origin/service validation and scoped stale-save fences.
+`FreightSettingsOperations`, runtime and supplemental `freight-carriers` v1 FDD share typed catalog validation
+and scoped stale-save fences. API/CLI keep explicit external amounts; sales screens use carrier/level selection.
+See [carrier setup and deployment](../../../docs/freight-carriers.md).
 
 ## Order-local finance workspace
 

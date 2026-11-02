@@ -7,7 +7,7 @@ public sealed partial class SalesAccounting
     public static DecisionGraph OperationGraph(string operation, int? version = null)
     {
         if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder") return OrderGraph(operation, version);
-        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" or "ShipOrder" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" ? 2 : 1;
+        var currentVersion = operation is "PostInvoice" or "PrepareInvoice" or "ShipOrder" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" or "QuoteOrderFreight" ? 2 : 1;
         if (version is not null && (version < 1 || version > currentVersion)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
@@ -42,6 +42,8 @@ public sealed partial class SalesAccounting
                 ("date", "Application is on or after both accounting dates?"), ("amount", "Positive application fits both available balances?")],
             _ => throw new ArgumentException("Unknown business operation.", nameof(operation))
         };
+        if (operation == "QuoteOrderFreight" && (version ?? currentVersion) >= 2)
+            checks = checks.Append(("service", "Selected carrier/service level is active and its quoted configuration is unchanged?")).ToArray();
         if (operation == "ShipOrder" && (version ?? currentVersion) >= 2)
             checks = checks.Append(("credit", "Current credit permits release or this PREPAY order is fully funded?")).ToArray();
         if (operation == "PostInvoice" && (version ?? currentVersion) >= 2)

@@ -1,9 +1,9 @@
 # Web routes and rollout
 
-Freight setup: `/settings/freight` maintains default origin/service; Locations maintenance captures origin
-postal addresses. Sales order details and `/order-to-cash/orders/{id}/charges` share simulated/manual delivery
+Freight setup: `/settings/freight` maintains carriers, service levels, active flags, charges and default origin/service; Locations maintenance captures origin
+postal addresses. Sales order details and `/order-to-cash/orders/{id}/charges` share carrier/service-level selection
 and readable freight receipts. JSON `GET /api/sales/orders/{id}/freight` reads history;
-`POST /api/sales/orders/{id}/freight/quote` saves fixed-service delivery with antiforgery.
+`POST /api/sales/orders/{id}/freight/quote` saves configured service delivery with antiforgery. `GET /api/sales/freight/services` lists active offerings; the separate `/delivery` API still accepts external freight amounts.
 See [sales freight](sales-tax-and-shipping.md#simulated-freight).
 
 Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, including system logging at

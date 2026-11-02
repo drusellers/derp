@@ -10,9 +10,12 @@ public sealed record OrderFreightHistory(Guid OrderId, Guid? CurrentId, IReadOnl
 public sealed partial class SalesAccounting
 {
     public async Task<OrderOperation> QuoteOrderFreight(Guid commandId, Guid orderId, Guid originLocationId,
-        Guid shipToId, Guid? billToId, string serviceId, DateOnly plannedShipDate, CancellationToken ct = default)
+        Guid shipToId, Guid? billToId, string serviceId, DateOnly plannedShipDate, CancellationToken ct = default, string? carrierId = null)
     {
-        var canonical = JsonSerializer.Serialize(new { originLocationId, shipToId, billToId, serviceId, plannedShipDate });
+        var canonical = carrierId is null
+            ? JsonSerializer.Serialize(new { originLocationId, shipToId, billToId, serviceId, plannedShipDate })
+            : JsonSerializer.Serialize(new { originLocationId, shipToId, billToId, serviceId, plannedShipDate, carrierId });
+        FreightService Selection() => FreightCatalog.Service(freightCatalog?.Invoke() ?? FreightCatalog.Defaults, serviceId, carrierId);
         var input = await Run(async s =>
         {
             await RequirePermission("QuoteOrderFreight", orderId, ct);
@@ -27,21 +30,22 @@ public sealed partial class SalesAccounting
             var ship = await s.Customers.ShipTos.AsNoTracking().SingleOrDefaultAsync(a => a.Id == shipToId && a.CustomerId == order.CustomerId && a.IsActive, ct);
             var billing = billToId is null ? null : await s.Customers.BillTos.AsNoTracking()
                 .SingleOrDefaultAsync(a => a.Id == billToId && a.CustomerId == order.CustomerId && a.IsActive, ct);
+            var selected = Selection();
             Decide("QuoteOrderFreight", ("state", order.Status == OrderStatus.Draft),
-                ("addresses", origin is not null && FreightOptions.Ready(origin) && ship is not null && (billToId is null || billing is not null)), ("current", true));
-            FreightOptions.Validate(origin!, serviceId);
+                ("addresses", origin is not null && FreightOptions.Ready(origin) && ship is not null && (billToId is null || billing is not null)), ("current", true), ("service", true));
+            if (!FreightOptions.Ready(origin!)) throw new ArgumentException("Choose an active, addressed origin.");
             if (plannedShipDate == default) throw new ArgumentException("Choose a planned ship date.");
             return (Previous: (OrderOperation?)null, OrderVersion: order.Version, OriginVersion: origin!.Version,
                 ShipVersion: ship!.Version, BillVersion: billing?.Version,
-                Request: (FreightRequest?)new(commandId, orderId, origin.Address()!, ship.AddressJson, serviceId, plannedShipDate));
+                Request: (FreightRequest?)new(commandId, orderId, origin.Address()!, ship.AddressJson, serviceId, plannedShipDate, selected));
         }, ct);
         if (input.Previous is not null) return input.Previous;
         // Providers are called outside automatic database retry loops.
         var result = await (freightProvider ?? new SimulatedFreightProvider()).Quote(input.Request!, ct);
-        var expectedService = SimulatedFreightProvider.Service(serviceId);
-        if (result is null || result.Provider != "simulated" || result.ProviderVersion != "1" || !result.Simulated
+        var expectedService = input.Request!.Selection!;
+        if (result is null || result.Provider != "simulated" || result.ProviderVersion != "2" || !result.Simulated
             || result.Currency != "USD" || result.Service != expectedService
-            || result.EstimatedDeliveryDate != plannedShipDate.AddDays(expectedService.CalendarDays))
+            || result.EstimatedDeliveryDate != (expectedService.CalendarDays is { } days ? plannedShipDate.AddDays(days) : (DateOnly?)null))
             throw new InvalidOperationException("Invalid simulated freight result; delivery was not changed.");
         return await Run(async s =>
         {
@@ -55,6 +59,7 @@ public sealed partial class SalesAccounting
             var ship = await s.Customers.ShipTos.FromSqlInterpolated($"SELECT * FROM customers.ship_tos WHERE id = {shipToId} FOR SHARE").SingleOrDefaultAsync(a => a.CustomerId == order.CustomerId && a.IsActive, ct);
             var billing = billToId is null ? null : await s.Customers.BillTos.FromSqlInterpolated($"SELECT * FROM customers.bill_tos WHERE id = {billToId} FOR SHARE").SingleOrDefaultAsync(a => a.CustomerId == order.CustomerId && a.IsActive, ct);
             var evaluation = Decide("QuoteOrderFreight", ("state", order.Status == OrderStatus.Draft),
+                ("service", Selection() == expectedService),
                 ("addresses", origin is not null && FreightOptions.Ready(origin) && ship is not null && (billToId is null || billing is not null)),
                 ("current", order.Version == input.OrderVersion && origin?.Version == input.OriginVersion
                     && ship?.Version == input.ShipVersion && billing?.Version == input.BillVersion
@@ -66,7 +71,7 @@ public sealed partial class SalesAccounting
                 result.Service.Amount, plannedShipDate, result.EstimatedDeliveryDate, origin!.Code, origin.Name,
                 origin.AddressJson!, ship.AddressJson,
                 JsonSerializer.Serialize(new { Input = input.Request, input.OrderVersion, input.OriginVersion, input.ShipVersion, input.BillVersion }),
-                JsonSerializer.Serialize(result)));
+                JsonSerializer.Serialize(result), result.Service.CarrierId, result.Service.CarrierName));
             order.ApplyFreight(commandId);
             await s.Sales.SaveChangesAsync(ct);
             return await Record(s, commandId, orderId, "QuoteOrderFreight", canonical, order.Status, order.Status, evaluation, ct);

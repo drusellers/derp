@@ -7,7 +7,7 @@
 <section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="delivery-action-title">
     <partial name="_DecisionActionHeader" model="role" />
     <h3 id="delivery-action-title">Set delivery and freight</h3>
-    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Choose a simulated fixed service or enter manual freight, then calculate tax again. Simulated freight is not a carrier purchase.</p>
+    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Select a demo carrier and service level; the server sets the fixed per-order charge. Then calculate tax again. This does not purchase a carrier service.</p>
     <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Delivery" class="decision-action__form" aria-labelledby="delivery-action-title" aria-describedby="delivery-action-guidance" autocomplete="off">
         <input type="hidden" name="@Model.Name("DeliveryCommandId")" value="@Model.Input.DeliveryCommandId" autocomplete="off" />
         <div class="decision-action__fields">
@@ -25,22 +25,24 @@
                     <option value="@address.Id" selected="@(address.Id == Model.Input.BillToId)">@address.Code · @address.Address().City</option>
                 }
             </select></label>
-            <label>Freight method <select name="@Model.Name("FreightMode")" autocomplete="off">
-                <option value="simulated" selected="@(Model.Input.FreightMode == "simulated")">Simulated fixed service</option>
-                <option value="manual" selected="@(Model.Input.FreightMode == "manual")">Manual freight</option>
+            <label>Carrier <select name="@Model.Name("CarrierId")" data-freight-carrier required autocomplete="off">
+                <option value="">Choose a carrier</option>
+                @foreach (var carrier in Model.Input.Carriers.Where(c => c.IsActive))
+                { <option value="@carrier.Id" selected="@(carrier.Id == Model.Input.CarrierId)">@carrier.Name</option> }
             </select></label>
-            <label>Origin (simulated only) <select name="@Model.Name("OriginLocationId")" autocomplete="off">
+            <label>Origin <select name="@Model.Name("OriginLocationId")" autocomplete="off">
                 <option value="">Choose an addressed origin</option>
                 @foreach (var origin in Model.Input.Origins)
                 { <option value="@origin.Id" selected="@(origin.Id == Model.Input.OriginLocationId)" disabled="@(!origin.Ready)">@origin.Code · @origin.Name @(!origin.Ready ? "(inactive or address missing)" : "")</option> }
             </select></label>
-            <label>Service (simulated only) <select name="@Model.Name("ServiceId")" autocomplete="off">
-                @foreach (var service in DERP.OrderToCash.SimulatedFreightProvider.Services)
-                { <option value="@service.Id" selected="@(service.Id == Model.Input.ServiceId)">@service.Name · $@service.Amount.ToString("N2") USD</option> }
+            <label>Service level <select name="@Model.Name("ServiceId")" data-freight-service required autocomplete="off">
+                <option value="">Choose a service level</option>
+                @foreach (var service in DERP.OrderToCash.FreightCatalog.Services(Model.Input.Carriers))
+                { <option value="@service.Id" data-carrier="@service.CarrierId" data-charge="@service.Amount.ToString("N2") USD" data-timing="@(service.CalendarDays is { } days ? $"{days} calendar days" : "No promised delivery date")" selected="@(service.Id == Model.Input.ServiceId)">@service.CarrierName · @service.Name · $@service.Amount.ToString("N2") USD</option> }
             </select></label>
-            <label>Planned ship date (simulated only) <input name="@Model.Name("PlannedShipDate")" type="date" value="@Model.Input.PlannedShipDate.ToString("yyyy-MM-dd")" autocomplete="off" /></label>
-            <label>Manual freight charge (manual only) <input name="@Model.Name("ShippingAmount")" type="number" min="0" step="0.01" value="@(Model.FreightValue ?? Model.Input.ShippingAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))" autocomplete="off" /></label>
-            <p><a asp-page="/Settings/Freight">Freight defaults</a> · <a asp-page="/MasterData/Locations/Index">Location addresses</a>. Calendar-day estimates include weekends. FedEx, USPS and UPS shopping is not available.</p>
+            <label>Planned ship date <input name="@Model.Name("PlannedShipDate")" type="date" value="@Model.Input.PlannedShipDate.ToString("yyyy-MM-dd")" autocomplete="off" /></label>
+            <p data-freight-charge role="status">Select a carrier and service level to see the charge. The saved charge is calculated by the server.</p>
+            <p><a asp-page="/Settings/Freight">Carriers, service levels and charges</a> · <a asp-page="/MasterData/Locations/Index">Location addresses</a>. Express estimates include weekends; First Class has no promised delivery date. These are demo carriers, not live FedEx or USPS services.</p>
         </div>
         <button type="submit">Save delivery and freight</button>
     </form>

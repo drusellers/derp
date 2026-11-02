@@ -30,6 +30,7 @@ public static class DesignBindings
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
     public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
     {
+        "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
         "erp-roles-and-contacts" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
@@ -41,9 +42,10 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "freight-catalog" => kind == "json", "freight-catalog-default" => kind == "text",
         "freight-provider" or "freight-service" => kind == "single",
         "freight-origin" => kind == "reference",
         "role-contact-name" or "role-contact-email" => kind == "text",
@@ -111,6 +113,24 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "freight-catalog":
+                    try
+                    {
+                        var carriers = DERP.OrderToCash.FreightCatalog.Parse(answer.Value.GetRawText());
+                        Change(q, DERP.OrderToCash.FreightCatalog.Key, JsonSerializer.Serialize(carriers, DERP.OrderToCash.FreightCatalog.Json));
+                    }
+                    catch (ArgumentException ex) { items.Add(new(q.Id, "blocked", ex.Message)); }
+                    break;
+                case "freight-catalog-default":
+                    try
+                    {
+                        var catalogJson = changes.SingleOrDefault(c => c.Key == DERP.OrderToCash.FreightCatalog.Key)?.Value
+                            ?? Effective(DERP.OrderToCash.FreightCatalog.Key)?.Value;
+                        var selected = DERP.OrderToCash.FreightCatalog.Service(DERP.OrderToCash.FreightCatalog.Parse(catalogJson), answer.Value.GetString()!);
+                        Change(q, DERP.OrderToCash.FreightOptions.ServiceKey, selected.Id);
+                    }
+                    catch (ArgumentException ex) { items.Add(new(q.Id, "blocked", ex.Message)); }
+                    break;
                 case "freight-provider":
                     items.Add(new(q.Id, answer.Value.GetString() == "simulated" ? "decision" : "blocked",
                         "Only simulated fixed freight is installed. FedEx, USPS and UPS are future intentions, not activated adapters. No provider key is written."));
@@ -125,7 +145,8 @@ public static class DesignBindings
                 case "freight-service":
                     try
                     {
-                        var service = DERP.OrderToCash.SimulatedFreightProvider.Service(answer.Value.GetString()!);
+                        var service = DERP.OrderToCash.FreightCatalog.Service(
+                            DERP.OrderToCash.FreightCatalog.Parse(Effective(DERP.OrderToCash.FreightCatalog.Key)?.Value), answer.Value.GetString()!);
                         Change(q, DERP.OrderToCash.FreightOptions.ServiceKey, service.Id);
                     }
                     catch (ArgumentException ex) { items.Add(new(q.Id, "blocked", ex.Message)); }
@@ -200,7 +221,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

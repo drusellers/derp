@@ -45,8 +45,6 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public string? DeliveryAttempt { get; private set; }
     public IReadOnlyList<SalesOrderTax> CurrentTaxes { get; private set; } = [];
     [TempData] public string? DeliveryConfirmation { get; set; }
-    public string? AttemptedFreight => ModelState.TryGetValue("Delivery.ShippingAmount", out var entry)
-        ? entry.AttemptedValue : Delivery.ShippingAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public IReadOnlyList<OrderCashRow> UnassignedPayments => FinanceSnapshot.Cash.Where(c => c.CanAssign).ToArray();
     public OrderFinanceSnapshot FinanceSnapshot { get; private set; } = new([], [], false, false);
     [BindProperty] public OrderFinanceInput Finance { get; set; } = new();
@@ -321,7 +319,6 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         {
             Delivery.ShipToId = Order.ShipToId ?? Guid.Empty;
             Delivery.BillToId = Order.BillToId;
-            Delivery.ShippingAmount = Order.ShippingAmount;
         }
         FreightHistory = await freightForms.Load(await processes.Sales(false, ct), Order, Delivery, DeliveryAttempt == "Delivery", ct);
         PartnerName = await partners.Customers.AsNoTracking().Where(p => p.Id == Order.CustomerId).Select(p => p.Name).SingleAsync(ct);

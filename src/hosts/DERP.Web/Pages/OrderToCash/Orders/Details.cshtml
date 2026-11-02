@@ -191,12 +191,12 @@
         {
             <details class="charges-disclosure" open="@(Model.DeliveryAttempt == "Delivery")">
                 <summary>Change delivery and freight</summary>
-                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
+                <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses))' />
             </details>
         }
         else
         {
-            <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses) { FreightValue = Model.AttemptedFreight })' />
+            <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(Model.Order.Id, "/OrderToCash/Orders/Details", "Delivery.", Model.Delivery, Model.DeliveryAddresses))' />
         }
         @if (Model.CanCalculateTax)
         {
@@ -431,6 +431,7 @@ else
 </section>
 }
 @section Scripts {
+    <script src="~/js/freight-selection.js" asp-append-version="true" defer></script>
     <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
     <script src="~/js/sales-line-prices.js" asp-append-version="true"></script>
     <script src="~/js/sales-line-availability.js" asp-append-version="true"></script>

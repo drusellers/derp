@@ -1,37 +1,81 @@
 @page "/settings/freight"
 @model DERP.Web.Pages.Settings.FreightModel
 @using DERP.OrderToCash
-@{ ViewData["Title"] = "Freight settings"; }
-<h1>Freight settings</h1>
-<p>Simulated freight charges the customer a fixed amount per sales order. It does not buy a carrier service or create a carrier bill.</p>
-<p>FedEx, USPS and UPS rate shopping is planned, not available. No carrier account is needed.</p>
-<table><thead><tr><th>Service</th><th>Calendar days</th><th>Fixed charge (USD)</th></tr></thead><tbody>
-@foreach (var service in SimulatedFreightProvider.Services)
-{ <tr><td>@service.Name</td><td>@service.CalendarDays</td><td>@service.Amount.ToString("C2")</td></tr> }
-</tbody></table>
+@{ ViewData["Title"] = "Carriers and freight settings"; }
+<h1>Carriers and freight settings</h1>
+<p>Maintain demo carriers, their service levels and the fixed USD charge per sales order. Sales selects a carrier and service level; the server supplies the charge.</p>
+<p>Demo Express is FedEx-like; Demo Postal is USPS-like. Neither is a real carrier integration. No label, tracking, carrier bill or payment is created. There is no ship-via abstraction.</p>
+<p>Transit estimates use calendar days, including weekends. Blank transit days means <strong>no promised delivery date</strong>, not zero days. Charges do not depend on weight, distance, packages or split shipments.</p>
 <div asp-validation-summary="All" role="alert"></div>
-@if (Model.SavedMessage is { } message) { <p role="status">@message</p> }
+@if (Model.SavedMessage is { } message) { <p class="notice" role="status">@message</p> }
 @if (Model.Current is { } current)
 {
-    <p>Database scope: @Model.Scope. Omitted scoped values inherit global settings, then built-in defaults.</p>
+    <p>Database scope: @Model.Scope. Omitted scoped values inherit global settings, then built-in defaults. Save one editor before changing the other; unsaved changes in the other editor are not retained.</p>
+    @if (current.CatalogError is not null) { <p class="notice" role="alert">Saved carrier configuration is invalid. The editor shows built-in demo values for correction, not active runtime offerings. Review and explicitly save the replacement catalog. @current.CatalogError</p> }
+    <section id="carriers" aria-labelledby="carriers-title">
+    <h2 id="carriers-title">Carriers, service levels and charges</h2>
+    <p>IDs use lowercase letters, digits and hyphens. Keep IDs stable when renaming. Service-level IDs are unique across all carriers. Deactivate offerings to stop new selections; old freight receipts keep their labels and charges. Blank rows are ignored; save to get another blank row.</p>
+    <form method="post" asp-page-handler="Catalog" class="editor freight-catalog" autocomplete="off">
+        <input asp-for="ExpectedVersion" type="hidden" />
+        @for (var c = 0; c < Model.Carriers.Count; c++)
+        {
+            <fieldset class="address-block">
+                <legend>@(string.IsNullOrWhiteSpace(Model.Carriers[c].Name) ? "Add carrier" : Model.Carriers[c].Name)</legend>
+                <label>Carrier ID <input asp-for="Carriers[c].Id" maxlength="50" autocomplete="off" /></label>
+                <label>Carrier name <input asp-for="Carriers[c].Name" maxlength="100" autocomplete="off" /></label>
+                <label><input asp-for="Carriers[c].IsActive" /> Active carrier</label>
+                <div class="table-scroll"><table>
+                    <caption>Service levels · @(Model.Carriers[c].Name ?? "New carrier")</caption>
+                    <thead><tr><th>Service-level ID</th><th>Name</th><th>USD per order</th><th>Calendar days (blank = no promise)</th><th>Active</th></tr></thead>
+                    <tbody>
+                    @for (var l = 0; l < Model.Carriers[c].Levels.Count; l++)
+                    {
+                        <tr>
+                            <td><input asp-for="Carriers[c].Levels[l].Id" aria-label="Service-level ID carrier @(c + 1) row @(l + 1)" maxlength="50" autocomplete="off" /></td>
+                            <td><input asp-for="Carriers[c].Levels[l].Name" aria-label="Service-level name carrier @(c + 1) row @(l + 1)" maxlength="100" autocomplete="off" /></td>
+                            <td><input asp-for="Carriers[c].Levels[l].Amount" aria-label="Charge carrier @(c + 1) row @(l + 1)" type="number" min="0" step="0.01" autocomplete="off" /></td>
+                            <td><input asp-for="Carriers[c].Levels[l].CalendarDays" aria-label="Transit days carrier @(c + 1) row @(l + 1)" type="number" min="1" max="365" autocomplete="off" /></td>
+                            <td><input asp-for="Carriers[c].Levels[l].IsActive" aria-label="Active service carrier @(c + 1) row @(l + 1)" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            </fieldset>
+        }
+        <label>Default service-level ID <input asp-for="CatalogDefaultService" maxlength="50" aria-describedby="catalog-default-help" autocomplete="off" required /></label>
+        <p id="catalog-default-help">Must identify an active level on an active carrier in this editor. Change it when deactivating the current default. For the built-in catalog use one-day, two-day, three-day or first-class.</p>
+        <button type="submit">Save carriers and service levels</button>
+    </form>
+    </section>
+    <h2>Delivery defaults</h2>
     <form method="post" class="editor" autocomplete="off">
-        <input asp-for="ExpectedVersion" type="hidden" autocomplete="off" />
+        <input asp-for="ExpectedVersion" type="hidden" />
         <label>Default origin <select asp-for="OriginLocationId" required autocomplete="off">
             <option value="">Choose an addressed location</option>
             @foreach (var location in current.Locations)
             { <option value="@location.Id" disabled="@(!location.Ready)">@location.Code · @location.Name @(!location.Ready ? "(inactive or address missing)" : "")</option> }
         </select></label>
         <p><a asp-page="/MasterData/Locations/Index">Maintain location addresses</a>. Orders can override this default.</p>
-        <label>Default service <select asp-for="ServiceId" autocomplete="off">
-            @foreach (var service in SimulatedFreightProvider.Services)
-            { <option value="@service.Id">@service.Name · $@service.Amount.ToString("N2")</option> }
+        <label>Default carrier and service level <select asp-for="ServiceId" autocomplete="off">
+            @foreach (var service in FreightCatalog.Services(current.Carriers))
+            { <option value="@service.Id">@service.CarrierName · @service.Name · $@service.Amount.ToString("N2")</option> }
         </select></label>
         <button type="submit">Save freight defaults</button>
     </form>
     <h2>Saved and running values</h2>
     <p>Saved origin: @current.Origin.Value (source: @(current.Origin.SourceEnvironment ?? "Built-in"); blank scope means global).</p>
-    <p>Saved service: @current.Service.Value (source: @(current.Service.SourceEnvironment ?? "Built-in")).</p>
+    <p>Saved service: @current.Service.Value (source: @(current.Service.SourceEnvironment ?? "Built-in")). Catalog source: @(current.Catalog.SourceEnvironment ?? "Built-in").</p>
     <p>Currently loaded origin: @Model.RuntimeOrigin. Service: @Model.RuntimeService.</p>
-    <p>Hosts may take 30 seconds to reload. Environment variables and command-line values override database settings. Saving does not change existing orders.</p>
+    <h3>Currently loaded offerings</h3>
+    @if (Model.LoadedServices.Count == 0) { <p role="alert">Runtime carrier configuration is invalid; quoting is blocked until corrected and reloaded.</p> }
+    else
+    {
+        <div class="table-scroll"><table><thead><tr><th>Carrier</th><th>Service level</th><th>USD per order</th><th>Transit</th></tr></thead><tbody>
+        @foreach (var service in Model.LoadedServices)
+        { <tr><td>@service.CarrierName</td><td>@service.Name</td><td>@service.Amount.ToString("N2")</td><td>@(service.CalendarDays is { } days ? $"{days} calendar days" : "No promised delivery date")</td></tr> }
+        </tbody></table></div>
+    }
+    <p>Hosts may take 30 seconds to reload. Environment variables and command-line values override database settings. Saving does not change existing orders; explicitly save delivery again on a draft to requote.</p>
+    <p>External integrations can supply an already-calculated charge through the delivery API. The sales screen only uses configured carrier service levels.</p>
     <p><a asp-page="/FunctionalDesign/Index">Review freight setup in FDD</a> · <a asp-page="/Settings/SalesPosting">Freight revenue posting account</a></p>
 }

@@ -40,13 +40,15 @@ public sealed partial class WebWriteTests
             })) await AssertRedirect(saved);
             var sale = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = "TAX-C", ["Input.Date"] = "2026-01-15" });
             await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "TAX-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
+            var originId = await DemoFreightOrigin("TAX-ORIGIN");
             var charges = sale + "/charges";
             var html = await Get(charges);
             Assert.That(html, Does.Contain("Freight charge").And.Contain("Save delivery and freight").And.Not.Contain("Shipping charge")
                 .And.Not.Contain("id=\"tax-action-title\""));
             using (var saved = await Post(charges + "?handler=Delivery", new()
             {
-                ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(), ["ShippingAmount"] = "5",
+                ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
+                ["CarrierId"] = "demo-postal", ["ServiceId"] = "first-class", ["OriginLocationId"] = originId, ["PlannedShipDate"] = "2026-01-15",
             })) await AssertRedirect(saved);
             await AssertLearningHint(sale, "Review delivery and calculate required tax");
             html = await Get(charges);
@@ -81,7 +83,8 @@ public sealed partial class WebWriteTests
             using (var saved = await Post(charges + "?handler=Delivery", new()
             {
                 ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
-                ["BillToId"] = billId.ToString(), ["ShippingAmount"] = "5",
+                ["BillToId"] = billId.ToString(), ["CarrierId"] = "demo-postal", ["ServiceId"] = "first-class",
+                ["OriginLocationId"] = originId, ["PlannedShipDate"] = "2026-01-15",
             })) await AssertRedirect(saved);
             html = await Get(charges);
             using (var saved = await Post(charges + "?handler=Calculate", new() { ["TaxCommandId"] = Hidden(html, "TaxCommandId") })) await AssertRedirect(saved);

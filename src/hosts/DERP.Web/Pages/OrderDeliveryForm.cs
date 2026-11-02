@@ -8,17 +8,17 @@ public sealed class OrderDeliveryInput
     public Guid TaxCommandId { get; set; } = Guid.NewGuid();
     public Guid ShipToId { get; set; }
     public Guid? BillToId { get; set; }
-    public decimal? ShippingAmount { get; set; }
-    public string FreightMode { get; set; } = "manual";
+    public string FreightMode { get; set; } = "simulated";
+    public string? CarrierId { get; set; }
     public Guid OriginLocationId { get; set; }
     public string ServiceId { get; set; } = DERP.OrderToCash.SimulatedFreightProvider.DefaultService;
     public DateOnly PlannedShipDate { get; set; }
+    public IReadOnlyList<DERP.OrderToCash.FreightCarrier> Carriers { get; set; } = DERP.OrderToCash.FreightCatalog.Defaults;
     public IReadOnlyList<DERP.OrderToCash.FreightLocationChoice> Origins { get; set; } = [];
 }
 
 public sealed record OrderDeliveryForm(Guid OrderId, string PageName, string Prefix,
     OrderDeliveryInput Input, CustomerAddresses Addresses, bool TaxOnly = false)
 {
-    public string? FreightValue { get; init; }
     public string Name(string field) => Prefix + field;
 }

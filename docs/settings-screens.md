@@ -2,11 +2,14 @@
 
 ## Simulated freight
 
-`/settings/freight` maintains the default origin and service, with the fixed service table for reference.
+`/settings/freight` maintains demo carriers, service levels, active flags, fixed per-order USD charges,
+optional calendar-day estimates, default origin and default service. `Freight:Carriers` holds the typed
+catalog; `Freight:DefaultService` is an active level ID (built-in three-day), and
+`Freight:DefaultOriginLocationId` is an active addressed Location UUID. Carrier/catalog edits and delivery
+defaults have independent forms; catalog plus its default save atomically. The only installed provider is
+simulated. Demo Postal First Class has no promised date; Demo Express offers Next Day / Two Day / Three Day.
 `FreightSettingsOperations` owns authorized, audited, atomic scoped saves through `DerpConfigurationStore`.
-`Freight:DefaultOriginLocationId` stores a stable UUID for an active, addressed location;
-`Freight:DefaultService` stores one-day, two-day or three-day (built-in three-day).
-Fixed USD prices/durations are not editable settings. The only installed provider is simulated.
+See [carrier configuration](freight-carriers.md) for the catalog shape, scope/override behavior and both API paths.
 
 Maintain addresses in Locations; select origin overrides on individual orders. Versioned snapshots include
 inherited/inactive/deleted settings and location address fingerprints. Stale saves must be reloaded; unrelated

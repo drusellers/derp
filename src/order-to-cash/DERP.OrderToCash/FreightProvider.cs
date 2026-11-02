@@ -2,11 +2,12 @@ using DERP.Locations;
 
 namespace DERP.OrderToCash;
 
-public sealed record FreightService(string Id, string Name, int CalendarDays, decimal Amount);
+public sealed record FreightService(string Id, string Name, int? CalendarDays, decimal Amount,
+    string CarrierId = "demo-express", string CarrierName = "Demo Express");
 public sealed record FreightRequest(Guid CommandId, Guid OrderId, LocationAddressData Origin,
-    string DestinationJson, string ServiceId, DateOnly PlannedShipDate);
+    string DestinationJson, string ServiceId, DateOnly PlannedShipDate, FreightService? Selection = null);
 public sealed record FreightResult(string Provider, string ProviderVersion, bool Simulated,
-    FreightService Service, string Currency, DateOnly EstimatedDeliveryDate);
+    FreightService Service, string Currency, DateOnly? EstimatedDeliveryDate);
 
 public interface IFreightProvider
 {
@@ -16,22 +17,16 @@ public interface IFreightProvider
 public sealed class SimulatedFreightProvider : IFreightProvider
 {
     public const string DefaultService = "three-day";
-    public static IReadOnlyList<FreightService> Services { get; } = Array.AsReadOnly(new[]
-    {
-        new FreightService("one-day", "1 day", 1, 30m),
-        new FreightService("two-day", "2 days", 2, 20m),
-        new FreightService("three-day", "3 days", 3, 10m)
-    });
-    public static FreightService Service(string id) => Services.SingleOrDefault(s => s.Id == id)
-        ?? throw new ArgumentException("Choose a supported simulated freight service.");
+    public static IReadOnlyList<FreightService> Services => FreightCatalog.Services(FreightCatalog.Defaults);
+    public static FreightService Service(string id) => FreightCatalog.Service(FreightCatalog.Defaults, id);
     public Task<FreightResult> Quote(FreightRequest request, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         request.Origin.Normalize();
         ArgumentException.ThrowIfNullOrWhiteSpace(request.DestinationJson);
-        var service = Service(request.ServiceId);
-        return Task.FromResult(new FreightResult("simulated", "1", true, service, "USD",
-            request.PlannedShipDate.AddDays(service.CalendarDays)));
+        var service = request.Selection ?? Service(request.ServiceId);
+        return Task.FromResult(new FreightResult("simulated", request.Selection is null ? "1" : "2", true, service, "USD",
+            service.CalendarDays is { } days ? request.PlannedShipDate.AddDays(days) : null));
     }
 }
 
@@ -39,11 +34,11 @@ public static class FreightOptions
 {
     public const string OriginKey = "Freight:DefaultOriginLocationId";
     public const string ServiceKey = "Freight:DefaultService";
-    public static IReadOnlyList<string> Keys { get; } = [OriginKey, ServiceKey];
+    public static IReadOnlyList<string> Keys { get; } = [OriginKey, ServiceKey, FreightCatalog.Key];
     public static bool Ready(Location location) => location.IsActive && location.Address() is not null;
-    public static void Validate(Location location, string service)
+    public static void Validate(Location location, string service, IReadOnlyList<FreightCarrier>? carriers = null)
     {
-        SimulatedFreightProvider.Service(service);
+        FreightCatalog.Service(carriers ?? FreightCatalog.Defaults, service);
         if (!Ready(location)) throw new ArgumentException("Choose an active origin location with a complete postal address.");
         location.Address()!.Normalize();
     }

@@ -1,5 +1,6 @@
 @page "/order-to-cash/orders/{id:guid}/charges"
 @model DERP.Web.Pages.OrderToCash.Orders.ChargesModel
+@section Scripts { <script src="~/js/freight-selection.js" asp-append-version="true" defer></script> }
 @{ ViewData["Title"] = "Delivery, freight and tax"; }
 <h1>Delivery, freight and tax</h1>
 <p><a asp-page="/Settings/Tax">Manage simulated tax rates and customer exemptions</a></p>

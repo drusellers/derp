@@ -394,9 +394,17 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("amount");
 
-                    b.Property<int>("CalendarDays")
+                    b.Property<int?>("CalendarDays")
                         .HasColumnType("integer")
                         .HasColumnName("calendar_days");
+
+                    b.Property<string>("CarrierId")
+                        .HasColumnType("text")
+                        .HasColumnName("carrier_id");
+
+                    b.Property<string>("CarrierName")
+                        .HasColumnType("text")
+                        .HasColumnName("carrier_name");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -421,7 +429,7 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("uuid")
                         .HasColumnName("destination_id");
 
-                    b.Property<DateOnly>("EstimatedDeliveryDate")
+                    b.Property<DateOnly?>("EstimatedDeliveryDate")
                         .HasColumnType("date")
                         .HasColumnName("estimated_delivery_date");
 
@@ -508,7 +516,7 @@ namespace DERP.Migrations.Migrations.Sales
 
                     b.ToTable("sales_order_freight_calculations", "sales", t =>
                         {
-                            t.HasCheckConstraint("ck_freight_values", "amount >= 0 AND amount <> 'NaN'::numeric AND calendar_days > 0 AND simulated AND currency = 'USD' AND estimated_delivery_date = planned_ship_date + calendar_days");
+                            t.HasCheckConstraint("ck_freight_values", "amount >= 0 AND amount <> 'NaN'::numeric AND simulated AND currency = 'USD' AND ((calendar_days IS NULL AND estimated_delivery_date IS NULL) OR (calendar_days IS NOT NULL AND calendar_days BETWEEN 1 AND 365 AND estimated_delivery_date IS NOT NULL AND estimated_delivery_date = planned_ship_date + calendar_days)) AND ((carrier_id IS NULL AND carrier_name IS NULL) OR (carrier_id IS NOT NULL AND carrier_name IS NOT NULL))");
                         });
                 });
 

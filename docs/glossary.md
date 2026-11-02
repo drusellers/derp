@@ -2,9 +2,13 @@
 
 ## Simulated freight receipt
 
-A retained test quote showing where an order will ship from/to, its fixed service, estimated calendar-day
-delivery and charge. It is not a purchased carrier service, shipping label, carrier bill or cash receipt.
+A retained test quote showing where an order will ship from/to, its carrier/service level and fixed charge.
+A transit estimate is optional: First Class has no promised delivery date. It is not a purchased carrier service, shipping label, carrier bill or cash receipt.
 See [sales freight](sales-tax-and-shipping.md#simulated-freight).
+
+## Carrier and service level
+
+The carrier is the selected demo delivery company; a service level is one of its offerings, with an active status, fixed per-order charge and optional calendar-day estimate. Sales selects the carrier and level directly. There is no ship-via abstraction or real carrier booking. See [freight configuration](freight-carriers.md).
 
 ## Shipping origin
 

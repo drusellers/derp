@@ -145,6 +145,14 @@ Useful psql commands:
 
 IAM's uppercase schema requires quotes in SQL, for example `SELECT * FROM "IAM".users;`.
 
+## Configurable freight carriers
+
+`ConfigurableFreightCarriers` adds nullable carrier ID/name snapshots and makes freight transit/arrival
+nullable as a pair for First Class (no promised delivery date). It does not update old receipts or orders;
+SQL retention and current-quote protections remain. Downgrade refuses new carrier/no-promise evidence
+rather than erase snapshots or fabricate dates. Run `mise run init` before using the updated web model.
+See [carrier configuration](freight-carriers.md).
+
 ## Add the next migration
 
 The repository-local dotnet-ef tool is pinned to 10.0.10, matching EF Core. Always target the migrations project and specify the module context and folder:

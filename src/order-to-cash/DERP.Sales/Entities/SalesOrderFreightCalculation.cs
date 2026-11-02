@@ -7,17 +7,21 @@ public sealed class SalesOrderFreightCalculation : Entity<Guid>
 {
     private SalesOrderFreightCalculation() { }
     public SalesOrderFreightCalculation(Guid id, Guid orderId, Guid originId, Guid destinationId,
-        string provider, string providerVersion, string serviceId, string serviceName, int days, decimal amount,
-        DateOnly plannedShipDate, DateOnly estimatedDeliveryDate, string originCode, string originName,
-        string originAddress, string destinationAddress, string request, string response)
+        string provider, string providerVersion, string serviceId, string serviceName, int? days, decimal amount,
+        DateOnly plannedShipDate, DateOnly? estimatedDeliveryDate, string originCode, string originName,
+        string originAddress, string destinationAddress, string request, string response,
+        string? carrierId = null, string? carrierName = null)
     {
         if (id == Guid.Empty || orderId == Guid.Empty || originId == Guid.Empty || destinationId == Guid.Empty
             || amount < 0 || decimal.Round(amount, 2) != amount || days < 1
-            || estimatedDeliveryDate != plannedShipDate.AddDays(days))
+            || days is > 365 || (days is null) != (estimatedDeliveryDate is null)
+            || (days is { } duration && estimatedDeliveryDate != plannedShipDate.AddDays(duration))
+            || (carrierId is null) != (carrierName is null))
             throw new ArgumentException("Invalid freight receipt.");
         Id = id; SalesOrderId = orderId; OriginLocationId = originId; DestinationId = destinationId;
         Provider = provider; ProviderVersion = providerVersion; ServiceId = serviceId; ServiceName = serviceName;
         CalendarDays = days; Amount = amount; PlannedShipDate = plannedShipDate; EstimatedDeliveryDate = estimatedDeliveryDate;
+        CarrierId = carrierId; CarrierName = carrierName;
         OriginCode = originCode; OriginName = originName; OriginAddressJson = originAddress;
         DestinationAddressJson = destinationAddress; RequestJson = request; ResponseJson = response;
     }
@@ -30,10 +34,12 @@ public sealed class SalesOrderFreightCalculation : Entity<Guid>
     public string Currency { get; private set; } = "USD";
     public string ServiceId { get; private set; } = "";
     public string ServiceName { get; private set; } = "";
-    public int CalendarDays { get; private set; }
+    public string? CarrierId { get; private set; }
+    public string? CarrierName { get; private set; }
+    public int? CalendarDays { get; private set; }
     public decimal Amount { get; private set; }
     public DateOnly PlannedShipDate { get; private set; }
-    public DateOnly EstimatedDeliveryDate { get; private set; }
+    public DateOnly? EstimatedDeliveryDate { get; private set; }
     public string OriginCode { get; private set; } = "";
     public string OriginName { get; private set; } = "";
     public string OriginAddressJson { get; private set; } = "";

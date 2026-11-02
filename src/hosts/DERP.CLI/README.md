@@ -6,13 +6,15 @@
 stores a complete postal origin; JSON null clears it. Omitted input preserves the address on update.
 
 `sales order quote-freight ORDER_UUID --command-id COMMAND_UUID --ship-to MAIN [--bill-to HQ]
-[--origin LOCATION_CODE] [--service one-day|two-day|three-day] [--ship-date yyyy-MM-dd] --actor sales --json`
+[--origin LOCATION_CODE] [--carrier CARRIER_ID] [--service SERVICE_LEVEL_ID] [--ship-date yyyy-MM-dd] --actor sales --json`
 saves simulated delivery/receipt. Omitted origin/service use scoped freight defaults; service falls back to
 three-day/$10, and ship date to today UTC. Keep dates/UUIDs explicit for repeatable retries.
-The other rates are 1 calendar day/$30 and 2 days/$20. Server policy derives the price.
+Built-ins: Demo Express Next Day/$30, Two Day/$20, Three Day/$10; Demo Postal First Class/$5 with no promised delivery date.
+Catalog rates are editable at `/settings/freight`; the server validates active carrier/level ownership and derives the price.
 `sales order freight ORDER_UUID --json` reads current/historical receipts.
 Existing `sales order delivery ... --shipping 0` remains the manual alternative.
-`fdd definition simulated-freight --version 1` covers address/default/posting readiness.
+`fdd definition simulated-freight --version 1` covers address/default/posting readiness;
+`fdd definition freight-carriers --version 1` covers the editable catalog/default. See [carrier configuration](../../../docs/freight-carriers.md).
 No FedEx/USPS/UPS shopping, labels or carrier purchase is implemented.
 
 Inventory workbench: `planning inventory --date yyyy-MM-dd [--item NUMBER] [--location CODE] [--exceptions-only] [--show-all] [--limit 50] [--offset 0] [--unassigned-offset 0] --json`. Bulk proposals: `planning proposals preview-refresh-bulk --file manifest.json --json`, then `refresh-bulk --file manifest.json --actor buyer --json`. Keep the exact child command UUIDs after ambiguous responses; mixed business results exit 2 and interrupted batches exit 1 with partial outcomes. See [planning interfaces](../../../docs/planning-interfaces.md).

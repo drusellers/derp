@@ -10,7 +10,7 @@ public static class SalesTaxApiEndpoints
     public sealed record TaxRequest(Guid CommandId);
     [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
     public sealed record FreightRequest(Guid CommandId, Guid OriginLocationId, Guid ShipToId, Guid? BillToId,
-        string ServiceId, DateOnly PlannedShipDate);
+        string ServiceId, DateOnly PlannedShipDate, string? CarrierId = null);
     public static IEndpointRouteBuilder MapSalesTaxApi(this IEndpointRouteBuilder endpoints)
     {
         var api = endpoints.MapGroup("/api").WithTags("Sales tax and addresses");
@@ -19,6 +19,12 @@ public static class SalesTaxApiEndpoints
         {
             try { return await next(context); }
             catch (DERP.Tax.TaxProviderException) { return Results.Problem(statusCode: 502, title: "Tax provider failed; no new calculation was applied."); }
+        });
+        api.MapGet("/sales/freight/services", async (IConfiguration configuration, DERP.Abstractions.IOperationAuthorizer authorizer, CancellationToken ct) =>
+        {
+            if (!await authorizer.IsAllowed("ReadConfiguration", Guid.Empty, ct)) throw new UnauthorizedAccessException("Freight catalog access denied.");
+            return Results.Ok(ApiDocument<object>.Create(DERP.OrderToCash.FreightCatalog.Services(
+                DERP.OrderToCash.FreightCatalog.Parse(configuration[DERP.OrderToCash.FreightCatalog.Key]))));
         });
         api.MapGet("/customers/{customerId:guid}/addresses", async (Guid customerId, CustomerAddressOperations addresses, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await addresses.List(customerId, ct))));
@@ -36,7 +42,7 @@ public static class SalesTaxApiEndpoints
             Results.Ok(ApiDocument<object>.Create(await (await processes.Sales(false, ct)).SetOrderDelivery(request.CommandId, orderId, request.ShipToId, request.BillToId, request.ShippingAmount, ct))));
         api.MapPost("/sales/orders/{orderId:guid}/freight/quote", async (Guid orderId, FreightRequest request, WebProcesses processes, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await processes.Sales(false, ct)).QuoteOrderFreight(request.CommandId, orderId,
-                request.OriginLocationId, request.ShipToId, request.BillToId, request.ServiceId, request.PlannedShipDate, ct))));
+                request.OriginLocationId, request.ShipToId, request.BillToId, request.ServiceId, request.PlannedShipDate, ct, request.CarrierId))));
         api.MapGet("/sales/orders/{orderId:guid}/freight", async (Guid orderId, WebProcesses processes, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await processes.Sales(false, ct)).FreightHistory(orderId, ct))));
         api.MapPost("/sales/orders/{orderId:guid}/tax/calculate", async (Guid orderId, TaxRequest request, WebProcesses processes, CancellationToken ct) =>

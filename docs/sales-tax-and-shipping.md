@@ -2,14 +2,15 @@
 
 ## Simulated freight
 
-For outbound sales, choose **Simulated fixed service** on the order or its delivery/charges page.
-The fixed USD charge is per order: **1 calendar day/$30, 2 days/$20, 3 days/$10**.
-Three-day is the built-in default. Planned ship date defaults to today UTC and may be edited;
-estimated delivery adds service days including weekends. Weight, dimensions and distance do not change the price.
-FedEx, USPS and UPS shopping is future work: no carrier accounts, labels, purchases or tracking are involved.
+For outbound sales, select a **carrier**, then a **service level**, on the order or delivery/charges page.
+The server derives the charge from the editable demo catalog at `/settings/freight`.
+Demo Express starts with Next Day/$30, Two Day/$20, Three Day/$10 (default), using calendar days including weekends.
+Demo Postal offers First Class/$5 with no promised delivery date. Charges are fixed per order, independent of
+weight, dimensions or distance. These are demo carriers, not real FedEx/USPS adapters or a ship-via abstraction.
+See [carriers and service levels](freight-carriers.md) for setup, API contracts, evidence and deployment.
 
 Maintain a complete origin postal address at `/master-data/locations/{id}`, then select the default
-origin/service at `/settings/freight` or through `simulated-freight` v1 FDD. Orders can override the origin.
+origin/service at `/settings/freight` or through `simulated-freight` v1 FDD. The supplemental `freight-carriers` v1 FDD configures the editable catalog/default. Orders can override the origin.
 Inventory-only/legacy locations may remain addressless; simulated quoting requires an active addressed origin
 and active customer-owned destination. Missing defaults never cause a guessed origin.
 
@@ -24,13 +25,13 @@ shipping-revenue posting. Fixed freight is charged once across split invoices, n
 Saving a quote creates no GL journal, stock movement, cash receipt or carrier bill.
 
 API: `POST /api/sales/orders/{id}/freight/quote` takes `commandId, originLocationId, shipToId, billToId,
-serviceId, plannedShipDate`; prices are server-derived and extra request properties are rejected.
+serviceId, plannedShipDate` and optional `carrierId`; prices are server-derived and extra request properties are rejected.
 `GET /api/sales/orders/{id}/freight` reads retained evidence. Commands require antiforgery and stable UUIDs.
 
 ## Implemented flow
 
 1. Maintain customer-owned ship-to/bill-to addresses.
-2. Configure delivery using a simulated fixed freight service or an explicit manual charge on a draft order.
+2. Select carrier/service level on a draft order; the server supplies freight. API integrations can instead provide an externally calculated amount.
 3. Explicitly calculate tax through `DERP.Tax.ITaxProvider`.
 4. Accept the order only with a current calculation when delivery tax is required.
 5. Prepare full/split invoices with retained tax allocations and freight; post AR, merchandise revenue,

@@ -23,7 +23,8 @@ public sealed record ReceivablesReconciliation(DateOnly AsOf, decimal Subledger,
 /// <summary>Single-company, untaxed service sales. See docs/accounting-flow.md.</summary>
 public sealed partial class SalesAccounting(
     NpgsqlDataSource dataSource, AccountingAccounts accounts, TimeProvider timeProvider, ICurrentActor currentActor,
-    IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider? taxProvider = null, IFreightProvider? freightProvider = null)
+    IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider? taxProvider = null, IFreightProvider? freightProvider = null,
+    Func<IReadOnlyList<FreightCarrier>>? freightCatalog = null)
 {
     /// <summary>Null quantities bills all remaining quantities. Draft invoices reserve billable quantities too.
     /// Reuse the caller-generated invoice ID when retrying the same request.</summary>

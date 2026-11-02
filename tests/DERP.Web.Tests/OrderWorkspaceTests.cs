@@ -25,6 +25,7 @@ public sealed partial class WebWriteTests
             ["Input.Id"] = shipId, ["Input.ShipTo"] = "true", ["Input.IsActive"] = "true", ["Input.Code"] = "MAIN", ["Input.Name"] = "Receiver",
             ["Input.Line1"] = "1 Main St", ["Input.City"] = "Austin", ["Input.Region"] = "TX", ["Input.PostalCode"] = "78701", ["Input.CountryCode"] = "US"
         })) await AssertRedirect(saved);
+        var originId = await DemoFreightOrigin("DELIVERY-ORIGIN-" + suffix);
         var path = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = partner, ["Input.Date"] = "2026-01-15" });
         await OrderAction(path, "AddLine", new() { ["Input.ItemNumber"] = partner, ["Input.Quantity"] = "1" });
         var html = await Get(path);
@@ -34,7 +35,8 @@ public sealed partial class WebWriteTests
         using (var saved = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"),
-            ["Delivery.ShipToId"] = shipId, ["Delivery.ShippingAmount"] = "5"
+            ["Delivery.ShipToId"] = shipId, ["Delivery.CarrierId"] = "demo-postal", ["Delivery.ServiceId"] = "first-class",
+            ["Delivery.OriginLocationId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         })) Assert.That(await AssertRedirect(saved), Does.StartWith(path).And.EndWith("#order-delivery"));
         html = await Get(path);
         Assert.That(html, Does.Contain("Delivery and freight saved."));
@@ -70,13 +72,14 @@ public sealed partial class WebWriteTests
         using (var malformed = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = deliveryCommand, ["Delivery.ShipToId"] = shipId,
-            ["Delivery.ShippingAmount"] = "bad-freight"
+            ["Delivery.CarrierId"] = "demo-express", ["Delivery.ServiceId"] = "first-class",
+            ["Delivery.OriginLocationId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         }))
         {
             var retry = await malformed.Content.ReadAsStringAsync();
             AssertChargeDisclosure(retry, "Change delivery and freight", true);
             Assert.That(Hidden(retry, "Delivery.DeliveryCommandId"), Is.EqualTo(deliveryCommand));
-            Assert.That(Hidden(retry, "Delivery.ShippingAmount"), Is.EqualTo("bad-freight"));
+            Assert.That(retry, Does.Contain("Choose an active carrier and one of its active service levels"));
             Assert.That(retry.IndexOf("role=\"alert\"", StringComparison.Ordinal), Is.GreaterThan(retry.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal)));
         }
         using (var unrelated = await Post(path, new()
@@ -86,13 +89,14 @@ public sealed partial class WebWriteTests
         }))
         {
             var retry = await unrelated.Content.ReadAsStringAsync();
-            Assert.That(Hidden(retry, "Delivery.ShippingAmount"), Is.EqualTo("5.00").Or.EqualTo("5"));
+            Assert.That(retry, Does.Not.Contain("name=\"Delivery.ShippingAmount\"").And.Contain("value=\"first-class\""));
             Assert.That(retry, Does.Contain("value=\"" + shipId + "\" selected=\"selected\""));
         }
         using (var saved = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Guid.NewGuid().ToString(), ["Delivery.ShipToId"] = shipId,
-            ["Delivery.ShippingAmount"] = "0"
+            ["Delivery.CarrierId"] = "demo-postal", ["Delivery.ServiceId"] = "first-class",
+            ["Delivery.OriginLocationId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         })) await AssertRedirect(saved);
         html = await Get(path);
         AssertChargeDisclosure(html, "Change delivery and freight", false);
