@@ -1,5 +1,10 @@
 # Web routes and rollout
 
+## Company onboarding
+
+`/onboarding`, `/onboarding/{id}`, `/onboarding/{id}/items/{itemId}` are Razor Pages under Setup. `/onboarding/learn` is the shared read-only workflow guide; contextual links preserve unsaved forms. JSON commands and bounded reads live at `/api/companies/{companyId}/onboarding`; every route enforces company/resource access. Native forms and API mutations retain antiforgery, command UUIDs and aggregate concurrency. Missing `DERP_ONBOARDING_COMPANY_ID` disables onboarding rather than inventing company ownership. See [onboarding](onboarding.md).
+
+
 Freight setup: `/settings/freight` maintains carriers, service levels, active flags, charges and default origin/service; Locations maintenance captures origin
 postal addresses. Sales order details and `/order-to-cash/orders/{id}/charges` share carrier/service-level selection
 and readable freight receipts. JSON `GET /api/sales/orders/{id}/freight` reads history;

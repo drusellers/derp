@@ -2,6 +2,7 @@ using DERP.EdiIntegration;
 using DERP.Configuration;
 using DERP.Llm;
 using DERP.FunctionalDesign;
+using DERP.Onboarding;
 using DERP.Customers;
 using DERP.GL;
 using DERP.IAM;
@@ -53,6 +54,7 @@ public static class ModuleContexts
         new PayablesDbContext(Options<PayablesDbContext>(PayablesDbContext.Schema, connectionString)),
         new PlanningDbContext(Options<PlanningDbContext>(PlanningDbContext.Schema, connectionString)),
         new FunctionalDesignDbContext(Options<FunctionalDesignDbContext>(FunctionalDesignDbContext.Schema, connectionString)),
+        new OnboardingDbContext(Options<OnboardingDbContext>(OnboardingDbContext.Schema, connectionString)),
     ];
 }
 
@@ -60,6 +62,11 @@ public sealed class PaymentTermsContextFactory : IDesignTimeDbContextFactory<DER
 {
     public DERP.PaymentTerms.PaymentTermsDbContext CreateDbContext(string[] args) =>
         new(ModuleContexts.Options<DERP.PaymentTerms.PaymentTermsDbContext>(DERP.PaymentTerms.PaymentTermsDbContext.Schema));
+}
+
+public sealed class OnboardingContextFactory : IDesignTimeDbContextFactory<OnboardingDbContext>
+{
+    public OnboardingDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<OnboardingDbContext>(OnboardingDbContext.Schema));
 }
 
 public sealed class FunctionalDesignContextFactory : IDesignTimeDbContextFactory<FunctionalDesignDbContext>

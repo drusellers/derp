@@ -1,5 +1,10 @@
 # Business setup and configuration
 
+## Company onboarding
+
+[DERP.Onboarding](DERP.Onboarding/README.md) owns persistent discovery, snapshotted module tasks, progress, configuration references and explicit verification. It does not apply configuration or replace FDD interviews. See [onboarding](../../docs/onboarding.md) for the explicit local database/company binding and workflow.
+
+
 This area documents domain-owned setup and hosts [DERP.FunctionalDesign](DERP.FunctionalDesign/README.md), the versioned configuration-interview coordinator. FDD owns decisions and application evidence, not a universal setup data model. Business setup remains with the domain whose rules it controls; technical settings remain in DERP.Configuration.
 
 ## Existing concepts

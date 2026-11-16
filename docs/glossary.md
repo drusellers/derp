@@ -35,6 +35,18 @@ investing and financing activities. A sale on credit can increase profit before 
 arrives; collecting that invoice increases cash later without creating new revenue.
 DERP does not yet generate or classify cash flow statements.
 
+## Onboarding
+
+A retained process for discovering requirements, documenting decisions and verifying company setup. It tracks progress and evidence; operational configuration stays with the module that owns it. See [company onboarding](onboarding.md).
+
+## Discovery note
+
+An append-only observation recorded during setup, with or without a predefined item. Promoting one creates an actionable item without replacing the original note.
+
+## Onboarding verification
+
+An explicit authorized review of an item's answer/decision, prerequisites and required configuration evidence. It records what was checked at that time, not a guarantee of perpetual production readiness.
+
 
 ## Simulated freight receipt
 

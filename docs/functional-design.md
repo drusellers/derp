@@ -1,5 +1,10 @@
 # Functional design documents (FDD)
 
+## Relationship to onboarding
+
+[Company onboarding](onboarding.md) complements FDD with discovery and setup progress. Onboarding may retain a validated interview or application-receipt reference; it neither creates/applies an interview implicitly nor treats its answers as operational configuration. FDD interviews have no CompanyId: the local adapter permits links only through the explicit persisted database/company binding. Production integration needs ownership-aware authorization.
+
+
 ## Freight and location-address setup
 
 The supplemental [simulated-freight v1](../src/configuration-data/DERP.FunctionalDesign/Definitions/simulated-freight.md)

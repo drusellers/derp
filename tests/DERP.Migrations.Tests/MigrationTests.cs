@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm')
+                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -93,6 +93,8 @@ public sealed class MigrationPostgresTests
             {
                 "planning.__EFMigrationsHistory", "planning.purchase_proposals", "planning.proposal_operations", "planning.proposal_scopes", "planning.proposal_allocations",
                 "functional_design.__EFMigrationsHistory", "functional_design.sessions", "functional_design.operations",
+                "onboarding.__EFMigrationsHistory", "onboarding.onboarding", "onboarding.onboarding_item", "onboarding.onboarding_entry",
+                "onboarding.onboarding_attachment", "onboarding.onboarding_item_dependency", "onboarding.onboarding_operation", "onboarding.local_company_binding",
                 "payment_terms.terms", "payment_terms.__EFMigrationsHistory",
                 "receivables.financial_settings", "receivables.order_terms", "receivables.order_funding",
                 "payables.financial_settings", "payables.order_terms", "payables.order_funding",

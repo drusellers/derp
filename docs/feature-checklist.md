@@ -211,6 +211,17 @@ Use this in implementation/review. Mark non-applicable items explicitly; do not 
 - [ ] Test keyboard/no-JavaScript behavior, narrow viewports, both themes and no accidental POSTs from help/navigation.
 - [ ] Extend coverage to new pages: `OperationUiCoverageTests` enumerates pages explicitly, so a new screen is not automatically checked.
 
+## Onboarding adoption after the baseline review
+
+The new company onboarding slice applies these patterns without claiming that the gaps above are resolved:
+
+- Shared learning panel plus a canonical read-only guide at `/onboarding/learn`; help links remain outside edit-only branches and open a disclosed new tab.
+- Named, labelled implementation-lead action sections; retained failed input and actual failed graph gates, rather than generic blocked feedback alone.
+- GL `gl.fiscal-year` v2 references owner-managed calendar periods and links to their canonical detail route. Earlier instances keep v1 metadata; closing/reopening remains exclusively GL-owned.
+- Explicit reference/version validation, source discovery and immutable review history; onboarding completion is not runtime/production readiness.
+- Web/API covered deliberately; uploads, CLI/MCP and Open Work integration remain excluded. The setup-import backlog above is not implemented by onboarding.
+- The page enumeration in `OperationUiCoverageTests` now includes onboarding index/detail/item; focused service, owner-reference, migration and browser tests cover the new behavior.
+
 ## 4. Scope guardrails
 
 Do not treat these as missed pattern adoption: production login, real permissions rollout, multi-company/currency, posted reversals/returns, aging, full inventory costing/COGS, SMTP/carrier transport, full typed EDI/delivery, subscriptions, or a generic workflow designer. Their absence is intentional or separately planned. See [`TODO.md`](../TODO.md), module READMEs and existing plans before expanding scope.

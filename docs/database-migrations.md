@@ -1,5 +1,10 @@
 # PostgreSQL migrations
 
+## Onboarding schema
+
+`OnboardingDbContext` runs after FunctionalDesign and owns schema `onboarding` with its own migration history. Initial migration creates onboarding/items/entries/attachments/dependencies/operation receipts and the local company binding. Composite FKs and immutable-history/snapshot triggers are deployment protections, not runtime startup tasks. The first authorized onboarding start establishes the explicitly configured company binding; migrations never invent a company or seed setup. Down refuses to discard retained onboarding. See [onboarding](onboarding.md).
+
+
 ## Location addresses and simulated freight
 
 `LocationPostalAddress` adds nullable `locations.locations.address` JSONB; legacy locations remain addressless.

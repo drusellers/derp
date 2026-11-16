@@ -1,0 +1,132 @@
+@page "/onboarding/{id:guid}/items/{itemId:guid}"
+@using DERP.Abstractions.Onboarding
+@model DERP.Web.Pages.Onboarding.ItemModel
+@{ ViewData["Title"] = Model.Item?.Definition.Title ?? "Onboarding item"; }
+<div class="onboarding-workspace">
+<p><a asp-page="Details" asp-route-id="@RouteData.Values["id"]">Back to onboarding</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+<partial name="/Pages/Onboarding/_Failure.cshtml" model="Model" />
+<p><a asp-page="/Onboarding/Guide" asp-fragment="verification" target="_blank" rel="noopener">Learn why: verification and evidence (new tab)</a></p>
+@if (Model.Item is { } item && Model.Detail is { } detail)
+{
+    <h1>@item.Definition.Title</h1>
+    <p>@item.Definition.Description</p>
+    <p>@item.ModuleId · @item.Definition.Kind · @item.Status · @(item.Definition.Required ? "Required" : "Optional") · definition version @item.Definition.Version</p>
+    <p>Assigned to: @(item.AssignedTo ?? "Unassigned"). Assignment is not authorization.</p>
+    @if (item.ConfigurationReference is { } reference)
+    {
+        <p>Configuration evidence:
+        @if (Model.ReferenceUrl is not null) { <a href="@Model.ReferenceUrl">@(reference.Label ?? reference.Kind)</a> }
+        else { <span>@reference.ModuleId · @reference.Kind · @(reference.Label ?? "Unavailable reference")</span> }
+        </p>
+    }
+    @if (Model.Dependencies.Count > 0)
+    {
+        <h2>Prerequisites</h2>
+        <ul>@foreach (var dependency in Model.Dependencies)
+        { <li><a asp-page="Item" asp-route-id="@detail.Onboarding.Id" asp-route-itemId="@dependency.Id">@dependency.Definition.Title</a>
+            — @dependency.Status @(dependency.Status != OnboardingItemStatus.Completed ? "(blocks verification)" : "")</li> }</ul>
+    }
+    @if (item.Definition.RequiresReference && item.ConfigurationReference is null) { <p>Verification blocked: link validated configuration evidence.</p> }
+    @if (Model.Preview is { } preview)
+    {
+        <h2>Verification preview: @preview.Evaluation.Outcome</h2>
+        <p>Inspected @preview.EvaluatedAt.ToString("u"). Advisory only; verification rechecks current facts.</p>
+        <ul>@foreach (var step in preview.Evaluation.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
+    }
+    <p><a asp-page-handler="Preview">Preview verification</a></p>
+    @if (detail.Onboarding.Status == OnboardingStatus.InProgress)
+    {
+        @if (item.Status is not (OnboardingItemStatus.Completed or OnboardingItemStatus.Skipped))
+        {
+            <section class="decision-action" aria-labelledby="entry-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="entry-onboarding-title">Record information</h2>
+            <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Entry" aria-labelledby="entry-onboarding-title">
+                <input asp-for="Entry.CommandId" type="hidden" /><input asp-for="Entry.ExpectedVersion" type="hidden" />
+                <label asp-for="Entry.Type">Entry type</label>
+                <select autocomplete="off" asp-for="Entry.Type">
+                    <option value="Note">Note</option>
+                    @if (item.Definition.Kind == OnboardingItemKind.Question) { <option value="Answer">Answer</option> }
+                    <option value="Decision">Decision</option>
+                </select>
+                <label asp-for="Entry.Stage">Stage</label><select autocomplete="off" asp-for="Entry.Stage" asp-items="Html.GetEnumSelectList<OnboardingStage>()"></select>
+                <label asp-for="Entry.Text">Text or typed answer</label><textarea autocomplete="off" asp-for="Entry.Text" maxlength="16000"></textarea>
+                @if (item.Definition.AnswerKind is { } answerKind)
+                {
+                    <p>Answer format: @answerKind. For boolean answers enter true or false; for numbers enter a JSON number.
+                        Text is a documentary answer, never executable configuration.</p>
+                    @if (answerKind == OnboardingAnswerKind.SingleChoice) { <p>Allowed values: @string.Join(", ", item.Definition.Options)</p> }
+                    @if (answerKind == OnboardingAnswerKind.MultipleChoice)
+                    {
+                        <label asp-for="Entry.Choices">Select answers</label>
+                        <select autocomplete="off" asp-for="Entry.Choices" multiple>
+                        @foreach (var option in item.Definition.Options) { <option>@option</option> }
+                        </select>
+                    }
+                }
+                <label asp-for="Entry.SupersedesEntryId">Supersede an answer or decision (optional)</label>
+                <select autocomplete="off" asp-for="Entry.SupersedesEntryId">
+                    <option value="">New entry</option>
+                    @foreach (var entry in Model.History!.Rows.Where(e => e.EntryType is OnboardingEntryType.Answer or OnboardingEntryType.Decision))
+                    { <option value="@entry.Id">Entry @entry.Sequence · @entry.EntryType</option> }
+                </select>
+                <button type="submit">Record entry</button>
+            </form>
+        </section>
+            <section class="decision-action" aria-labelledby="link-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="link-onboarding-title">Link operational configuration</h2>
+            <p>Configure records in their owning module first. This action stores evidence only.</p>
+            @if (item.Definition.AllowedReferences.Contains(new OnboardingReferenceType("GL", "accounting-period")))
+            { <p><a asp-page="/Finance/Periods/Index" target="_blank" rel="noopener">Open accounting periods (new tab)</a>. Create the year explicitly; linking a closed month does not reopen it.</p> }
+            <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Link" aria-labelledby="link-onboarding-title">
+                <input asp-for="Reference.CommandId" type="hidden" /><input asp-for="Reference.ExpectedVersion" type="hidden" />
+                <label asp-for="Reference.Type">Reference type</label><select autocomplete="off" asp-for="Reference.Type">
+                    @foreach (var type in new[] { new OnboardingReferenceType("GL", "account"), new OnboardingReferenceType("GL", "accounting-period"), new OnboardingReferenceType("FDD", "interview"), new OnboardingReferenceType("FDD", "receipt") }
+                        .Where(t => item.Definition.AllowedReferences.Count == 0 || item.Definition.AllowedReferences.Contains(t)))
+                    { <option value="@(type.ModuleId + "/" + type.Kind)">@type.ModuleId · @type.Kind</option> }
+                </select>
+                <label asp-for="Reference.Id">Existing record UUID (from its owner link or API)</label><input autocomplete="off" asp-for="Reference.Id" required />
+                <label asp-for="Reference.Reason">Link rationale</label><textarea autocomplete="off" asp-for="Reference.Reason" maxlength="4000" required></textarea>
+                <button type="submit">Link configuration evidence</button>
+            </form>
+        </section>
+            <section class="decision-action" aria-labelledby="verify-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="verify-onboarding-title">Verify this item</h2>
+            <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Verify" aria-labelledby="verify-onboarding-title">
+                <input asp-for="Verification.CommandId" type="hidden" /><input asp-for="Verification.ExpectedVersion" type="hidden" />
+                <label asp-for="Verification.Reason">Verification rationale</label><textarea autocomplete="off" asp-for="Verification.Reason" maxlength="4000" required></textarea>
+                <p>Confirm the required answer/decision, completed prerequisites and configuration evidence. This records an explicit review, not production readiness.</p>
+                <button type="submit">Verify and complete item</button>
+            </form>
+        </section>
+        }
+        <section class="decision-action" aria-labelledby="change-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="change-onboarding-title">Change progress or assignment</h2>
+        <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Change" aria-labelledby="change-onboarding-title">
+            <input asp-for="Change.CommandId" type="hidden" /><input asp-for="Change.ExpectedVersion" type="hidden" />
+            <label asp-for="Change.Status">Status (reopen completed items before editing)</label><select autocomplete="off" asp-for="Change.Status">
+                <option value="NotStarted">Not started</option><option value="InProgress">In progress</option><option value="NeedsReview">Needs review</option>
+                @if (!item.Definition.Required) { <option value="Skipped">Skipped</option> }
+            </select>
+            <label><input autocomplete="off" asp-for="Change.ChangeAssignee" /> Update assignment</label>
+            <label asp-for="Change.AssignedTo">Assignee label (blank clears assignment)</label><input autocomplete="off" asp-for="Change.AssignedTo" maxlength="200" />
+            <label asp-for="Change.Reason">Reason</label><textarea autocomplete="off" asp-for="Change.Reason" maxlength="4000" required></textarea>
+            <button type="submit">Save progress</button>
+        </form>
+        </section>
+    }
+    <h2>Retained history</h2>
+    @foreach (var entry in Model.History!.Rows)
+    {
+        <article><h3>@entry.EntryType · @entry.Stage · entry @entry.Sequence</h3>
+        <p>@entry.Content.ToString()</p><p>@entry.AuthorId · @entry.CreatedAt.ToString("u")</p>
+        @if (entry.SupersedesEntryId is not null) { <p>Correction: prior entry remains retained.</p> }</article>
+    }
+    @if (Model.HistoryOffset > 0) { <a asp-route-historyOffset="@Math.Max(0, Model.HistoryOffset - 20)">Newer entries</a> }
+    @if (Model.History.Rows.Count == 20) { <a asp-route-historyOffset="@(Model.HistoryOffset + 20)">Older entries</a> }
+}
+</div>

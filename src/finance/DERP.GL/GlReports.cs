@@ -12,9 +12,17 @@ public sealed record LedgerLine(DateOnly Date, Guid JournalId, int LineNumber, s
 public sealed record AccountLedger(string Number, DateOnly From, DateOnly To, decimal OpeningBalance,
     IReadOnlyList<LedgerLine> Lines, decimal ClosingBalance);
 
+/// <summary>Read-only identity/version evidence; does not certify the entire chart.</summary>
+public sealed record GlSetupReference(Guid Id, string Number, string Name, bool IsActive, Guid Version);
+
 /// <summary>Posted-only inquiry by accounting date. Signed balances are debit minus credit.</summary>
 public sealed class GlReports(GlDbContext db)
 {
+    public async Task<GlSetupReference> SetupReference(Guid id, CancellationToken ct = default) =>
+        await db.Accounts.AsNoTracking().Where(a => a.Id == id)
+            .Select(a => new GlSetupReference(a.Id, a.Number, a.Name, a.IsActive, a.Version)).SingleOrDefaultAsync(ct)
+        ?? throw new KeyNotFoundException("GL account was not found.");
+
     public Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, CancellationToken cancellationToken = default) =>
         db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
     {

@@ -54,6 +54,15 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         return new DesignDetail(session, Definition(session), await s.Design.Operations.AsNoTracking().Where(o => o.SessionId == id).OrderBy(o => o.Sequence).ToListAsync(ct));
     }, ct);
 
+    public Task<DesignOperation> Receipt(Guid id, CancellationToken ct = default) => Run(false, async s =>
+    {
+        await Require("ReadFunctionalDesignReceipt", id, ct);
+        var receipt = await s.Design.Operations.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id, ct)
+            ?? throw new KeyNotFoundException("FDD receipt was not found.");
+        await Require("ReadFunctionalDesign", receipt.SessionId, ct);
+        return receipt;
+    }, ct);
+
     public async Task<string> Export(Guid id, CancellationToken ct = default) => DesignDocuments.Export((await Detail(id, ct)).Session);
 
     public Task<DesignCommandResult> Create(CreateDesign request, CancellationToken ct = default) => Run(true, async s =>

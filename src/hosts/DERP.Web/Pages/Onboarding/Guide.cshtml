@@ -1,0 +1,55 @@
+@page "/onboarding/learn"
+@{ ViewData["Title"] = "Discover, configure and verify company setup"; }
+<article class="gl-guide">
+    <p class="eyebrow">Company onboarding · Learn why</p>
+    <h1>Discover, configure and verify company setup</h1>
+    <nav aria-label="Onboarding guide">
+        <ul>
+            <li><a href="#purpose">Where onboarding fits</a></li>
+            <li><a href="#discovery">Discoveries and requirements</a></li>
+            <li><a href="#configuration">Configuration belongs to its owner</a></li>
+            <li><a href="#verification">Verification is a deliberate review</a></li>
+            <li><a href="#history">History, corrections and completion</a></li>
+            <li><a href="#example">A General Ledger example</a></li>
+        </ul>
+    </nav>
+    <section id="purpose">
+        <h2>Coordinate setup without replacing the business modules</h2>
+        <p>An implementation lead coordinates the work; Accounting and other business owners decide and verify their setup. These responsibilities are orientation, not permissions. Start after identifying the company and its requirements; configure operational records in their owning screens and return here with evidence.</p>
+        <p>The local host requires an explicitly configured database/company UUID. First start pins that association. It is not production authentication or permission to mix unrelated companies' operational records in one database.</p>
+    </section>
+    <section id="discovery">
+        <h2>A discovery records a fact; promotion creates work</h2>
+        <p>Record a discovery against the module that needs to act, even when no predefined question fits. A note can describe an unsupported requirement without pretending the capability exists. Never include credentials or secrets.</p>
+        <p>Promote a discovery once into a question, task or decision with a title, requiredness and reason. The note remains evidence of where the work came from. Promotion does not configure the module or infer settings from prose.</p>
+    </section>
+    <section id="configuration">
+        <h2>Saving an answer is not configuring the ERP</h2>
+        <p>Onboarding stores documentation and progress. General Ledger owns accounts and accounting periods; Inventory owns item setup. Functional design interviews (FDD) retain reviewed setup choices and apply only their explicitly supported mappings. Starting, answering, previewing and applying an FDD are separate actions.</p>
+        <p>Configure records through <a asp-page="/Finance/Accounts/Index">Chart of accounts</a>, <a asp-page="/Finance/Periods/Index">Accounting periods</a> or the relevant owner. Link an existing record or FDD interview/application receipt as evidence. Linking it never creates a period, posts a journal, changes stock or sends money.</p>
+        <p>For EDI requirements, <a asp-page="/Edi/PartnerGuide">Trading partners and EDI setup</a> explains the separate vendor/profile relationship. Saving a partner profile or viewing a test X12 document does not deliver an order.</p>
+    </section>
+    <section id="verification">
+        <h2>Verify what was actually configured</h2>
+        <p>Only explicit verification marks an item completed. Record the review rationale. Required answers or decisions, completed prerequisites and required configuration evidence are checked again. A skipped optional item does not satisfy a dependent item's prerequisite; required items cannot be skipped.</p>
+        <p>A preview explains current gates without changing anything. It neither grants permission nor guarantees later success. If a referenced record's version changes, deliberately relink the evidence and review it again.</p>
+        <p>Verification records a review at that time, not permanent runtime health, reconciliation or production readiness. An account is representative evidence, not proof that the entire chart is correct. A period can be configured but closed to posting.</p>
+    </section>
+    <section id="history">
+        <h2>Correct the record without erasing its past</h2>
+        <p>Answers, decisions and notes retain their author and time. Append a corrected answer or decision, optionally naming what it supersedes. Status and evidence changes retain their reasons. Reopen a completed item before changing its answer or configuration evidence; reopen completed dependents before their prerequisite.</p>
+        <p>Definitions are frozen when onboarding starts. Existing instances may describe the capabilities available then; a new module definition does not silently upgrade those tasks. Current guidance on this page does not rewrite their snapshots.</p>
+        <p>Complete onboarding explicitly when every required item is verified. Optional unfinished work does not inflate required progress. Completion and cancellation make the instance read-only; history remains available, and later work needs a new explicit instance.</p>
+    </section>
+    <section id="example">
+        <h2>Example: review a calendar year before posting</h2>
+        <ol>
+            <li>Suppose Accounting needs the 2027 January–December year. Record any different fiscal-calendar requirement as a discovery; custom starting months and 4-4-5 calendars remain unsupported.</li>
+            <li>Create 2027 explicitly in Accounting periods. GL creates twelve monthly periods; opening onboarding alone creates none.</li>
+            <li>Review all twelve periods, or use the <a asp-page="/FunctionalDesign/Index" asp-route-definitionId="accounting-periods">Accounting period setup FDD</a> prerequisite check. It checks existing setup without creating or reopening months.</li>
+            <li>Link a month's UUID to the v2 fiscal-year onboarding task. Record why it is representative evidence, then verify the task.</li>
+        </ol>
+        <p>This illustrative walkthrough creates no records. Linking a month does not certify that all months are open, that subledgers reconcile or that financial statements are complete.</p>
+        <p>Return to your original tab to keep unsaved inputs. <a asp-page="/Onboarding/Index">Company onboarding</a> lists saved processes; <a asp-page="/FunctionalDesign/Index">Functional design</a> remains a separate guided setup boundary.</p>
+    </section>
+</article>

@@ -1,5 +1,10 @@
 # DERP.Web
 
+## Company onboarding bootstrap
+
+Set `DERP_ONBOARDING_COMPANY_ID` to an explicit stable nonempty UUID before starting this local host, then open `/onboarding`. The first authorized start atomically pins it in `onboarding.local_company_binding`; missing/mismatched values deny onboarding access and GL/FDD reference validation. It is bootstrap identity (YAML/env/arguments), not an ordinary database-editable business setting. Do not change it to relabel an operational database. This is a local dev/test restriction, not production IAM or multi-company operational isolation. See [onboarding](../../../docs/onboarding.md).
+
+
 ASP.NET Core host for DERP's Razor Pages UI and JSON API.
 
 ## Razor Pages — dev/test workbench

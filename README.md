@@ -1,5 +1,10 @@
 # derp
 
+## Company onboarding
+
+`DERP.Onboarding` retains module-contributed setup tasks, discovery, decisions and explicit verification, separately from operational settings and FDD application. Open `/onboarding` after explicitly setting `DERP_ONBOARDING_COMPANY_ID` for the database. First start pins that identity; this local binding is not multi-tenant authentication. See [onboarding](docs/onboarding.md).
+
+
 `derp` is a toy / learning ERP. The goal is to model lessons from systems like Microsoft Great Plains and IQMS in a small codebase that is easy to inspect, discuss, and evolve.
 
 This is not intended to become a production ERP. It is a learning project for exploring ERP concepts, modular business software, accounting foundations, and SaaS-oriented extensions.

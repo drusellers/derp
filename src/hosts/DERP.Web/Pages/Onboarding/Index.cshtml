@@ -1,0 +1,31 @@
+@page "/onboarding"
+@model DERP.Web.Pages.Onboarding.IndexModel
+@{ ViewData["Title"] = "Company onboarding"; }
+<div class="onboarding-workspace">
+<h1>Company onboarding</h1>
+<p>Discover requirements, document decisions and verify setup. Operational configuration stays in its owning module.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<partial name="_LearningPanel" model='new DERP.Web.Pages.LearningPanel("onboarding-guide", "From discovery to verified setup", "/Pages/Onboarding/_Learning.cshtml")' />
+@if (Model.Configured && Model.Sessions is not null)
+{
+    <p>Local database company: <code>@Model.CompanyId</code>. This development binding is not production authentication.</p>
+    <section class="decision-action" aria-labelledby="start-onboarding-title">
+    <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+    <h2 id="start-onboarding-title">Start company onboarding</h2>
+    <form autocomplete="off" class="decision-action__form" method="post" aria-labelledby="start-onboarding-title">
+        <input asp-for="CommandId" type="hidden" /><input asp-for="OnboardingId" type="hidden" />
+        <p>Start a new onboarding only when no active onboarding exists. Resume an existing process below.</p>
+        <button type="submit">Start onboarding</button>
+    </form>
+    </section>
+    <h2>Saved onboarding</h2>
+    @foreach (var row in Model.Sessions.Rows)
+    {
+        var progress = Model.Progress[row.Id];
+        <p><a asp-page="Details" asp-route-id="@row.Id">Onboarding started @row.CreatedAt.ToString("u")</a>
+            — @row.Status — @progress.RequiredCompleted / @progress.Required required verified</p>
+    }
+    @if (Model.Offset > 0) { <a asp-route-offset="@Math.Max(0, Model.Offset - 20)">Previous</a> }
+    @if (Model.Sessions.Rows.Count == 20) { <a asp-route-offset="@(Model.Offset + 20)">Next</a> }
+}
+</div>

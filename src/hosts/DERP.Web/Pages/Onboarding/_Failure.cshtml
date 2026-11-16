@@ -1,0 +1,9 @@
+@model DERP.Web.Pages.WritePageModel
+@if (Model.BlockedDecision is { } evaluation)
+{
+    <section aria-labelledby="onboarding-blocked-title" class="decision-action">
+        <h2 id="onboarding-blocked-title">@(Model.BlockedOperation) is blocked</h2>
+        <p>Resolve the failed prerequisite and reload before retrying. No setup progress was changed by the blocked command.</p>
+        <ul>@foreach (var step in evaluation.Steps) { <li>@step.Explanation — @step.State</li> }</ul>
+    </section>
+}

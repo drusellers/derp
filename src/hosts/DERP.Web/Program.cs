@@ -6,6 +6,10 @@ using DERP.Abstractions;
 using DERP.Web.Development;
 using DERP.Data;
 using DERP.GL;
+using DERP.Onboarding;
+using DERP.Abstractions.Onboarding;
+using DERP.Web.Onboarding;
+using LocalCompanyBinding = DERP.Web.Onboarding.LocalCompanyBinding;
 using DERP.Customers;
 using DERP.Vendors;
 using DERP.Inventory;
@@ -106,6 +110,17 @@ builder.Services.AddScoped<DERP.Planning.PurchaseProposalOperations>();
 builder.Services.AddScoped<PlanningWorkspace>();
 builder.Services.AddScoped<OpenWorkQuery>();
 builder.Services.AddScoped<DERP.FunctionalDesign.FunctionalDesignOperations>();
+builder.Services.AddDerpOnboarding();
+builder.Services.AddGeneralLedgerOnboarding();
+builder.Services.AddSingleton(sp => new LocalCompanyBinding(
+    Guid.TryParse(databaseBootstrap["DERP_ONBOARDING_COMPANY_ID"], out var companyId) ? companyId : Guid.Empty,
+    sp.GetRequiredService<NpgsqlDataSource>()));
+builder.Services.AddSingleton<IOnboardingDatabaseBinding>(sp => sp.GetRequiredService<LocalCompanyBinding>());
+builder.Services.AddScoped<IOnboardingCompanyAuthorizer, LocalOnboardingAuthorizer>();
+builder.Services.AddScoped<IOnboardingReferenceValidator, GlOnboardingReferences>();
+builder.Services.AddScoped<IOnboardingReferenceValidator, GlAccountingPeriodReferences>();
+builder.Services.AddScoped<IOnboardingReferenceValidator, FunctionalDesignOnboardingReferences>();
+builder.Services.AddScoped<IOnboardingReferenceValidator, FunctionalDesignReceiptReferences>();
 builder.Services.AddScoped<DERP.Customers.CustomerAddressOperations>();
 builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
 {
@@ -238,6 +253,7 @@ app.MapDerpApi();
 app.MapPlanningApi();
 app.MapSalesTaxApi();
 app.MapFunctionalDesignApi();
+app.MapOnboardingApi();
 app.MapPurchaseProposalApi();
 app.MapPayablesApi();
 app.MapDerpSystemEndpoints();

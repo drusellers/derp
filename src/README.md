@@ -1,5 +1,8 @@
 # Source map
 
+Company setup progress and discovery live in [DERP.Onboarding](configuration-data/DERP.Onboarding/README.md), alongside (not replacing) FunctionalDesign. Modules contribute through `DERP.Abstractions.Onboarding`; the engine does not reference module implementations.
+
+
 DERP is organized by shared ERP capabilities and end-to-end business processes, not technical layers.
 
 | Folder | Projects / responsibility |

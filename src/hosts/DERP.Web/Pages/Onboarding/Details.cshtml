@@ -1,0 +1,102 @@
+@page "/onboarding/{id:guid}"
+@using DERP.Abstractions.Onboarding
+@model DERP.Web.Pages.Onboarding.DetailsModel
+@{ ViewData["Title"] = "Onboarding"; }
+<div class="onboarding-workspace">
+<p><a asp-page="Index">Company onboarding</a></p>
+<h1>Onboarding</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<partial name="/Pages/Onboarding/_Failure.cshtml" model="Model" />
+<p><a asp-page="/Onboarding/Guide" asp-fragment="discovery" target="_blank" rel="noopener">Learn why: discoveries and setup work (new tab)</a></p>
+@if (Model.Detail is { } detail)
+{
+    <p>Status: <strong>@detail.Onboarding.Status</strong>. Company: <code>@Model.CompanyId</code></p>
+    <p>Discovery → Requirement → Decision → Configuration → Verification. Verification records what was reviewed then; it does not guarantee perpetual readiness.</p>
+    <h2>Module progress</h2>
+    @foreach (var progress in Model.Progress)
+    {
+        <p>@progress.ModuleId: @progress.RequiredCompleted / @progress.Required required verified;
+            @progress.OptionalCompleted / @progress.Optional optional verified; @progress.Skipped skipped; @progress.Blocked dependency-blocked.</p>
+    }
+    <h2>Setup items</h2>
+    @foreach (var section in detail.Sections)
+    {
+        <h3>@(section.Section.Title) — version @(section.Section.Version)</h3>
+        <ul>
+        @foreach (var item in Model.Items!.Rows.Where(i => i.SectionId == section.Section.Id))
+        {
+            <li><a asp-page="Item" asp-route-id="@detail.Onboarding.Id" asp-route-itemId="@item.Id">@item.Definition.Title</a>
+                — @item.Status @(item.Definition.Required ? "(required)" : "(optional)")</li>
+        }
+        </ul>
+    }
+    @if (Model.ItemOffset > 0) { <a asp-route-itemOffset="@Math.Max(0, Model.ItemOffset - 50)" asp-route-historyOffset="@Model.HistoryOffset">Previous items</a> }
+    @if (Model.Items!.Rows.Count == 50) { <a asp-route-itemOffset="@(Model.ItemOffset + 50)" asp-route-historyOffset="@Model.HistoryOffset">Next items</a> }
+    <h2>Discovery and history</h2>
+    @foreach (var entry in Model.History!.Rows)
+    {
+        <article>
+            <h3>@entry.ModuleId · @entry.EntryType · @entry.Stage</h3>
+            <p>@entry.Content.ToString()</p>
+            <p>Recorded by @entry.AuthorId at @entry.CreatedAt.ToString("u") · entry @entry.Sequence</p>
+            @if (entry.SourceModuleId is not null) { <p>Contributed by @entry.SourceModuleId (provenance, not permission).</p> }
+            @if (entry.ItemId is { } itemId) { <a asp-page="Item" asp-route-id="@detail.Onboarding.Id" asp-route-itemId="@itemId">View setup item</a> }
+        </article>
+    }
+    @if (Model.HistoryOffset > 0) { <a asp-route-historyOffset="@Math.Max(0, Model.HistoryOffset - 20)" asp-route-itemOffset="@Model.ItemOffset">Newer history</a> }
+    @if (Model.History.Rows.Count == 20) { <a asp-route-historyOffset="@(Model.HistoryOffset + 20)" asp-route-itemOffset="@Model.ItemOffset">Older history</a> }
+    @if (detail.Onboarding.Status == OnboardingStatus.InProgress)
+    {
+        <section class="decision-action" aria-labelledby="note-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="note-onboarding-title">Record discovery</h2>
+        <p>Record requirements without changing operational settings. Do not include secrets.</p>
+        <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Note" aria-labelledby="note-onboarding-title">
+            <input asp-for="Note.CommandId" type="hidden" /><input asp-for="Note.ExpectedVersion" type="hidden" />
+            <label asp-for="Note.ModuleId">Target module</label>
+            <select autocomplete="off" asp-for="Note.ModuleId">@foreach (var module in detail.Sections.Select(s => s.ModuleId).Distinct()) { <option>@module</option> }</select>
+            <label asp-for="Note.Text">Discovery</label><textarea autocomplete="off" asp-for="Note.Text" maxlength="16000" required></textarea>
+            <button type="submit">Record discovery</button>
+        </form>
+        </section>
+        <section class="decision-action" aria-labelledby="promote-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="promote-onboarding-title">Promote discovery</h2>
+        <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Promote" aria-labelledby="promote-onboarding-title">
+            <input asp-for="Promotion.CommandId" type="hidden" /><input asp-for="Promotion.ExpectedVersion" type="hidden" />
+            <label asp-for="Promotion.EntryId">Discovery on this history page</label>
+            <select autocomplete="off" asp-for="Promotion.EntryId">
+            @foreach (var note in Model.History.Rows.Where(e => e.EntryType == OnboardingEntryType.Note && e.Stage == OnboardingStage.Discovery))
+            { <option value="@note.Id">Entry @note.Sequence · @note.ModuleId · @(note.Content.ToString().Length > 80 ? note.Content.ToString()[..80] + "…" : note.Content.ToString())</option> }
+            </select>
+            <label asp-for="Promotion.ModuleId">Target module</label><select autocomplete="off" asp-for="Promotion.ModuleId">@foreach (var module in detail.Sections.Select(s => s.ModuleId).Distinct()) { <option>@module</option> }</select>
+            <label asp-for="Promotion.SectionId">Target section</label><select autocomplete="off" asp-for="Promotion.SectionId">@foreach (var section in detail.Sections) { <option value="@(section.Section.Id)">@(section.Section.Title) (@(section.ModuleId))</option> }</select>
+            <label asp-for="Promotion.Title">Task title</label><input autocomplete="off" asp-for="Promotion.Title" maxlength="200" required />
+            <label asp-for="Promotion.Kind">Item kind</label><select autocomplete="off" asp-for="Promotion.Kind" asp-items="Html.GetEnumSelectList<OnboardingItemKind>()"></select>
+            <label><input autocomplete="off" asp-for="Promotion.Required" /> Required for completion</label>
+            <label asp-for="Promotion.Reason">Reason</label><textarea autocomplete="off" asp-for="Promotion.Reason" maxlength="4000" required></textarea>
+            <button type="submit">Promote discovery</button>
+        </form>
+        </section>
+        <section class="decision-action" aria-labelledby="complete-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="complete-onboarding-title">Finish onboarding</h2>
+        <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Complete" aria-labelledby="complete-onboarding-title">
+            <input asp-for="Completion.CommandId" type="hidden" /><input asp-for="Completion.ExpectedVersion" type="hidden" />
+            <label asp-for="Completion.Reason">Completion rationale</label><textarea autocomplete="off" asp-for="Completion.Reason" maxlength="4000" required></textarea>
+            <p>Complete only after all required items are explicitly verified. The completed record becomes read-only.</p>
+            <button type="submit">Complete onboarding</button>
+        </form>
+        </section>
+        <section class="decision-action" aria-labelledby="cancel-onboarding-title">
+        <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
+        <h2 id="cancel-onboarding-title">Cancel onboarding</h2>
+        <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Cancel" aria-labelledby="cancel-onboarding-title">
+            <input asp-for="Cancellation.CommandId" type="hidden" /><input asp-for="Cancellation.ExpectedVersion" type="hidden" />
+            <label asp-for="Cancellation.Reason">Cancellation reason</label><textarea autocomplete="off" asp-for="Cancellation.Reason" maxlength="4000" required></textarea>
+            <p>Cancellation retains history and prevents further changes.</p><button type="submit">Cancel onboarding</button>
+        </form>
+        </section>
+    }
+}
+</div>

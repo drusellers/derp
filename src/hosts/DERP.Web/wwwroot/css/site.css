@@ -76,6 +76,11 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .card p { color: var(--text-secondary); margin: 0; }
 .card:hover h2 { text-decoration: underline; }
 .editor { display: grid; gap: var(--space-6); max-inline-size: 45rem; margin-block: var(--space-6); }
+.onboarding-workspace { min-inline-size: 0; overflow-wrap: anywhere; }
+.onboarding-workspace .editor { min-inline-size: 0; }
+.onboarding-workspace :is(input, select, textarea) { min-inline-size: 0; max-inline-size: 100%; }
+.onboarding-workspace article { border-block-start: 1px solid var(--border-default); padding-block: var(--space-3); }
+.onboarding-workspace article > p { white-space: pre-wrap; }
 .order-charges-summary { margin-block: var(--space-6); border-block: 1px solid var(--border-default); padding-block: var(--space-4); }
 .order-charges-summary__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-block-end: var(--space-4); }
 .order-charges-summary__heading h2 { margin: 0; }
