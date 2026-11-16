@@ -1,0 +1,45 @@
+@page "/finance/periods/{id:guid}"
+@model DERP.Web.Pages.Finance.Periods.DetailsModel
+@using DERP.GL
+@{ ViewData["Title"] = Model.Detail.Period.Label; }
+<p><a asp-page="./Index" asp-route-Year="@Model.Detail.Period.Year">Accounting periods</a></p>
+<h1>@Model.Detail.Period.Label</h1>
+<p>@Model.Detail.Period.StartDate.ToString("yyyy-MM-dd") – @Model.Detail.Period.EndDate.ToString("yyyy-MM-dd") · <strong>@Model.Detail.Period.Status</strong></p>
+<p>Close locks accounting dates in this month. Reopen permits corrections. Neither action changes existing journals or balances.</p>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Detail.DraftCount > 0)
+{
+    <p role="status">This period contains @Model.Detail.DraftCount unposted GL drafts. Closing is allowed; posting these drafts will require reopening.</p>
+    <ul>
+    @foreach (var draft in Model.Detail.Drafts)
+    {
+        <li><a asp-page="/Finance/Journals/Details" asp-route-id="@draft.Id">@draft.Description</a></li>
+    }
+    </ul>
+    @if (Model.Detail.DraftCount > Model.Detail.Drafts.Count) { <p>Showing the first @Model.Detail.Drafts.Count drafts.</p> }
+}
+<p>This is a posting lock, not confirmation that every invoice, payment or subledger has been reconciled.</p>
+<form method="post" autocomplete="off">
+    <input type="hidden" asp-for="CommandId" />
+    <input type="hidden" asp-for="Version" />
+    <label>Reason <input asp-for="Reason" autocomplete="off" maxlength="500" required /></label>
+    @if (Model.Detail.Period.Status == AccountingPeriodStatus.Open)
+    {
+        <button type="submit" name="action" value="close">Close period</button>
+    }
+    else
+    {
+        <button type="submit" name="action" value="reopen">Reopen period</button>
+    }
+</form>
+<h2>History</h2>
+<p>Latest 100 operations, including year creation. Full history is available through the paged CLI.</p>
+<table>
+    <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Operation</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+    @foreach (var entry in Model.Detail.History)
+    {
+        <tr><td>@entry.OccurredAt.ToString("u")</td><td>@entry.Actor</td><td>@entry.Operation</td><td>@entry.Before</td><td>@entry.After</td><td>@entry.Reason</td></tr>
+    }
+    </tbody>
+</table>

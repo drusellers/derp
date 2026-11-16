@@ -14,4 +14,7 @@
     <Using Include="NUnit.Framework" />
     <ProjectReference Include="../../src/finance/DERP.GL/DERP.GL.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../AccountingPeriodTestSetup.cs" Link="AccountingPeriodTestSetup.cs" />
+  </ItemGroup>
 </Project>

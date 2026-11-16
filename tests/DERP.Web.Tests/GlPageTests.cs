@@ -29,6 +29,7 @@ public sealed class GlPageTests
         connectionString = connection.ConnectionString;
         await using var db = CreateDb();
         await db.Database.EnsureCreatedAsync();
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
         var cash = new Account("1000", "Cash <reserve>", AccountType.Asset);
         var revenue = new Account("4000", "Revenue", AccountType.Revenue);
         var inactive = new Account("9999", "Inactive account", AccountType.Expense);

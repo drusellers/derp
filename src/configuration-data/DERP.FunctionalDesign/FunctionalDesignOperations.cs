@@ -165,6 +165,21 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         var accounts = command ? await s.Gl.Accounts.FromSqlInterpolated($"SELECT * FROM gl.accounts WHERE number = ANY({accountNumbers}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
             : await s.Gl.Accounts.AsNoTracking().Where(a => accountNumbers.Contains(a.Number)).ToListAsync(ct);
         var facts = new List<DesignReference>();
+        if (definition.Header.Id == "accounting-periods" && answers.TryGetValue("setup-year", out var yearAnswer)
+            && int.TryParse(yearAnswer.Value.GetString(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var setupYear) && setupYear is >= 1 and <= 9999)
+        {
+            await Require("ReadAccountingPeriods", Guid.Empty, ct);
+            var periods = command
+                ? await s.Gl.AccountingPeriods.FromSqlInterpolated($"SELECT * FROM gl.accounting_periods WHERE year = {setupYear} ORDER BY month FOR SHARE").AsNoTracking().ToListAsync(ct)
+                : await s.Gl.AccountingPeriods.AsNoTracking().Where(p => p.Year == setupYear).OrderBy(p => p.Month).ToListAsync(ct);
+            foreach (var period in periods)
+            {
+                await Require("ReadAccountingPeriods", period.Id, ct);
+                facts.Add(new("accounting-period", $"{period.Year:D4}-{period.Month:D2}", period.Id, period.Version,
+                    period.Status == AccountingPeriodStatus.Open));
+            }
+        }
         foreach (var account in accounts)
         { await Require("ReadAccount", account.Id, ct); facts.Add(new("gl-account", account.Number, account.Id, account.Version, account.IsActive, account.Type)); }
         var customerNumbers = references.Where(q => q.Reference == "customer").Select(q => answers[q.Id].Value.GetString()!).Distinct().ToArray();

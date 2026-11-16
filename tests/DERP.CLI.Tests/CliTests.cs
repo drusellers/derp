@@ -77,7 +77,7 @@ public sealed class CliParsingTests
 
 [TestFixture]
 [NonParallelizable]
-public sealed class CliPostgresTests
+public sealed partial class CliPostgresTests
 {
     private static string ConnectionString => Environment.GetEnvironmentVariable("DERP_CLI_TEST_POSTGRES_CONNECTION_STRING")
         ?? "Host=localhost;Port=54329;Database=derp_cli_test;Username=derp;Password=derp";
@@ -93,6 +93,7 @@ public sealed class CliPostgresTests
         var db = scope.ServiceProvider.GetRequiredService<GlDbContext>();
         await db.Database.EnsureDeletedAsync();
         await db.Database.EnsureCreatedAsync();
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(ConnectionString);
     }
 
     [TearDown]

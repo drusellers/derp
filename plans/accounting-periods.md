@@ -59,13 +59,13 @@
 - Fresh databases begin with no configured year; first-post errors direct the operator to setup. Document explicit demo year setup and future-year creation. No reset is part of implementation by default.
 
 ## Steps
-- [ ] Add immutable calendar identities, state transitions, operation receipts, SQL constraints and migration.
-- [ ] Implement authorized/idempotent period operations, shared graph previews and transition history.
-- [ ] Add transaction-safe save-time posting eligibility and read-only journal validation feedback.
-- [ ] Update existing posting test fixtures with explicit year creation; do not weaken the missing-period rule.
-- [ ] Add Finance pages/navigation and CLI commands over the same operation boundary.
-- [ ] Add FDD prerequisite/questionnaire coverage and setup/domain documentation.
-- [ ] Run isolated checks, review generated migration SQL, and manually exercise posting → close → reject → reopen → post.
+- [x] Add immutable calendar identities, state transitions, operation receipts, SQL constraints and migration.
+- [x] Implement authorized/idempotent period operations, shared graph previews and transition history.
+- [x] Add transaction-safe save-time posting eligibility and read-only journal validation feedback.
+- [x] Update existing posting test fixtures with explicit year creation; do not weaken the missing-period rule.
+- [x] Add Finance pages/navigation and CLI commands over the same operation boundary.
+- [x] Add FDD prerequisite/questionnaire coverage and setup/domain documentation.
+- [x] Run isolated checks, review generated migration SQL, and manually exercise posting → close → reject → reopen → post.
 
 ## Verification
 - Unit tests: twelve months, leap-year February, December/January, date limits, immutable dates, invalid year/status, reason validation, allowed transitions and decision-graph parity.
@@ -77,6 +77,15 @@
 - Before/after close and reopen, existing `GlReports` trial balance/ledger totals are identical; drafts never contribute.
 - After approval, run `mise run test tests/DERP.GL.Tests`, then the Accounting, CLI, Web, FunctionalDesign and Migrations projects through the same isolated wrapper; finish with `mise run test` where practical. Generate/review SQL via `mise run db:sql`.
 - Manual check in a new disposable review database: create year; post a balanced journal; close its month with a reason despite a remaining draft; confirm another posting is rejected; reopen with a reason; post successfully; inspect history and unchanged historical balances.
+
+## Implementation verification
+- Added 28 tests across GL, accounting-process, CLI, Web, FDD and migration projects; existing posting fixtures explicitly create their accounting year.
+- Final `mise run test`: **1,517 passed, 8 failed**. All eight failures reproduce on unchanged HEAD in a separate `/tmp` checkout: existing autofill, empty planning forms, purchase-to-pay browser flow, inventory workspace, scheduling preview, purchase action panel and purchase-proposal workbench tests. No unrelated fixes were made.
+- GL: 31 passed; Accounting: 194; CLI: 191; FDD: 83; Migrations: 5; Web: 585 passed (including new period workflow), with the eight baseline failures above.
+- Deterministic locking tests cover both posting/close orderings at READ COMMITTED and SERIALIZABLE, rollback, caller-owned transactions and multi-month saves. Failed history insertion rolls back both year creation and period transitions.
+- Reviewed generated `artifacts/migrations/GlDbContext.sql` via `mise run db:sql`; fresh EF and idempotent-SQL migration checks pass. `git diff --check` passes.
+- Fresh-database CLI walkthrough passed: post → close with draft → reject (exit 2) → reopen → post. Trial balances stay identical across close/reopen; reasons/history and draft counts match.
+- Retained review database: `derp_period_review_1794801138`. The normal development database was not reset or migrated by this walkthrough.
 
 ## Explicitly deferred
 Balance sheet, P&L, cash-flow reporting/classification, PDF/export, year-end retained-earnings entries, permanent close, adjustment periods, non-calendar fiscal years, subledger-specific closes, reconciliation certification, and multi-company/multi-currency support.

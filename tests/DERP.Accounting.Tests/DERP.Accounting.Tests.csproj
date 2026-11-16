@@ -16,4 +16,7 @@
     <ProjectReference Include="../../src/procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
     <ProjectReference Include="../../src/supply-chain/DERP.Planning/DERP.Planning.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../AccountingPeriodTestSetup.cs" Link="AccountingPeriodTestSetup.cs" />
+  </ItemGroup>
 </Project>

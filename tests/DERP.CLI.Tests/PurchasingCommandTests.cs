@@ -67,6 +67,7 @@ public sealed partial class PurchasingCommandPostgresTests
         connectionString = settings.ConnectionString;
         contexts = ModuleContexts.CreateAll(connectionString);
         foreach (var context in contexts) await context.Database.MigrateAsync();
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
         await Ok("vendor", "create", "--number", "SUPPLY", "--name", "Supplier [one]");
         await Ok("item", "create", "--number", "WIDGET", "--name", "Widget", "--standard-price", "999", "--stocking-unit", "EA");
         await Ok("location", "create", "--code", "MAIN", "--name", "Main stockroom");

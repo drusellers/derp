@@ -48,6 +48,7 @@ public sealed partial class SalesAccountingTests
         contexts = ModuleContexts.CreateAll(connectionString);
         foreach (var context in contexts) await context.Database.MigrateAsync();
         source = NpgsqlDataSource.Create(connectionString);
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
         var customers = contexts.OfType<CustomersDbContext>().Single();
         customer = new Customer("Original customer");
         customers.Add(customer);

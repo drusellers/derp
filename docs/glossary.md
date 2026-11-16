@@ -1,5 +1,41 @@
 # Glossary
 
+## Accounting period
+
+A time window used to group financial activity. DERP uses one calendar month per period,
+chosen by a journal's accounting date, not when someone clicks Post. See [General Ledger](../src/finance/DERP.GL/README.md#accounting-periods).
+
+## Fiscal year
+
+The annual reporting cycle. DERP currently supports January 1 through December 31 with twelve
+monthly accounting periods. A different fiscal-year starting month or 4-4-5 calendar is not supported.
+
+## Period close and reopen
+
+Closing prevents new postings dated in a month. Reopening permits corrections through new
+journals. Both retain a reason and history. Closing does not change existing balances, certify
+subledger reconciliation or transfer profit into retained earnings.
+
+## Balance sheet
+
+A statement of assets, liabilities and equity at a date: what the business owns, owes and
+has left for its owners. It differs from a P&L, which describes activity over time.
+Financial-statement generation is not implemented yet.
+
+## Profit and loss (P&L)
+
+Also called an income statement: revenue minus expenses over a date range. Profit does not
+necessarily mean cash received, because invoices and payments can occur at different times.
+DERP does not yet generate this statement or automatically recognize inventory cost of goods sold.
+
+## Cash flow statement
+
+A statement explaining the change in cash over a date range, grouped into operating,
+investing and financing activities. A sale on credit can increase profit before any cash
+arrives; collecting that invoice increases cash later without creating new revenue.
+DERP does not yet generate or classify cash flow statements.
+
+
 ## Simulated freight receipt
 
 A retained test quote showing where an order will ship from/to, its carrier/service level and fixed charge.

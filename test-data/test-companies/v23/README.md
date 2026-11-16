@@ -42,6 +42,8 @@ size/color/design SKUs at MAIN (600 shirts total)**:
 ```sh
 mise run init
 mise run starter:v23
+# Explicit GL year setup before any financial posting (choose the year of your documents):
+mise run cli -- gl period create-year --year 2026 --command-id "$(uuidgen)" --actor demo-setup
 mise run web
 ```
 

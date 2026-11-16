@@ -49,6 +49,7 @@ public sealed partial class PurchasingAccountingTests
         contexts = ModuleContexts.CreateAll(connectionString);
         foreach (var context in contexts) await context.Database.MigrateAsync();
         source = NpgsqlDataSource.Create(connectionString);
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
         vendor = new Vendor("Original vendor");
         var vendors = contexts.OfType<VendorsDbContext>().Single(); vendors.Add(vendor); await vendors.SaveChangesAsync();
         item = new Item("Original item", 999m, stockingUnit: "KG");

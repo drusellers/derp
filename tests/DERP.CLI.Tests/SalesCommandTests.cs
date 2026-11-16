@@ -60,6 +60,7 @@ public sealed partial class SalesCommandPostgresTests
         connectionString = settings.ConnectionString;
         contexts = ModuleContexts.CreateAll(connectionString);
         foreach (var context in contexts) await context.Database.MigrateAsync();
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
         await Ok("customer", "create", "--number", "ACME", "--name", "Acme [one]");
         await Ok("item", "create", "--number", "WIDGET", "--name", "Widget", "--standard-price", "999");
         await Ok("location", "create", "--code", "MAIN", "--name", "Main stockroom");

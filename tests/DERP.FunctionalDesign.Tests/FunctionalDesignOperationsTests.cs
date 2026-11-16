@@ -34,6 +34,7 @@ public sealed partial class FunctionalDesignOperationsTests
         settings.Database = database; contexts = ModuleContexts.CreateAll(settings.ConnectionString);
         foreach (var context in contexts) await context.Database.MigrateAsync();
         source = NpgsqlDataSource.Create(settings.ConnectionString);
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(settings.ConnectionString);
         Gl.AddRange(new Account("1100", "AR", AccountType.Asset), new Account("1110", "Other AR", AccountType.Asset), new Account("1000", "Cash", AccountType.Asset),
             new Account("4000", "Revenue", AccountType.Revenue), new Account("4100", "Freight revenue", AccountType.Revenue), new Account("2200", "Tax", AccountType.Liability));
         await Gl.SaveChangesAsync();

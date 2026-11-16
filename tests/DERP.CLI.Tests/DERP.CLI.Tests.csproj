@@ -14,4 +14,7 @@
     <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
     <ProjectReference Include="../../src/hosts/DERP.CLI/DERP.CLI.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../AccountingPeriodTestSetup.cs" Link="AccountingPeriodTestSetup.cs" />
+  </ItemGroup>
 </Project>

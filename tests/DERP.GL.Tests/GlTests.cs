@@ -71,6 +71,7 @@ public sealed class GlPostgresTests
         var db = scope.ServiceProvider.GetRequiredService<GlDbContext>();
         await db.Database.EnsureDeletedAsync();
         await db.Database.EnsureCreatedAsync();
+        await DERP.Testing.AccountingPeriodTestSetup.CreateYear(ConnectionString);
     }
 
     [TearDown]

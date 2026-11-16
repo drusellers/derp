@@ -9,4 +9,7 @@
     <ProjectReference Include="../../src/configuration-data/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
     <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../AccountingPeriodTestSetup.cs" Link="AccountingPeriodTestSetup.cs" />
+  </ItemGroup>
 </Project>

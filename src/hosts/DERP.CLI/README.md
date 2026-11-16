@@ -1,5 +1,25 @@
 # DERP.CLI
 
+## Accounting periods
+
+Use an explicit connection and audit actor, as for other writes:
+
+```bash
+mise run cli -- gl period create-year --year 2026 --command-id "$(uuidgen)" --actor accountant
+mise run cli -- gl period list --year 2026 --json
+mise run cli -- gl period show <period-uuid>
+mise run cli -- gl period close <period-uuid> --version <version-uuid> --reason "January reviewed" --command-id <command-uuid> --actor accountant
+mise run cli -- gl period reopen <period-uuid> --version <new-version-uuid> --reason "Late vendor bill" --command-id <new-command-uuid> --actor accountant
+mise run cli -- gl period history --year 2026 --limit 100 --offset 0 --json
+```
+
+Retain each command UUID for exact retries; obtain current period/version UUIDs from list/show.
+The year starts with twelve Open months. Missing/Closed periods reject postings by accounting date,
+including process postings. Drafts remain editable; close warns about drafts but does not require
+their removal. Close/reopen retains reasons and does not change balances, certify reconciliation or
+generate financial statements. No permanent or year-end closing is implemented.
+
+
 ## Simulated freight
 
 `location create|update --address-json '{"name":"Warehouse","line1":"100 Example Lane","city":"Austin","region":"TX","postalCode":"78701","countryCode":"US"}'`

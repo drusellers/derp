@@ -23,7 +23,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | InventoryDbContext | inventory | items, item_measurement_profiles |
 | LocationsDbContext | locations | locations |
 | StockDbContext | stock | movements |
-| GlDbContext | gl | accounts, journal_entries, postings |
+| GlDbContext | gl | accounts, journal_entries, postings, accounting_periods, period_operations |
 | SalesDbContext | sales | sales_orders, sales_order_lines, sales_order_tax_calculations, sales_orders_tax, order_operations, line_schedules, shipments, shipment_lines |
 | PurchasingDbContext | purchasing | purchase_orders, purchase_order_lines, purchase_receipts, purchase_receipt_lines, purchase_operations, line_schedules, supplier_items |
 | ReceivablesDbContext | receivables | invoices, invoice_lines, invoice_taxes, receipts, receipt_applications |
@@ -32,6 +32,18 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | FunctionalDesignDbContext | functional_design | sessions, operations |
 
 The System context runs first and enables `vector` before `pg_search`; these are database-wide prerequisites. Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
+
+## Accounting periods
+
+GL `AccountingPeriods` adds immutable monthly calendar identities and retained operation receipts.
+SQL checks enforce calendar dates, unique year/month and valid transitions in receipts.
+At DateOnly extrema, the date checks also permit Npgsql's default infinity representation
+of 0001-01-01 and 9999-12-31, only for the corresponding boundary months.
+It seeds no year and performs no historical journal backfill. Create each needed year explicitly
+through `/finance/periods` or `gl period create-year` before new posting. Existing journals remain unchanged
+and readable. This development slice can be reviewed on a fresh disposable database; do not reset
+unrelated databases. Normal GL SaveChanges enforces posting eligibility/calendar/history retention;
+raw SQL and bulk changes are outside this supported application boundary.
 
 ## Order cash origin
 

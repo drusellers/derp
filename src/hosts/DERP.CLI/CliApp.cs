@@ -50,6 +50,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(new EdiCommands(input, output, error).Create());
         gl.Subcommands.Add(Accounts());
         gl.Subcommands.Add(Journals());
+        gl.Subcommands.Add(Periods());
         var asOf = Required("--as-of", "Inclusive accounting date (yyyy-MM-dd).");
         var trial = new Command("trial-balance", "Posted account balances, including inactive and zero-balance accounts.") { asOf };
         Bind(trial, false, async (db, parse, ct) =>

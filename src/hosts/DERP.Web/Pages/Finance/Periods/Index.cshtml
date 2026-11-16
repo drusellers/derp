@@ -1,0 +1,38 @@
+@page "/finance/periods"
+@model DERP.Web.Pages.Finance.Periods.IndexModel
+@{ ViewData["Title"] = "Accounting periods"; }
+<p class="eyebrow">General Ledger</p>
+<h1>Accounting periods</h1>
+<p>An accounting period groups activity by its accounting date. Each calendar year has twelve monthly periods.</p>
+<p>Closing a period blocks new postings dated in that month. It does not change balances or certify reconciliation. Reopen it with a reason to post corrections.</p>
+<form method="get" class="filters" autocomplete="off">
+    <label>Year <input asp-for="Year" autocomplete="off" type="number" min="1" max="9999" required /></label>
+    <button type="submit">View year</button>
+</form>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Year is >= 1 and <= 9999)
+{
+    @if (Model.Periods.Count == 0)
+    {
+        <p>No periods are configured for @Model.Year. Create the year before posting.</p>
+        <form method="post" autocomplete="off">
+            <input type="hidden" asp-for="Year" />
+            <input type="hidden" asp-for="CommandId" />
+            <button type="submit">Create year @Model.Year</button>
+        </form>
+    }
+    else
+    {
+        <table>
+            <caption>Accounting periods for @Model.Year</caption>
+            <thead><tr><th scope="col">Period</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+            @foreach (var period in Model.Periods)
+            {
+                <tr><td><a asp-page="./Details" asp-route-id="@period.Id">@period.Label</a></td><td>@period.StartDate.ToString("yyyy-MM-dd")</td><td>@period.EndDate.ToString("yyyy-MM-dd")</td><td>@period.Status</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+}
+<p class="muted">Financial statements and year-end closing entries are not implemented yet. Review posted balances in the <a asp-page="/Finance/TrialBalance">trial balance</a>.</p>

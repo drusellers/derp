@@ -27,6 +27,7 @@ public sealed partial class WebWriteTests
         try
         {
             foreach (var context in contexts) await context.Database.MigrateAsync();
+            await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
             var gl = contexts.OfType<GlDbContext>().Single();
             gl.AddRange(new Account("1000", "Cash", AccountType.Asset), new Account("1100", "AR", AccountType.Asset),
                 new Account("1200", "Inventory", AccountType.Asset), new Account("2000", "AP", AccountType.Liability),

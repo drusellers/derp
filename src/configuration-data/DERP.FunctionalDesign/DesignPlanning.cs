@@ -35,7 +35,7 @@ public static class DesignBindings
         "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
-        "erp-roles-and-contacts" => [],
+        "erp-roles-and-contacts" or "accounting-periods" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -45,9 +45,10 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "accounting-calendar" or "accounting-year" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "accounting-calendar" => kind == "single", "accounting-year" => kind == "text",
         "freight-catalog" => kind == "json", "freight-catalog-default" => kind == "text",
         "freight-provider" or "freight-service" => kind == "single",
         "freight-origin" => kind == "reference",
@@ -116,6 +117,20 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "accounting-calendar":
+                    items.Add(new(q.Id, answer.Value.GetString() == "calendar-months" ? "decision" : "blocked",
+                        "Only January–December with twelve calendar months is supported. This records intent, not a configuration override."));
+                    break;
+                case "accounting-year":
+                    var validYear = int.TryParse(answer.Value.GetString(), System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out var year) && year is >= 1 and <= 9999;
+                    var months = facts.References.Where(r => r.Kind == "accounting-period" && r.Number.StartsWith($"{year:D4}-", StringComparison.Ordinal)).ToArray();
+                    var complete = validYear && Enumerable.Range(1, 12).All(month => months.Count(r => r.Number == $"{year:D4}-{month:D2}") == 1);
+                    items.Add(new(q.Id, complete ? "ready" : "blocked", complete
+                        ? "All twelve periods exist. Closed months remain closed; this does not certify posting readiness or reconciliation."
+                        : validYear ? $"Create year {year} at Finance → Accounting periods or run 'gl period create-year --year {year} --command-id <UUID>', then refresh this plan."
+                            : "Enter a year from 1 to 9999 using digits only.", null, "/finance/periods"));
+                    break;
                 case "freight-catalog":
                     try
                     {
@@ -224,7 +239,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges" or "accounting-periods"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

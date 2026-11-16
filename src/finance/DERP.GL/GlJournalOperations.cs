@@ -23,6 +23,9 @@ public sealed class GlJournalOperations(GlDbContext db)
             .Select(a => a.Id).ToListAsync(cancellationToken);
         foreach (var idMissing in ids.Except(active))
             errors.Add($"Account '{idMissing}' does not exist or is inactive.");
+        if (journal.Status == JournalEntryStatus.Draft
+            && await GlPeriodEligibility.Preview(db, journal.AccountingDate, cancellationToken) is { } periodError)
+            errors.Add(periodError);
         var debit = journal.Postings.Sum(p => p.Debit);
         var credit = journal.Postings.Sum(p => p.Credit);
         return new(journal.Id, errors.Count == 0, debit, credit, debit - credit, errors);
