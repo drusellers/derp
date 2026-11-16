@@ -195,7 +195,7 @@ Manufacturing ERP ideas are welcome, but the long-term design should also suppor
 - Make invariants visible in code and database constraints.
 - Master-data identity uses a stable UUID surrogate primary key plus an editable unique string public key (for example `customer_number`). Default public keys come from PostgreSQL sequences with zero padding; explicit values and subsequent edits are allowed. Relationships target the UUID, never the editable public key. See `docs/master-data-identity.md`.
 - Prefer tests around accounting, posting, and subscription lifecycle behavior.
-- When adding .NET projects, ensure they are included in `derp.slnx`.
+- When adding .NET projects, ensure they are included in `derp.slnx`. Include a concise `<Description>` in the project file; Documentation → Modules generates its descriptions and direct dependency graph from MSBuild metadata.
 - Deployment migrations live in `DERP.Migrations`, with separate snapshots/history tables per module schema. Add migrations there when persistence models change; see `docs/database-migrations.md`. Use the standalone runner for application. Never apply initial migrations over EnsureCreated tables without an explicit baseline plan.
 - Add or update NUnit tests for new class libraries and module behavior.
 - Expected commands:

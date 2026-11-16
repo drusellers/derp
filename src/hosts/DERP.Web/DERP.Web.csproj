@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <Description>ASP.NET Core host for the Razor Pages interface, JSON API and development MCP endpoint.</Description>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**;ClientApp/test-results/**;ClientApp/playwright-report/**</DefaultItemExcludes>
@@ -48,6 +49,14 @@
     <Content Remove="wwwroot/dist/**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="$(IntermediateOutputPath)module-catalog.json" LogicalName="DERP.Web.ModuleCatalog.json" />
+  </ItemGroup>
+  <!-- Always evaluate metadata so added/removed projects and imported references stay current. -->
+  <Target Name="GenerateModuleCatalog" BeforeTargets="PrepareResources">
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)/../../../scripts/module-catalog.mjs&quot; &quot;$(MSBuildProjectDirectory)/../..&quot; &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)module-catalog.json&quot; &quot;$(Configuration)&quot;" />
+  </Target>
+
   <!-- Discover Mermaid's split chunks after the client build, including on a clean checkout. -->
   <Target Name="IncludeGraphClientAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildGraphClient">
     <ItemGroup>
@@ -58,7 +67,7 @@
   <Target Name="RestoreGraphClient" BeforeTargets="BuildGraphClient" Inputs="ClientApp/package.json;ClientApp/package-lock.json" Outputs="ClientApp/node_modules/.package-lock.json">
     <Exec WorkingDirectory="ClientApp" Command="npm ci --no-audit --no-fund" />
   </Target>
-  <Target Name="BuildGraphClient" BeforeTargets="PrepareForBuild" Inputs="@(GraphClientSource)" Outputs="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/elk-worker.min.js;wwwroot/dist/erd.js">
+  <Target Name="BuildGraphClient" BeforeTargets="PrepareForBuild" Inputs="@(GraphClientSource)" Outputs="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/elk-worker.min.js;wwwroot/dist/erd.js;wwwroot/dist/modules.js">
     <Exec WorkingDirectory="ClientApp" Command="npm run build" />
   </Target>
 

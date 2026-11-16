@@ -21,7 +21,7 @@ await build({
   legalComments: 'linked',
 });
 await build({
-  entryPoints: ['src/erd.ts'],
+  entryPoints: ['src/erd.ts', 'src/modules.ts'],
   bundle: true,
   splitting: true,
   minify: true,

@@ -10,7 +10,8 @@
         (Title: "Shared masters", Links: new[] { ("/MasterData/Customers/Index", "Customers"), ("/MasterData/Vendors/Index", "Vendors"), ("/MasterData/Items/Index", "Items"), ("/MasterData/Locations/Index", "Locations") }),
         (Title: "EDI", Links: new[] { ("/Edi/Index", "EDI setup"), ("/Edi/Partners/Index", "Trading partners"), ("/Edi/Documents", "X12 document support") }),
         (Title: "Setup", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/FunctionalDesign/Index", "Functional design"), ("/Onboarding/Index", "Company onboarding"), ("/Setup/DecisionGraphs", "Decision graphs") }),
-        (Title: "Learning", Links: new[] { ("/Configuration/Index", "Configuration"), ("/Setup/Roles", "ERP roles") })
+        (Title: "Learning", Links: new[] { ("/Configuration/Index", "Configuration"), ("/Setup/Roles", "ERP roles") }),
+        (Title: "Documentation", Links: new[] { ("/Setup/Modules", "Modules"), ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") })
     };
 }
 <nav class="workspace-nav" aria-label="Main navigation">
@@ -23,24 +24,6 @@
         <div class="nav-group">
             <p class="nav-heading">@group.Title</p>
             <ul>
-                @if (group.Title == "Learning")
-                {
-                    <li>
-                        <details open>
-                            <summary>Documentation</summary>
-                            <ul>
-                                @foreach (var (page, label) in new[] { ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") })
-                                {
-                                    var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
-                                    var section = page == "/Setup/Erd" && (currentPage.StartsWith("/Setup/Erd/", StringComparison.OrdinalIgnoreCase)
-                                        || exact && ViewContext.RouteData.Values["assemblyName"] is not null);
-                                    string? current = section ? "location" : exact ? "page" : null;
-                                    <li><a asp-page="@(page)" asp-route-assemblyName="@(page == "/Setup/Erd" ? "" : null)" aria-current="@current">@label</a></li>
-                                }
-                            </ul>
-                        </details>
-                    </li>
-                }
                 @foreach (var (page, label) in group.Links)
                 {
                     var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);

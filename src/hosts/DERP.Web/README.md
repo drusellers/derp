@@ -7,6 +7,19 @@ Set `DERP_ONBOARDING_COMPANY_ID` to an explicit stable nonempty UUID before star
 
 ASP.NET Core host for DERP's Razor Pages UI and JSON API.
 
+## Module documentation
+
+Documentation → Modules (`/setup/modules`) shows the direct project dependency graph and a
+short module directory. Hosts are optional. The web build evaluates all projects under
+`src/<category>/<project>/<project>.csproj` with MSBuild and embeds the catalog; deployed
+servers do not need the source tree. Dependencies come from evaluated `ProjectReference`
+items, not compiler-pruned assembly references. Descriptions come from each project's
+`<Description>` property. Add that property when adding a module; a missing description
+fails catalog generation. The catalog reflects the build configuration, not runtime loading,
+database foreign keys or business-process flow. External packages and transitive-only edges
+are not shown. Diagram rendering is progressive enhancement; the directory includes direct
+dependency links without JavaScript.
+
 ## Razor Pages — dev/test workbench
 
 - `/` — application home (Overview), unchanged by the selected role.
