@@ -1,4 +1,11 @@
 .modules-viewport { overflow: auto; max-block-size: 75vh; margin-block: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-default); background: var(--surface-1); }
+/* Override Mermaid's generated palette with live theme tokens (no re-render needed). */
+#modules-diagram .node rect { fill: var(--surface-1) !important; stroke: var(--border-strong) !important; }
+#modules-diagram .cluster rect { fill: var(--surface-2) !important; stroke: var(--border-strong) !important; }
+#modules-diagram svg text,
+#modules-diagram svg text * { fill: var(--text-on-surface-1) !important; }
+#modules-diagram .flowchart-link { stroke: var(--text-secondary) !important; }
+#modules-diagram marker path { fill: var(--text-secondary) !important; stroke: var(--text-secondary) !important; }
 .module-entry { margin-block: var(--space-4); scroll-margin-block-start: var(--space-4); }
 .module-entry h4 { margin-block-end: var(--space-2); }
 .module-entry p { margin-block: var(--space-2); overflow-wrap: anywhere; }

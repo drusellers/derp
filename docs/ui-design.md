@@ -448,6 +448,25 @@ remain keyboard accessible; shared surface/text tokens support both themes.
 requests. `ClientApp/browser-tests/erd.spec.ts` covers Mermaid rendering, subgraphs, zoom,
 320/768/1440 viewport containment in both themes and no-JavaScript definitions/source.
 
+## Mermaid diagrams and light/dark mode
+
+Mermaid's `base` theme is not the application's active theme: it emits fixed light
+fills and dark strokes into SVG. Changing the page background alone leaves bright
+clusters and nearly invisible dependency arrows in dark mode.
+
+Style generated SVG with page-scoped semantic CSS tokens, overriding Mermaid's
+generated rules where needed. Cover node and cluster fills/borders, SVG text
+(including nested tspans), edge strokes, and marker fills/strokes. Flowchart
+arrowheads are filled; ERD cardinality markers are intentionally unfilled.
+The module graph (`wwwroot/css/modules.css`) follows this pattern alongside the ERD.
+Live CSS tokens follow both the system preference and the saved header toggle
+without re-rendering the graph or resetting zoom.
+
+For each Mermaid view, browser-test actual computed SVG colors in both light and
+dark modes, including switching themes after rendering. Check fills, labels, edges
+and markers—not just the surrounding panel—and retain zoom/navigation coverage.
+Do not rely on a one-time `prefers-color-scheme` check or Mermaid's default palette.
+
 ## Verification
 
 Open Work's 12 browser checks passed at 320/390/768/1440 widths in light and dark themes,
