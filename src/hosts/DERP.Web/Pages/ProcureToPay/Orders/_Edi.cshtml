@@ -1,0 +1,20 @@
+@model DERP.Web.Pages.ProcureToPay.Orders.DetailsModel
+<section aria-labelledby="purchase-order-edi-title">
+    <h2 id="purchase-order-edi-title">Vendor EDI</h2>
+    @if (Model.EdiPartner is { } profile)
+    {
+        <p>Trading partner: <a asp-page="/Edi/Partners/Edit" asp-route-id="@profile.Id" asp-route-OrderId="@Model.Order.Id">@profile.Code · @profile.Name</a>.</p>
+        @if (Model.EdiBlocker is { } blocker)
+        {
+            <p class="notice">@blocker <a asp-page="/Edi/Partners/Edit" asp-route-id="@profile.Id" asp-route-OrderId="@Model.Order.Id">Review trading partner setup</a>.</p>
+        }
+        else
+        {
+            <p><a asp-page="/Edi/PurchaseOrders/X12" asp-route-id="@Model.Order.Id">View X12 doc</a> · 850 test preview only — no document is sent.</p>
+        }
+    }
+    else
+    {
+        <p class="notice">This vendor is not an EDI trading partner. <a asp-page="/Edi/Partners/Edit" asp-route-vendorId="@Model.Order.VendorId" asp-route-OrderId="@Model.Order.Id">Set up this vendor as an EDI trading partner</a>.</p>
+    }
+</section>

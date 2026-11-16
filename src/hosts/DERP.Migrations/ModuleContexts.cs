@@ -1,3 +1,4 @@
+using DERP.EdiIntegration;
 using DERP.Configuration;
 using DERP.Llm;
 using DERP.FunctionalDesign;
@@ -41,6 +42,7 @@ public static class ModuleContexts
         new DERP.PaymentTerms.PaymentTermsDbContext(Options<DERP.PaymentTerms.PaymentTermsDbContext>(DERP.PaymentTerms.PaymentTermsDbContext.Schema, connectionString)),
         new CustomersDbContext(Options<CustomersDbContext>(CustomersDbContext.Schema, connectionString)),
         new VendorsDbContext(Options<VendorsDbContext>(VendorsDbContext.Schema, connectionString)),
+        new EdiDbContext(Options<EdiDbContext>(EdiDbContext.Schema, connectionString)),
         new InventoryDbContext(Options<InventoryDbContext>(InventoryDbContext.Schema, connectionString)),
         new LocationsDbContext(Options<LocationsDbContext>(LocationsDbContext.Schema, connectionString)),
         new StockDbContext(Options<StockDbContext>(StockDbContext.Schema, connectionString)),
@@ -92,6 +94,11 @@ public sealed class CustomersContextFactory : IDesignTimeDbContextFactory<Custom
 {
     public CustomersDbContext CreateDbContext(string[] args) =>
         new(ModuleContexts.Options<CustomersDbContext>(CustomersDbContext.Schema));
+}
+
+public sealed class EdiContextFactory : IDesignTimeDbContextFactory<EdiDbContext>
+{
+    public EdiDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<EdiDbContext>(EdiDbContext.Schema));
 }
 
 public sealed class VendorsContextFactory : IDesignTimeDbContextFactory<VendorsDbContext>

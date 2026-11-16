@@ -1,0 +1,14 @@
+@page "/edi"
+@{ ViewData["Title"] = "EDI setup"; }
+<h1>EDI setup</h1>
+<p>Electronic data interchange (EDI) uses agreed identifiers and document formats to exchange business documents. A trading partner profile records that agreement; saving one does not activate a connection.</p>
+<h2>Set up a vendor</h2>
+<ol>
+    <li>Choose an existing active vendor and obtain both sides' ISA and GS identifiers.</li>
+    <li><a asp-page="/Edi/Partners/Index">Maintain trading partners</a> — link one profile per vendor, agree the versions and enable transaction set 850 for purchase orders.</li>
+    <li>Open the vendor's purchase order and choose <strong>View X12 doc</strong> to inspect a limited 005010 test preview.</li>
+</ol>
+<p><a asp-page="/Edi/Partners/Import">Import existing local profiles</a> only after reviewing the source catalog. Imported profiles need an explicit vendor assignment.</p>
+<h2>Know the limits</h2>
+<p><a asp-page="/Edi/Documents">X12 document support</a> distinguishes generic envelope checks from the demo PO mapping and future documents.</p>
+<p>Preview only — do not send. There is no delivery, durable document history, acknowledgment automation or partner-guide certification. Customer and sales-order integration comes later.</p>

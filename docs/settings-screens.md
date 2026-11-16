@@ -155,3 +155,8 @@ LLM policy is more than settings: `DERP.Llm` owns schema `llm` for durable catal
 The management section is nested under Setup with overview, provider, model/price and profile subitems. Browsing is database-only; refresh explicitly through `llm catalog refresh`. Paid diagnostics select an approved saved model, require independent `TestLlmConnection` authorization and antiforgery, and retain bounded public-HTTPS-only transport without retries. Saving policy never calls inference.
 
 FDD v3 records reviewed policy intent only; v1/v2 retain legacy provider-preference mappings, not profile defaults. No automatic model approval or default backfill. See [LLM management](llm-management.md) for operations, migration and security boundaries.
+
+
+## EDI vendor setup
+
+`/edi` owns EDI navigation, trading-partner maintenance and the X12 support guide. This is domain-owned setup in `edi.partners`, not Configuration key editing. `DERP.EdiIntegration.PartnerOperations` owns authorized, audited, optimistic saves and atomic explicit imports; vendor links are UUID-based and unique. PO and vendor records link to contextual enrollment. FDD `edi-partner-enrollment` v2 records review intent only; v1 stays unchanged. See [integration limits](../src/integrations/DERP.EdiIntegration/README.md).

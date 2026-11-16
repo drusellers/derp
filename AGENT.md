@@ -132,7 +132,7 @@ DERP.Planning owns pure ShortagePolicy and authorized read-only PreviewShortages
 
 ### EDI
 
-`DERP.EDI` is a dependency-free generic X12 text codec and trading-partner profile library. The existing `DERP.CLI` hosts commands under `edi`; do not add a separate EDI CLI project. Current scope is file/stdin/stdout reading, writing and envelope validation, not transaction implementation-guide validation or ERP processing. Profiles are file-based for now; no migrations or transport credentials. Business modules must not depend on EDI. VAN/FTP/AS2 and durable processing are deferred. Maintain the future transaction-set checklist in `src/integrations/DERP.EDI/README.md`; generic round-tripping does not count as typed document support.
+`DERP.EDI` is a dependency-free generic X12 text codec and trading-partner profile library. The existing `DERP.CLI` hosts commands under `edi`; do not add a separate EDI CLI project. Current scope is file/stdin/stdout reading, writing and envelope validation, not transaction implementation-guide validation or ERP processing. Portable CLI profiles remain file-based; web vendor enrollment belongs to `DERP.EdiIntegration` in schema `edi` with explicit legacy-catalog import. `/edi` groups partner setup and X12 support. One profile links to one vendor; customers/sales orders are deferred. PO 850 output is a bounded 005010 test-only preview with fixed demo control numbers, not full typed support, delivery or guide certification. No transport credentials. Business modules must not depend on EDI. VAN/FTP/AS2 and durable processing are deferred. Maintain the future transaction-set checklist in `src/integrations/DERP.EDI/README.md`; generic round-tripping does not count as typed document support.
 
 ### Common PGRest Capability
 

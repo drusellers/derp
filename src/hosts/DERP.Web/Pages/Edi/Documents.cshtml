@@ -4,7 +4,7 @@
 <h1>EDI X12 document support</h1>
 <p>Electronic data interchange (EDI) exchanges structured business documents between trading partners.
     X12 defines transaction sets such as purchase orders (850) and invoices (810).</p>
-<p><a asp-page="/Edi/Partners/Index">Maintain trading partners</a></p>
+<p><a asp-page="/Edi/Index">EDI setup</a> · <a asp-page="/Edi/Partners/Index">Maintain trading partners</a></p>
 <h2>Supported now: generic text and envelope checks</h2>
 <ul>
     <li>Read and write one ISA/IEA interchange with GS/GE groups and ST/SE transactions, for interchange versions 00401 and later.</li>
@@ -13,20 +13,24 @@
     <li>Check identifiers, versions, test/production usage and transaction allowlists against a partner profile using the CLI.</li>
 </ul>
 <p>Generic round-tripping is not document-specific support. A successful envelope check does not prove that the
-    transaction contents follow X12 rules or a partner's implementation guide. No transaction set currently has typed reading,
+    transaction contents follow X12 rules or a partner's implementation guide. No transaction set currently has complete typed reading,
     writing, guide validation or ERP processing.</p>
-<h2>Not implemented: document-specific support</h2>
+<h2>Available: limited outbound purchase-order 850 demo preview</h2>
+<p>Vendor-linked active profiles permitting 850 with ISA 00501 / GS 005010 can preview current PO numbers, dates, ordered quantities, supported stocking units, agreed costs and retained vendor item references. Open the purchase order and choose View X12 doc.</p>
+<p>Preview only — do not send. Every preview uses T (test), regardless of the saved usage indicator, and fixed demonstration control numbers. There is no durable outbound document or production allocation. No currency, addresses or delivery dates are invented.</p>
+<p>This is a bounded outbound demo mapping, not a typed inbound reader, complete 850 implementation, partner-guide validation or ERP ingestion. Unsupported versions and units are rejected, not guessed.</p>
+<h2>Not implemented: full document-specific support</h2>
 @foreach (var group in X12SupportCatalog.Documents.GroupBy(x => x.Area))
 {
     <h3>@group.Key</h3>
     <div class="table-scroll">
         <table>
-            <caption>@group.Key — all listed documents are not implemented</caption>
+            <caption>@group.Key — full typed support remains unimplemented (850 has an outbound demo preview)</caption>
             <thead><tr><th scope="col">Code</th><th scope="col">Document</th><th scope="col">Typed support / ERP processing</th></tr></thead>
             <tbody>
             @foreach (var document in group)
             {
-                <tr><td>@document.Code</td><td>@document.Name</td><td>Not implemented / Not implemented</td></tr>
+                <tr><td>@document.Code</td><td>@document.Name</td><td>@(document.Code == "850" ? "Limited outbound demo only / No inbound processing" : "Not implemented / Not implemented")</td></tr>
             }
             </tbody>
         </table>
@@ -38,5 +42,5 @@
 <p>There is no VAN, FTP/SFTP or AS2 delivery, automated polling, inbox/outbox, duplicate detection, control-number allocation,
     automatic acknowledgment generation or ERP document creation/posting. Binary BIN/BDS segments and concatenated interchanges are rejected.</p>
 <h2>Next step</h2>
-<p>Record an offline partner profile, then export it for manual CLI envelope validation. Agree the transaction version and
+<p>Link a vendor trading-partner profile, then inspect a PO test preview or export the portable profile for manual CLI envelope validation. Agree the transaction version and
     partner implementation guide before planning a typed integration. A technical acknowledgment (997/999) is not business acceptance (855).</p>

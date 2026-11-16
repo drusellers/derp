@@ -5,9 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.MasterData.Vendors;
 
-public sealed class EditModel(VendorsDbContext db) : WritePageModel
+public sealed class EditModel(VendorsDbContext db, DERP.EdiIntegration.PartnerOperations edi) : WritePageModel
 {
     public Guid? Id { get; private set; }
+    public DERP.EdiIntegration.PartnerEnrollment? EdiPartner { get; private set; }
     [BindProperty] public MasterInput Input { get; set; } = new();
     public sealed class MasterInput
     {
@@ -27,6 +28,7 @@ public sealed class EditModel(VendorsDbContext db) : WritePageModel
         if (id is null) { Input.NewId = Guid.NewGuid(); return Page(); }
         var row = await db.Vendors.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
         if (row is null) return NotFound();
+        EdiPartner = await edi.ForVendor(row.Id, ct);
         Input = new() { Number = row.Number, Name = row.Name, Version = row.Version, ContactName = row.ContactName, Email = row.Email, Phone = row.Phone, IsActive = row.IsActive };
         return Page();
     }
@@ -36,6 +38,7 @@ public sealed class EditModel(VendorsDbContext db) : WritePageModel
         Id = id;
         var row = id is null ? null : await db.Vendors.SingleOrDefaultAsync(a => a.Id == id, ct);
         if (id is not null && row is null) return NotFound();
+        if (id is { } vendorId) EdiPartner = await edi.ForVendor(vendorId, ct);
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {

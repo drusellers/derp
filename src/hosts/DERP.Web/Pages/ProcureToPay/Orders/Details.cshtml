@@ -90,6 +90,7 @@ else
 @if (!Model.BillingWorkspace)
 {
 <div id="order-workspace" tabindex="-1">
+<partial name="_Edi" model="Model" />
 @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
 <partial name="_OrderFinancialAction" model="Model.Workspace" />
 </div>
@@ -169,6 +170,7 @@ else
 @if (Model.BillingWorkspace)
 {
 <div id="order-workspace" tabindex="-1">
+<partial name="_Edi" model="Model" />
 @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
 <partial name="_OrderFinancialAction" model="Model.Workspace" />
 </div>

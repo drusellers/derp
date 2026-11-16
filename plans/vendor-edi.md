@@ -47,7 +47,7 @@
 - New `src/integrations/DERP.EdiIntegration/`: project, enrollment entity/configuration, `EdiDbContext`, DI, setup/import/query operations and demo 850 mapper/preview service, README.
 - `derp.slnx`; `src/hosts/DERP.Web/{DERP.Web.csproj,Program.cs}`; `src/hosts/DERP.Migrations/{DERP.Migrations.csproj,ModuleContexts.cs,Migrations/Edi/}`.
 - `src/hosts/DERP.Web/Pages/Edi/Index.cshtml{,.cs}` (new), `Partners/{Index,Edit}.cshtml{,.cs}`, `Partners/Import.cshtml{,.cs}` (new), `PurchaseOrders/X12.cshtml{,.cs}` (new), `Documents.cshtml`.
-- `src/hosts/DERP.Web/Pages/Shared/_Navigation.cshtml`; `Pages/ProcureToPay/Orders/Details.cshtml{,.cs}`; `Pages/MasterData/Vendors/Edit.cshtml{,.cs}`.
+- `src/hosts/DERP.Web/Pages/Shared/_Navigation.cshtml`; `Pages/ProcureToPay/Orders/Details.cshtml{,.cs}` and `_Edi.cshtml`; `Pages/MasterData/Vendors/Edit.cshtml{,.cs}`.
 - `src/configuration-data/DERP.FunctionalDesign/Definitions/edi-partner-enrollment-v2.md` (new); preserve existing v1. Update FDD catalog/binding tests as required by version discovery.
 - New `tests/DERP.EdiIntegration.Tests/`; `tests/DERP.Web.Tests/EdiWebTests.cs`, PO/vendor tests and database fixtures; `tests/DERP.Migrations.Tests/`; FDD tests; browser test under `src/hosts/DERP.Web/ClientApp/browser-tests/`.
 - `src/integrations/DERP.EDI/README.md`, `src/README.md`, `AGENT.md`, `docs/{database-migrations,glossary,settings-screens,purchase-to-pay}.md`. No change to generic CLI serialization contracts.
@@ -64,11 +64,18 @@
 ## Steps
 - [x] Confirm scope and inspect existing codec, profile editor, PO data, persistence and migration patterns.
 - [x] Resolve demo version/guide and explicit legacy-file import.
-- [ ] Add integration project, database model/constraints, setup boundaries and reviewed migration/snapshot.
-- [ ] Port partner maintenance/export to the database; add explicit atomic legacy import.
-- [ ] Add EDI overview/navigation, vendor role/linkage and contextual enrollment/return flow.
-- [ ] Add bounded demo mapper and read-only PO view/download with clear blocker states.
-- [ ] Add tests, versioned FDD and documentation; preserve unrelated working-tree changes.
+- [x] Add integration project, database model/constraints, setup boundaries and reviewed migration/snapshot.
+- [x] Port partner maintenance/export to the database; add explicit atomic legacy import.
+- [x] Add EDI overview/navigation, vendor role/linkage and contextual enrollment/return flow.
+- [x] Add bounded demo mapper and read-only PO view/download with clear blocker states.
+- [x] Add tests, versioned FDD and documentation; preserve unrelated working-tree changes.
+
+## Implementation results
+- Added `DERP.EdiIntegration`, PostgreSQL migration, vendor enrollment/import, EDI navigation and contextual PO/vendor links, and read-only demo 850 view/download. The EDI panel is the first content at `#order-workspace` in both funding and billing modes.
+- Build succeeds. Passing checks: integration 18, codec 38, CLI EDI 5, FDD document tests 18, migrations 4, targeted web/navigation 16, browser 2 (JavaScript on/off; mobile/desktop and light/dark).
+- Full web suite: 584 passed / 8 failed (592 total). All eight failures reproduced on untouched HEAD: autocomplete convention, two empty planning-page cases, and five older purchasing/planning assertions. No unrelated fixes included.
+- Reviewed generated idempotent SQL, verified fresh install/reapply on disposable databases, applied the additive migration to the selected local worktree database, and restarted port 5263. Requested PO and `/edi`, `/edi/partners/edit` return 200; browser screenshots confirm the PO enrollment callout is visible immediately at `#order-workspace` for its currently unlinked vendor. No real partner enrollment/import was performed.
+- Browser review uses the separate `derp_edi_browser_review` database; no reset of the user database. Temporary baseline worktrees were removed.
 
 ## Verification
 - Unit/DB tests: role/FK/check/uniqueness constraints (including simultaneous duplicate links/codes), stale updates, authorization denial, audit stamps, retention/deactivation and unchanged portable JSON export. Imported profiles stay unlinked until explicitly assigned.

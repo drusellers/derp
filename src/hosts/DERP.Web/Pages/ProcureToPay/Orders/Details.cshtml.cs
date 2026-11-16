@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Orders;
 public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partners, InventoryDbContext items,
     LocationsDbContext locations, WebProcesses processes, TimeProvider clock,
-    DERP.PaymentTerms.PaymentTermOperations paymentTerms) : WritePageModel
+    DERP.PaymentTerms.PaymentTermOperations paymentTerms, DERP.EdiIntegration.PartnerOperations edi) : WritePageModel
 {
     public PurchaseOrder Order { get; private set; } = null!;
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
@@ -20,6 +20,10 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         : null;
     public string PartnerName { get; private set; } = "";
     public string VendorNumber { get; private set; } = "";
+    public DERP.EdiIntegration.PartnerEnrollment? EdiPartner { get; private set; }
+    public string? EdiBlocker => EdiPartner is null ? null
+        : DERP.EdiIntegration.Demo850.Blocker(EdiPartner.Profile(), EdiPartner.IsActive)
+            ?? (Order.Lines.Count == 0 ? "Add at least one purchase order line before previewing." : null);
     public bool LogisticsReady => Order.Status == PurchaseOrderStatus.Accepted && Credit.ReleaseAllowed;
     public bool BillingWorkspace => Finance.Action is "PostInvoice" or "CancelInvoice" or "ApplyCash"
         || (Finance.Action is null && Flow.Receiving == "FullyReceived");
@@ -307,6 +311,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         PaymentTerms = await paymentTerms.List(ct);
         var vendor = await partners.Vendors.AsNoTracking().Where(p => p.Id == Order.VendorId).Select(p => new { p.Name, p.Number }).SingleAsync(ct);
         PartnerName = vendor.Name; VendorNumber = vendor.Number;
+        EdiPartner = await edi.ForVendor(Order.VendorId, ct);
         var ids = Order.Lines.Select(l => l.ItemId).ToArray();
         ItemLabels = await items.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Number + " · " + i.Name, ct);
         var workflow = await processes.Purchasing(false, ct);

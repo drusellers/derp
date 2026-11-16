@@ -11,6 +11,20 @@
 {
     <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-VendorNumber="@Model.Input.Number">Vendor items and prices</a></p>
 }
+@if (Model.Id is { } vendorId)
+{
+    <section aria-labelledby="vendor-edi-title">
+        <h2 id="vendor-edi-title">EDI trading partner</h2>
+        @if (Model.EdiPartner is { } profile)
+        {
+            <p>Vendor trading partner: <a asp-page="/Edi/Partners/Edit" asp-route-id="@profile.Id" asp-route-ReturnToVendor="true">@profile.Code · @profile.Name</a> · @(profile.IsActive ? "Active profile — no delivery" : "Inactive profile").</p>
+        }
+        else
+        {
+            <p class="notice">This vendor is not an EDI trading partner. <a asp-page="/Edi/Partners/Edit" asp-route-vendorId="@vendorId" asp-route-ReturnToVendor="true">Set up this vendor as an EDI trading partner</a>.</p>
+        }
+    </section>
+}
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" class="editor" autocomplete="off">
     <input asp-for="Input.NewId" type="hidden" />

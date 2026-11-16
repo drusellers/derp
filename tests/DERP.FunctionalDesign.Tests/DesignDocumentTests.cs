@@ -55,10 +55,11 @@ public sealed class DesignDocumentTests
         Assert.That(changed.Fingerprint, Is.Not.EqualTo(plan.Fingerprint));
     }
 
-    [Test]
-    public void Edi_enrollment_records_reviewed_intent_without_creating_profiles_or_enabling_transport()
+    [TestCase(1)]
+    [TestCase(2)]
+    public void Edi_enrollment_records_reviewed_intent_without_creating_profiles_or_enabling_transport(int version)
     {
-        var definition = DesignCatalog.Get("edi-partner-enrollment", 1);
+        var definition = DesignCatalog.Get("edi-partner-enrollment", version);
         Assert.That(definition.Questions.Select(q => q.Id),
             Is.EqualTo(new[] { "partner-identifiers", "envelope-and-documents", "storage-and-verification" }));
         Assert.That(definition.Questions.All(q => q.Binding == "review-note" && q.Markdown.Contains("Mapping notes:")), Is.True);

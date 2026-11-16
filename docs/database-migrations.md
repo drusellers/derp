@@ -19,6 +19,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers, ship_tos, bill_tos |
 | VendorsDbContext | vendors | vendors |
+| EdiDbContext | edi | partners (vendor-linked profiles and unlinked legacy imports) |
 | InventoryDbContext | inventory | items, item_measurement_profiles |
 | LocationsDbContext | locations | locations |
 | StockDbContext | stock | movements |
@@ -227,3 +228,8 @@ dotnet test
 ```
 
 Set `DERP_MIGRATIONS_TEST_POSTGRES_CONNECTION_STRING` to override the test PostgreSQL host/login. Its database component is ignored: migration tests create their own unique database names. The login needs CREATE/DROP DATABASE permission.
+
+
+## Vendor EDI enrollment
+
+EdiDbContext owns schema `edi` and runs after Vendors. `EdiVendorPartners` adds audited/versioned partner profiles, owned envelope fields and allowlist, Vendor/Unlinked role checks, a restrictive vendor FK and unique code/non-null vendor indexes. No profiles are seeded or files imported. Apply explicitly before deploying the new web setup. `/edi/partners/import` separately previews/confirms the legacy local catalog; it never changes source files. Down removes enrollment data: back up the company database first. No purchasing/order tables or control-number sequences change.

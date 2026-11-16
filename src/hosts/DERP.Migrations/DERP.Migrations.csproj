@@ -15,6 +15,7 @@
     <ProjectReference Include="../../platform/DERP.IAM/DERP.IAM.csproj" />
     <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
     <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />
     <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
     <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
     <ProjectReference Include="../../supply-chain/DERP.Stock/DERP.Stock.csproj" />

@@ -8,6 +8,7 @@ public sealed class WorkspaceLayoutTests
     [TestCase("/", "/", "page")]
     [TestCase("/open-work?role=accounting", "/open-work", "page")]
     [TestCase("/setup/decision-graphs", "/setup/decision-graphs", "page")]
+    [TestCase("/edi", "/edi", "page")]
     [TestCase("/edi/documents", "/edi/documents", "page")]
     [TestCase("/finance", "/finance", "page")]
     [TestCase("/finance/journals/new", "/finance/journals", "location")]
@@ -40,13 +41,14 @@ public sealed class WorkspaceLayoutTests
             Assert.That(navigation.Value, Does.Match("""(?s)>Locations</a>.*?<hr class="nav-divider"\s*/?>\s*<div class="nav-group">\s*<p class="nav-heading">Setup</p>"""));
             var masters = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Shared masters</p>(.*?)</div>""").Value;
             var setup = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Setup</p>(.*?)</div>""").Value;
+            var edi = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">EDI</p>(.*?)</div>""").Value;
             Assert.Multiple(() =>
             {
-                Assert.That(masters, Does.Contain("href=\"/edi/partners\"").And.Contain(">Trading partners</a>"));
-                Assert.That(masters, Does.Not.Contain("/edi/documents"));
-                Assert.That(setup, Does.Contain("href=\"/edi/documents\"").And.Contain(">EDI X12 document support</a>"));
-                Assert.That(setup, Does.Not.Contain("/edi/partners"));
-                Assert.That(navigation.Value, Does.Not.Contain("<p class=\"nav-heading\">EDI</p>"));
+                Assert.That(edi, Does.Contain("href=\"/edi\"").And.Contain(">EDI setup</a>"));
+                Assert.That(edi, Does.Contain("href=\"/edi/partners\"").And.Contain(">Trading partners</a>"));
+                Assert.That(edi, Does.Contain("href=\"/edi/documents\"").And.Contain(">X12 document support</a>"));
+                Assert.That(masters, Does.Not.Contain("/edi/"));
+                Assert.That(setup, Does.Not.Contain("/edi/"));
             });
             var activeLinks = Regex.Matches(navigation.Value, """<a\b[^>]*aria-current="[^"]+"[^>]*>""");
             Assert.That(activeLinks.Count, Is.EqualTo(1));

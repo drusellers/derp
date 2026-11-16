@@ -67,7 +67,7 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
     SerilogConfiguration.Configure(loggerConfiguration, context.Configuration, context.HostingEnvironment, logLevelSwitches));
 
 builder.Services.AddDerpEmail(builder.Configuration);
-builder.Services.AddSingleton(new DERP.EDI.TradingPartnerFileStore(
+builder.Services.AddSingleton(new DERP.EdiIntegration.LegacyCatalog(
     Path.Combine(builder.Environment.ContentRootPath, "App_Data", "edi")));
 builder.Services.AddScoped<EmailSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.SalesPostingSettingsOperations>();
@@ -115,6 +115,8 @@ builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
 });
 builder.Services.AddRazorPages(options =>
 {
+    options.Conventions.AddFolderApplicationModelConvention("/Edi", model =>
+        model.Filters.Add(new DERP.Web.Pages.Edi.EdiAuthorizationFilter()));
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
     options.Conventions.AddPageRoute("/MasterData/Customers/Edit", "/master-data/customers/new");
     options.Conventions.AddPageRoute("/MasterData/Vendors/Edit", "/master-data/vendors/new");
@@ -140,6 +142,8 @@ builder.Services.AddDerpGl(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddScoped<GlReports>();
 builder.Services.AddDerpCustomers(options =>
+    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
+DERP.EdiIntegration.EdiServiceCollectionExtensions.AddDerpEdiIntegration(builder.Services, options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpVendors(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);

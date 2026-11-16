@@ -1,15 +1,24 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using DERP.EDI;
+using DERP.EdiIntegration;
+using DERP.Vendors;
+using DERP.Purchasing;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Edi.Partners;
 
-public sealed class EditModel(TradingPartnerFileStore store) : PageModel
+public sealed class EditModel(PartnerOperations operations, VendorsDbContext vendors, PurchasingDbContext purchasing) : WritePageModel
 {
     public Guid? Id { get; private set; }
-    public TradingPartnerEnrollment? Current { get; private set; }
+    public PartnerEnrollment? Current { get; private set; }
+    public string? VendorLabel { get; private set; }
+    public IReadOnlyList<SelectListItem> Vendors { get; private set; } = [];
+    [BindProperty] public Guid VendorId { get; set; }
+    [BindProperty(SupportsGet = true)] public Guid? OrderId { get; set; }
+    [BindProperty(SupportsGet = true)] public bool ReturnToVendor { get; set; }
     [BindProperty] public PartnerInput Input { get; set; } = new();
     [TempData] public string? SavedMessage { get; set; }
 
@@ -32,13 +41,45 @@ public sealed class EditModel(TradingPartnerFileStore store) : PageModel
         public bool IsActive { get; set; } = true;
     }
 
-    public IActionResult OnGet(Guid? id)
+
+    private async Task<bool> Load(Guid? id, CancellationToken ct)
     {
         Id = id;
-        if (id is null) { Input.NewId = Guid.NewGuid(); return Page(); }
-        Current = store.List().SingleOrDefault(x => x.Partner.Id == id);
-        if (Current is null) return NotFound();
-        var p = Current.Partner;
+        Current = id is null ? null : await operations.Get(id.Value, ct);
+        if (id is not null && Current is null) return false;
+        if (Current?.VendorId is { } linked) VendorId = linked;
+        await operations.Require("ListVendors", Guid.Empty, ct);
+        var rows = await vendors.Vendors.AsNoTracking().Where(v => v.IsActive || v.Id == VendorId)
+            .OrderBy(v => v.Id == VendorId ? 0 : 1).ThenBy(v => v.Number).Take(200).ToListAsync(ct);
+        foreach (var row in rows) await operations.Require("ReadVendor", row.Id, ct);
+        Vendors = rows.Select(v => new SelectListItem($"{v.Number} · {v.Name}" + (v.IsActive ? "" : " (inactive)"), v.Id.ToString())).ToArray();
+        VendorLabel = rows.SingleOrDefault(v => v.Id == VendorId) is { } vendor ? $"{vendor.Number} · {vendor.Name}" : null;
+        if (OrderId is { } orderId)
+        {
+            await operations.Require("ReadPurchaseOrder", orderId, ct);
+            if (!await purchasing.PurchaseOrders.AnyAsync(o => o.Id == orderId && o.VendorId == VendorId, ct)) return false;
+        }
+        return true;
+    }
+
+    public async Task<IActionResult> OnGetAsync(Guid? id, Guid? vendorId, CancellationToken ct)
+    {
+        VendorId = vendorId ?? Guid.Empty;
+        if (id is null && VendorId != Guid.Empty && await operations.ForVendor(VendorId, ct) is { } existing)
+            return RedirectToPage("./Edit", new { id = existing.Id, OrderId, ReturnToVendor });
+        if (!await Load(id, ct)) return NotFound();
+        if (Current is null)
+        {
+            Input.NewId = Guid.NewGuid();
+            if (VendorId != Guid.Empty)
+            {
+                var vendor = await vendors.Vendors.AsNoTracking().SingleOrDefaultAsync(v => v.Id == VendorId, ct);
+                if (vendor is null) return NotFound();
+                Input.Code = vendor.Number; Input.Name = vendor.Name; Input.TransactionSets = "850";
+            }
+            return Page();
+        }
+        var p = Current.Profile();
         Input = new()
         {
             Version = Current.Version, Code = p.Code, Name = p.Name, IsActive = Current.IsActive,
@@ -50,46 +91,46 @@ public sealed class EditModel(TradingPartnerFileStore store) : PageModel
         return Page();
     }
 
-    public IActionResult OnPost(Guid? id)
+    public async Task<IActionResult> OnPostAsync(Guid? id, CancellationToken ct)
     {
-        Id = id;
-        Current = id is null ? null : store.List().SingleOrDefault(x => x.Partner.Id == id);
-        if (id is not null && Current is null) return NotFound();
+        // Do not accept a hidden-field attempt to reassign an existing vendor relationship.
+        var requestedVendor = VendorId;
+        if (!await Load(id, ct)) return NotFound();
+        if (Current?.VendorId is not null && requestedVendor != VendorId)
+            ModelState.AddModelError("", "A linked vendor cannot be reassigned.");
+        if (VendorId == Guid.Empty) ModelState.AddModelError(nameof(VendorId), "Choose a vendor.");
         if (!ModelState.IsValid) return Page();
+        Guid savedId = Guid.Empty;
         try
         {
-            var partner = new TradingPartner
+            var saved = await TryWriteAsync(async () =>
             {
-                Id = id ?? Input.NewId, Code = Input.Code.Trim(), Name = Input.Name.Trim(),
-                Local = new() { Qualifier = Input.LocalQualifier, InterchangeId = Input.LocalInterchangeId, ApplicationId = Input.LocalApplicationId },
-                Remote = new() { Qualifier = Input.RemoteQualifier, InterchangeId = Input.RemoteInterchangeId, ApplicationId = Input.RemoteApplicationId },
-                InterchangeVersion = Input.InterchangeVersion, GroupVersion = Input.GroupVersion,
-                UsageIndicator = Input.UsageIndicator,
-                TransactionSets = Input.TransactionSets.Split([',', ' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).ToList()
-            };
-            store.Save(partner, Input.Version, Input.IsActive, "web-dev");
-            Serilog.Log.Information("EDI offline partner profile {PartnerId} saved by {Actor}", partner.Id, "web-dev");
-            SavedMessage = "Partner profile saved. No connection or ERP processing was activated.";
-            return RedirectToPage("./Edit", new { id = partner.Id });
+                var p = new TradingPartner
+                {
+                    Id = id ?? Input.NewId, Code = Input.Code.Trim(), Name = Input.Name.Trim(),
+                    Local = new() { Qualifier = Input.LocalQualifier, InterchangeId = Input.LocalInterchangeId, ApplicationId = Input.LocalApplicationId },
+                    Remote = new() { Qualifier = Input.RemoteQualifier, InterchangeId = Input.RemoteInterchangeId, ApplicationId = Input.RemoteApplicationId },
+                    InterchangeVersion = Input.InterchangeVersion, GroupVersion = Input.GroupVersion, UsageIndicator = Input.UsageIndicator,
+                    TransactionSets = Input.TransactionSets.Split([',', ' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).ToList()
+                };
+                savedId = (await operations.Save(p, Input.Version, VendorId, Input.IsActive, ct)).Id;
+            });
+            if (!saved) return Page();
         }
-        catch (Exception ex) when (ex is X12Exception or ArgumentException or InvalidOperationException)
-        {
-            ModelState.AddModelError("", ex.Message);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Serilog.Log.Warning(ex, "Could not save EDI partner profile");
-            ModelState.AddModelError("", "The server could not save the profile. It may be busy or lack file access. Retry or ask the administrator to check the EDI storage directory.");
-        }
-        return Page();
+        catch (X12Exception ex) { ModelState.AddModelError("", ex.Message); return Page(); }
+        SavedMessage = "Partner profile saved. No connection or ERP processing was activated.";
+        if (OrderId is { } orderId) return RedirectToPage("/ProcureToPay/Orders/Details", null, new { id = orderId }, "order-workspace");
+        if (ReturnToVendor) return RedirectToPage("/MasterData/Vendors/Edit", new { id = VendorId });
+        return RedirectToPage("./Edit", new { id = savedId });
     }
 
-    public IActionResult OnGetExport(Guid id)
+    public async Task<IActionResult> OnGetExportAsync(Guid id, CancellationToken ct)
     {
-        var row = store.List().SingleOrDefault(x => x.Partner.Id == id);
+        var row = await operations.Get(id, ct);
         if (row is null) return NotFound();
-        if (!row.IsActive) return BadRequest("Activate this offline profile before exporting it.");
-        return File(JsonSerializer.SerializeToUtf8Bytes(row.Partner, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }),
+        if (!row.IsActive) return BadRequest("Activate this profile before exporting it.");
+        Response.Headers.CacheControl = "no-store";
+        return File(JsonSerializer.SerializeToUtf8Bytes(row.Profile(), new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }),
             "application/json", $"{id:D}.partner.json");
     }
 }

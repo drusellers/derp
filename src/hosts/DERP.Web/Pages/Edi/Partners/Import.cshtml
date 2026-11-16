@@ -1,0 +1,22 @@
+@page "/edi/partners/import"
+@model DERP.Web.Pages.Edi.Partners.ImportModel
+@{ ViewData["Title"] = "Import local trading partners"; }
+<p><a asp-page="./Index">Trading partners</a></p>
+<h1>Import local trading partners</h1>
+<p>Review the server's existing App_Data/edi/partners.json catalog. Confirmation copies profiles into this company database as unlinked legacy records. UUIDs and original save provenance are retained; source files are never changed.</p>
+<p>No vendor matching is inferred. Identical repeated imports are skipped; conflicts stop the entire import without overwriting existing setup.</p>
+@if (Model.Confirmation is not null) { <p class="notice" role="status">@Model.Confirmation</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Batch is { } batch)
+{
+    <table><caption>Local profiles to review</caption><thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Original save</th></tr></thead><tbody>
+    @foreach (var row in batch.Rows)
+    {
+        <tr><td>@row.Partner.Code</td><td>@row.Partner.Name</td><td>@(row.IsActive ? "Active" : "Inactive")</td><td>@row.UpdatedAt.ToString("u") · @row.UpdatedBy</td></tr>
+    }
+    </tbody></table>
+    <form method="post" autocomplete="off">
+        <input asp-for="Fingerprint" type="hidden" />
+        <button type="submit">Confirm import into this company database</button>
+    </form>
+}

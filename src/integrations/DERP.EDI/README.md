@@ -20,7 +20,7 @@ Printable ASCII text only; binary BIN/BDS segments and concatenated interchanges
 are explicitly unsupported. CR/LF between segments and an initial BOM are accepted;
 output is canonical compact text, so byte-for-byte whitespace round-tripping is not promised.
 No automatic count repair, control-number allocation, business writes, acknowledgments,
-database storage, partner mapping engine or network delivery exists yet.
+database storage in this codec, partner mapping engine or network delivery exists here.
 
 ## Trading partners
 
@@ -28,17 +28,15 @@ database storage, partner mapping engine or network delivery exists yet.
 a stable UUID, editable code/name, local and remote ISA/GS identifiers, interchange/group
 versions, test/production usage and an explicit transaction-set allowlist.
 
-Profiles are JSON files for this offline slice. The web maintenance area at `/edi/partners`
-uses `TradingPartnerFileStore` to persist an atomic server-local catalog under the web content
-root at `App_Data/edi/partners.json` (outside wwwroot). It enforces case-insensitive code
-uniqueness, stable UUIDs, exclusive file locking and optimistic version checks. Latest-save
-actor/time is retained, not an immutable audit trail. Active/inactive controls new web exports
-only; deactivation cannot revoke earlier exports. Exports contain the existing CLI profile
-format. Storage is host-local and not company-database-scoped: retain/back up the directory,
-and do not share this setup across web instances. No migrations or new connection settings.
-Database-backed configuration, customer/vendor links, external item mappings,
-acknowledgment policy and durable control-number allocation are future work.
-Never put transport credentials in these profiles.
+Portable profiles remain JSON files for CLI/offline use. `TradingPartnerFileStore` remains
+available for offline callers. Web maintenance at `/edi/partners` now uses the separate
+[DERP.EdiIntegration](../DERP.EdiIntegration/README.md) DLL and PostgreSQL schema `edi`.
+It links one profile per vendor, with audit/version checks and an explicit legacy local-catalog
+import at `/edi/partners/import`. Import preserves source files and UUIDs; imported profiles
+need manual vendor assignment. Export retains the existing portable CLI JSON format.
+Activation gates new web profile exports and PO test previews; earlier files remain usable.
+Customer links, external item mappings, acknowledgment policy and durable control-number
+allocation remain deferred. Never put transport credentials in these profiles.
 
 See [the sample profile](examples/acme.partner.json). Local and remote identifiers
 reverse when validating inbound versus outbound documents. Validating against a profile
@@ -46,14 +44,15 @@ does not rewrite a document or generate an acknowledgment.
 
 ## Web maintenance
 
-- `/edi/documents` distinguishes generic envelope support from the unimplemented typed
-  transaction checklist below; unlisted sets have no typed support either.
-- `/edi/partners` lists offline enrollments; create/edit profiles, deactivate and export JSON.
+- `/edi` groups setup, trading partners and X12 document support.
+- `/edi/documents` distinguishes generic envelope support, the limited outbound PO 850 demo
+  and the unimplemented full typed transaction checklist below.
+- `/edi/partners` lists company-database vendor enrollments; create/edit, deactivate and export JSON.
 - Test usage is the default. Choosing production only changes the expected ISA indicator;
   saving never connects a partner or processes ERP documents.
 - The current host intentionally uses permissive dev/test authorization. Keep antiforgery
   and stale-edit protections; this is not a production enrollment permission model.
-- The `edi-partner-enrollment` FDD records reviewed intent only and does not write profiles.
+- The `edi-partner-enrollment` FDD v2 records vendor/database/demo-preview review intent only; v1 remains unchanged. Neither writes profiles.
 
 ## CLI
 
@@ -99,8 +98,10 @@ ERP integration is a separate milestone for each document.
 - [ ] 860 — Purchase Order Change Request — Buyer Initiated.
 - [ ] 865 — Purchase Order Change Acknowledgment/Request — Seller Initiated.
 
-An inbound customer 850 eventually maps to a Sales operation; an outbound supplier
-850 originates from Purchasing. An 855 is business acceptance/rejection, not a 997/999.
+An inbound customer 850 eventually maps to a Sales operation. The separate EdiIntegration
+DLL now offers a limited outbound supplier 850 test preview from Purchasing data (005010 only,
+fixed demo control numbers, always T). **Do not send it.** This is not a full typed 850 implementation
+or partner-guide validation, so the checklist intentionally remains unchecked. An 855 is business acceptance/rejection, not a 997/999.
 
 ### Fulfillment and inventory
 
