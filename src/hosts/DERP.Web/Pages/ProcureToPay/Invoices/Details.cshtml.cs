@@ -13,6 +13,8 @@ public sealed class DetailsModel(PayablesDbContext db, DERP.GL.GlDbContext gl, W
     public IReadOnlyDictionary<Guid, string> ExpenseAccountNames { get; private set; } = new Dictionary<Guid, string>();
     public decimal Remaining => Invoice.Total - Applications.Sum(a => a.Amount);
     [BindProperty] public InvoiceInput Input { get; set; } = new();
+    public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
+        ? OrderFinanceFailure.Describe(operation, decision) : null;
     public static IReadOnlyList<OperationForm> OperationForms { get; } =
     [
         new("Post", "Post invoice", "Record the invoice in accounting", "Turn a draft vendor bill into a posted payable: the amount owed to the vendor. Posting moves the matched value from receipt accrual into accounts payable (AP), with the invoice and GL journal committed together. It does not send money. Posted invoices cannot be edited.", "The invoice is now an amount owed to the vendor, not proof of payment. Record and post a vendor payment if needed, then apply it to this invoice."),

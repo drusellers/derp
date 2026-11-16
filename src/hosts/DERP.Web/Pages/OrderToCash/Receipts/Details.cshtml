@@ -12,7 +12,7 @@
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
 }
-<partial name="_PostingValidation" model="Model" />
+<partial name="_WriteValidation" model="Model" />
 @if (Model.Document.Status == DERP.Receivables.DocumentStatus.Draft)
 {
     <section class="decision-action" aria-labelledby="post-fund-title">
@@ -20,8 +20,8 @@
         <h2 id="post-fund-title">Post receipt</h2>
     <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.ReviewPost, "customer receipt"))' />
         <p id="post-fund-guidance" class="decision-action__description">Confirm money actually received: posting debits Cash and credits Accounts Receivable, creates the GL journal and locks this receipt as posted. It does not charge a card or contact a bank. Keep expected payments in draft until the money arrives. Then assign the posted receipt to its sales order; apply it to an invoice separately.</p>
+        <partial name="_OperationLesson" model="Model.PostingLesson" />
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="post-fund-title" aria-describedby="post-fund-guidance">
-            <input asp-for="CommandId" type="hidden" />
             <div class="decision-action__fields">
                 <label>Accounting date <input asp-for="Date" type="date" required autocomplete="off" /></label>
             </div>
@@ -29,6 +29,12 @@
         </form>
     </section>
 }
+@if (Model.Document.Status == DERP.Receivables.DocumentStatus.Posted)
+{
+    <p class="notice">Posted cash is not invoice settlement. Apply the unapplied amount from the invoice page; assign order funding separately on the sales order.</p>
+    <p><a asp-page="/OrderToCash/Orders/Index">Review sales orders for funding assignment</a></p>
+}
+<p>Retries use this receipt and accounting date. The same date returns the existing posting; a different date is rejected. No new command ID is required.</p>
 <h2>Applications</h2>
 <p>Allocate this receipt from the <a asp-page="/OrderToCash/Invoices/Index">invoice page</a>.</p>
 @foreach (var app in Model.Applications)

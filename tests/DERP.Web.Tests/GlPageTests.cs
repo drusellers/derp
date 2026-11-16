@@ -264,6 +264,38 @@ public sealed class GlPageTests
         Assert.That(prior, Does.Not.Contain("125.50"));
     }
 
+    [Test]
+    public async Task Trial_balance_groups_all_accounts_with_visible_subtotals_and_report_totals()
+    {
+        var html = await GetHtml("/finance/trial-balance?AsOf=2026-01-31");
+        var folders = Regex.Matches(html, """<details class="account-folder trial-balance-folder" open>.*?</details>""", RegexOptions.Singleline);
+        Assert.That(folders.Count, Is.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(folders[0].Value, Does.Contain("<span>Asset</span>").And.Contain("Cash &lt;reserve&gt;"));
+            Assert.That(folders[0].Value, Does.Contain("/finance/accounts/" + cashId));
+            Assert.That(folders[0].Value, Does.Contain("From=2026-01-01").And.Contain("To=2026-01-31"));
+            Assert.That(folders[1].Value, Does.Contain("<span>Revenue</span>"));
+            Assert.That(folders[2].Value, Does.Contain("<span>Expense</span>").And.Contain("Inactive account").And.Contain("Pagination account 50"));
+            Assert.That(folders[2].Value.IndexOf(">9999</a>", StringComparison.Ordinal), Is.LessThan(folders[2].Value.IndexOf(">Z000</a>", StringComparison.Ordinal)));
+        });
+        var summaries = folders.Cast<Match>()
+            .Select(folder => Regex.Match(folder.Value, "<summary>.*?</summary>", RegexOptions.Singleline).Value).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(summaries[0], Does.Contain("Debit balance: 125.50").And.Contain("Credit balance: 0.00"));
+            Assert.That(summaries[1], Does.Contain("Debit balance: 0.00").And.Contain("Credit balance: 125.50"));
+            Assert.That(summaries[2], Does.Contain("52 accounts").And.Contain("Debit balance: 0.00").And.Contain("Credit balance: 0.00"));
+        });
+        var outsideFolders = Regex.Replace(html, """<details class="account-folder trial-balance-folder" open>.*?</details>""", "", RegexOptions.Singleline);
+        Assert.Multiple(() =>
+        {
+            Assert.That(outsideFolders, Does.Contain("<dt>Total debit balance</dt><dd>125.50</dd>"));
+            Assert.That(outsideFolders, Does.Contain("<dt>Total credit balance</dt><dd>125.50</dd>"));
+            Assert.That(outsideFolders, Does.Contain("Difference: 0.00"));
+        });
+    }
+
     [TestCase("/finance/accounts?PageNumber=0")]
     [TestCase("/finance/journals?Status=99")]
     [TestCase("/finance/trial-balance?AsOf=not-a-date")]

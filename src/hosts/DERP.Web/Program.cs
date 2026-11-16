@@ -76,6 +76,7 @@ builder.Services.AddSingleton(new DERP.EdiIntegration.LegacyCatalog(
 builder.Services.AddScoped<EmailSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.SalesPostingSettingsOperations>();
 builder.Services.AddScoped<DERP.ProcureToPay.PurchaseInvoiceChargesSettingsOperations>();
+builder.Services.AddScoped<DERP.ProcureToPay.PurchasePostingSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.TaxSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.FreightSettingsOperations>();
 builder.Services.AddScoped<DERP.Web.Pages.OrderFreightForms>();

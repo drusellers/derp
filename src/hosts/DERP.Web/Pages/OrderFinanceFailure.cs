@@ -29,6 +29,11 @@ public static class OrderFinanceFailure
             }, s.Id == "charge_accounts" && operation == "PostInvoice"
                 ? [new RecoveryAction("Configure sales posting accounts", "/Settings/SalesPosting")]
                 : s.Id == "accounts" && operation == "PostVendorInvoice"
-                    ? [new RecoveryAction("Configure purchase invoice accounts", "/Settings/PurchaseInvoices")]
-                    : [])).ToArray());
+                    ? [new RecoveryAction("Configure purchasing posting accounts", "/Settings/PurchasePosting"),
+                       new RecoveryAction("Configure purchase invoice accounts", "/Settings/PurchaseInvoices")]
+                    : s.Id == "accounts" && operation == "PostVendorPayment"
+                        ? [new RecoveryAction("Configure purchasing posting accounts", "/Settings/PurchasePosting")]
+                        : s.Id == "accounts" && operation == "PostReceipt"
+                            ? [new RecoveryAction("Configure sales posting accounts", "/Settings/SalesPosting")]
+                            : [])).ToArray());
 }

@@ -8,7 +8,10 @@ using DERP.Tax;
 namespace DERP.FunctionalDesign;
 
 public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null, bool AddressComplete = false, string? AddressFingerprint = null);
-public sealed record DesignFacts(string Database, IReadOnlyList<ConfigurationEntry> Configuration, IReadOnlyList<DesignReference> References, IReadOnlyList<string> UsedArAccounts, string Server = "");
+public sealed record DesignFacts(string Database, IReadOnlyList<ConfigurationEntry> Configuration, IReadOnlyList<DesignReference> References, IReadOnlyList<string> UsedArAccounts, string Server = "")
+{
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> UsedPurchaseControls { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+}
 public sealed record DesignPlanItem(string QuestionId, string State, string Explanation, string? Target = null, string? ActionLink = null);
 public sealed record ExistingDesignConfiguration(string QuestionId, string? Value, string? SourceEnvironment, bool Completed, string Explanation);
 public sealed record PlannedSetting(string QuestionId, string Key, string Value, string EnvironmentName, string Action,
@@ -27,11 +30,13 @@ public static class DesignBindings
     private static readonly IReadOnlyDictionary<string, (string Key, AccountType Type)> roles =
         DERP.OrderToCash.SalesPostingPolicy.Roles.Select(r => (r.Binding, r.Key, r.Type))
             .Concat(DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => (r.Binding, r.Key, r.Type)))
+            .Concat(DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => (r.Binding, r.Key, r.Type)))
             .ToDictionary(r => r.Binding, r => (r.Key, r.Type));
     public static IReadOnlyList<string> ConfigurationKeys => DERP.OrderToCash.SalesPostingPolicy.Roles.Select(r => r.Key)
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
     public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
     {
+        "purchasing-posting" => [.. DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => r.Key), "Sales:Accounts:Cash"],
         "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
@@ -77,7 +82,8 @@ public static class DesignBindings
             var account = facts.References.SingleOrDefault(r => r.Kind == "gl-account" && r.Number == number);
             var explanation = account is null || !account.IsActive || account.AccountType != role.Type
                 ? $"Select an existing active {role.Type} account."
-                : roles.Values.Any(other => other.Key != role.Key && Effective(other.Key)?.Value.Trim() == number)
+                : definition.Questions.Where(other => roles.ContainsKey(other.Binding)).Select(other => roles[other.Binding])
+                    .Any(other => other.Key != role.Key && Effective(other.Key)?.Value.Trim() == number)
                     ? "This account is assigned to another posting role; posting roles must be distinct."
                 : q.Binding == "sales-cash" && !string.IsNullOrWhiteSpace(Effective("Purchasing:Accounts:Cash")?.Value)
                     && Effective("Purchasing:Accounts:Cash")!.Value.Trim() != number
@@ -239,7 +245,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges" or "accounting-periods"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,
@@ -253,6 +259,16 @@ public static class DesignBindings
                 items.Add(new(error.Id, "blocked", error.Message));
             if (changes.Any(c => c.Key.StartsWith("Tax:", StringComparison.Ordinal) && c.Action != "Unchanged"))
                 items.Add(new("tax-calculation-refresh", "decision", "Tax settings affect subsequent calculations only. Explicitly review/recalculate affected draft orders; accepted orders and posted invoices are not re-rated."));
+        }
+        if (definition.Header.Id == "purchasing-posting")
+        {
+            var values = DERP.ProcureToPay.PurchasePostingPolicy.Roles.ToDictionary(r => r.Key,
+                r => changes.SingleOrDefault(c => c.Key == r.Key)?.Value ?? Effective(r.Key)?.Value.Trim() ?? "");
+            var errors = DERP.ProcureToPay.PurchasePostingPolicy.Errors(values,
+                facts.References.Where(r => r.Kind == "gl-account" && r.AccountType is not null)
+                    .Select(r => new DERP.ProcureToPay.PurchasePostingAccount(r.Number, r.IsActive, r.AccountType!.Value)).ToArray(),
+                Effective("Sales:Accounts:Cash")?.Value.Trim(), facts.UsedPurchaseControls);
+            foreach (var error in errors) items.Add(new("purchase-posting-accounts", "blocked", error, null, "/settings/purchase-posting"));
         }
         if (definition.Header.Id == "purchase-invoice-charges")
         {
@@ -268,7 +284,7 @@ public static class DesignBindings
             session.Id, session.Version, session.DefinitionHash, facts.Database, facts.Server, session.EnvironmentName, session.AnswersJson,
             Configuration = facts.Configuration.OrderBy(c => c.NormalizedKey).ThenBy(c => c.EnvironmentName, StringComparer.Ordinal)
                 .Select(c => new { c.Id, c.Version, c.NormalizedKey, c.EnvironmentName, c.Value, c.IsActive, c.IsDeleted }),
-            References = facts.References.OrderBy(r => r.Kind, StringComparer.Ordinal).ThenBy(r => r.Id).ToArray(), UsedArAccounts = facts.UsedArAccounts.Order(StringComparer.Ordinal).ToArray(), Items = items, Changes = changes
+            References = facts.References.OrderBy(r => r.Kind, StringComparer.Ordinal).ThenBy(r => r.Id).ToArray(), UsedArAccounts = facts.UsedArAccounts.Order(StringComparer.Ordinal).ToArray(), UsedPurchaseControls = facts.UsedPurchaseControls.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => new { p.Key, Values = p.Value.Order(StringComparer.Ordinal).ToArray() }), Items = items, Changes = changes
         }, DesignDocuments.Json));
         return new(session.Id, session.Version, definition.Hash, facts.Database, session.EnvironmentName, fingerprint,
             !items.Any(i => i.State is "blocked" or "unanswered" or "manual-review"),

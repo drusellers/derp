@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Orders;
 public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partners, InventoryDbContext items,
     LocationsDbContext locations, WebProcesses processes, TimeProvider clock,
-    DERP.PaymentTerms.PaymentTermOperations paymentTerms, DERP.EdiIntegration.PartnerOperations edi) : WritePageModel
+    DERP.PaymentTerms.PaymentTermOperations paymentTerms, DERP.EdiIntegration.PartnerOperations edi,
+    IOperationAuthorizer authorizer) : WritePageModel
 {
     public PurchaseOrder Order { get; private set; } = null!;
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
@@ -48,6 +49,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     public IReadOnlyList<OperationPreview> Actions { get; private set; } = [];
     public IReadOnlyList<PurchaseOperation> History { get; private set; } = [];
     public PurchaseFlow Flow { get; private set; } = null!;
+    public HashSet<Guid> ReadableMovements { get; } = [];
     public IReadOnlyList<PurchaseLineSchedule> Schedules { get; private set; } = [];
     public OperationPreview? SchedulePreview { get; private set; }
     [BindProperty] public CommandInput Input { get; set; } = new();
@@ -321,6 +323,12 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         Actions = await workflow.OrderActions(id, ct);
         History = await workflow.OrderHistory(id, ct);
         Flow = await workflow.OrderLineage(id, ct);
+        ReadableMovements.Clear();
+        foreach (var line in Flow.Receipts.SelectMany(r => r.Lines))
+            if (await authorizer.IsAllowed("ReadStockHistory", line.StockMovementId, ct)
+                && await authorizer.IsAllowed("ReadStock", line.ItemId, ct)
+                && await authorizer.IsAllowed("ReadStock", line.LocationId, ct))
+                ReadableMovements.Add(line.StockMovementId);
         var lineIds = Order.Lines.Select(l => l.Id).ToArray();
         Schedules = await db.LineSchedules.AsNoTracking().Where(s => lineIds.Contains(s.PurchaseOrderLineId)).ToListAsync(ct);
         Locations = await locations.Locations.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Code)

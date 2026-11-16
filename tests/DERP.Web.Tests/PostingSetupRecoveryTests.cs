@@ -60,7 +60,8 @@ public sealed partial class WebWriteTests
             Assert.That(link, Is.EqualTo("/settings/sales-posting"));
             var setup = await Get(link);
             Assert.That(setup, Does.Contain("Input.Receivables").And.Contain("Input.Cash").And.Contain("Save posting accounts"));
-            Assert.That(html, Does.Contain(command));
+            if (invoice) Assert.That(html, Does.Contain(command));
+            else Assert.That(html, Does.Contain("2026-01-15").And.Not.Contain("name=\"CommandId\""));
             AccountingStageTests.AssertStage(html, 2);
         }
         finally { client = previous; }

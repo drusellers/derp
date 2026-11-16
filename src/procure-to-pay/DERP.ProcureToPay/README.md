@@ -13,6 +13,12 @@ Order funding, invoice settlement and fulfillment remain independent. See
 
 Procure-to-pay integration: Purchasing → Stock / Payables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. The host owns the data source; audit identity is not authorization. No generic workflow runtime or HTTP API is introduced.
 
+Core purchasing account maintenance is available at `/settings/purchase-posting`.
+`PurchasePostingSettingsOperations` provides authorized, audited, atomic scoped saves and explicit
+account creation. `PurchasePostingPolicy` is shared with purchasing-posting FDD v1: distinct active
+typed mappings, shared Cash compatibility and protection of posted Inventory/accrual/AP mappings.
+See [settings screens](../../../docs/settings-screens.md#purchasing-posting-accounts).
+
 Actual vendor-billed freight and nonrecoverable tax are supported on receipt-matched invoice drafts.
 `PurchasingAccounts` accepts optional FreightExpense/PurchaseTaxExpense UUIDs, required for nonzero
 charges at posting. `PrepareVendorInvoice` and `ExplainPreparation` accept freightAmount/taxAmount,

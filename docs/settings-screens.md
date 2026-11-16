@@ -81,6 +81,26 @@ logged. A tolerated database failure retains the last loaded settings and pollin
   Saving never posts documents. Receipt posting means cash actually received (Cash debit / AR credit), not a
   promise to pay, card processing, order funding assignment or invoice application. Expected receipts can stay draft.
 
+## Purchasing posting accounts
+
+- **Setup → Purchasing posting accounts** (`/settings/purchase-posting`) maintains the four core
+  mappings: Inventory (Asset), ReceivedNotInvoiced (Liability), Payables (Liability) and Cash (Asset).
+  All are required and distinct; Cash must agree with Sales when configured.
+- `PurchasePostingSettingsOperations` owns authorized, audited, atomic environment-scoped saves.
+  It reuses the account picker, including explicit account creation in the same transaction.
+  Inherited/inactive/deleted configuration and account versions participate in stale-save checks.
+  Metadata, unrelated settings and other environments remain unchanged; no-op saves preserve versions.
+- Inventory, receipt-accrual and AP mappings with posted activity cannot be moved here. A separate
+  accounting migration/reconciliation plan is required. Saving does not post documents, activate
+  inventory costing or verify runtime readiness. Loaded values, scope, inheritance and override/
+  polling limitations are displayed just as on Sales setup.
+- New `purchasing-posting` FDD v1 maps these exact four keys and uses the same owner policy,
+  including shared Cash and posted-control protection. Direct saves and FDD apply invalidate stale
+  reviews in either direction. Existing published interviews are not upgraded or rewritten.
+- Missing/inactive core mappings link to this screen from purchasing receiving, vendor invoices
+  and payments. Freight/tax expense failures link to the separate invoice-charge screen.
+  Rule failures also offer the relevant setup destinations; retry uses the original command UUID.
+
 ## Purchase invoice charges
 
 - **/settings/purchase-invoices** maintains separate active Expense accounts for inbound freight

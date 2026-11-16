@@ -8,6 +8,11 @@ public sealed class DetailsModel(PayablesDbContext db, WebProcesses processes, T
 {
     public Payment Document { get; private set; } = null!;
     public IReadOnlyList<PaymentApplication> Applications { get; private set; } = [];
+    public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
+        ? OrderFinanceFailure.Describe(operation, decision) : null;
+    public OperationForm PostingLesson { get; } = new("PostVendorPayment", "Post payment", "Record paid cash",
+        "Confirm the money has been paid. Posting debits Accounts payable and credits Cash atomically and locks this payment. It does not send money, charge a card or settle an invoice.",
+        "The posted amount remains on account until explicitly applied to an invoice. Assign it on the purchase order separately when funding is needed; assignment is not settlement.");
     [BindProperty] public Guid CommandId { get; set; }
     [BindProperty] public DateOnly Date { get; set; }
     public decimal Unapplied => Document.Amount - Applications.Sum(a => a.Amount);

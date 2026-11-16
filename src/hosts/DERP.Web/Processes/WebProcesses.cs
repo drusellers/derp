@@ -43,7 +43,7 @@ public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configu
     }
 
     private static ArgumentException AccountFailure(string key, string message) =>
-        key.StartsWith("Sales:Accounts:", StringComparison.Ordinal)
+        key.StartsWith("Sales:Accounts:", StringComparison.Ordinal) || key.StartsWith("Purchasing:Accounts:", StringComparison.Ordinal)
             ? new PostingAccountSetupException(key, message)
             : new ArgumentException(message);
 

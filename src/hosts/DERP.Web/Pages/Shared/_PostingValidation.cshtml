@@ -8,7 +8,15 @@
             <li>@error.ErrorMessage</li>
         }
         </ul>
-        <p><a asp-page="/Settings/SalesPosting">Configure sales posting accounts <span aria-hidden="true">→</span></a></p>
+        @if (Model.PostingConfigurationKey.StartsWith("Purchasing:Accounts:", StringComparison.Ordinal))
+        {
+            var charges = Model.PostingConfigurationKey is "Purchasing:Accounts:FreightExpense" or "Purchasing:Accounts:PurchaseTaxExpense";
+            <p><a asp-page='@(charges ? "/Settings/PurchaseInvoices" : "/Settings/PurchasePosting")'>Configure purchasing posting accounts <span aria-hidden="true">→</span></a></p>
+        }
+        else
+        {
+            <p><a asp-page="/Settings/SalesPosting">Configure sales posting accounts <span aria-hidden="true">→</span></a></p>
+        }
         <p>Choose the posting accounts and save the settings. Allow up to 30 seconds for the host to reload, then return here to retry. Environment or command-line overrides may still take precedence.</p>
         <p><a asp-page="/Finance/Accounts/Index">Find or maintain GL accounts</a></p>
     </div>

@@ -404,6 +404,10 @@ dl.status-bar { display: flex; flex-wrap: wrap; gap: 0; margin-block: var(--spac
 .account-folder th:last-child { inline-size: 22%; }
 .account-folder td, .account-folder th { overflow-wrap: anywhere; }
 .account-folder tr:last-child td { border-block-end: 0; }
+.trial-balance-folder__subtotal { display: inline-block; margin-inline-start: var(--space-4); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.trial-balance-folder table { min-inline-size: 36rem; }
+.trial-balance-folder th:first-child { inline-size: 18%; }
+.trial-balance-folder th:nth-last-child(-n+2) { inline-size: 24%; }
 .gl-guide { max-inline-size: var(--content-reading); }
 .gl-guide section { scroll-margin-block-start: var(--space-6); }
 .gl-guide section:target h2 { text-decoration: underline; text-decoration-color: var(--action-link-fg); text-underline-offset: .2em; }

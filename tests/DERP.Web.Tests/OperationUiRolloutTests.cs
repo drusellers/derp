@@ -121,12 +121,14 @@ public sealed partial class WebWriteTests
         var html = await Get(path);
         var form = OperationFormHtml(html, "post-fund-title");
         Assert.That(form, Does.Contain("decision-action__form").And.Contain("name=\"Date\""));
-        var command = Hidden(form, "CommandId");
+        var receipt = path.StartsWith("/order-to-cash/receipts/", StringComparison.Ordinal);
+        var command = Hidden(form, "CommandId", required: !receipt);
         using var invalid = await Post(path, new() { ["CommandId"] = command, ["Date"] = "bad-date" });
         var retry = OperationFormHtml(await invalid.Content.ReadAsStringAsync(), "post-fund-title");
-        Assert.That(Hidden(retry, "CommandId"), Is.EqualTo(command));
+        Assert.That(Hidden(retry, "CommandId", required: !receipt), Is.EqualTo(command));
         Assert.That(retry, Does.Contain("bad-date"));
         using var missingCommand = await Post(path, new() { ["Date"] = "2026-01-15" });
-        Assert.That(await missingCommand.Content.ReadAsStringAsync(), Does.Contain("A command ID and accounting date are required."));
+        if (receipt) await AssertRedirect(missingCommand);
+        else Assert.That(await missingCommand.Content.ReadAsStringAsync(), Does.Contain("A command ID and accounting date are required."));
     }
 }

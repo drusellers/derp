@@ -54,6 +54,27 @@ The `edi-partner-enrollment` FDD records reviewed intent only. See [EDI](../src/
 
 **Setup → LLM management** contains `/llm` overview, `/llm/providers` connections/diagnostics, `/llm/models` catalog/approvals, `/llm/models/edit/{id?}` custom/approved model maintenance, `/llm/profiles` defaults and `/llm/profiles/edit/{id?}` named System One/System Two selections. These are first-class management pages, not generic settings. `/settings/llm` redirects GET to providers and rejects old POSTs without mutation. See [LLM management](llm-management.md).
 
+## Purchasing setup and cash reads
+
+`/settings/purchase-posting` is the routine core purchasing-account editor; invoice-charge
+accounts remain at `/settings/purchase-invoices`. Both retain antiforgery, typed owner
+validation, audited atomic saves and snapshot concurrency. See [settings screens](settings-screens.md).
+
+Customer receipt detail GET and POST redisplay require resource-specific `ReadReceipt`.
+Application disclosure independently requires `ReadInvoice` for every linked invoice; denial
+returns 403 before rendering the receipt. The receipt register requires `ReadReceipt` on
+Guid.Empty plus every candidate in its bounded page (including lookahead). A denied candidate
+denies the entire page, rather than filtering after pagination or leaking counts/next-page state.
+This is a fail-closed list contract, not a permission-filtered search facility.
+
+Customer receipt posting deliberately uses receipt UUID plus accounting date for replay:
+same date returns the existing journal, different date is rejected, and authorization is
+rechecked. There is no decorative caller command-ID field on that form. Vendor payment posting
+retains its separate command UUID/request/actor receipt contract. Both screens explain posting,
+on-account cash, order funding and invoice application separately and render actionable failures.
+Purchase receipt history links to the actual Stock movement UUID only when history/item/location
+reads are allowed; denied movement links are labeled unavailable.
+
 ## Local dev/test mode
 
 Login is deliberately deferred while building the ERP model. The Web host explicitly uses the fixed

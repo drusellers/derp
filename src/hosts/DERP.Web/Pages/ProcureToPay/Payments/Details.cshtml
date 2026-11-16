@@ -12,7 +12,7 @@
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
 }
-<div asp-validation-summary="All" role="alert"></div>
+<partial name="_WriteValidation" model="Model" />
 @if (Model.Document.Status == DERP.Payables.DocumentStatus.Draft)
 {
     <section class="decision-action" aria-labelledby="post-fund-title">
@@ -20,6 +20,7 @@
         <h2 id="post-fund-title">Post payment</h2>
     <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.ReviewPost, "vendor payment"))' />
         <p id="post-fund-guidance" class="decision-action__description">Post this draft payment and its payables/cash GL journal atomically. Posting does not send money or charge a card. The graph rechecks the date and posting configuration.</p>
+        <partial name="_OperationLesson" model="Model.PostingLesson" />
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="post-fund-title" aria-describedby="post-fund-guidance">
             <input asp-for="CommandId" type="hidden" />
             <div class="decision-action__fields">
@@ -29,6 +30,12 @@
         </form>
     </section>
 }
+@if (Model.Document.Status == DERP.Payables.DocumentStatus.Posted)
+{
+    <p class="notice">Posted cash is not invoice settlement. Apply the unapplied amount from the invoice page; assign order funding separately on the purchase order.</p>
+    <p><a asp-page="/ProcureToPay/Orders/Index">Review purchase orders for funding assignment</a></p>
+}
+
 <h2>Applications</h2>
 <p>Allocate this payment from the <a asp-page="/ProcureToPay/Invoices/Index">invoice page</a>.</p>
 @foreach (var app in Model.Applications)

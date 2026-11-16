@@ -231,7 +231,19 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         var arIds = accounts.Where(a => retainedAr.Contains(a.Number)).Select(a => a.Id).ToArray();
         var usedIds = await s.Gl.Postings.Where(p => arIds.Contains(p.AccountId)
             && s.Gl.JournalEntries.Any(j => j.Id == p.JournalEntryId && j.Status == JournalEntryStatus.Posted)).Select(p => p.AccountId).Distinct().ToArrayAsync(ct);
-        return new(s.Connection.Database, config, facts, accounts.Where(a => usedIds.Contains(a.Id)).Select(a => a.Number).Order(StringComparer.Ordinal).ToArray(), $"{s.Connection.Host}:{s.Connection.Port}");
+        var usedPurchaseControls = new Dictionary<string, IReadOnlyList<string>>();
+        if (definition.Header.Id == "purchasing-posting")
+            foreach (var role in DERP.ProcureToPay.PurchasePostingPolicy.Roles.Where(r => r.Key != "Purchasing:Accounts:Cash"))
+            {
+                var retained = config.Where(c => c.NormalizedKey == ConfigurationKeys.NormalizeKey(role.Key)).Select(c => c.Value.Trim()).ToArray();
+                var ids = accounts.Where(a => retained.Contains(a.Number)).Select(a => a.Id).ToArray();
+                var used = await s.Gl.Postings.Where(p => ids.Contains(p.AccountId)
+                    && s.Gl.JournalEntries.Any(j => j.Id == p.JournalEntryId && j.Status == JournalEntryStatus.Posted))
+                    .Select(p => p.AccountId).Distinct().ToArrayAsync(ct);
+                usedPurchaseControls[role.Key] = accounts.Where(a => used.Contains(a.Id)).Select(a => a.Number).Order(StringComparer.Ordinal).ToArray();
+            }
+        return new(s.Connection.Database, config, facts, accounts.Where(a => usedIds.Contains(a.Id)).Select(a => a.Number).Order(StringComparer.Ordinal).ToArray(), $"{s.Connection.Host}:{s.Connection.Port}")
+        { UsedPurchaseControls = usedPurchaseControls };
     }
 
     private static DesignDefinition Definition(DesignSession session)

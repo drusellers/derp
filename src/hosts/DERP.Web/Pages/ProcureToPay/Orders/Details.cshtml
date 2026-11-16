@@ -144,7 +144,13 @@ else
                 <td>@receipt.AccountingDate.ToString("yyyy-MM-dd")</td>
                 <td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td>
                 <td class="number">@line.Quantity.ToString("0.####")</td>
-                <td>@line.StockMovementId</td>
+                <td>
+                    @if (Model.ReadableMovements.Contains(line.StockMovementId))
+                    {
+                        <a asp-page="/Stock/Movements/Details" asp-route-id="@line.StockMovementId">Stock receipt · @receipt.Number</a>
+                    }
+                    else { <span>Stock movement unavailable</span> }
+                </td>
                 <td><a asp-page="/Finance/Journals/Details" asp-route-id="@receipt.JournalEntryId" aria-label="View receipt accrual journal for @receipt.Number">Receipt accrual journal</a></td>
             </tr>
         }

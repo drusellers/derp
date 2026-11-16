@@ -34,59 +34,68 @@ Source paths beginning `Pages/` or `Processes/` are relative to `src/hosts/DERP.
 
 ### P1 — complete the existing workflows
 
-#### F01 · Gap: purchase posting setup and recovery lag Sales
+Implementation follow-up: F01–F05 below are now delivered. Their **Observed** paragraphs retain
+the original review findings, not current behavior. Purchasing setup is at `/settings/purchase-posting`
+with purchasing-posting FDD v1; receipt reads fail closed (including linked invoice reads and list
+lookahead); cash screens share lessons/recovery; the unused receipt command ID was removed in favor
+of its existing document/date replay contract; purchase receipt movements have authorized links.
+See [settings](settings-screens.md#purchasing-posting-accounts) and
+[route/read contracts](web-routes.md#purchasing-setup-and-cash-reads). Focused settings, FDD,
+cash/retry, denial and movement-link tests cover these follow-ups.
+
+#### F01 · Completed follow-up: purchase posting setup and recovery lag Sales
 
 **Observed:** Sales has a typed posting-account screen and targeted recovery. `WebProcesses.Purchasing` requires Inventory, ReceivedNotInvoiced, Payables and Cash, but `/settings/purchase-invoices` maintains only FreightExpense and PurchaseTaxExpense. `WebProcesses.AccountFailure` produces a typed setup exception only for Sales keys. `_PostingValidation.cshtml` always links to sales posting setup. The data loader can supply the core Purchasing mappings, but that does not provide an equivalent routine setup screen.
 
-- [ ] Add owner-validated maintenance for the four core Purchasing account roles, following Sales' settings pattern.
-- [ ] Include FDD questions/mappings for those roles; current purchase-invoice-charges FDD covers the two expense roles, not the core four.
-- [ ] Route purchase receipt/invoice/payment setup failures to the appropriate setup destination, not Sales or a raw configuration-key message alone.
-- [ ] Preserve account types, distinctness, shared Cash compatibility, existing-control-account protections, scope, runtime overrides and stale-save checks.
-- [ ] Test missing/inactive/wrong-type accounts, stale settings, denied saves, and successful retry without a duplicate document/journal.
+- [x] Add owner-validated maintenance for the four core Purchasing account roles, following Sales' settings pattern.
+- [x] Include FDD questions/mappings for those roles; current purchase-invoice-charges FDD covers the two expense roles, not the core four.
+- [x] Route purchase receipt/invoice/payment setup failures to the appropriate setup destination, not Sales or a raw configuration-key message alone.
+- [x] Preserve account types, distinctness, shared Cash compatibility, existing-control-account protections, scope, runtime overrides and stale-save checks.
+- [x] Test missing/inactive/wrong-type accounts, stale settings, denied saves, and successful retry without a duplicate document/journal.
 
 **Evidence:** `Processes/WebProcesses.cs`; `Pages/Settings/SalesPosting.cshtml`; `Pages/Settings/PurchaseInvoices.cshtml`; `Pages/Shared/_PostingValidation.cshtml`; `DERP.FunctionalDesign/Definitions/purchase-invoice-charges.md`.
 
-#### F02 · Gap: customer receipt reads skip the explicit permission pattern
+#### F02 · Completed follow-up: customer receipt reads skip the explicit permission pattern
 
 **Observed:** Vendor payment details checks `ReadVendorPayment` before loading. Customer receipt details and list read their context directly without an equivalent `ReadReceipt` check. The Sales coordinator and Open Work already use `ReadReceipt`. Command authorization inside `PostReceipt` does not protect an earlier page read.
 
-- [ ] Apply resource-aware receipt read authorization before disclosure on detail GET and POST redisplay.
-- [ ] Define authorized list/pagination behavior rather than filtering only the visible page after computing unrestricted totals.
-- [ ] Review linked application/invoice disclosure independently; permission to read one document should not implicitly grant another.
-- [ ] Add deny-authorizer tests proving no protected receipt or application data appears, including failed POST redisplay.
+- [x] Apply resource-aware receipt read authorization before disclosure on detail GET and POST redisplay.
+- [x] Define authorized list/pagination behavior rather than filtering only the visible page after computing unrestricted totals.
+- [x] Review linked application/invoice disclosure independently; permission to read one document should not implicitly grant another.
+- [x] Add deny-authorizer tests proving no protected receipt or application data appears, including failed POST redisplay.
 
 This is consistency work for the existing authorizer seam, **not** a claim that the intentionally permissive local host has production authentication.
 
 **Evidence:** `Pages/OrderToCash/Receipts/Details.cshtml.cs`; `Pages/OrderToCash/Receipts/Index.cshtml.cs`; `Pages/ProcureToPay/Payments/Details.cshtml.cs`; `DERP.OrderToCash/SalesProcess.cs`; `Processes/OpenWorkQuery.cs`.
 
-#### F03 · Gap: standalone cash screens have weaker action feedback
+#### F03 · Completed follow-up: standalone cash screens have weaker action feedback
 
 **Observed:** Receipt and payment detail pages have named posting forms and accounting-stage labels, but neither uses the shared operation lesson or a document-specific next-step hint. Payment details shows only the ordinary validation summary. Both inherit the default null `Failure`, so a blocked graph falls back to generic feedback in `WritePageModel`. Invoice/order pages provide richer instruction and recovery.
 
-- [ ] Give receipt/payment posting the same prerequisite → effect → after-success explanation as invoice posting.
-- [ ] Render useful blocked reasons and available decision details instead of only “review the document status and decision details” without corresponding detail.
-- [ ] After posting, explain unapplied money and link to the real assignment/application destinations as appropriate. Do not equate posting, order funding and invoice settlement.
-- [ ] Add recovery tests for rule rejection, missing setup, retained accounting date and permission denial; opening help must never post.
+- [x] Give receipt/payment posting the same prerequisite → effect → after-success explanation as invoice posting.
+- [x] Render useful blocked reasons and available decision details instead of only “review the document status and decision details” without corresponding detail.
+- [x] After posting, explain unapplied money and link to the real assignment/application destinations as appropriate. Do not equate posting, order funding and invoice settlement.
+- [x] Add recovery tests for rule rejection, missing setup, retained accounting date and permission denial; opening help must never post.
 
 **Evidence:** `Pages/OrderToCash/Receipts/Details.cshtml`; `Pages/ProcureToPay/Payments/Details.cshtml`; their PageModels; `Pages/WritePageModel.cs`; `Pages/Shared/_OperationLesson.cshtml`.
 
-#### F04 · Gap: receipt command identity is misleading at the adapter
+#### F04 · Completed follow-up: receipt command identity is misleading at the adapter
 
 **Observed:** Customer receipt details generates, binds and validates `CommandId`, but calls `PostReceipt(id, Date, ct)` without it. The coordinator already makes posting idempotent by receipt ID and accounting date, so this is **not evidence of duplicate posting**. Vendor payment posting passes the caller command ID through its operation boundary.
 
-- [ ] Make the receipt adapter's replay contract explicit: either remove the unused command-ID requirement or deliberately extend the operation to retain command identity/evidence.
-- [ ] Test same-document/same-date retry and different-date retry against the chosen contract.
-- [ ] If adding command receipts, keep authorization on replay, request matching and atomic evidence, and preserve existing document-level idempotency.
+- [x] Make the receipt adapter's replay contract explicit: either remove the unused command-ID requirement or deliberately extend the operation to retain command identity/evidence.
+- [x] Test same-document/same-date retry and different-date retry against the chosen contract.
+- [x] If adding command receipts, keep authorization on replay, request matching and atomic evidence, and preserve existing document-level idempotency.
 
 **Evidence:** `Pages/OrderToCash/Receipts/Details.cshtml.cs`; `DERP.OrderToCash/SalesAccounting.cs` (`PostReceipt`); `Pages/ProcureToPay/Payments/Details.cshtml.cs`.
 
-#### F05 · Gap: purchase receipt → Stock navigation stops at a UUID
+#### F05 · Completed follow-up: purchase receipt → Stock navigation stops at a UUID
 
 **Observed:** Sales shipment history links to the existing Stock movement detail route. Purchase receipt history prints `line.StockMovementId` as bare text, although the same destination can inspect it.
 
-- [ ] Link each PO physical-receipt movement to `/stock/movements/{id}` with a meaningful label.
-- [ ] Preserve the receipt number, item, quantity and accrual-journal context.
-- [ ] Test correct movement destinations and read authorization; do not turn receipt-line IDs into movement links.
+- [x] Link each PO physical-receipt movement to `/stock/movements/{id}` with a meaningful label.
+- [x] Preserve the receipt number, item, quantity and accrual-journal context.
+- [x] Test correct movement destinations and read authorization; do not turn receipt-line IDs into movement links.
 
 **Evidence:** `Pages/ProcureToPay/Orders/Details.cshtml` (physical receipts); `Pages/Shared/_SalesOrderLogistics.cshtml`; `Pages/Stock/Movements/Details.cshtml`.
 

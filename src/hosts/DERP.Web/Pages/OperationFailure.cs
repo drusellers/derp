@@ -75,7 +75,7 @@ public static class PurchaseOrderFailure
                 "value" => Reason(code, "The selected quantity must produce a positive value within money precision."),
                 "rounding" => Reason(code, "Consolidate the remaining received quantity so the split does not strand rounding value."),
                 "accounts" => Reason(code, "Configure distinct active inventory, receipt-accrual, payables and cash posting accounts before retrying.",
-                    new RecoveryAction("Review GL accounts", "/Finance/Accounts/Index")),
+                    new RecoveryAction("Configure purchasing posting accounts", "/Settings/PurchasePosting")),
                 _ => Reason(code, "A required business check did not pass. Review the decision details before retrying.")
             };
         }).ToArray();

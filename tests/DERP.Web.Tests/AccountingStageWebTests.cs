@@ -25,13 +25,13 @@ public sealed partial class WebWriteTests
         var html = await Get(path);
         AccountingStageTests.AssertStage(html, 2);
         await AssertDraftHasNoJournal(purchasing, false, Guid.Parse(id));
-        var command = Hidden(html, "CommandId");
+        var command = Hidden(html, "CommandId", required: purchasing);
         using (var failed = await Post(path, new() { ["CommandId"] = command, ["Date"] = "invalid-date" }))
         {
             Assert.That(failed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             var retry = await failed.Content.ReadAsStringAsync();
             AccountingStageTests.AssertStage(retry, 2);
-            Assert.That(Hidden(retry, "CommandId"), Is.EqualTo(command));
+            Assert.That(Hidden(retry, "CommandId", required: purchasing), Is.EqualTo(command));
             Assert.That(Hidden(retry, "Date"), Is.EqualTo("invalid-date"));
         }
         await AssertDraftHasNoJournal(purchasing, false, Guid.Parse(id));
