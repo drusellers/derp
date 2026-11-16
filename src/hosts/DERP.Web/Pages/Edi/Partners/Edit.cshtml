@@ -3,7 +3,9 @@
 @{ ViewData["Title"] = Model.Id is null ? "Enroll trading partner" : "Edit trading partner"; }
 <h1>@ViewData["Title"]</h1>
 <p><a asp-page="/Edi/Index">EDI setup</a> · <a asp-page="./Index">Trading partners</a> · <a asp-page="/Edi/Documents">X12 document support</a></p>
-<p>Record the identifiers agreed with your partner. This saves a company-database profile only; it does not send documents, create orders or certify an implementation guide.</p>
+<p>A trading partner is a business that exchanges structured documents with us through electronic data interchange (EDI). This profile connects a vendor to the identifiers and document rules we agree to use.</p>
+<p><strong>Before you begin:</strong> Choose an existing vendor and obtain both companies' EDI identifiers and agreed versions. These are not login credentials. Saving records setup only; it does not send documents or create orders.</p>
+<p><a asp-page="/Edi/PartnerGuide" asp-fragment="purpose" target="_blank" rel="noopener">Learn about this page (opens in a new tab)</a></p>
 @if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" class="editor" autocomplete="off">
@@ -11,6 +13,8 @@
     <input asp-for="ReturnToVendor" type="hidden" />
     <h2>Business relationship</h2>
     <p>Relationship type: @(Model.Current?.Role ?? "Vendor"). Customer enrollment is not available yet.</p>
+    <p>Choose the supplier whose purchase orders will use this profile. A vendor is the business we buy from; the profile describes how we identify each other in EDI. Each vendor can have one profile, and a saved vendor link cannot be changed.</p>
+    <p><a asp-page="/Edi/PartnerGuide" asp-fragment="business-relationship" target="_blank" rel="noopener">Learn why <span class="sr-only">about vendor relationships (opens in a new tab)</span></a></p>
     @if (Model.Current?.VendorId is { } linkedVendor)
     {
         <input asp-for="VendorId" type="hidden" />
@@ -19,17 +23,23 @@
     else
     {
         <label asp-for="VendorId">Vendor</label>
-        <select asp-for="VendorId" asp-items="Model.Vendors" required autocomplete="off"><option value="">Choose a vendor</option></select>
-        <p>Shows the first 200 active vendors plus the contextual vendor. Enter setup from a vendor record if it is not listed. Imported profiles must be assigned before they can preview purchase orders.</p>
+        <select asp-for="VendorId" asp-items="Model.Vendors" required autocomplete="off" aria-describedby="vendor-help"><option value="">Choose a vendor</option></select>
+        <p id="vendor-help">Choose an active vendor. This list shows up to 200 vendors, including the vendor you started from. If yours is missing, open its record from Vendors and start EDI setup there. Imported profiles need a vendor assignment before purchase-order previews are available.</p>
+        <p><a asp-page="/MasterData/Vendors/Index" target="_blank" rel="noopener">Find or create a vendor (opens in a new tab)</a></p>
     }
     <input asp-for="Input.NewId" type="hidden" />
     <input asp-for="Input.Version" type="hidden" />
-    <label asp-for="Input.Code">Partner code</label><input asp-for="Input.Code" maxlength="50" autocomplete="off" />
-    <label asp-for="Input.Name">Partner name</label><input asp-for="Input.Name" maxlength="200" autocomplete="off" />
+    <label asp-for="Input.Code">Partner code</label><input asp-for="Input.Code" maxlength="50" autocomplete="off" aria-describedby="partner-code-help" />
+    <p id="partner-code-help">Enter a unique label for this profile, for example ACME-EDI. You may reuse the vendor number. DERP stores this code in uppercase; it is not the sender or receiver ID inside an EDI document.</p>
+    <label asp-for="Input.Name">Partner name</label><input asp-for="Input.Name" maxlength="200" autocomplete="off" aria-describedby="partner-name-help" />
+    <p id="partner-name-help">Enter a recognizable name, for example Acme Supplies. This names the profile; it does not rename the vendor record.</p>
     <label asp-for="Input.IsActive"><input asp-for="Input.IsActive" /> Active profile</label>
-    <p>Deactivate to retain the profile but stop new exports and purchase-order previews here. Previously exported files remain usable; this is not a transport shutdown.</p>
+    <p>Keep active to allow new profile exports and purchase-order test previews here. Deactivate to retain the setup but stop those actions. Previously exported files remain usable; this does not disconnect a live service.</p>
+    <p><a asp-page="/Edi/PartnerGuide" asp-fragment="profile-labels" target="_blank" rel="noopener">Learn why <span class="sr-only">about profile labels and activation (opens in a new tab)</span></a></p>
     <h2>Our identifiers — local party</h2>
-    <p>Use your company's agreed identifiers. For inbound documents we are the receiver; for outbound documents we are the sender.</p>
+    <p>Local means our company, not this computer. For inbound documents we are the receiver; for outbound documents we are the sender.</p>
+    <p>ISA identifies the parties on the outer X12 envelope, like an address on an envelope. Its qualifier says what kind of identifier follows. GS identifies the sending or receiving application inside that envelope. Obtain these values from the EDI agreement; do not guess them from company names.</p>
+    <p><a asp-page="/Edi/PartnerGuide" asp-fragment="identifiers" target="_blank" rel="noopener">Learn why <span class="sr-only">about ISA and GS identifiers (opens in a new tab)</span></a></p>
     <label asp-for="Input.LocalQualifier">Our ISA qualifier (2 characters)</label><input asp-for="Input.LocalQualifier" maxlength="2" autocomplete="off" spellcheck="false" />
     <label asp-for="Input.LocalInterchangeId">Our ISA interchange ID (1–15 characters)</label><input asp-for="Input.LocalInterchangeId" maxlength="15" autocomplete="off" spellcheck="false" />
     <label asp-for="Input.LocalApplicationId">Our GS application ID (2–15 characters)</label><input asp-for="Input.LocalApplicationId" maxlength="15" autocomplete="off" spellcheck="false" />
@@ -39,6 +49,8 @@
     <label asp-for="Input.RemoteInterchangeId">Partner ISA interchange ID (1–15 characters)</label><input asp-for="Input.RemoteInterchangeId" maxlength="15" autocomplete="off" spellcheck="false" />
     <label asp-for="Input.RemoteApplicationId">Partner GS application ID (2–15 characters)</label><input asp-for="Input.RemoteApplicationId" maxlength="15" autocomplete="off" spellcheck="false" />
     <h2>Envelope agreement</h2>
+    <p>An envelope wraps the business document with sender, receiver and format information. Agree its versions with the partner so both sides interpret the same structure.</p>
+    <p><a asp-page="/Edi/PartnerGuide" asp-fragment="envelope-agreement" target="_blank" rel="noopener">Learn why <span class="sr-only">about versions, test usage and document types (opens in a new tab)</span></a></p>
     <label asp-for="Input.InterchangeVersion">ISA interchange version</label><input asp-for="Input.InterchangeVersion" maxlength="5" autocomplete="off" spellcheck="false" />
     <label asp-for="Input.GroupVersion">GS group version / release</label><input asp-for="Input.GroupVersion" maxlength="30" autocomplete="off" spellcheck="false" />
     <p>The defaults 00501 / 005010 are examples, not a supported transaction guide. Confirm both with the partner; ISA versions before 00401 are rejected.</p>
@@ -49,8 +61,9 @@
     <p>Production changes the expected envelope indicator only. It does not enable delivery or demonstrate readiness.</p>
     <label asp-for="Input.TransactionSets">Transaction-set allowlist</label>
     <input asp-for="Input.TransactionSets" maxlength="1000" aria-describedby="transaction-help" autocomplete="off" spellcheck="false" />
-    <p id="transaction-help">Enter three-digit codes separated by commas, for example 850, 855. At least one is required.
+    <p id="transaction-help">A transaction set is a business document type: 850 means purchase order; 855 means purchase-order acknowledgment. Enter the agreed three-digit codes separated by commas. At least one is required. For the limited PO demo preview, include 850.
         This allowlist applies to manual inbound and outbound validation, not typed document processing. TA1 is not a transaction set and cannot be entered here.</p>
+    <p>Review the vendor link before saving: it cannot be reassigned afterward. Saving does not accept a purchase order, move stock or post accounting.</p>
     <button type="submit">Save partner profile</button>
 </form>
 @if (Model.Current is { } current)
@@ -68,6 +81,8 @@
     else { <p>This profile is inactive. Activate and save it to export again.</p> }
 }
 <h2>What comes next</h2>
+<p>For a purchase-order test preview, save an active vendor-linked profile with transaction set 850 and versions 00501 / 005010. Open that vendor's purchase order and choose <strong>View X12 doc</strong>. The preview is always test-only and must not be sent. Keep a real agreement intact if it uses other versions.</p>
+<p><a asp-page="/Edi/PartnerGuide" asp-fragment="next-steps" target="_blank" rel="noopener">Learn why <span class="sr-only">about saving, exporting and previewing (opens in a new tab)</span></a></p>
 <p>Export the saved profile and validate a sample file with the existing CLI:</p>
 <pre><code>derp edi validate sample.x12 --partner partner.json --direction inbound</code></pre>
 <p>The export uses a UUID filename; pass its actual path after --partner. Choose outbound for documents sent by us.

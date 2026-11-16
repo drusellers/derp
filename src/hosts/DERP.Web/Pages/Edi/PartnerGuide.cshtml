@@ -1,0 +1,73 @@
+@page "/edi/learn/trading-partners"
+@{ ViewData["Title"] = "Trading partners and EDI setup"; }
+<article class="gl-guide">
+    <p class="eyebrow">EDI · Learn why</p>
+    <h1>Trading partners and EDI setup</h1>
+    <nav aria-label="Trading partner guide">
+        <ul>
+            <li><a href="#purpose">What this page is for</a></li>
+            <li><a href="#business-relationship">Vendor and partner: different jobs</a></li>
+            <li><a href="#profile-labels">Code, name and active status</a></li>
+            <li><a href="#identifiers">Our identifiers and their identifiers</a></li>
+            <li><a href="#envelope-agreement">Versions, usage and document types</a></li>
+            <li><a href="#worked-example">A fictional supplier example</a></li>
+            <li><a href="#next-steps">Save, preview and validate</a></li>
+        </ul>
+    </nav>
+    <section id="purpose">
+        <h2>Agree how to identify each other before exchanging documents</h2>
+        <p>Electronic data interchange (EDI) is the exchange of structured business documents between organizations. Instead of reading an emailed purchase order, the receiving system reads agreed fields in an agreed format. X12 is one such format.</p>
+        <p>A trading partner profile records the identifiers and envelope rules for our company and one supplier. Purchasing or an implementation lead would obtain these from the supplier's EDI contact before entering them. Saving this profile is setup, not a connection, order submission or accounting event.</p>
+        <p>Before starting, create an active vendor and obtain both sides' ISA and GS identifiers, versions and permitted document types. Do not enter passwords, keys or other credentials.</p>
+    </section>
+    <section id="business-relationship">
+        <h2>The vendor says who we buy from; the profile says how we exchange documents</h2>
+        <p>The vendor master holds the supplier's business identity. A purchase order refers to that vendor. Linking an EDI profile lets DERP find the appropriate agreement when previewing that vendor's order.</p>
+        <p>Each vendor can have one profile. Review the selection before saving: once linked, the vendor cannot be reassigned. An imported local profile starts unlinked and needs an explicit vendor assignment. Customer enrollment is not implemented.</p>
+        <p>The selector contains up to 200 vendors and includes the vendor you started from. If the supplier is missing, find its record in <a asp-page="/MasterData/Vendors/Index">Vendors</a> and open EDI setup there. New links require an active vendor.</p>
+    </section>
+    <section id="profile-labels">
+        <h2>Recognizable labels are not EDI addresses</h2>
+        <dl>
+            <dt>Partner code</dt>
+            <dd>A unique label for this profile, stored in uppercase. ACME-EDI is an illustrative code; reusing a vendor number is also reasonable. This code does not become the ISA or GS identifier in the document.</dd>
+            <dt>Partner name</dt>
+            <dd>A recognizable profile name, such as Acme Supplies. It does not rename the vendor master.</dd>
+            <dt>Active profile</dt>
+            <dd>Allows new web profile exports and purchase-order test previews. Deactivation retains the setup but blocks those actions. It does not deactivate the vendor, revoke previously exported files or shut down an external connection.</dd>
+        </dl>
+    </section>
+    <section id="identifiers">
+        <h2>Local is our company; remote is the partner</h2>
+        <p>These roles do not swap when document direction changes. For an outbound purchase order, our local identifiers are the sender and the partner's remote identifiers are the receiver. For an inbound document, the partner sends and we receive.</p>
+        <p><strong>ISA</strong> marks the outer interchange envelope in X12. Its qualifier identifies the kind of identifier being used; <strong>ZZ</strong> means mutually defined, not a universal identifier to choose without agreement. The interchange ID identifies the party within that scheme. <strong>GS</strong> marks a group of related documents inside the envelope; the application ID identifies the sending or receiving application.</p>
+        <p>Think of an outer envelope addressed to a company, with an inner bundle addressed to an application. A vendor number in our database is not automatically either address. Use the agreed case-sensitive identifiers: printable ASCII without spaces. The form shows the supported lengths.</p>
+    </section>
+    <section id="envelope-agreement">
+        <h2>Agree the format, purpose and document types</h2>
+        <p>The ISA interchange version and GS group version describe different layers. The example pair 00501 / 005010 is not a typo and is not proof that a supplier's detailed implementation guide is supported. Confirm both values; ISA versions before 00401 are rejected.</p>
+        <p>The usage indicator labels an envelope: T means Test, P means Production, and I means Information. Choosing P only changes the expected indicator for manual validation. It does not enable delivery or demonstrate readiness. The purchase-order demo always emits T, even if the saved profile says P.</p>
+        <p>A <strong>transaction set</strong> is a business document type: 850 is a purchase order, 855 a purchase-order acknowledgment and 810 an invoice. The allowlist names the three-digit codes permitted during manual inbound/outbound validation. Listing a code does not implement its business processing. TA1 is an interchange acknowledgment, not a transaction set.</p>
+        <p>The limited PO preview requires an active vendor-linked profile, 850 in the allowlist and exactly 00501 / 005010. Do not overwrite a real agreement just to satisfy the demo. Unsupported versions need implementation, not invented setup.</p>
+    </section>
+    <section id="worked-example">
+        <h2>Example: a fictional supplier's test agreement</h2>
+        <p>Illustrative values only; this guide creates no records and these are not credentials or a real partner agreement.</p>
+        <ol>
+            <li>Choose the existing Acme Supplies vendor. Enter ACME-EDI as the profile code and Acme Supplies as its name.</li>
+            <li>Suppose both parties agree to qualifier ZZ, our ISA and GS IDs V23DEMO, and the partner's ISA and GS IDs ACMEDEMO. Enter ours under local and theirs under remote.</li>
+            <li>For this fictional test agreement, use 00501 / 005010, usage T and transaction set 850. Keep the profile active and save.</li>
+            <li>Open a purchase order for Acme with at least one supported line and choose View X12 doc. Our IDs appear as sender and Acme's as receiver.</li>
+        </ol>
+        <p>Preview only — do not send. The demo uses fixed demonstration control numbers. Viewing it does not accept the PO, send it to the vendor, receive goods or post a payable.</p>
+    </section>
+    <section id="next-steps">
+        <h2>Saving, exporting and previewing do different jobs</h2>
+        <p>Return to your original editor tab to keep working with unsaved inputs. Save records the profile in the company database. When started from a purchase order or vendor, saving returns there; otherwise it stays on the saved profile.</p>
+        <p>For the demo, open the linked vendor's purchase order and choose <strong>View X12 doc</strong>. Other order data can still block preview, such as missing lines or unsupported stocking units. The preview is not approval to execute a later operation.</p>
+        <p>Export downloads the saved profile as JSON, not unsaved edits. Use its actual UUID filename with the CLI to validate a sample's envelope. Choose inbound for documents sent to us and outbound for documents sent by us:</p>
+        <pre><code>derp edi validate sample.x12 --partner path/to/exported.partner.json --direction inbound</code></pre>
+        <p>Envelope validation checks addressing and structure, not the partner's full implementation guide or business acceptance. No live transport, automated acknowledgments, customer links, item mappings or inbound ERP document processing is enabled by saving this profile.</p>
+        <p><a asp-page="/Edi/Index">EDI setup</a> · <a asp-page="/Edi/Partners/Index">Trading partners</a> · <a asp-page="/Edi/Documents">X12 document support</a> · <a asp-page="/ProcureToPay/Orders/Index">Purchase orders</a></p>
+    </section>
+</article>

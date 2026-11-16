@@ -24,6 +24,29 @@ The default chart uses the [common US numbering convention](../../../src/finance
 
 USD and the displayed dollar prices are example assumptions for the current single-company/currency model. Standard prices are selling defaults, not costs. Orders will snapshot agreed prices; purchase costs belong on future purchasing documents.
 
+## EDI purchase-order demo
+
+Both suppliers can use active, test-only trading partner profiles. These are fictional
+agreements for learning, not live EDI connections. Enroll each from its vendor record:
+
+| Profile field | Threadline | Inkworks |
+| --- | --- | --- |
+| Vendor / partner code | VEND-THREAD | VEND-INK |
+| Partner name | Threadline Finished Apparel | Inkworks Finished Tees |
+| Our ISA qualifier / ISA ID / GS ID | ZZ / V23DEMO / V23DEMO | ZZ / V23DEMO / V23DEMO |
+| Partner ISA qualifier / ISA ID / GS ID | ZZ / THREADDEMO / THREADDEMO | ZZ / INKDEMO / INKDEMO |
+| ISA version / GS version | 00501 / 005010 | 00501 / 005010 |
+| Usage / transaction sets / active | T / 850 / checked | T / 850 / checked |
+
+Saving the profile enables the vendor's limited **View X12 doc** purchase-order preview
+when the order data supports it. Preview only — do not send. No delivery, acknowledgment
+automation, stock movement or accounting is enabled. See the in-app guide at
+`/edi/learn/trading-partners` for the meaning of each choice.
+
+Profiles belong to the selected company database. The v1 data loader and `starter:v23`
+do not enroll EDI profiles; use the vendor setup screen after loading the masters.
+Existing real agreements must not be overwritten with these demonstration values.
+
 ## Sourcing roadmap
 
 We want to explore **all three models over time**, not choose one permanently:

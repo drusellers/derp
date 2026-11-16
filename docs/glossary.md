@@ -147,6 +147,18 @@ Related: [Trading partner](#trading-partner), [X12](#x12). See [EDI capabilities
 
 An organization exchanging EDI documents with our company. Its DERP profile records our local identifiers, its remote identifiers, agreed envelope versions, usage indicator and transaction-set allowlist. Company-database enrollment now links one profile to a vendor; legacy imports stay unlinked until explicitly assigned. Activation controls new web exports and PO test previews, not prior files; it does not certify testing or enable transport. Customer enrollment is deferred.
 
+## Partner code
+
+A unique, uppercase label for an EDI profile in DERP. It can reuse the vendor number, but it is not the ISA interchange ID or GS application ID used inside an X12 document. The profile name does not rename the vendor master. See the [trading partner guide](../src/hosts/DERP.Web/Pages/Edi/PartnerGuide.cshtml).
+
+## EDI envelope identifiers
+
+The agreed addresses carried by an X12 envelope. ISA identifies the outer interchange; its qualifier describes the identifier scheme (ZZ means mutually defined). GS identifies the application within a document group. Local always means our company and remote always means the partner; sender and receiver depend on document direction. These identifiers are not credentials or automatically the vendor number.
+
+## Transaction-set allowlist
+
+The permitted X12 business document codes for manual profile validation, such as 850 for a purchase order. Allowing a code does not implement its ERP processing. The limited PO preview requires 850 and always produces test usage; an active profile or a production indicator does not enable delivery.
+
 ## X12
 
 An EDI standard whose transaction sets identify business document types, such as 850 for a purchase order and 810 for an invoice. Envelopes identify sender/receiver and carry control numbers and counts. DERP checks these envelopes and offers a limited outbound 005010 PO 850 demo preview. The preview always uses test usage and fixed demonstration control numbers; do not send it. This is not complete typed support, partner-guide validation or inbound business processing. A technical acknowledgment (997/999) is distinct from business acceptance (855); TA1 is an interchange-level acknowledgment segment, not a transaction set.

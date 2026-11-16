@@ -22,6 +22,18 @@ public sealed partial class WebWriteTests
         ["Input.TransactionSets"] = "850, 855, 850"
     };
 
+    private static void AssertEdiLearningLinks(string html)
+    {
+        foreach (var anchor in new[] { "purpose", "business-relationship", "profile-labels", "identifiers", "envelope-agreement", "next-steps" })
+            Assert.That(html, Does.Contain($"href=\"/edi/learn/trading-partners#{anchor}\""));
+        var links = Regex.Matches(html, "<a[^>]*href=\"/edi/learn/trading-partners#[^\"]+\"[^>]*>");
+        Assert.That(links.Count, Is.EqualTo(6));
+        foreach (Match link in links)
+            Assert.That(link.Value, Does.Contain("target=\"_blank\"").And.Contain("rel=\"noopener\""));
+        foreach (var field in new[] { "vendor", "partner-code", "partner-name" })
+            Assert.That(html, Does.Contain($"aria-describedby=\"{field}-help\"").Or.Contain("This relationship cannot be reassigned"));
+    }
+
     [Test]
     public async Task Edi_vendor_enrollment_preview_export_staleness_and_deactivation()
     {
@@ -44,6 +56,7 @@ public sealed partial class WebWriteTests
         var enrollmentPath = $"/edi/partners/edit?vendorId={vendorId}&OrderId={orderId}";
         var html = await Get(enrollmentPath);
         Assert.That(html, Does.Contain(("EDI-V-" + suffix).ToUpperInvariant()));
+        AssertEdiLearningLinks(html);
         var values = EdiValues(html, vendorId);
         values["OrderId"] = orderId.ToString();
         values["Input.TransactionSets"] = "TA1";
@@ -57,6 +70,7 @@ public sealed partial class WebWriteTests
         var editPath = "/edi/partners/edit/" + row.Id;
         var edit = await Get(editPath);
         Assert.That(edit, Does.Contain("Acme &lt;script&gt;").And.Contain("Relationship type: Vendor"));
+        AssertEdiLearningLinks(edit);
         Assert.That(await Get(vendorPath), Does.Contain(row.Code));
         using (var export = await client.GetAsync(editPath + "?handler=Export"))
         {
@@ -89,6 +103,7 @@ public sealed partial class WebWriteTests
         values["Input.IsActive"] = "false";
         values.Remove("OrderId");
         using (var deactivate = await Post(editPath, values)) await AssertRedirect(deactivate);
+        AssertEdiLearningLinks(await Get(editPath));
         using (var stale = await Post(editPath, values)) Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         using (var export = await client.GetAsync(editPath + "?handler=Export")) Assert.That(export.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(await Get(previewPath), Does.Contain("Activate the saved partner profile").And.Not.Contain("Download test preview"));
@@ -171,7 +186,9 @@ public sealed partial class WebWriteTests
             var vendorPath = await Master("vendors", "IMPORTED-" + Guid.NewGuid().ToString("N")[..8], "Assigned vendor");
             var vendorId = Guid.Parse(Regex.Match(vendorPath, "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}").Value);
             var editPath = "/edi/partners/edit/" + profile.Id;
-            var editValues = EdiValues(await Get(editPath), vendorId);
+            var importedEdit = await Get(editPath);
+            AssertEdiLearningLinks(importedEdit);
+            var editValues = EdiValues(importedEdit, vendorId);
             editValues["Input.Code"] = profile.Code;
             using (var assigned = await Post(editPath, editValues)) await AssertRedirect(assigned);
             Assert.That((await db.Partners.AsNoTracking().SingleAsync(x => x.Id == profile.Id)).VendorId, Is.EqualTo(vendorId));
