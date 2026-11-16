@@ -416,7 +416,7 @@ database via `ConnectionStrings__Derp`; verification used a freshly migrated dis
 
 ## Setup ERD
 
-`/setup/erd` renders a locally bundled Mermaid `erDiagram` with native assembly subgraphs
+`/documentation/erd` renders a locally bundled Mermaid `erDiagram` with native assembly subgraphs
 (requires Mermaid 11.17+). Crow’s-foot cardinalities reflect FK nullability and uniqueness;
 identifying relationships use solid lines, other relationships use dashed lines. `ErdCatalog` reads the current design-time EF relational models without opening
 database connections. Excluded cross-module stub tables are not duplicated; declared foreign
@@ -428,17 +428,17 @@ Subgraph titles are underlined native SVG links to their assembly diagrams, with
 activation and focus styling. The separate assembly link bar and color legend are removed;
 a collapsed **Assembly links** disclosure preserves navigation without JavaScript. Table links
 remain independent rather than being nested inside an assembly link.
-The root `/setup/erd` is a compact overview: table names only inside assembly subgraphs,
-with no attribute rows. Assembly links navigate to `/setup/erd/{assemblyName}` (for example,
-`/setup/erd/DERP.Customers`), where entities show every mapped column in native attribute rows, including combined PK/FK
+The root `/documentation/erd` is a compact overview: table names only inside assembly subgraphs,
+with no attribute rows. Assembly links navigate to `/documentation/erd/{assemblyName}` (for example,
+`/documentation/erd/DERP.Customers`), where entities show every mapped column in native attribute rows, including combined PK/FK
 keys and nullable type markers (`?`). The viewer places column names before types by reordering
 Mermaid’s measured SVG cells and their divider; exported Mermaid retains its required type-first syntax.
 PostgreSQL type whitespace becomes underscores in Mermaid;
 exact SQL type names remain available in native table disclosures, with copyable Mermaid source
 available without JavaScript. Assembly selection uses route-based read-only GET links, not query
 strings, and limits edges to that assembly. Tables link through native SVG anchors to
-`/setup/erd/tables/{schema.table}`, showing columns, keys, nullability and incoming/outgoing
-foreign-key links. `/setup/erd/tables` provides a GET search by table or assembly, usable without
+`/documentation/erd/tables/{schema.table}`, showing columns, keys, nullability and incoming/outgoing
+foreign-key links. `/documentation/erd/tables` provides a GET search by table or assembly, usable without
 JavaScript. The same definition links appear in the diagram's fallback table list.
 The diagram panel expands to its full content height without internal scrollbars. Zoomed
 content uses page scrolling; Fit diagram returns it to the available width. Native SVG links

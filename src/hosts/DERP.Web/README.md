@@ -9,7 +9,7 @@ ASP.NET Core host for DERP's Razor Pages UI and JSON API.
 
 ## Module documentation
 
-Documentation → Modules (`/setup/modules`) shows the direct project dependency graph and a
+Documentation → Modules (`/documentation/modules`) shows the direct project dependency graph and a
 short module directory. Hosts are optional. The web build evaluates all projects under
 `src/<category>/<project>/<project>.csproj` with MSBuild and embeds the catalog; deployed
 servers do not need the source tree. Dependencies come from evaluated `ProjectReference`

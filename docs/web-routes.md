@@ -18,7 +18,7 @@ full PGRest-style resource CRUD remains deferred. See [planning interfaces](plan
 
 ## API reference
 
-**Learning → Api** opens `/setup/api`, a read-only Razor reference generated from ASP.NET
+**Documentation → API** opens `/documentation/api`, a read-only Razor reference generated from ASP.NET
 API Explorer and endpoint metadata (`AddEndpointsApiExplorer`). It groups `/api` routes by tag
 and shows methods, paths, summaries, request parameters/content types and declared responses.
 GET search (`?q=`) matches paths, methods, groups and summaries without JavaScript.

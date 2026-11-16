@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('module graph renders, zooms and includes hosts only on request', async ({ page }) => {
-  await page.goto('/setup/modules');
+  await page.goto('/documentation/modules');
   await expect(page.locator('#modules-diagram svg')).toBeVisible();
   await expect(page.locator('#modules-status')).toContainText('Arrows mean');
   await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();

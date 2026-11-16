@@ -49,17 +49,17 @@ public sealed class ErdPageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
-        var list = await client.GetStringAsync("/setup/erd/tables?q=CUSTOMERS");
-        Assert.That(list, Does.Contain("/setup/erd/tables/customers.customers")
-            .And.Not.Contain("/setup/erd/tables/sales.sales_orders"));
-        Assert.That(await client.GetStringAsync("/setup/erd/tables?q=not-a-table"),
+        var list = await client.GetStringAsync("/documentation/erd/tables?q=CUSTOMERS");
+        Assert.That(list, Does.Contain("/documentation/erd/tables/customers.customers")
+            .And.Not.Contain("/documentation/erd/tables/sales.sales_orders"));
+        Assert.That(await client.GetStringAsync("/documentation/erd/tables?q=not-a-table"),
             Does.Contain("No tables match your search."));
-        var html = await client.GetStringAsync("/setup/erd/tables/customers.customers");
+        var html = await client.GetStringAsync("/documentation/erd/tables/customers.customers");
         Assert.That(html, Does.Contain("<h1>customers.customers</h1>")
             .And.Contain("Column definitions").And.Contain("customer_number")
-            .And.Contain("Referenced by other tables").And.Contain("/setup/erd/tables/sales.sales_orders")
+            .And.Contain("Referenced by other tables").And.Contain("/documentation/erd/tables/sales.sales_orders")
             .And.Contain("aria-current=\"location\""));
-        Assert.That((await client.GetAsync("/setup/erd/tables/unknown.table")).StatusCode,
+        Assert.That((await client.GetAsync("/documentation/erd/tables/unknown.table")).StatusCode,
             Is.EqualTo(HttpStatusCode.NotFound));
     }
 
@@ -68,13 +68,13 @@ public sealed class ErdPageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
-        var html = await client.GetStringAsync("/setup/erd");
+        var html = await client.GetStringAsync("/documentation/erd");
         Assert.That(html, Does.Contain("<h1>ERD</h1>").And.Contain("Overview shows table names only")
             .And.Contain("erd-source").And.Contain("/dist/erd.js").And.Contain("aria-current=\"page\""));
-        var filtered = await client.GetStringAsync("/setup/erd/DERP.Customers");
-        Assert.That(filtered, Does.Contain("/setup/erd/tables/customers.customers").And.Not.Contain("/setup/erd/tables/sales.sales_orders"));
+        var filtered = await client.GetStringAsync("/documentation/erd/DERP.Customers");
+        Assert.That(filtered, Does.Contain("/documentation/erd/tables/customers.customers").And.Not.Contain("/documentation/erd/tables/sales.sales_orders"));
         Assert.That(filtered, Does.Contain("uuid id PK").And.Contain("Table definitions (all columns)"));
-        Assert.That(html, Does.Contain("/setup/erd/DERP.Customers").And.Not.Contain("uuid id PK"));
-        Assert.That((await client.GetAsync("/setup/erd/unknown")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(html, Does.Contain("/documentation/erd/DERP.Customers").And.Not.Contain("uuid id PK"));
+        Assert.That((await client.GetAsync("/documentation/erd/unknown")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 }

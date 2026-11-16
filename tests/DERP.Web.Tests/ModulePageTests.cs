@@ -36,12 +36,12 @@ public sealed class ModulePageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
-        var html = await client.GetStringAsync("/setup/modules");
+        var html = await client.GetStringAsync("/documentation/modules");
         Assert.That(html, Does.Contain("<h1>Modules</h1>").And.Contain("Module directory")
             .And.Contain("DERP.IAM").And.Contain("href=\"#DERP.Data\"")
             .And.Contain("modules-source").And.Contain("/dist/modules.js")
             .And.Contain("aria-current=\"page\"").And.Not.Contain("id=\"DERP.Web\""));
-        var all = await client.GetStringAsync("/setup/modules?includeHosts=true");
+        var all = await client.GetStringAsync("/documentation/modules?includeHosts=true");
         Assert.That(all, Does.Contain("id=\"DERP.Web\"").And.Contain("id=\"DERP.CLI\"")
             .And.Contain("id=\"DERP.Migrations\""));
     }

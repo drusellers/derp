@@ -25,7 +25,7 @@ public sealed class ApiReferenceTests
         var create = endpoints.Single(a => a.RelativePath == "api/payables/invoices" && a.HttpMethod == "POST");
         Assert.That(create.ParameterDescriptions.Single().Type.Name, Is.EqualTo("CreateExpenseBillRequest"));
 
-        using var response = await client.GetAsync("/setup/api");
+        using var response = await client.GetAsync("/documentation/api");
         var html = await response.Content.ReadAsStringAsync();
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(html, Does.Contain("<h1>Api</h1>").And.Contain("/css/api-reference.css")
@@ -41,12 +41,12 @@ public sealed class ApiReferenceTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
-        var html = await client.GetStringAsync("/setup/api?q=PAYABLES");
+        var html = await client.GetStringAsync("/documentation/api?q=PAYABLES");
         Assert.That(html, Does.Contain("/api/payables/invoices").And.Not.Contain("/api/planning/shortages"));
-        html = await client.GetStringAsync("/setup/api?q=" + Uri.EscapeDataString("<script>alert(1)</script>"));
+        html = await client.GetStringAsync("/documentation/api?q=" + Uri.EscapeDataString("<script>alert(1)</script>"));
         Assert.That(html, Does.Contain("No endpoints match your search.")
             .And.Contain("&lt;script&gt;").And.Not.Contain("<script>alert(1)</script>"));
-        html = await client.GetStringAsync("/setup/api?q=GET");
+        html = await client.GetStringAsync("/documentation/api?q=GET");
         Assert.That(html, Does.Contain("api-method\">GET").And.Not.Contain("api-method\">POST"));
     }
 }
