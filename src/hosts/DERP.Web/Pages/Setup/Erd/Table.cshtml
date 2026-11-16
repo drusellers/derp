@@ -1,0 +1,50 @@
+@page "/setup/erd/tables/{tableName}"
+@model DERP.Web.Pages.Setup.Erd.TableModel
+@{ ViewData["Title"] = Model.Table.Name; }
+<link rel="stylesheet" href="~/css/erd.css" asp-append-version="true" />
+<p><a asp-page="/Setup/Erd/Tables">All tables</a> · <a asp-page="/Setup/Erd">Back to ERD</a> · <a asp-page="/Setup/Erd" asp-route-assemblyName="@Model.Table.Assembly">Assembly diagram</a></p>
+<section class="erd-table" style="--erd-color: @Model.Table.Color">
+    <h1>@Model.Table.Name</h1>
+    <p>Owning assembly: <strong>@Model.Table.Assembly</strong></p>
+    <p>Current EF table definition—not deployed-schema inspection or company data. PK = primary key; FK = foreign key.</p>
+    <div class="table-scroll">
+        <table>
+            <caption>Column definitions</caption>
+            <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Nullable</th></tr></thead>
+            <tbody>
+            @foreach (var column in Model.Table.Columns)
+            {
+                <tr><td>@column.Name</td><td>@column.Type</td><td>@(column.PrimaryKey ? "PK " : "")@(column.ForeignKey ? "FK" : "")</td><td>@(column.Nullable ? "Yes" : "No")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+<h2>References other tables</h2>
+@if (Model.Outgoing.Count == 0)
+{
+    <p>No declared foreign keys to tables in this ERD.</p>
+}
+else
+{
+    <ul>
+    @foreach (var relationship in Model.Outgoing)
+    {
+        <li><code>@relationship.Columns</code> → <a asp-page="/Setup/Erd/Table" asp-route-tableName="@relationship.To">@relationship.To</a></li>
+    }
+    </ul>
+}
+<h2>Referenced by other tables</h2>
+@if (Model.Incoming.Count == 0)
+{
+    <p>No incoming foreign keys from tables in this ERD.</p>
+}
+else
+{
+    <ul>
+    @foreach (var relationship in Model.Incoming)
+    {
+        <li><a asp-page="/Setup/Erd/Table" asp-route-tableName="@relationship.From">@relationship.From</a> → <code>@relationship.Columns</code></li>
+    }
+    </ul>
+}

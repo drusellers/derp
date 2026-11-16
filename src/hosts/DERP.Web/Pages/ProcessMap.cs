@@ -15,6 +15,11 @@ public static class ProcessMap
 {
     public static ProcessDefinition OrderToCash { get; } = Define(false);
     public static ProcessDefinition ProcureToPay { get; } = Define(true);
+    public static ProcessDefinition ExpenseBills { get; } = new("expense-bills", "Vendor expense bills",
+        [new("accounting", "Accounts payable")],
+        [new("bill", "Enter bill", "accounting", 0), new("invoice", "Review and post", "accounting", 1),
+         new("cash", "Record and post payment", "accounting", 2), new("apply", "Apply payment", "accounting", 3)],
+        [new("bill", "invoice"), new("invoice", "cash"), new("cash", "apply")]);
 
     private static ProcessDefinition Define(bool purchasing) => new(
         purchasing ? "procure-to-pay" : "order-to-cash", purchasing ? "Procure to Pay" : "Order to Cash",
@@ -39,6 +44,8 @@ public static class ProcessMap
             global::DERP.Web.Pages.ProcureToPay.Invoices.DetailsModel invoice => invoice.SelectedOperation.Action,
             _ => null
         };
+        if (model is global::DERP.Web.Pages.ProcureToPay.Invoices.DetailsModel bill && bill.Invoice is { Kind: global::DERP.Payables.InvoiceKind.ExpenseBill })
+            return new(ExpenseBills, action == "Apply" ? "apply" : "invoice");
         return ResolveAction(page, action);
     }
 
@@ -53,6 +60,7 @@ public static class ProcessMap
             "/ProcureToPay/Orders/Details" => new(ProcureToPay, OrderStage(action)),
             "/OrderToCash/Invoices/Index" => new(OrderToCash, "invoice"),
             "/ProcureToPay/Invoices/Index" => new(ProcureToPay, "invoice"),
+            "/ProcureToPay/Invoices/New" => new(ExpenseBills, "bill"),
             "/OrderToCash/Invoices/Details" => new(OrderToCash, action == "Apply" ? "apply" : "invoice"),
             "/ProcureToPay/Invoices/Details" => new(ProcureToPay, action == "Apply" ? "apply" : "invoice"),
             "/OrderToCash/Receipts/Index" or "/OrderToCash/Receipts/New" or "/OrderToCash/Receipts/Details" => new(OrderToCash, "cash"),

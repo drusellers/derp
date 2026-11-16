@@ -62,7 +62,7 @@ public sealed partial class WebWriteTests
     [TestCase("Schedule", "LineNumber,LocationCode,Date")]
     [TestCase("Receive", "LineNumber,Quantity,LocationCode,Date")]
     [TestCase("AssignPayment", "PaymentId,PaymentMethod")]
-    [TestCase("PrepareInvoice", "Date,VendorInvoiceNumber,DueDate,PaymentTermCode")]
+    [TestCase("PrepareInvoice", "Date,VendorInvoiceNumber,FreightAmount,TaxAmount,DueDate,PaymentTermCode")]
     public async Task Purchase_order_operation_has_only_its_own_fields(string action, string fields)
     {
         var number = "OP-V-" + Guid.NewGuid().ToString("N")[..8];

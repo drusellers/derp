@@ -94,7 +94,7 @@ public sealed partial class PurchasingAccounting
                 && (o.Status == PurchaseOrderStatus.Accepted || o.Status == PurchaseOrderStatus.Closed || o.Id == order.Id))
             .ToListAsync(ct);
         decimal Total(PurchaseOrder o) => o.Lines.Sum(l => decimal.Round(l.Quantity * l.UnitCost, 2, MidpointRounding.AwayFromZero));
-        decimal Funded(Guid id)
+        decimal Funded(Guid? id)
         {
             var assigned = funding.Where(f => f.OrderId == id).ToArray();
             var invoiceIds = invoices.Where(i => i.OrderId == id).Select(i => i.Id).ToHashSet();
@@ -112,7 +112,7 @@ public sealed partial class PurchasingAccounting
         });
         // Retained invoice debt counts even if its source order is no longer an open commitment.
         var orderIds = orders.Select(o => o.Id).ToHashSet();
-        exposure += invoices.Where(i => !orderIds.Contains(i.OrderId)).GroupBy(i => i.OrderId)
+        exposure += invoices.Where(i => i.OrderId is null || !orderIds.Contains(i.OrderId.Value)).GroupBy(i => i.OrderId)
             .Sum(g => Math.Max(0, g.Sum(i => i.Total) - Funded(g.Key)));
         return new(terms.Code, settings?.CreditLimit ?? 0, exposure, Total(order), Funded(order.Id), terms.Kind == PaymentTermKind.Prepay)
         { TermId = terms.Id, PolicyVersion = settings?.Version, AsOf = asOf };

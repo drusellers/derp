@@ -25,10 +25,7 @@ else
             <tr><td>@line.Number</td><td>@line.Description</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitPrice.ToString("N4")</td><td class="number">@line.Amount.ToString("N2")</td></tr>
         }</tbody>
     </table></div>
-    @if (!Model.Purchasing)
-    {
-        <partial name="_StatusBar" model='@(new StatusBar("Invoice charges", new("Freight", invoice.Shipping.ToString("N2")), new("Tax", invoice.Tax.ToString("N2"))))' />
-    }
+    <partial name="_StatusBar" model='@(new StatusBar("Invoice charges", new("Goods", (invoice.Total - invoice.Shipping - invoice.Tax).ToString("N2")), new("Freight", invoice.Shipping.ToString("N2")), new(Model.Purchasing ? "Nonrecoverable purchase tax" : "Tax", invoice.Tax.ToString("N2")), new("Invoice total", invoice.Total.ToString("N2"))))' />
     @if ((invoice.Status == "Draft" && (posting || cancelling)) || (invoice.Status == "Posted" && invoice.Remaining > 0 && applying))
     {
         <form method="post" asp-page="@Model.OrderPage" asp-page-handler="Finance" asp-route-id="@Model.OrderId" asp-route-operation="@Model.Operation" class="decision-action__form action-panel__form" autocomplete="off" aria-labelledby="order-finance-title">

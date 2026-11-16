@@ -8,6 +8,8 @@ namespace DERP.Web.Pages.OrderToCash.Invoices;
 public sealed record ApplicationRow(Guid ReceiptId, string ReceiptNumber, DateOnly Date, decimal Amount);
 public sealed class DetailsModel(ReceivablesDbContext db, SalesDbContext sales, WebProcesses processes, TimeProvider clock) : WritePageModel
 {
+    public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
+        ? OrderFinanceFailure.Describe(operation, decision) : null;
     public Invoice Invoice { get; private set; } = null!;
     public string? SourceOrderNumber { get; private set; }
     public IReadOnlyDictionary<Guid, string> TaxLabels { get; private set; } = new Dictionary<Guid, string>();

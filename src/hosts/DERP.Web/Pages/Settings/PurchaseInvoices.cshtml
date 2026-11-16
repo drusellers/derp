@@ -1,0 +1,34 @@
+@page "/settings/purchase-invoices"
+@model DERP.Web.Pages.Settings.PurchaseInvoicesModel
+@using DERP.ProcureToPay
+@{ ViewData["Title"] = "Purchase invoice settings"; }
+<h1>Purchase invoice settings</h1>
+<p>Enter freight and nonrecoverable tax exactly as printed on the vendor’s invoice. No sales-tax provider or outbound carrier rate is used.</p>
+<p>Posting clears matched goods from receipt accrual, debits the expense accounts below and credits accounts payable for the full bill. Charges do not change inventory cost or PREPAY funding on the PO.</p>
+<p>Recoverable tax, landed-cost allocation, price differences and additional charge types are not supported.</p>
+@if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Current is { } current)
+{
+    <form method="post" class="editor" autocomplete="off">
+        <input asp-for="Input.ExpectedVersion" type="hidden" />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("FreightExpense", "Inbound freight expense", AccountType.Expense, Model.Accounts, Model.Input.FreightExpense, Model.Creation("FreightExpense"), true)' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("PurchaseTaxExpense", "Nonrecoverable purchase tax expense", AccountType.Expense, Model.Accounts, Model.Input.PurchaseTaxExpense, Model.Creation("PurchaseTaxExpense"), true)' />
+        <p>Use separate active Expense accounts. These accounts are required at posting only for nonzero charges; existing zero-charge invoices remain compatible.</p>
+        <button type="submit">Save purchase invoice settings</button>
+    </form>
+    <h2>Saved settings and runtime values</h2>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Role</th><th>Database account</th><th>Source</th><th>Currently loaded account</th></tr></thead>
+        <tbody>
+        @foreach (var role in PurchaseInvoiceChargesPolicy.Roles)
+        {
+            var value = current.Values[role.Key];
+            <tr><td>@role.Label</td><td>@(value.Value.Length == 0 ? "Not configured" : value.Value)</td><td>@(value.SourceEnvironment is null ? "Not configured" : value.SourceEnvironment == "" ? "Global" : value.SourceEnvironment)</td><td>@Model.Runtime(role.Key)</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+<p>Saving changes database settings for <strong>@Model.Scope</strong> only, overriding inherited global values. It is audited, preserves unrelated settings and never posts documents or changes existing journals.</p>
+<p>Hosts normally reload within 30 seconds. Environment and command-line overrides can take precedence. Saved values do not certify runtime posting readiness. Reload stale forms before saving.</p>
+<p><a asp-page="/Finance/Accounts/Index">Maintain GL accounts</a> · <a asp-page="/FunctionalDesign/Index">Guided setup and decision history (FDD)</a></p>

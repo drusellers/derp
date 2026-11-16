@@ -25,11 +25,14 @@ public sealed record DesignPlan(Guid SessionId, Guid SessionVersion, string Defi
 public static class DesignBindings
 {
     private static readonly IReadOnlyDictionary<string, (string Key, AccountType Type)> roles =
-        DERP.OrderToCash.SalesPostingPolicy.Roles.ToDictionary(r => r.Binding, r => (r.Key, r.Type));
-    public static IReadOnlyList<string> ConfigurationKeys => roles.Values.Select(r => r.Key)
+        DERP.OrderToCash.SalesPostingPolicy.Roles.Select(r => (r.Binding, r.Key, r.Type))
+            .Concat(DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => (r.Binding, r.Key, r.Type)))
+            .ToDictionary(r => r.Binding, r => (r.Key, r.Type));
+    public static IReadOnlyList<string> ConfigurationKeys => DERP.OrderToCash.SalesPostingPolicy.Roles.Select(r => r.Key)
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
     public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
     {
+        "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
         "erp-roles-and-contacts" => [],
@@ -221,7 +224,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,
@@ -235,6 +238,15 @@ public static class DesignBindings
                 items.Add(new(error.Id, "blocked", error.Message));
             if (changes.Any(c => c.Key.StartsWith("Tax:", StringComparison.Ordinal) && c.Action != "Unchanged"))
                 items.Add(new("tax-calculation-refresh", "decision", "Tax settings affect subsequent calculations only. Explicitly review/recalculate affected draft orders; accepted orders and posted invoices are not re-rated."));
+        }
+        if (definition.Header.Id == "purchase-invoice-charges")
+        {
+            var values = DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.ToDictionary(r => r.Key,
+                r => changes.SingleOrDefault(c => c.Key == r.Key)?.Value ?? Effective(r.Key)?.Value.Trim() ?? "");
+            var errors = DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Errors(values,
+                facts.References.Where(r => r.Kind == "gl-account" && r.AccountType is not null)
+                    .Select(r => new DERP.ProcureToPay.PurchaseInvoiceChargeAccount(r.Number, r.IsActive, r.AccountType!.Value)).ToArray());
+            foreach (var error in errors) items.Add(new("purchase-charge-accounts", "blocked", error, null, "/settings/purchase-invoices"));
         }
         var fingerprint = DesignDocuments.Hash(JsonSerializer.Serialize(new
         {

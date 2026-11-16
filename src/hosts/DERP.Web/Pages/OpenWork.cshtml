@@ -2,6 +2,35 @@
 @model OpenWorkModel
 @{ ViewData["Title"] = "Open Work"; }
 <h1>Open Work</h1>
+@if (Model.Overview)
+{
+    <h2>Department overview</h2>
+    <p>Company-wide work by department, not personal assignments. Bright cards have work to do; dim cards have no queued work.</p>
+    <p class="muted">Counts are queue entries, not unique documents. A document can appear in more than one queue. Suggested next steps are not approval.</p>
+    <div class="department-overview" aria-label="Department work queues">
+    @foreach (var department in Model.Departments)
+    {
+        <a class="department-work department-work--@department.State" style="--role-color: @department.Role.Color"
+           asp-page="/OpenWork" asp-route-role="@department.Role.Id">
+            <h3><partial name="_RoleBadge" model="department.Role" /></h3>
+            <p class="department-work__status">@department.Label</p>
+            @if (!department.Unavailable)
+            {
+                <p class="department-work__count">@department.Count.ToString("N0") <span>queue entries</span></p>
+            }
+            else
+            {
+                <p>Could not read every queue. Open the department to retry or check access.</p>
+            }
+            <p class="department-work__description">@department.Role.Responsibility</p>
+            <span class="department-work__link">View queues <span aria-hidden="true">→</span></span>
+        </a>
+    }
+    </div>
+}
+else
+{
+<p><a asp-page="/OpenWork">All departments</a></p>
 <h2><partial name="_RoleBadge" model="Model.Role" /></h2>
 <p>Company-wide work for this role, not personal assignments. Selecting a role changes this view, not your login or permissions.</p>
 <p>Suggested next steps, not approval. Each operation checks its business rules again.</p>
@@ -79,3 +108,4 @@
     </section>
 }
 </div>
+}

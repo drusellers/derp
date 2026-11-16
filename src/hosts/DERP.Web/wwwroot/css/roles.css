@@ -1,4 +1,19 @@
 /* Role identity is independent of graph execution status. Colors come from ErpRoles. */
+.department-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); margin-block: var(--space-6); }
+.department-work { display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; padding: var(--space-4); border: 1px solid var(--border-default); border-block-start: 4px solid color-mix(in oklch, var(--role-color) 25%, var(--border-default)); border-radius: var(--radius-control); background: var(--surface-1); color: var(--text-on-surface-1); text-decoration: none; overflow-wrap: anywhere; }
+.department-work:hover { color: var(--text-on-surface-1); text-decoration: none; border-color: var(--role-color); }
+.department-work:focus-visible { outline: 3px solid var(--role-color); outline-offset: 3px; }
+.department-work h3, .department-work p { margin: 0; }
+.department-work h3 { font-size: var(--text-md); }
+.department-work--active { border-color: color-mix(in oklch, var(--role-color) 65%, var(--border-default)); border-block-start-color: var(--role-color); background: color-mix(in oklch, var(--role-color) 16%, var(--surface-1)); box-shadow: 0 0 1.25rem color-mix(in oklch, var(--role-color) 16%, transparent); }
+.department-work--unavailable { border-style: dashed; }
+.department-work__status { font-weight: 650; }
+.department-work__count { font-size: 2rem; font-weight: 700; line-height: 1.2; }
+.department-work__count span { font-size: var(--text-sm); font-weight: 400; color: var(--text-secondary); }
+.department-work__description { color: var(--text-secondary); font-size: var(--text-sm); }
+.department-work__link { margin-block-start: auto; padding-block-start: var(--space-3); text-decoration: underline; font-size: var(--text-sm); }
+@media (forced-colors: active) { .department-work--active { border: 3px solid Highlight; } }
+
 .erp-role-badge { display: inline-flex; align-items: center; gap: .5em; }
 .erp-role-badge::before { content: ""; inline-size: .65em; block-size: .65em; border-radius: 50%; background: var(--role-color); flex-shrink: 0; }
 .erp-role-badge > i { --fa-primary-color: var(--role-color); --fa-secondary-color: var(--role-color); --fa-secondary-opacity: .35; }
@@ -19,6 +34,49 @@
     --decision-action-border: color-mix(in oklch, var(--role-color) var(--department-action-border-tint), var(--border-default));
     --decision-action-accent: var(--role-color);
 }
+/* Four shallow waves with rounded, vertically tangent joins at the left corners.
+   The other three edges stay straight.
+   Center the wave on the next card’s left edge; its outer half hangs in the gutter.
+   Extra content padding keeps text and keyboard focus rings clear of the wave. */
+.role-handoff {
+    --handoff-outline: shape(
+        from 18px 0,
+        hline to 100%, vline to 100%, hline to 18px,
+        curve to 12px calc(100% - 6px) with 14.686px 100% / 12px calc(100% - 2.686px),
+        curve to 12px calc(87.5% - 4.5px) with 12px calc(95.833% - 5.5px) / 7px calc(91.667% - 5px),
+        curve to 12px calc(75% - 3px) with 17px calc(83.333% - 4px) / 17px calc(79.167% - 3.5px),
+        curve to 12px calc(62.5% - 1.5px) with 7px calc(70.833% - 2.5px) / 7px calc(66.667% - 2px),
+        curve to 12px 50% with 17px calc(58.333% - 1px) / 17px calc(54.167% - .5px),
+        curve to 12px calc(37.5% + 1.5px) with 7px calc(45.833% + .5px) / 7px calc(41.667% + 1px),
+        curve to 12px calc(25% + 3px) with 17px calc(33.333% + 2px) / 17px calc(29.167% + 2.5px),
+        curve to 12px calc(12.5% + 4.5px) with 7px calc(20.833% + 3.5px) / 7px calc(16.667% + 4px),
+        curve to 12px 6px with 17px calc(8.333% + 5px) / 12px calc(4.167% + 5.5px),
+        curve to 18px 0 with 12px 2.686px / 14.686px 0,
+        close
+    );
+    margin-block-end: var(--space-3);
+    padding-left: calc(var(--space-4) + 12px);
+}
+/* Older engines retain the ordinary card. shape()-capable engines get a
+   two-layer outline fallback without clipping the content or its focus rings. */
+@supports (clip-path: shape(from 0 0, hline to 100%, vline to 100%, close)) {
+    .role-handoff { margin-left: -12px; position: relative; isolation: isolate; background: transparent; border-color: transparent; border-radius: 0; }
+    .role-handoff::before, .role-handoff::after { content: ""; position: absolute; pointer-events: none; clip-path: var(--handoff-outline); }
+    .role-handoff::before { inset: 0; z-index: -2; background: var(--role-color); }
+    .role-handoff::after { inset: 1px 1px 1px 3px; z-index: -1; background: var(--decision-action-bg); }
+}
+@supports (border-shape: shape(from 0 0, hline to 100%, vline to 100%, close)) {
+    .role-handoff {
+        margin-left: -12px;
+        border: 2px solid var(--role-color);
+        border-shape: var(--handoff-outline);
+        background: var(--decision-action-bg);
+    }
+    .role-handoff::before, .role-handoff::after { display: none; }
+}
+.role-handoff > p { max-inline-size: var(--content-reading); margin-block: var(--space-2); font-size: var(--text-sm); }
+.role-handoff__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-block-start: var(--space-3); font-size: var(--text-sm); }
+.role-handoff + .decision-action { margin-block-start: 0; }
 #order-workspace, #order-delivery { scroll-margin-block-start: var(--space-6); }
 .order-finance { margin-block: var(--space-6); }
 .order-finance p, .order-finance a { overflow-wrap: anywhere; }

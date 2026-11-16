@@ -13,16 +13,11 @@
 {
     <form method="post" class="editor" autocomplete="off">
         <input asp-for="Input.ExpectedVersion" type="hidden" />
-        <label asp-for="Input.Receivables">Accounts receivable · Asset</label>
-        <select asp-for="Input.Receivables" asp-items="Model.Accounts(AccountType.Asset)" autocomplete="off" required><option value="">Select an account</option></select>
-        <label asp-for="Input.Revenue">Sales revenue · Revenue</label>
-        <select asp-for="Input.Revenue" asp-items="Model.Accounts(AccountType.Revenue)" autocomplete="off" required><option value="">Select an account</option></select>
-        <label asp-for="Input.Cash">Cash / bank · Asset</label>
-        <select asp-for="Input.Cash" asp-items="Model.Accounts(AccountType.Asset)" autocomplete="off" required><option value="">Select an account</option></select>
-        <label asp-for="Input.ShippingRevenue">Shipping revenue · Revenue (optional)</label>
-        <select asp-for="Input.ShippingRevenue" asp-items="Model.Accounts(AccountType.Revenue)" autocomplete="off"><option value="">Not configured</option></select>
-        <label asp-for="Input.TaxPayable">Tax payable · Liability (optional)</label>
-        <select asp-for="Input.TaxPayable" asp-items="Model.Accounts(AccountType.Liability)" autocomplete="off"><option value="">Not configured</option></select>
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Receivables", "Accounts receivable", AccountType.Asset, Model.Accounts(AccountType.Asset), Model.Input.Receivables, Model.Creation("Receivables"), true)' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Revenue", "Sales revenue", AccountType.Revenue, Model.Accounts(AccountType.Revenue), Model.Input.Revenue, Model.Creation("Revenue"), true)' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Cash", "Cash / bank", AccountType.Asset, Model.Accounts(AccountType.Asset), Model.Input.Cash, Model.Creation("Cash"), true)' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("ShippingRevenue", "Shipping revenue (optional)", AccountType.Revenue, Model.Accounts(AccountType.Revenue), Model.Input.ShippingRevenue, Model.Creation("ShippingRevenue"), false)' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("TaxPayable", "Tax payable (optional)", AccountType.Liability, Model.Accounts(AccountType.Liability), Model.Input.TaxPayable, Model.Creation("TaxPayable"), false)' />
         <p>Only active accounts of the correct type are listed. Each role must use a different account. Cash must match Purchasing when configured. An AR control account with posted activity cannot be changed here.</p>
         <p>Shipping revenue and tax payable are needed when posting invoices with those amounts. Blank optional selections clear their mappings for this environment; they do not remove global defaults.</p>
         <button type="submit">Save posting accounts</button>

@@ -3,7 +3,8 @@ using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Payments;
-public sealed class DetailsModel(PayablesDbContext db, WebProcesses processes, TimeProvider clock) : WritePageModel
+public sealed class DetailsModel(PayablesDbContext db, WebProcesses processes, TimeProvider clock,
+    DERP.Abstractions.IOperationAuthorizer authorizer) : WritePageModel
 {
     public Payment Document { get; private set; } = null!;
     public IReadOnlyList<PaymentApplication> Applications { get; private set; } = [];
@@ -12,20 +13,24 @@ public sealed class DetailsModel(PayablesDbContext db, WebProcesses processes, T
     public decimal Unapplied => Document.Amount - Applications.Sum(a => a.Amount);
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
     {
+        if (!await authorizer.IsAllowed("ReadVendorPayment", id, ct)) return StatusCode(403);
         CommandId = Guid.NewGuid();
         Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         return await Load(id, ct) ? Page() : NotFound();
     }
     public async Task<IActionResult> OnPostAsync(Guid id, CancellationToken ct)
     {
+        if (!await authorizer.IsAllowed("ReadVendorPayment", id, ct)) return StatusCode(403);
         if (!await Load(id, ct)) return NotFound();
         if (!ModelState.IsValid) return Page();
-        var saved = await TryWriteAsync(async () =>
+        bool saved;
+        try { saved = await TryWriteAsync(async () =>
         {
             if (CommandId == Guid.Empty || Date == default) throw new ArgumentException("A command ID and accounting date are required.");
-            var workflow = await processes.Purchasing(true, ct);
+            var workflow = await processes.Payables(true, ct, cash: true);
             await workflow.PostVendorPayment(CommandId, id, Date, ct);
-        });
+        }); }
+        catch (UnauthorizedAccessException) { return StatusCode(403); }
         return saved ? RedirectToPage(new { id }) : Page();
     }
     private async Task<bool> Load(Guid id, CancellationToken ct)

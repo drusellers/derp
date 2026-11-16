@@ -32,10 +32,10 @@ public sealed partial class WebWriteTests
             ["Input.AddressName"] = "Warehouse", ["Input.Line1"] = "100 Example Lane",
             ["Input.City"] = "Austin", ["Input.Region"] = "TX", ["Input.PostalCode"] = "78701", ["Input.CountryCode"] = "US"
         })) await AssertRedirect(save);
-        var settingsHtml = await Get("/settings/freight");
+        var settingsHtml = await Get("/settings/freight/defaults");
         Assert.That(settingsHtml, Does.Contain("Demo Express").And.Contain("Demo Postal").And.Contain("First Class"));
         Assert.That(settingsHtml, Does.Contain("class=\"editor\""), "Use the shared grid spacing between fields and the save button.");
-        using (var saved = await Post("/settings/freight", new()
+        using (var saved = await Post("/settings/freight/defaults", new()
         {
             ["ExpectedVersion"] = Hidden(settingsHtml, "ExpectedVersion"),
             ["OriginLocationId"] = locationId.ToString(), ["ServiceId"] = "three-day"

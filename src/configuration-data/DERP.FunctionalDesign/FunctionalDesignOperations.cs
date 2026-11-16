@@ -161,7 +161,7 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         var active = DesignDocuments.Active(definition, session.Answers());
         var references = definition.Questions.Where(q => q.Kind == "reference" && active.Contains(q.Id) && answers.ContainsKey(q.Id)).ToArray();
         var accountNumbers = references.Where(q => q.Reference == "gl-account").Select(q => answers[q.Id].Value.GetString()!)
-            .Concat(config.Where(c => c.Key.StartsWith("Sales:Accounts:", StringComparison.OrdinalIgnoreCase) || c.Key.Equals("Purchasing:Accounts:Cash", StringComparison.OrdinalIgnoreCase)).Select(c => c.Value.Trim())).Distinct().ToArray();
+            .Concat(config.Where(c => c.Key.StartsWith("Sales:Accounts:", StringComparison.OrdinalIgnoreCase) || c.Key.StartsWith("Purchasing:Accounts:", StringComparison.OrdinalIgnoreCase)).Select(c => c.Value.Trim())).Distinct().ToArray();
         var accounts = command ? await s.Gl.Accounts.FromSqlInterpolated($"SELECT * FROM gl.accounts WHERE number = ANY({accountNumbers}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
             : await s.Gl.Accounts.AsNoTracking().Where(a => accountNumbers.Contains(a.Number)).ToListAsync(ct);
         var facts = new List<DesignReference>();

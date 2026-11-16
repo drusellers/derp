@@ -31,8 +31,8 @@ Select a local database with `DERP_DB` as with the normal CLI.
   settings can mask global rates; check saved and running values at /settings/tax.
   Hosts normally reload within 30 seconds; environment variables/CLI overrides win.
 - Demo tax is not legal tax advice, nexus logic or a verified exemption certificate.
-  V23's version-1 setup does not supply tax-payable/freight-revenue mappings:
-  configure active accounts at /settings/sales-posting before posting taxed invoices.
+  V23 loads dedicated Shipping Revenue `4000-10` and Tax Payable `2000-10`
+  accounts and their sales-posting mappings. Inspect them at /settings/sales-posting.
 
 Checks: `node --test test-data/test-companies/v23/starter.test.mjs test-data/tax/us/starter.test.mjs`.
 Schema checks are documented in the test-company contract.

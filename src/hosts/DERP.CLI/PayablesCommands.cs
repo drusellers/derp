@@ -8,7 +8,7 @@ public sealed partial class CliApp
 {
     private Command Payables()
     {
-        var group = new Command("ap", "Receipt-matched vendor invoices, payments, settlement and AP inquiry.");
+        var group = new Command("ap", "Expense bills, receipt-matched vendor invoices, payments, settlement and AP inquiry.");
         var options = new PurchasingCliOptions();
         options.AddTo(group);
         group.Subcommands.Add(VendorInvoices(options));
@@ -32,7 +32,8 @@ public sealed partial class CliApp
 
     private Command VendorInvoices(PurchasingCliOptions options)
     {
-        var group = new Command("invoice", "Prepare drafts from received goods; post or cancel explicitly.");
+        var group = new Command("invoice", "Enter expense bills or match received goods; post or cancel explicitly.");
+        AddExpenseBillCreation(group, options);
         AddPayablesInquiry(group, options, invoice: true);
         foreach (var preview in new[] { false, true })
         {
@@ -41,10 +42,12 @@ public sealed partial class CliApp
             var number = Required("--vendor-invoice", "External vendor invoice number; distinct from DERP's document number.");
             var date = Required("--date", "Vendor invoice date, yyyy-MM-dd.");
             var due = new Option<string?>("--due") { Description = "Optional due-date override, yyyy-MM-dd; omitted uses payment terms." };
+            var freight = new Option<string?>("--freight") { Description = "Actual vendor-billed freight, at most two decimals; omitted means zero." };
+            var tax = new Option<string?>("--tax") { Description = "Actual nonrecoverable purchase tax, at most two decimals; omitted means zero." };
             var term = new Option<string?>("--term") { Description = "Optional invoice payment-term override." };
             var file = new Option<string?>("--file") { Description = "JSON receipt-line/quantity array, '-' for stdin; omitted selects all unreserved received quantities." };
             var command = new Command(preview ? "preview-prepare" : "prepare", "Match exact retained receipt quantities and costs; draft reserves selections.")
-                { order, number, date, due, term, file };
+                { order, number, date, due, term, file, freight, tax };
             if (!preview) command.Options.Add(id);
             BindPurchasing(command, options, !preview, async (s, p, ct) =>
             {
@@ -52,8 +55,8 @@ public sealed partial class CliApp
                 var selections = await MatchingLines(p.GetValue(file), ct);
                 var invoiceDate = Date(p.GetValue(date)!);
                 DateOnly? dueDate = p.GetValue(due) is { } dueValue ? Date(dueValue) : null;
-                return preview ? PreviewResult(await s.Workflow.ExplainPreparation(po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct, p.GetValue(term)))
-                    : new(await s.Workflow.PrepareVendorInvoice(Nonempty(p.GetValue(id)), po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct, p.GetValue(term)));
+                return preview ? PreviewResult(await s.Workflow.ExplainPreparation(po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct, p.GetValue(term), Amount(p.GetValue(freight) ?? "0"), Amount(p.GetValue(tax) ?? "0")))
+                    : new(await s.Workflow.PrepareVendorInvoice(Nonempty(p.GetValue(id)), po.Id, p.GetValue(number)!, invoiceDate, dueDate, selections, ct, p.GetValue(term), Amount(p.GetValue(freight) ?? "0"), Amount(p.GetValue(tax) ?? "0")));
             });
             group.Subcommands.Add(command);
         }
@@ -123,8 +126,9 @@ public sealed partial class CliApp
             var id = new Argument<Guid>(invoice ? "invoice-id" : "payment-id");
             var commandId = CallerId("--command-id");
             var date = Required("--date", "Accounting date, yyyy-MM-dd; on/after source document dates.");
+            var version = new Option<Guid?>("--version") { Description = "Optional expected document version from show." };
             var command = new Command(preview ? "validate" : "post", preview ? "Read-only posting decision preview; never reserves or posts." : "Post document and GL journal atomically.") { id, date };
-            if (!preview) command.Options.Add(commandId);
+            if (!preview) { command.Options.Add(commandId); command.Options.Add(version); }
             BindPurchasing(command, options, !preview, async (s, p, ct) =>
             {
                 var documentId = invoice ? (await s.Invoice(p.GetValue(id), ct)).Id : (await s.Payment(p.GetValue(id), ct)).Id;
@@ -132,10 +136,10 @@ public sealed partial class CliApp
                 if (preview) return PreviewResult(invoice ? await s.Workflow.ExplainInvoice(documentId, "PostVendorInvoice", when, ct)
                     : await s.Workflow.ExplainPayment(documentId, when, ct));
                 var caller = Nonempty(p.GetValue(commandId));
-                var journal = invoice ? await s.Workflow.PostVendorInvoice(caller, documentId, when, ct)
-                    : await s.Workflow.PostVendorPayment(caller, documentId, when, ct);
+                var journal = invoice ? await s.Workflow.PostVendorInvoice(caller, documentId, when, ct, p.GetValue(version))
+                    : await s.Workflow.PostVendorPayment(caller, documentId, when, ct, p.GetValue(version));
                 return new(new { commandId = caller, documentId, journalEntryId = journal, accountingDate = when, status = "Posted" });
-            }, accounts: true);
+            }, accounts: true, invoicePosting: invoice ? p => p.GetValue(id) : null, paymentPosting: !invoice);
             group.Subcommands.Add(command);
         }
     }
@@ -154,11 +158,7 @@ public sealed partial class CliApp
             var state = p.GetValue(status);
             if (invoice)
             {
-                var query = s.Ap.Invoices.AsNoTracking().AsQueryable();
-                if (vendorId is not null) query = query.Where(i => i.VendorId == vendorId);
-                if (state is not null) query = query.Where(i => i.Status == state);
-                return new(await query.OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id).Skip(p.GetValue(offset)).Take(size)
-                    .Select(i => new { i.Id, i.Number, i.VendorInvoiceNumber, i.VendorId, i.PurchaseOrderId, i.InvoiceDate, i.Total, i.Status, i.JournalEntryId }).ToListAsync(ct));
+                return new(await s.Workflow.ListVendorInvoices(vendorId, state, size, p.GetValue(offset), ct));
             }
             var payments = s.Ap.Payments.AsNoTracking().AsQueryable();
             if (vendorId is not null) payments = payments.Where(i => i.VendorId == vendorId);
@@ -173,7 +173,7 @@ public sealed partial class CliApp
             var command = new Command(verb, $"Inspect document {verb}.") { id };
             BindPurchasing(command, options, false, async (s, p, ct) =>
             {
-                object document = invoice ? await s.Invoice(p.GetValue(id), ct) : await s.Payment(p.GetValue(id), ct);
+                object document = invoice ? await s.Workflow.GetVendorInvoice(p.GetValue(id), ct) : await s.Workflow.GetVendorPayment(p.GetValue(id), ct);
                 return verb == "show" ? new(document) : new(await s.Workflow.PayablesHistory(p.GetValue(id), ct));
             });
             group.Subcommands.Add(command);

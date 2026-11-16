@@ -16,7 +16,8 @@ public sealed record SalesPostingSettingsSnapshot(string Version, IReadOnlyDicti
     IReadOnlyList<SalesPostingAccountChoice> Accounts);
 public sealed record SalesPostingAccountChoice(string Number, string Name, AccountType Type);
 public sealed record SaveSalesPostingSettings(string ExpectedVersion, string Receivables, string Revenue, string Cash,
-    string? ShippingRevenue, string? TaxPayable);
+    string? ShippingRevenue, string? TaxPayable,
+    IReadOnlyDictionary<string, AccountCreation>? AccountsToCreate = null);
 
 public sealed class SalesPostingSettingsOperations(NpgsqlDataSource source, TimeProvider clock, ICurrentActor actor,
     IOperationAuthorizer authorizer)
@@ -46,7 +47,7 @@ public sealed class SalesPostingSettingsOperations(NpgsqlDataSource source, Time
             var audit = new AuditingSaveChangesInterceptor(clock, actor);
             await using var db = new ConfigurationDbContext(new DbContextOptionsBuilder<ConfigurationDbContext>()
                 .UseNpgsql(connection).AddInterceptors(audit).Options);
-            await using var gl = new GlDbContext(new DbContextOptionsBuilder<GlDbContext>().UseNpgsql(connection).Options);
+            await using var gl = new GlDbContext(new DbContextOptionsBuilder<GlDbContext>().UseNpgsql(connection).AddInterceptors(audit).Options);
             await db.Database.UseTransactionAsync(transaction, ct);
             await gl.Database.UseTransactionAsync(transaction, ct);
             try
@@ -84,6 +85,16 @@ public sealed class SalesPostingSettingsOperations(NpgsqlDataSource source, Time
                         ["Sales:Accounts:ShippingRevenue"] = request.ShippingRevenue?.Trim() ?? "",
                         ["Sales:Accounts:TaxPayable"] = request.TaxPayable?.Trim() ?? ""
                     };
+                    foreach (var (key, creation) in request.AccountsToCreate ?? new Dictionary<string, AccountCreation>())
+                    {
+                        var role = SalesPostingPolicy.Roles.SingleOrDefault(r => r.Key == key)
+                            ?? throw new ArgumentException("Unknown posting account role.");
+                        var account = new Account(creation.Number, creation.Name, role.Type);
+                        await Require("CreateAccount", account.Id, ct);
+                        gl.Add(account);
+                        accounts.Add(account);
+                        values[key] = account.Number;
+                    }
                     foreach (var role in SalesPostingPolicy.Roles.Where(r => r.Required))
                         if (values[role.Key].Length == 0) throw new ArgumentException($"Select {role.Label}.");
                     // Retained global and environment AR mappings both protect already-posted control accounts.
@@ -105,6 +116,7 @@ public sealed class SalesPostingSettingsOperations(NpgsqlDataSource source, Time
                         if (old is { IsActive: true, IsDeleted: false } && old.Value == value) continue;
                         changes.Add(new(key, value, environment, old?.ContentType ?? "text/plain", old?.Description ?? "Sales posting settings"));
                     }
+                    await gl.SaveChangesAsync(ct);
                     await new DerpConfigurationStore(db).SetManyAsync(changes, ct);
                 }
                 await transaction.CommitAsync(ct);

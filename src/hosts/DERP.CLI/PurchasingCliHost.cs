@@ -32,7 +32,8 @@ public sealed partial class CliApp
     }
 
     private void BindPurchasing(Command command, PurchasingCliOptions options, bool writes,
-        Func<PurchasingCliContext, ParseResult, CancellationToken, Task<CommandResult>> action, bool accounts = false)
+        Func<PurchasingCliContext, ParseResult, CancellationToken, Task<CommandResult>> action, bool accounts = false,
+        Func<ParseResult, Guid>? invoicePosting = null, bool paymentPosting = false)
     {
         BindHost(command, writes, async (connectionString, actorId, parse, ct) =>
         {
@@ -50,7 +51,10 @@ public sealed partial class CliApp
             await using var scope = provider.CreateAsyncScope();
             await using var source = NpgsqlDataSource.Create(connectionString);
             var context = new PurchasingCliContext(scope.ServiceProvider);
-            var mappings = accounts ? await context.Accounts(options, parse, ct) : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
+            var mappings = !accounts ? new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty)
+                : paymentPosting ? await context.PayablesAccounts(options, parse, true, ct)
+                : invoicePosting is not null && (await context.Invoice(invoicePosting(parse), ct)).Kind == InvoiceKind.ExpenseBill
+                    ? await context.PayablesAccounts(options, parse, false, ct) : await context.Accounts(options, parse, ct);
             context.Inventory = new DERP.Planning.InventoryPlanningInquiry(source, TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
             context.Planning = new DERP.Planning.PlanningOperations(source, TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
             context.Proposals = new DERP.Planning.PurchaseProposalOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
@@ -67,12 +71,13 @@ public sealed partial class CliApp
         public DERP.Planning.PlanningOperations Planning { get; set; } = null!;
         public DERP.Planning.PurchaseProposalOperations Proposals { get; set; } = null!;
         public PurchasingDbContext Po => services.GetRequiredService<PurchasingDbContext>();
+        public GlDbContext Gl => services.GetRequiredService<GlDbContext>();
         public PayablesDbContext Ap => services.GetRequiredService<PayablesDbContext>();
         public async Task<PurchaseOrder> Order(Guid id, CancellationToken ct) =>
             await Po.PurchaseOrders.AsNoTracking().Include(o => o.Lines).SingleOrDefaultAsync(o => o.Id == Nonempty(id), ct)
                 ?? throw new KeyNotFoundException("Purchase order was not found.");
         public async Task<Invoice> Invoice(Guid id, CancellationToken ct) =>
-            await Ap.Invoices.AsNoTracking().Include(i => i.Lines).SingleOrDefaultAsync(i => i.Id == Nonempty(id), ct)
+            await Ap.Invoices.AsNoTracking().Include(i => i.Lines).Include(i => i.ExpenseLines).SingleOrDefaultAsync(i => i.Id == Nonempty(id), ct)
                 ?? throw new KeyNotFoundException("Vendor invoice was not found.");
         public async Task<Payment> Payment(Guid id, CancellationToken ct) =>
             await Ap.Payments.AsNoTracking().SingleOrDefaultAsync(i => i.Id == Nonempty(id), ct)
@@ -95,6 +100,24 @@ public sealed partial class CliApp
             return (await services.GetRequiredService<LocationsDbContext>().Locations.AsNoTracking().SingleOrDefaultAsync(l => l.Code == key, ct))?.Id
                 ?? throw new KeyNotFoundException("Location was not found.");
         }
+        public async Task<PurchasingAccounts> PayablesAccounts(PurchasingCliOptions options, ParseResult p, bool cash, CancellationToken ct)
+        {
+            var environment = ConfigurationScope(p.GetValue(options.Environment));
+            async Task<Guid> Resolve(string role, Option<string?> flag, AccountType type)
+            {
+                var key = ConfigurationKeys.NormalizeKey("Purchasing:Accounts:" + role);
+                var number = p.GetValue(flag) ?? await services.GetRequiredService<ConfigurationDbContext>().ConfigurationEntries.AsNoTracking()
+                    .Where(e => e.NormalizedKey == key && e.IsActive && (e.EnvironmentName == "" || e.EnvironmentName == environment))
+                    .OrderByDescending(e => e.EnvironmentName == environment).Select(e => e.Value).FirstOrDefaultAsync(ct);
+                if (string.IsNullOrWhiteSpace(number)) throw new ArgumentException($"Configure Purchasing:Accounts:{role} or supply {flag.Name}.");
+                var account = await AccountAsync(Gl, number, ct);
+                if (!account.IsActive || account.Type != type) throw new ArgumentException($"The {role} account must be active and of type {type}.");
+                return account.Id;
+            }
+            return new(Guid.Empty, Guid.Empty, await Resolve("Payables", options.Payables, AccountType.Liability),
+                cash ? await Resolve("Cash", options.Cash, AccountType.Asset) : Guid.Empty);
+        }
+
         public async Task<PurchasingAccounts> Accounts(PurchasingCliOptions options, ParseResult p, CancellationToken ct)
         {
             var environment = ConfigurationScope(p.GetValue(options.Environment));
@@ -119,7 +142,16 @@ public sealed partial class CliApp
             var rows = await services.GetRequiredService<GlDbContext>().Accounts.AsNoTracking().Where(a => ids.Contains(a.Id)).ToListAsync(ct);
             if (rows.Count != 4 || rows.Any(a => !a.IsActive || a.Type != (a.Id == ids[0] || a.Id == ids[3] ? AccountType.Asset : AccountType.Liability)))
                 throw new ArgumentException("Purchasing requires four distinct active accounts: Inventory/Cash assets and ReceivedNotInvoiced/Payables liabilities.");
-            return new(ids[0], ids[1], ids[2], ids[3]);
+            async Task<Guid> ChargeAccount(string name)
+            {
+                var key = ConfigurationKeys.NormalizeKey("Purchasing:Accounts:" + name);
+                var number = await services.GetRequiredService<ConfigurationDbContext>().ConfigurationEntries.AsNoTracking()
+                    .Where(e => e.NormalizedKey == key && e.IsActive && (e.EnvironmentName == "" || e.EnvironmentName == environment))
+                    .OrderByDescending(e => e.EnvironmentName == environment).Select(e => e.Value).FirstOrDefaultAsync(ct);
+                return string.IsNullOrWhiteSpace(number) ? Guid.Empty
+                    : (await AccountAsync(services.GetRequiredService<GlDbContext>(), number, ct)).Id;
+            }
+            return new(ids[0], ids[1], ids[2], ids[3], await ChargeAccount("FreightExpense"), await ChargeAccount("PurchaseTaxExpense"));
         }
     }
 

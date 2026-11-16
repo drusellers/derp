@@ -3,17 +3,25 @@ using DERP.Data;
 namespace DERP.Payables;
 
 public enum DocumentStatus { Draft, Posted, Cancelled }
+public enum InvoiceKind { ReceiptMatched, ExpenseBill }
 
 /// <summary>The posted invoice is the payable; settlement is derived from applications.</summary>
 public sealed class Invoice : Entity<Guid>
 {
     private readonly List<InvoiceLine> lines = [];
+    private readonly List<ExpenseInvoiceLine> expenseLines = [];
     private Invoice() { }
 
     public Invoice(Guid id, Guid vendorId, string vendorName, Guid purchaseOrderId,
         DateOnly invoiceDate, DateOnly dueDate, string vendorInvoiceNumber)
+        : this(id, vendorId, vendorName, (Guid?)purchaseOrderId, invoiceDate, dueDate, vendorInvoiceNumber, InvoiceKind.ReceiptMatched) { }
+
+    private Invoice(Guid id, Guid vendorId, string vendorName, Guid? purchaseOrderId,
+        DateOnly invoiceDate, DateOnly dueDate, string vendorInvoiceNumber, InvoiceKind kind)
     {
-        Rules.Id(id); Rules.Id(vendorId); Rules.Id(purchaseOrderId);
+        Rules.Id(id); Rules.Id(vendorId);
+        if (kind == InvoiceKind.ReceiptMatched) Rules.Id(purchaseOrderId ?? Guid.Empty);
+        Kind = kind;
         ArgumentException.ThrowIfNullOrWhiteSpace(vendorName);
         if (vendorName.Length > 200 || invoiceDate == default || dueDate < invoiceDate)
             throw new ArgumentException("Supply a vendor name, invoice date and due date on or after the invoice date.");
@@ -32,7 +40,10 @@ public sealed class Invoice : Entity<Guid>
     public string VendorInvoiceNumber { get; private set; } = string.Empty;
     public Guid VendorId { get; private set; }
     public string VendorName { get; private set; } = string.Empty;
-    public Guid PurchaseOrderId { get; private set; }
+    public Guid? PurchaseOrderId { get; private set; }
+    public InvoiceKind Kind { get; private set; }
+    public static Invoice ExpenseBill(Guid id, Guid vendorId, string vendorName, DateOnly date, DateOnly due, string externalNumber) =>
+        new(id, vendorId, vendorName, null, date, due, externalNumber, InvoiceKind.ExpenseBill);
     public DateOnly InvoiceDate { get; private set; }
     public DateOnly DueDate { get; private set; }
     public string? PaymentTermsJson { get; private set; }
@@ -45,6 +56,21 @@ public sealed class Invoice : Entity<Guid>
         DueDateOverridden = dueDateOverridden;
     }
     public decimal Total { get; private set; }
+    public decimal FreightAmount { get; private set; }
+    public decimal TaxAmount { get; private set; }
+    public decimal GoodsAmount => Kind == InvoiceKind.ExpenseBill ? 0 : Total - FreightAmount - TaxAmount;
+
+    public void CaptureCharges(decimal freightAmount, decimal taxAmount)
+    {
+        if (Status != DocumentStatus.Draft || Kind != InvoiceKind.ReceiptMatched) throw new InvalidOperationException("Only receipt-matched draft invoices may capture charges.");
+        Rules.Money(freightAmount, false);
+        Rules.Money(taxAmount, false);
+        var total = checked(GoodsAmount + freightAmount + taxAmount);
+        Rules.Money(total, false);
+        FreightAmount = freightAmount;
+        TaxAmount = taxAmount;
+        Total = total;
+    }
     public DocumentStatus Status { get; private set; }
     public DateOnly? AccountingDate { get; private set; }
     public Guid? JournalEntryId { get; private set; }
@@ -65,11 +91,24 @@ public sealed class Invoice : Entity<Guid>
     }
 
     public IReadOnlyCollection<InvoiceLine> Lines => lines.AsReadOnly();
+    public IReadOnlyCollection<ExpenseInvoiceLine> ExpenseLines => expenseLines.AsReadOnly();
+
+    public void AddExpenseLine(Guid accountId, string description, decimal amount)
+    {
+        if (Status != DocumentStatus.Draft || Kind != InvoiceKind.ExpenseBill)
+            throw new InvalidOperationException("Expense lines belong only to draft standalone bills.");
+        if (expenseLines.Count >= 100) throw new ArgumentException("A bill supports at most 100 expense lines.");
+        var line = new ExpenseInvoiceLine(Id, expenseLines.Count + 1, accountId, description, amount);
+        var total = checked(Total + line.Amount);
+        Rules.Money(total);
+        expenseLines.Add(line);
+        Total = total;
+    }
 
     public void AddLine(Guid purchaseReceiptLineId, Guid purchaseOrderLineId, Guid itemId, string description, decimal quantity, decimal unitCost, decimal amount)
     {
-        if (Status != DocumentStatus.Draft)
-            throw new InvalidOperationException("Posted invoices are immutable.");
+        if (Status != DocumentStatus.Draft || Kind != InvoiceKind.ReceiptMatched)
+            throw new InvalidOperationException("Receipt lines belong only to receipt-matched draft invoices.");
         if (lines.Any(l => l.PurchaseReceiptLineId == purchaseReceiptLineId))
             throw new InvalidOperationException("A receipt line may appear only once per invoice.");
         var line = new InvoiceLine(Id, lines.Count + 1, purchaseReceiptLineId, purchaseOrderLineId, itemId, description, quantity, unitCost, amount);
@@ -95,7 +134,14 @@ public sealed class Invoice : Entity<Guid>
 
     internal void ValidateTotal()
     {
-        if (lines.Count == 0 || lines.Sum(l => l.Amount) != Total)
+        if (Kind == InvoiceKind.ExpenseBill)
+        {
+            if (PurchaseOrderId is not null || lines.Count != 0 || expenseLines.Count == 0
+                || FreightAmount != 0 || TaxAmount != 0 || expenseLines.Sum(l => l.Amount) != Total)
+                throw new InvalidOperationException("Load the complete bill; its expense lines must match its total.");
+            return;
+        }
+        if (PurchaseOrderId is null || expenseLines.Count != 0 || lines.Count == 0 || lines.Sum(l => l.Amount) + FreightAmount + TaxAmount != Total)
             throw new InvalidOperationException("Load the complete invoice; its lines must match the total.");
     }
 }

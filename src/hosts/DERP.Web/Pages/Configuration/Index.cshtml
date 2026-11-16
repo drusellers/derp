@@ -1,0 +1,60 @@
+@page "/configuration"
+@model DERP.Web.Pages.Configuration.IndexModel
+@{ ViewData["Title"] = "Configuration"; }
+<p class="eyebrow">Setup · Read-only diagnostics</p>
+<h1>Configuration</h1>
+<p>Raw database configuration rows, not effective runtime settings. Global rows have an empty environment; named environments override global values. YAML, environment variables and command-line arguments can still change runtime settings.</p>
+<p>Values are hidden by default. Showing values may expose sensitive information; keys resembling credentials are redacted, but arbitrary values are not guaranteed secret-free. Use the purpose-built settings screens for changes.</p>
+<form method="get" class="filters" autocomplete="off">
+    <label>Key contains <input asp-for="Search" type="search" autocomplete="off" /></label>
+    <label>Environment (exact, case-sensitive; blank = all) <input asp-for="EnvironmentName" autocomplete="off" /></label>
+    <label><input asp-for="GlobalOnly" /> Global only</label>
+    <label>Status
+        <select asp-for="Status">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="deleted">Deleted</option>
+            <option value="all">All statuses</option>
+        </select>
+    </label>
+    <label><input asp-for="ShowValues" /> Show stored values</label>
+    <button type="submit">Filter</button>
+    <a asp-page="./Index">Reset filters</a>
+</form>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.ModelState.IsValid)
+{
+    <p>@Model.Rows.Count rows on this page · up to @DERP.Web.Pages.Configuration.IndexModel.PageSize per page. Deleted rows are retained history, not loaded settings.</p>
+    @if (Model.Rows.Count == 0) { <p>No configuration rows match these filters.</p> }
+    else
+    {
+        <div class="table-scroll"><table>
+            <caption>Stored configuration</caption>
+            <thead><tr><th>Key</th><th>Environment</th><th>Value</th><th>Status</th><th>Content type</th><th>Description</th><th>Last changed (UTC)</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td><code>@row.Key</code></td>
+                    <td>@(row.EnvironmentName == "" ? "Global" : row.EnvironmentName)</td>
+                    <td>@if (Model.ShowValues) { <pre>@row.Value</pre> } else { <span>Hidden</span> }</td>
+                    <td>@(row.IsDeleted ? "Deleted" : row.IsActive ? "Active" : "Inactive")</td>
+                    <td>@row.ContentType</td><td>@row.Description</td>
+                    <td><time datetime="@((row.ModifiedAt ?? row.CreatedAt).ToString("O"))">@((row.ModifiedAt ?? row.CreatedAt).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss"))</time></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    <nav class="pagination" aria-label="Configuration pages">
+        @if (Model.PageNumber > 1)
+        {
+            <a asp-route-Search="@Model.Search" asp-route-EnvironmentName="@Model.EnvironmentName" asp-route-GlobalOnly="@Model.GlobalOnly" asp-route-Status="@Model.Status" asp-route-ShowValues="@Model.ShowValues" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a>
+        }
+        <span>Page @Model.PageNumber</span>
+        @if (Model.HasNext)
+        {
+            <a asp-route-Search="@Model.Search" asp-route-EnvironmentName="@Model.EnvironmentName" asp-route-GlobalOnly="@Model.GlobalOnly" asp-route-Status="@Model.Status" asp-route-ShowValues="@Model.ShowValues" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a>
+        }
+    </nav>
+}

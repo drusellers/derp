@@ -30,6 +30,22 @@ public sealed class WritePageFailureTests
     }
 
     [Test]
+    public async Task Invoice_charge_account_failure_has_structured_setup_link_and_retry_guidance()
+    {
+        var page = new TestPage(true);
+        Assert.That(await page.Block("PostInvoice", "charge_accounts"), Is.False);
+        var reason = page.Failure!.Reasons.Single();
+        Assert.That(reason.Code, Is.EqualTo("PostInvoice.charge_accounts"));
+        Assert.That(reason.Message, Does.Contain("Tax payable").And.Contain("Shipping revenue")
+            .And.Contain("Liability").And.Contain("Revenue").And.Contain("return here and retry")
+            .And.Contain("remains a draft").And.Not.Contain("Diagnostic question"));
+        var helpLink = reason.Actions.Single();
+        Assert.That(helpLink.Label, Is.EqualTo("Configure sales posting accounts"));
+        Assert.That(helpLink.Page, Is.EqualTo("/Settings/SalesPosting"));
+        Assert.That(helpLink.Operation, Is.Null, "Recovery navigates to setup; it must not execute posting.");
+    }
+
+    [Test]
     public async Task Unmapped_pages_never_show_diagnostic_questions_as_validation()
     {
         var page = new TestPage(false);

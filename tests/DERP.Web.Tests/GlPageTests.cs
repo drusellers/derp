@@ -92,6 +92,85 @@ public sealed class GlPageTests
     }
 
     [Test]
+    public async Task Accounts_group_page_matches_into_native_type_folders_with_a_ledger_guide()
+    {
+        var html = await GetHtml("/finance/accounts");
+        var folders = Regex.Matches(html, """<details class="account-folder" open>.*?</details>""", RegexOptions.Singleline);
+        Assert.Multiple(() =>
+        {
+            Assert.That(folders.Count, Is.EqualTo(3));
+            Assert.That(folders[0].Value, Does.Contain("<span>Asset</span>").And.Contain("Cash &lt;reserve&gt;"));
+            Assert.That(folders[1].Value, Does.Contain("<span>Revenue</span>"));
+            Assert.That(folders[2].Value, Does.Contain("<span>Expense</span>").And.Contain("Inactive account"));
+            Assert.That(html, Does.Contain("counts show matches on this page"));
+            Assert.That(html, Does.Contain("5000–5999</td><td>Cost of Goods Sold (COGS)</td><td>Debit"));
+            Assert.That(html, Does.Contain("6000–6999</td><td>Operating Expenses</td><td>Debit"));
+            Assert.That(html, Does.Contain("9000–9999"));
+            Assert.That(html, Does.Contain("does not enable automatic COGS posting"));
+            Assert.That(html, Does.Contain("aria-labelledby=\"chart-guide-title\""));
+            foreach (var type in Enum.GetNames<AccountType>())
+                Assert.That(html, Does.Contain($"<dt>{type}</dt>"));
+            Assert.That(html, Does.Contain("href=\"/functional-design/learn/general-ledger\""));
+        });
+        var filtered = await GetHtml("/finance/accounts?Search=4000");
+        Assert.Multiple(() =>
+        {
+            Assert.That(Regex.Matches(filtered, "class=\"account-folder\"").Count, Is.EqualTo(1));
+            Assert.That(filtered, Does.Contain("1 account on this page"));
+            Assert.That(filtered, Does.Not.Contain("<span>Asset</span>"));
+        });
+        var empty = await GetHtml("/finance/accounts?Search=does-not-exist");
+        Assert.That(empty, Does.Not.Contain("class=\"account-folder\""));
+    }
+
+    [TestCase("/finance/accounts", null, true)]
+    [TestCase("/finance/accounts", "hidden", false)]
+    [TestCase("/finance/accounts", "visible", true)]
+    [TestCase("/finance/accounts", "invalid", true)]
+    [TestCase("/finance/journals", null, true)]
+    [TestCase("/finance/journals", "hidden", false)]
+    [TestCase("/finance/journals", "visible", true)]
+    [TestCase("/finance/journals", "invalid", true)]
+    public async Task Learning_panel_renders_the_shared_cookie_preference_without_hiding_business_content(
+        string path, string? preference, bool open)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (preference is not null) request.Headers.Add("Cookie", "derp.learning=" + preference);
+        using var response = await client.SendAsync(request);
+        var html = await response.Content.ReadAsStringAsync();
+        var panel = Regex.Match(html, """<details class="learning-panel__disclosure"[^>]*>""");
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(panel.Success, Is.True);
+            Assert.That(panel.Value.Contains("open="), Is.EqualTo(open));
+            Assert.That(html, Does.Contain("Show learning").And.Contain("Hide learning"));
+            Assert.That(html, Does.Contain("/js/learning-panel.js?v="));
+            Assert.That(html, Does.Contain(path == "/finance/accounts" ? "Cash &lt;reserve&gt;" : "Posted sale"));
+            Assert.That(html, Does.Contain("PageNumber=2"));
+        });
+    }
+
+    [Test]
+    public async Task Journal_learning_explains_entry_postings_and_balanced_example_without_commands()
+    {
+        var html = await GetHtml("/finance/journals");
+        var panel = Regex.Match(html, """<aside class="learning-panel".*?</aside>""", RegexOptions.Singleline).Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(panel, Does.Contain("Anatomy of a journal entry"));
+            Assert.That(panel, Does.Contain("individual lines called <strong>postings</strong>"));
+            Assert.That(panel, Does.Contain("Accounting date").And.Contain("Description").And.Contain("Status").And.Contain("Source"));
+            Assert.That(panel, Does.Contain("One entry, two postings"));
+            Assert.That(panel, Does.Contain("at least two lines, equal total debits and credits"));
+            Assert.That(panel, Does.Contain("Drafts may be incomplete or unbalanced"));
+            Assert.That(panel, Does.Contain("cannot be edited"));
+            Assert.That(panel, Does.Contain("href=\"/finance/accounts\""));
+            Assert.That(panel, Does.Not.Contain("<form").And.Not.Contain("<input"));
+        });
+    }
+
+    [Test]
     public async Task Ledger_excludes_drafts_and_future_entries_and_links_to_journal()
     {
         var html = await GetHtml($"/finance/accounts/{cashId}?From=2026-01-01&To=2026-01-31");
@@ -104,6 +183,47 @@ public sealed class GlPageTests
         });
         var opening = await GetHtml($"/finance/accounts/{cashId}?From=2026-01-16&To=2026-01-31");
         Assert.That(opening, Does.Contain("Opening balance: <strong>125.50</strong>"));
+    }
+
+    [Test]
+    public async Task Manual_draft_account_dropdown_lists_active_encoded_accounts_with_number_values()
+    {
+        var html = await GetHtml("/finance/journals/" + draftId);
+        var choices = Regex.Match(html, """<datalist id="posting-account-options">.*?</datalist>""", RegexOptions.Singleline).Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(html, Does.Contain("list=\"posting-account-options\""));
+            Assert.That(html, Does.Contain("Search by account number or name."));
+            Assert.That(html, Does.Contain("role=\"group\" aria-labelledby=\"posting-accounts-Asset\""));
+            Assert.That(html, Does.Contain("role=\"group\" aria-labelledby=\"posting-accounts-Revenue\""));
+            Assert.That(html, Does.Contain("role=\"group\" aria-labelledby=\"posting-accounts-Expense\""));
+            Assert.That(html, Does.Contain("/js/journal-account-picker.js?v="));
+            Assert.That(choices, Does.Contain("value=\"1000\"").And.Contain("Cash &lt;reserve&gt;"));
+            Assert.That(choices, Does.Contain("value=\"4000\""));
+            Assert.That(choices, Does.Not.Contain("9999").And.Not.Contain("Inactive account"));
+            Assert.That(choices.IndexOf("1000", StringComparison.Ordinal), Is.LessThan(choices.IndexOf("4000", StringComparison.Ordinal)));
+        });
+        var posted = await GetHtml("/finance/journals/" + postedId);
+        Assert.That(posted, Does.Not.Contain("posting-account-options"));
+    }
+
+    [Test]
+    public async Task Journal_entry_forms_disable_autocomplete_and_explicitly_discourage_1password()
+    {
+        var html = await GetHtml("/finance/journals/" + draftId);
+        var forms = Regex.Matches(html, """<form\b[^>]*>""");
+        foreach (Match form in forms)
+            Assert.That(form.Value, Does.Contain("autocomplete=\"off\""));
+        foreach (var name in new[] { "accountNumber", "debit", "credit" })
+        {
+            var input = Regex.Match(html, "<input(?=[^>]*name=\"" + name + "\")[^>]*>").Value;
+            Assert.That(input, Does.Contain("autocomplete=\"off\"").And.Contain("data-1p-ignore=\"true\""), name);
+        }
+        var journalForms = forms.Cast<Match>().Where(m => m.Value.Contains("/finance/journals/", StringComparison.Ordinal)).ToArray();
+        Assert.That(journalForms.Length, Is.EqualTo(2));
+        foreach (var form in journalForms)
+            Assert.That(form.Value, Does.Contain("data-1p-ignore=\"true\""));
+        Assert.That(html, Does.Contain("list=\"posting-account-options\""));
     }
 
     [Test]

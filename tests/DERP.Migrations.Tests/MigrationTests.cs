@@ -113,7 +113,7 @@ public sealed class MigrationPostgresTests
                 "purchasing.purchase_orders", "purchasing.purchase_order_lines", "purchasing.__EFMigrationsHistory",
                 "purchasing.purchase_receipts", "purchasing.purchase_receipt_lines", "purchasing.purchase_operations",
                 "purchasing.line_schedules", "purchasing.supplier_items",
-                "payables.invoices", "payables.invoice_lines", "payables.payments", "payables.payment_applications",
+                "payables.invoices", "payables.invoice_lines", "payables.expense_invoice_lines", "payables.payments", "payables.payment_applications",
                 "payables.operations", "payables.__EFMigrationsHistory",
             }));
 

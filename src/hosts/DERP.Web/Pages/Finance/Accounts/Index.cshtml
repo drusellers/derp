@@ -5,31 +5,48 @@
 }
 <p class="eyebrow">General Ledger</p>
 <h1>Chart of accounts</h1>
-<p><a asp-page="./Edit">New account</a></p>
-<form method="get" class="filters" autocomplete="off">
-    <label>Number or name <input asp-for="Search" type="search" autocomplete="off" /></label>
-    <button type="submit">Search</button>
-</form>
-<div asp-validation-summary="All" role="alert"></div>
-@if (Model.ModelState.IsValid)
-{
-    @if (Model.Accounts.Count == 0) { <p>No accounts found.</p> }
-    else
-    {
-        <div class="table-scroll"><table>
-            <caption>Accounts, including inactive accounts</caption>
-            <thead><tr><th>Number</th><th>Name</th><th>Type</th><th>Status</th></tr></thead>
-            <tbody>
-            @foreach (var account in Model.Accounts)
+<div class="learning-layout">
+    <partial name="_LearningPanel" model='new DERP.Web.Pages.LearningPanel("chart-guide", "Your business in accounts", "/Pages/Finance/Accounts/_Learning.cshtml")' />
+    <section class="chart-accounts" aria-label="Accounts by type">
+        <p><a asp-page="./Edit">New account</a></p>
+        <form method="get" class="filters" autocomplete="off">
+            <label>Number or name <input asp-for="Search" type="search" autocomplete="off" /></label>
+            <button type="submit">Search</button>
+        </form>
+        <div asp-validation-summary="All" role="alert"></div>
+        @if (Model.ModelState.IsValid)
+        {
+            <p class="muted">Open a type folder to browse its accounts. Includes inactive accounts; counts show matches on this page.</p>
+            @if (Model.Accounts.Count == 0) { <p>No accounts found.</p> }
+            else
             {
-                <tr><td><a asp-page="./Details" asp-route-id="@account.Id">@account.Number</a></td><td>@account.Name</td><td>@account.Type</td><td>@(account.IsActive ? "Active" : "Inactive")</td></tr>
+                @foreach (var folder in Model.Accounts.GroupBy(a => a.Type).OrderBy(g => g.Key))
+                {
+                    <details class="account-folder" open>
+                        <summary>
+                            <svg class="account-folder__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7V5h6l2 2h10v13H3Z" /></svg>
+                            <span>@folder.Key</span>
+                            <span class="account-folder__count">@folder.Count() @(folder.Count() == 1 ? "account" : "accounts") on this page</span>
+                        </summary>
+                        <div class="table-scroll"><table>
+                            <caption class="sr-only">@folder.Key accounts on this page, including inactive accounts</caption>
+                            <thead><tr><th scope="col">Number</th><th scope="col">Name</th><th scope="col">Status</th></tr></thead>
+                            <tbody>
+                            @foreach (var account in folder)
+                            {
+                                <tr><td><a asp-page="./Details" asp-route-id="@account.Id">@account.Number</a></td><td>@account.Name</td><td>@(account.IsActive ? "Active" : "Inactive")</td></tr>
+                            }
+                            </tbody>
+                        </table></div>
+                    </details>
+                }
             }
-            </tbody>
-        </table></div>
-    }
-    <nav class="pagination" aria-label="Account pages">
-        @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
-        <span>Page @Model.PageNumber</span>
-        @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
-    </nav>
-}
+            <nav class="pagination" aria-label="Account pages">
+                @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+                <span>Page @Model.PageNumber</span>
+                @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+            </nav>
+        }
+    </section>
+
+</div>

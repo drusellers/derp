@@ -1,0 +1,36 @@
+@page "/setup/erd/tables"
+@model DERP.Web.Pages.Setup.Erd.TablesModel
+@{ ViewData["Title"] = "ERD tables"; }
+<link rel="stylesheet" href="~/css/erd.css" asp-append-version="true" />
+<p><a asp-page="/Setup/Erd">Back to ERD</a></p>
+<h1>ERD tables</h1>
+<p>Browse the current EF table definitions, grouped by owning assembly in the diagram. No company data is shown.</p>
+<form method="get">
+    <label for="table-search">Search tables or assemblies</label>
+    <input id="table-search" type="search" name="q" value="@Model.Query" />
+    <button type="submit">Search</button>
+    <a asp-page="/Setup/Erd/Tables">Clear search</a>
+</form>
+<p>@Model.Tables.Count tables found.</p>
+@if (Model.Tables.Count == 0)
+{
+    <p>No tables match your search.</p>
+}
+else
+{
+    <div class="erd-table table-scroll">
+        <table>
+            <caption>Table definitions</caption>
+            <thead><tr><th>Table</th><th>Owning assembly</th><th>Columns</th></tr></thead>
+            <tbody>
+            @foreach (var table in Model.Tables)
+            {
+                <tr>
+                    <td><a asp-page="/Setup/Erd/Table" asp-route-tableName="@table.Name">@table.Name</a></td>
+                    <td>@table.Assembly</td><td>@table.Columns.Count</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

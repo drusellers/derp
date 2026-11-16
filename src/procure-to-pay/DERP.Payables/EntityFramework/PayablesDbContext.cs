@@ -10,6 +10,7 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
     protected override string? DefaultSchema => Schema;
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<ExpenseInvoiceLine> ExpenseInvoiceLines => Set<ExpenseInvoiceLine>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentApplication> Applications => Set<PaymentApplication>();
     internal bool Workflow { get; set; }
@@ -51,6 +52,7 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         operations.Property(e => e.Sequence).HasDefaultValueSql("nextval('payables.operation_seq')");
         operations.HasIndex(e => e.Sequence).IsUnique();
         Reference<JournalReference>(model, "gl", "journal_entries");
+        Reference<AccountReference>(model, "gl", "accounts");
         model.HasSequence<long>("invoice_number_seq", Schema);
         model.HasSequence<long>("payment_number_seq", Schema);
 
@@ -62,6 +64,16 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         invoices.HasIndex(e => new { e.VendorId, e.VendorInvoiceNumber }).IsUnique().HasFilter("status <> 2");
         invoices.ToTable(t => t.HasCheckConstraint("ck_invoices_external_number", "btrim(vendor_invoice_number) <> ''"));
         invoices.Property(e => e.Total).HasPrecision(19, 2);
+        invoices.Property(e => e.Kind).HasDefaultValue(InvoiceKind.ReceiptMatched);
+        invoices.ToTable(t => t.HasCheckConstraint("ck_invoices_kind",
+            "(kind = 0 AND purchase_order_id IS NOT NULL) OR (kind = 1 AND purchase_order_id IS NULL AND freight_amount = 0 AND tax_amount = 0)"));
+        invoices.HasMany(e => e.ExpenseLines).WithOne().HasForeignKey(e => e.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        invoices.Navigation(e => e.ExpenseLines).UsePropertyAccessMode(PropertyAccessMode.Field);
+        invoices.Property(e => e.FreightAmount).HasPrecision(19, 2).HasDefaultValue(0m);
+        invoices.Property(e => e.TaxAmount).HasPrecision(19, 2).HasDefaultValue(0m);
+        invoices.Ignore(e => e.GoodsAmount);
+        invoices.ToTable(t => t.HasCheckConstraint("ck_invoices_charges",
+            "freight_amount >= 0 AND freight_amount <> 'NaN'::numeric AND tax_amount >= 0 AND tax_amount <> 'NaN'::numeric AND total >= freight_amount + tax_amount"));
         invoices.Property(e => e.PaymentTermsJson).HasColumnType("jsonb");
         invoices.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.VendorId).OnDelete(DeleteBehavior.Restrict);
         invoices.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
@@ -98,6 +110,18 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         {
             t.HasCheckConstraint("ck_invoice_lines_values", "line_number > 0 AND quantity > 0 AND quantity <> 'NaN'::numeric AND unit_cost >= 0 AND unit_cost <> 'NaN'::numeric AND amount >= 0 AND amount <> 'NaN'::numeric");
             t.HasCheckConstraint("ck_invoice_lines_description", "btrim(description) <> ''");
+        });
+
+        var expenseLines = model.Entity<ExpenseInvoiceLine>();
+        Columns(expenseLines, "expense_invoice_lines");
+        expenseLines.Property(e => e.Description).HasMaxLength(200).IsRequired();
+        expenseLines.Property(e => e.Amount).HasPrecision(19, 2);
+        expenseLines.HasOne<AccountReference>().WithMany().HasForeignKey(e => e.AccountId).OnDelete(DeleteBehavior.Restrict);
+        expenseLines.HasIndex(e => new { e.InvoiceId, e.LineNumber }).IsUnique();
+        expenseLines.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_expense_invoice_lines_values", "line_number > 0 AND line_number <= 100 AND amount > 0 AND amount <> 'NaN'::numeric");
+            t.HasCheckConstraint("ck_expense_invoice_lines_description", "btrim(description) <> ''");
         });
 
         var payments = model.Entity<Payment>();
@@ -178,13 +202,14 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
             throw new InvalidOperationException("Mutate Payables through PurchasingAccounting, not EF CRUD.");
         if (ChangeTracker.Entries<PayablesOperation>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Payables history is immutable.");
-        var changed = ChangeTracker.Entries().Where(e => e.Entity is Invoice or InvoiceLine or Payment or PaymentApplication
+        var changed = ChangeTracker.Entries().Where(e => e.Entity is Invoice or InvoiceLine or ExpenseInvoiceLine or Payment or PaymentApplication
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
-        if (changed.Any(e => e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Entity is InvoiceLine or PaymentApplication))
+        if (changed.Any(e => e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Entity is InvoiceLine or ExpenseInvoiceLine or PaymentApplication))
             throw new InvalidOperationException("Documents are retained; lines and applications are append-only.");
 
         var invoiceIds = changed.Where(e => e.Entity is Invoice).Select(e => ((Invoice)e.Entity).Id)
-            .Concat(changed.Where(e => e.Entity is InvoiceLine).Select(e => ((InvoiceLine)e.Entity).InvoiceId)).Distinct();
+            .Concat(changed.Where(e => e.Entity is InvoiceLine).Select(e => ((InvoiceLine)e.Entity).InvoiceId))
+            .Concat(changed.Where(e => e.Entity is ExpenseInvoiceLine).Select(e => ((ExpenseInvoiceLine)e.Entity).InvoiceId)).Distinct();
         foreach (var id in invoiceIds)
         {
             var invoice = Invoices.Local.SingleOrDefault(i => i.Id == id) ?? await Invoices.SingleAsync(i => i.Id == id, cancellationToken);
@@ -194,6 +219,7 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
             if (Entry(invoice).State != EntityState.Added)
             {
                 await Entry(invoice).Collection(i => i.Lines).LoadAsync(cancellationToken);
+                await Entry(invoice).Collection(i => i.ExpenseLines).LoadAsync(cancellationToken);
                 Touch(invoice, stored!.Version);
             }
             invoice.ValidateTotal();
@@ -254,3 +280,4 @@ internal sealed class OrderReference { public Guid Id { get; set; } }
 internal sealed class OrderLineReference { public Guid Id { get; set; } }
 internal sealed class ItemReference { public Guid Id { get; set; } }
 internal sealed class JournalReference { public Guid Id { get; set; } }
+internal sealed class AccountReference { public Guid Id { get; set; } }

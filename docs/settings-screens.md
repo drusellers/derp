@@ -81,6 +81,48 @@ logged. A tolerated database failure retains the last loaded settings and pollin
   Saving never posts documents. Receipt posting means cash actually received (Cash debit / AR credit), not a
   promise to pay, card processing, order funding assignment or invoice application. Expected receipts can stay draft.
 
+## Purchase invoice charges
+
+- **/settings/purchase-invoices** maintains separate active Expense accounts for inbound freight
+  and nonrecoverable tax actually billed by vendors. No rates, tax provider, carrier estimate,
+  recoverable-tax policy or landed-cost allocation is inferred.
+- PurchaseInvoiceChargesSettingsOperations owns authorized, audited, atomic environment-scoped
+  saves through DerpConfigurationStore. Version snapshots include global/scoped/inactive/deleted
+  values and GL account versions. Unchanged saves preserve versions and metadata; stale saves
+  require reload. Runtime loaded values, inherited sources and polling/override caveats are shown.
+- PurchaseInvoiceChargesPolicy is shared with purchase-invoice-charges FDD v1. It checks active
+  Expense types and distinct freight/tax mappings; direct edits and reviewed FDD application
+  invalidate affected stale snapshots without rewriting decision history.
+- Keys: Purchasing:Accounts:FreightExpense and Purchasing:Accounts:PurchaseTaxExpense.
+  Existing base purchasing mappings are preserved. Nonzero invoice charges require eligible
+  accounts when posting; legacy zero-charge invoices need no new mapping.
+
+## Select or create posting accounts
+
+Sales posting and purchase invoice settings share `_AccountPicker.cshtml`. Each role shows its
+Select existing / Create new choice first, then its fixed required type and common US
+number ranges. Creation fields are Number, then Name. Ranges are guidance, not enforced numbering.
+Inactive accounts are excluded from selection; creation always produces an active account.
+
+Creation is an explicit part of Save settings, not an independent AJAX insert. The owning
+settings operation checks ReadConfiguration, WriteConfiguration and CreateAccount, fences the
+original snapshot, derives type from the role, validates the resulting complete mappings,
+and inserts accounts plus configuration in one audited serializable transaction. Errors,
+duplicates, stale forms and denied access cannot leave orphan accounts or partial mappings.
+Existing AR-history and shared-Cash restrictions still apply. Select mode ignores creation
+fields; failed saves retain the attempted mode/number/name. No nested forms are used.
+
+Without JavaScript, both sets of fields are visible and the explicit mode still selects which
+ones are used. JavaScript only reveals the relevant fields and adjusts browser-required flags;
+it neither allocates a number nor submits a form. The standalone New account screen uses
+Type → suggested ranges → Number → Name, with live range guidance and all hints available
+without JavaScript. Existing account types and numbers remain immutable.
+
+FDD mapping notes: these are the same sales-tax-and-posting v1 and purchase-invoice-charges v1
+bindings described above; creation supplies their GL-account prerequisite rather than adding a
+new policy, setting key, automatic default or interview option. Existing reviewed plans become
+stale when account versions change and must be refreshed.
+
 ## Simulated sales tax
 
 - `/settings/tax` is linked from Setup, Home, sales posting and order delivery/tax. Two independent forms separate **Rate components** (percentage rows and shipping taxability) from **Customer exemptions** (customer/reason rows). Each has its own save, validation feedback, antiforgery and optional preview. Save one section before editing the other; a page reload does not preserve unsaved edits in the other form. Use the existing sales-posting editor for the tax-payable liability account.

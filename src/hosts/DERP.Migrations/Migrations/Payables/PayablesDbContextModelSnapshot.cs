@@ -29,6 +29,87 @@ namespace DERP.Migrations.Migrations.Payables
 
             modelBuilder.HasSequence("payment_number_seq", "payables");
 
+            modelBuilder.Entity("DERP.Payables.AccountReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("accounts", "gl", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Payables.ExpenseInvoiceLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("InvoiceId", "LineNumber")
+                        .IsUnique();
+
+                    b.ToTable("expense_invoice_lines", "payables", t =>
+                        {
+                            t.HasCheckConstraint("ck_expense_invoice_lines_description", "btrim(description) <> ''");
+
+                            t.HasCheckConstraint("ck_expense_invoice_lines_values", "line_number > 0 AND line_number <= 100 AND amount > 0 AND amount <> 'NaN'::numeric");
+                        });
+                });
+
             modelBuilder.Entity("DERP.Payables.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -70,6 +151,13 @@ namespace DERP.Migrations.Migrations.Payables
                         .HasColumnType("boolean")
                         .HasColumnName("due_date_overridden");
 
+                    b.Property<decimal>("FreightAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("freight_amount");
+
                     b.Property<DateOnly>("InvoiceDate")
                         .HasColumnType("date")
                         .HasColumnName("invoice_date");
@@ -77,6 +165,12 @@ namespace DERP.Migrations.Migrations.Payables
                     b.Property<Guid?>("JournalEntryId")
                         .HasColumnType("uuid")
                         .HasColumnName("journal_entry_id");
+
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("kind");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -108,13 +202,20 @@ namespace DERP.Migrations.Migrations.Payables
                         .HasColumnType("character varying(200)")
                         .HasColumnName("posted_by");
 
-                    b.Property<Guid>("PurchaseOrderId")
+                    b.Property<Guid?>("PurchaseOrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("purchase_order_id");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
+
+                    b.Property<decimal>("TaxAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("tax_amount");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(19, 2)
@@ -162,9 +263,13 @@ namespace DERP.Migrations.Migrations.Payables
 
                             t.HasCheckConstraint("ck_invoices_cancellation", "(status = 2 AND cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL AND btrim(cancelled_by) <> '' AND cancellation_reason IS NOT NULL AND btrim(cancellation_reason) <> '')\nOR (status <> 2 AND cancelled_at IS NULL AND cancelled_by IS NULL AND cancellation_reason IS NULL)");
 
+                            t.HasCheckConstraint("ck_invoices_charges", "freight_amount >= 0 AND freight_amount <> 'NaN'::numeric AND tax_amount >= 0 AND tax_amount <> 'NaN'::numeric AND total >= freight_amount + tax_amount");
+
                             t.HasCheckConstraint("ck_invoices_dates", "due_date >= invoice_date");
 
                             t.HasCheckConstraint("ck_invoices_external_number", "btrim(vendor_invoice_number) <> ''");
+
+                            t.HasCheckConstraint("ck_invoices_kind", "(kind = 0 AND purchase_order_id IS NOT NULL) OR (kind = 1 AND purchase_order_id IS NULL AND freight_amount = 0 AND tax_amount = 0)");
 
                             t.HasCheckConstraint("ck_invoices_name", "btrim(vendor_name) <> ''");
 
@@ -799,6 +904,21 @@ namespace DERP.Migrations.Migrations.Payables
                         });
                 });
 
+            modelBuilder.Entity("DERP.Payables.ExpenseInvoiceLine", b =>
+                {
+                    b.HasOne("DERP.Payables.AccountReference", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Payables.Invoice", null)
+                        .WithMany("ExpenseLines")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DERP.Payables.Invoice", b =>
                 {
                     b.HasOne("DERP.Payables.JournalReference", null)
@@ -809,8 +929,7 @@ namespace DERP.Migrations.Migrations.Payables
                     b.HasOne("DERP.Payables.OrderReference", null)
                         .WithMany()
                         .HasForeignKey("PurchaseOrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DERP.Payables.VendorReference", null)
                         .WithMany()
@@ -921,6 +1040,8 @@ namespace DERP.Migrations.Migrations.Payables
 
             modelBuilder.Entity("DERP.Payables.Invoice", b =>
                 {
+                    b.Navigation("ExpenseLines");
+
                     b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618

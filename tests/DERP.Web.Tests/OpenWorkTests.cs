@@ -8,6 +8,23 @@ namespace DERP.Web.Tests;
 public sealed partial class WebWriteTests
 {
     [Test]
+    public async Task Open_work_overview_links_every_department_without_changing_role_preference()
+    {
+        using var scope = factory.Services.CreateScope();
+        var query = scope.ServiceProvider.GetRequiredService<OpenWorkQuery>();
+        var html = await Get("/open-work");
+        Assert.That(html, Does.Contain("Department overview").And.Contain("not unique documents"));
+        foreach (var role in ErpRoles.All)
+        {
+            var card = new DepartmentWork(role, await query.Load(role.Id, new QueryCollection(), CancellationToken.None));
+            Assert.That(html, Does.Contain("href=\"/open-work?role=" + role.Id + "\""));
+            Assert.That(html, Does.Contain("department-work--" + card.State));
+        }
+        var detail = await Get("/open-work?role=sales");
+        Assert.That(detail, Does.Contain("All departments").And.Not.Contain("Department overview"));
+    }
+
+    [Test]
     public async Task Open_work_queries_every_role_with_exact_counts_and_bounded_results()
     {
         using var scope = factory.Services.CreateScope();

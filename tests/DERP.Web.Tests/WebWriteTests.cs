@@ -341,7 +341,7 @@ public sealed partial class WebWriteTests
         var receiveId = Guid.NewGuid().ToString();
         await OrderAction(purchase, "Receive", new() { ["Input.CommandId"] = receiveId, ["Input.Quantity"] = "2" });
         await OrderAction(purchase, "Receive", new() { ["Input.CommandId"] = receiveId, ["Input.Quantity"] = "2" });
-        await AssertLearningHint(purchase, "Prepare the vendor");
+        await AssertLearningHint(purchase, "Receive the vendor");
         var vendorInvoice = await OrderAction(purchase, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "V-FLOW-1" });
         await AssertLearningHint(purchase, "Review the matched vendor invoice");
         await AssertLearningHint(vendorInvoice, "Review and post the draft bill", "Post");
@@ -483,7 +483,7 @@ public sealed partial class WebWriteTests
             ["__RequestVerificationToken"] = Hidden(html, "__RequestVerificationToken"),
             ["commandId"] = Guid.NewGuid().ToString(), ["date"] = "2026-01-15",
         }));
-        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Configure Purchasing:Accounts:Inventory"));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Configure Purchasing:Accounts:Payables"));
         Assert.That(await Get(payment), Does.Contain("Draft"));
     }
 

@@ -1,0 +1,14 @@
+@model DERP.Web.Pages.LearningPanel
+@{
+    var isOpen = Context.Request.Cookies[DERP.Web.Pages.LearningPanel.CookieName] != "hidden";
+}
+<aside class="learning-panel" aria-labelledby="@(Model.Id)-title">
+    <details class="learning-panel__disclosure" data-learning-panel open="@isOpen">
+        <summary><span class="learning-panel__show">Show learning</span><span class="learning-panel__hide">Hide learning</span><span class="sr-only">: @Model.Title</span></summary>
+        <div class="learning-panel__body">
+            <p class="eyebrow">What this means</p>
+            <h2 id="@(Model.Id)-title">@Model.Title</h2>
+            <partial name="@Model.ContentPartial" />
+        </div>
+    </details>
+</aside>

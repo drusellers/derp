@@ -261,6 +261,7 @@ public sealed partial class WebWriteTests
             Assert.That(html.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal), Is.GreaterThan(html.IndexOf("id=\"payment-terms-title\"", StringComparison.Ordinal)));
             Assert.That(html, Does.Not.Contain("id=\"logistics-title\"").And.Not.Contain("name=\"Input.LocationCode\""));
             Assert.That(html, Does.Contain("class=\"payment-state\"").And.Contain("Prepayment required"));
+            Assert.That(html, Does.Not.Contain("id=\"fulfillment-handoff-title\""));
             AssertChargeDisclosure(html, "Terms, credit and payment definitions", false);
             Assert.That(html, Does.Contain("/order-to-cash/learn/customer-payments#customer-receipt").And.Contain("/order-to-cash/learn/customer-payments#payment-steps"));
         }
@@ -296,6 +297,12 @@ public sealed partial class WebWriteTests
         Assert.That(html, Does.Not.Contain("class=\"accounting-stage\""));
         Assert.That(await Get(cashPage + cashId), Does.Not.Contain("class=\"accounting-stage\""));
         AssertFinanceHeading(html, purchasing ? "Assign a posted vendor payment to this order" : "Assign a posted customer receipt to this order");
+        Assert.That(html, Does.Contain("How was this payment made? (required)")
+            .And.Contain("required aria-describedby=\"order-payment-method-help\"")
+            .And.Contain("e.g. Bank transfer, card, or check")
+            .And.Contain(purchasing ? "paid to the vendor" : "received from the customer")
+            .And.Contain("saved with the order funding assignment; it does not initiate a payment or charge a card.")
+            .And.Not.Contain("Payment method label"));
         using (var failed = await Post(postPath, new()
         {
             ["Finance.CommandId"] = Hidden(html, "Finance.CommandId"), ["Finance.DocumentId"] = Hidden(html, "Finance.DocumentId"),
@@ -311,6 +318,19 @@ public sealed partial class WebWriteTests
         if (!purchasing)
         {
             Assert.That(html, Does.Contain("Fully funded").And.Contain("No additional payment needed for funding.").And.Contain("Funding does not mean an invoice has been settled."));
+            Assert.That(html, Does.Contain("Now put on your Warehouse hat").And.Contain("the goods still need to ship.")
+                .And.Contain("/order-to-cash/learn/customer-payments#fulfillment-handoff"));
+            var handoff = System.Text.RegularExpressions.Regex.Match(html,
+                """<section id="fulfillment-handoff"[\s\S]*?</section>""").Value;
+            Assert.That(handoff, Does.Contain("decision-action department-action role-handoff")
+                .And.Contain("Role handoff").And.Not.Contain("Decision-graph action")
+                .And.Contain("href=\"#order-operation-title\""));
+            Assert.That(System.Text.RegularExpressions.Regex.IsMatch(html,
+                """</section>\s*<section id="fulfillment-handoff"[\s\S]*?</section>\s*<section[^>]*aria-labelledby="order-operation-title">"""), Is.True,
+                "The handoff belongs outside Payment and terms, immediately before its action.");
+            var planning = await Get(path + "?operation=Schedule");
+            Assert.That(planning, Does.Contain("Now put on your Planning hat").And.Contain("Plan where and when to ship"));
+            Assert.That(await Get(path + "?operation=PrepareInvoice"), Does.Not.Contain("id=\"fulfillment-handoff-title\""));
             AssertChargeDisclosure(html, "Terms, credit and payment definitions", false);
             Assert.That(html, Does.Contain("<th scope=\"col\">Receipt</th>").And.Contain("<th scope=\"col\" class=\"number\">Unapplied</th>"));
             AssertChargeDisclosure(html, "Other payment actions", false);
@@ -320,12 +340,18 @@ public sealed partial class WebWriteTests
         Assert.That(Hidden(OperationFormHtml(html, "order-operation-title"), "Input.Action"), Is.EqualTo(operation));
         if (purchasing)
         {
+            Assert.That(WebUtility.HtmlDecode(html), Does.Contain("Now put on your Warehouse hat").And.Contain("Planning → Warehouse"));
+            Assert.That(WebUtility.HtmlDecode(await Get(path + "?operation=Schedule")),
+                Does.Contain("Now put on your Planning hat").And.Contain("Purchasing and payment → Planning"));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"order-workspace\"").Count, Is.EqualTo(1));
             var location = "INLINE-L-" + suffix;
             await Master("locations", location, "Inline receiving");
-            await OrderAction(path, "Receive", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "2" });
+            var receivedTarget = await OrderAction(path, "Receive", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "2" });
+            Assert.That(receivedTarget, Does.EndWith("#billing-handoff"));
+            Assert.That(await Get(path), Does.Contain("Now put on your Accounts payable hat").And.Contain("Warehouse → Accounts payable"));
             var invoiceAction = await Get(path + "?operation=PrepareInvoice");
             var title = System.Text.RegularExpressions.Regex.Match(invoiceAction, "<h2 id=\"order-operation-title\"[^>]*>([^<]+)</h2>").Groups[1].Value;
-            Assert.That(WebUtility.HtmlDecode(title), Is.EqualTo("Prepare the vendor’s remaining bill"));
+            Assert.That(WebUtility.HtmlDecode(title), Is.EqualTo("Receive the vendor’s invoice"));
             var workspaceStart = invoiceAction.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal);
             Assert.That(invoiceAction.IndexOf("id=\"physical-receipts\"", StringComparison.Ordinal), Is.InRange(0, workspaceStart - 1));
             Assert.That(invoiceAction.IndexOf("id=\"order-cash-records-title\"", StringComparison.Ordinal), Is.InRange(0, workspaceStart - 1));
@@ -341,6 +367,14 @@ public sealed partial class WebWriteTests
         Assert.That(prepared, Does.StartWith(path).And.Contain("finance=PostInvoice"));
         html = await Get(prepared);
         var invoiceId = Hidden(html, "Finance.InvoiceId");
+        if (!purchasing)
+        {
+            var logisticsStart = html.IndexOf("id=\"logistics-title\"", StringComparison.Ordinal);
+            var billingStart = html.IndexOf("id=\"billing-handoff\"", StringComparison.Ordinal);
+            Assert.That(billingStart, Is.GreaterThan(logisticsStart));
+            Assert.That(html.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal), Is.GreaterThan(billingStart));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"order-workspace\"").Count, Is.EqualTo(1));
+        }
         AccountingStageTests.AssertStage(html, 2);
         Assert.That(html, Does.Contain("saved, not posted to accounting"));
         var invoicePage = purchasing ? "/procure-to-pay/invoices/" : "/order-to-cash/invoices/";
@@ -368,10 +402,13 @@ public sealed partial class WebWriteTests
             var payments = html.IndexOf("class=\"order-payments\"", StringComparison.Ordinal);
             var cashRecords = html.IndexOf("id=\"order-cash-records-title\"", payments, StringComparison.Ordinal);
             var invoices = html.IndexOf("id=\"related-invoices\"", StringComparison.Ordinal);
-            var definitions = html.IndexOf("Terms, credit and payment definitions", payments, StringComparison.Ordinal);
+            var billing = html.IndexOf("id=\"billing-handoff\"", StringComparison.Ordinal);
+            var logistics = html.IndexOf("id=\"logistics-title\"", StringComparison.Ordinal);
             Assert.That(cashRecords, Is.GreaterThan(payments));
-            Assert.That(invoices, Is.GreaterThan(cashRecords).And.LessThan(definitions),
-                "Invoice records belong with receipts and settlement, not below logistics and action previews.");
+            Assert.That(billing, Is.GreaterThan(logistics));
+            Assert.That(invoices, Is.GreaterThan(billing),
+                "Invoice records and settlement follow the Warehouse → Accounts receivable handoff.");
+            Assert.That(html.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal), Is.GreaterThan(invoices));
             Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"related-invoices\"").Count, Is.EqualTo(1));
         }
         if (purchasing)

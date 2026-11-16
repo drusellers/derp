@@ -186,6 +186,8 @@ purchasing order receive <order-id> --id <uuid> --date <date> --file <path|->
 purchasing receipt show <receipt-id>
 purchasing received-not-invoiced|reconcile-receiving --as-of <date>
 
+ap invoice create --id <uuid> --vendor <number> --vendor-invoice <number> --date <date> --file <path|-> [--due <date>] [--term <code>]
+ap invoice bill-options [--vendor-search <text>] [--account-search <text>] [--limit 50]
 ap invoice list [--vendor <number>] [--status <status>] [--limit 100] [--offset 0]
 ap invoice show|history <invoice-id>
 ap invoice preview-prepare --order <uuid> --vendor-invoice <number> --date <date> --due <date> [--file <path|->]

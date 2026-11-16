@@ -12,13 +12,15 @@ public sealed class SalesPostingModel(SalesPostingSettingsOperations settings, I
     public SalesPostingSettingsSnapshot? Current { get; private set; }
     public string Scope => environment.EnvironmentName;
     [BindProperty] public SettingsInput Input { get; set; } = new();
+    [BindProperty(Name = "Create")] public Dictionary<string, AccountCreationInput> Create { get; set; } = [];
+    public AccountCreationInput Creation(string role) => Create.GetValueOrDefault(role) ?? new();
     [TempData] public string? SavedMessage { get; set; }
     public sealed class SettingsInput
     {
         public string ExpectedVersion { get; set; } = "";
-        public string Receivables { get; set; } = "";
-        public string Revenue { get; set; } = "";
-        public string Cash { get; set; } = "";
+        public string? Receivables { get; set; }
+        public string? Revenue { get; set; }
+        public string? Cash { get; set; }
         public string? ShippingRevenue { get; set; }
         public string? TaxPayable { get; set; }
     }
@@ -53,7 +55,7 @@ public sealed class SalesPostingModel(SalesPostingSettingsOperations settings, I
         try
         {
             if (ModelState.IsValid && await TryWriteAsync(() => settings.Save(Scope,
-                new(Input.ExpectedVersion, Input.Receivables, Input.Revenue, Input.Cash, Input.ShippingRevenue, Input.TaxPayable), ct)))
+                new(Input.ExpectedVersion, Input.Receivables ?? "", Input.Revenue ?? "", Input.Cash ?? "", Input.ShippingRevenue, Input.TaxPayable, AccountCreationInput.Requests(Create, "Sales")), ct)))
             {
                 SavedMessage = "Sales posting accounts saved. Allow up to 30 seconds for the running host to reload, then retry posting.";
                 return RedirectToPage();

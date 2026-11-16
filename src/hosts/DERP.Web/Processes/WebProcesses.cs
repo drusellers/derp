@@ -27,7 +27,17 @@ public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configu
         var accounts = posting
             ? new PurchasingAccounts(await Account("Purchasing:Accounts:Inventory", ct),
                 await Account("Purchasing:Accounts:ReceivedNotInvoiced", ct),
-                await Account("Purchasing:Accounts:Payables", ct), await Account("Purchasing:Accounts:Cash", ct))
+                await Account("Purchasing:Accounts:Payables", ct), await Account("Purchasing:Accounts:Cash", ct),
+                await OptionalAccount("Purchasing:Accounts:FreightExpense", ct), await OptionalAccount("Purchasing:Accounts:PurchaseTaxExpense", ct))
+            : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
+        return new(source, accounts, clock, actor, authorizer);
+    }
+
+    public async Task<PurchasingAccounting> Payables(bool posting, CancellationToken ct, bool cash = false)
+    {
+        var accounts = posting
+            ? new PurchasingAccounts(Guid.Empty, Guid.Empty, await Account("Purchasing:Accounts:Payables", ct),
+                cash ? await Account("Purchasing:Accounts:Cash", ct) : Guid.Empty)
             : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
         return new(source, accounts, clock, actor, authorizer);
     }

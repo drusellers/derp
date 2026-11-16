@@ -8,7 +8,8 @@
         (Title: "Procure to Pay", Links: new[] { ("/ProcureToPay/Orders/Index", "Purchase orders"), ("/ProcureToPay/Invoices/Index", "Vendor invoices"), ("/ProcureToPay/Payments/Index", "Vendor payments") }),
         (Title: "Planning", Links: new[] { ("/Inventory/Index", "Inventory"), ("/Planning/Proposals/Index", "Purchase proposals"), ("/Planning/Shortages", "Shortage inquiry"), ("/ProcureToPay/SupplierItems", "Vendor items and prices") }),
         (Title: "Shared masters", Links: new[] { ("/MasterData/Customers/Index", "Customers"), ("/MasterData/Vendors/Index", "Vendors"), ("/Edi/Partners/Index", "Trading partners"), ("/MasterData/Items/Index", "Items"), ("/MasterData/Locations/Index", "Locations") }),
-        (Title: "Setup", Links: new[] { ("/Edi/Documents", "EDI X12 document support"), ("/Setup/Roles", "ERP roles"), ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/Tax", "Tax settings"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/FunctionalDesign/Index", "Functional design"), ("/Setup/DecisionGraphs", "Decision graphs") })
+        (Title: "Setup", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/FunctionalDesign/Index", "Functional design"), ("/Setup/DecisionGraphs", "Decision graphs") }),
+        (Title: "Learning", Links: new[] { ("/Configuration/Index", "Configuration"), ("/Edi/Documents", "EDI X12 document support"), ("/Setup/Roles", "ERP roles") })
     };
 }
 <nav class="workspace-nav" aria-label="Main navigation">
@@ -21,13 +22,33 @@
         <div class="nav-group">
             <p class="nav-heading">@group.Title</p>
             <ul>
+                @if (group.Title == "Learning")
+                {
+                    <li>
+                        <details open>
+                            <summary>Documentation</summary>
+                            <ul>
+                                @foreach (var (page, label) in new[] { ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") })
+                                {
+                                    var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
+                                    var section = page == "/Setup/Erd" && (currentPage.StartsWith("/Setup/Erd/", StringComparison.OrdinalIgnoreCase)
+                                        || exact && ViewContext.RouteData.Values["assemblyName"] is not null);
+                                    string? current = section ? "location" : exact ? "page" : null;
+                                    <li><a asp-page="@(page)" asp-route-assemblyName="@(page == "/Setup/Erd" ? "" : null)" aria-current="@current">@label</a></li>
+                                }
+                            </ul>
+                        </details>
+                    </li>
+                }
                 @foreach (var (page, label) in group.Links)
                 {
                     var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
                     var section = page.EndsWith("/Index", StringComparison.Ordinal) && page != "/Index" && page != "/Finance/Index"
-                        && currentPage.StartsWith(page[..^5], StringComparison.OrdinalIgnoreCase);
+                        && currentPage.StartsWith(page[..^5], StringComparison.OrdinalIgnoreCase)
+                        || page == "/Setup/Erd" && currentPage.StartsWith("/Setup/Erd/", StringComparison.OrdinalIgnoreCase);
                     string? current = exact ? "page" : section ? "location" : null;
-                    <li><a asp-page="@(page)" aria-current="@current">@label</a></li>
+                    if (page == "/Setup/Erd" && exact && ViewContext.RouteData.Values["assemblyName"] is not null) current = "location";
+                    <li><a asp-page="@(page)" asp-route-assemblyName="@(page == "/Setup/Erd" ? "" : null)" aria-current="@current">@label</a></li>
                 }
                 @if (group.Title == "Setup")
                 {

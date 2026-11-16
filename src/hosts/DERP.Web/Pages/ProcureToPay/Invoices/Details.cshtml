@@ -6,15 +6,38 @@
     new("Status", Model.Invoice.Status.ToString(), Badge: true),
     new("Vendor", Model.Invoice.VendorName),
     new("Total", Model.Invoice.Total.ToString("N2")),
-    new("Unapplied balance", Model.Remaining.ToString("N2")),
+    new("Outstanding balance", Model.Invoice.Status == DERP.Payables.DocumentStatus.Posted ? Model.Remaining.ToString("N2") : "Not posted"),
     new("Invoice date", Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd")),
     new("Due", Model.Invoice.DueDate.ToString("yyyy-MM-dd"))))' />
+@if (Model.Invoice.Kind == DERP.Payables.InvoiceKind.ReceiptMatched)
+{
+<partial name="_StatusBar" model='@(new StatusBar("Vendor invoice charges",
+    new("Matched goods", Model.Invoice.GoodsAmount.ToString("N2")),
+    new("Freight", Model.Invoice.FreightAmount.ToString("N2")),
+    new("Nonrecoverable purchase tax", Model.Invoice.TaxAmount.ToString("N2"))))' />
+<p><a asp-page="/Settings/PurchaseInvoices">Purchase invoice settings</a></p>
 <p><a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@Model.Invoice.PurchaseOrderId">Source order</a></p>
+}
+else { <p>Standalone expense bill · no purchase order or goods receipt.</p> }
+<p>Vendor invoice number: <strong>@Model.Invoice.VendorInvoiceNumber</strong></p>
 @if (Model.Invoice.JournalEntryId is { } journalId)
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>
 }
 <div asp-validation-summary="All" role="alert"></div>
+@if (Model.Invoice.Kind == DERP.Payables.InvoiceKind.ExpenseBill)
+{
+    <div class="table-scroll"><table><caption>Expense bill lines</caption>
+    <thead><tr><th>Line</th><th>Expense account</th><th>Description</th><th class="number">Amount</th></tr></thead>
+    <tbody>
+    @foreach (var line in Model.Invoice.ExpenseLines.OrderBy(l => l.LineNumber))
+    {
+        <tr><td>@line.LineNumber</td><td><a asp-page="/Finance/Accounts/Details" asp-route-id="@line.AccountId">@Model.ExpenseAccountNames.GetValueOrDefault(line.AccountId, "Account unavailable")</a></td><td>@line.Description</td><td class="number">@line.Amount.ToString("N2")</td></tr>
+    }
+    </tbody></table></div>
+}
+else
+{
 <div class="table-scroll"><table><caption>Invoice lines</caption>
 <thead><tr><th>Line</th><th>Description</th><th class="number">Quantity</th><th class="number">Unit cost</th><th class="number">Amount</th></tr></thead>
 <tbody>
@@ -23,6 +46,7 @@
     <tr><td>@line.LineNumber</td><td>@line.Description</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitCost.ToString("N4")</td><td class="number">@line.Amount.ToString("N2")</td></tr>
 }
 </tbody></table></div>
+}
 <section class="decision-action" aria-labelledby="invoice-operation-title">
     <partial name="_DecisionActionHeader" />
     <h2 id="invoice-operation-title" tabindex="-1">@Model.SelectedOperation.Label</h2>
@@ -32,9 +56,10 @@
     }
     <p class="decision-action__description">Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.</p>
 <partial name="_WorkflowHint" model="Model.NextStep" />
-    <partial name="_OperationSelector" model='@(new OperationSelector(Model.Invoice.Id, "invoice-operation-title", DERP.Web.Pages.ProcureToPay.Invoices.DetailsModel.OperationForms, Model.SelectedOperation.Action))' />
+    <partial name="_OperationSelector" model='@(new OperationSelector(Model.Invoice.Id, "invoice-operation-title", Model.Forms, Model.SelectedOperation.Action))' />
     <form method="post" asp-page="./Details" asp-route-id="@Model.Invoice.Id" class="decision-action__form" autocomplete="off" aria-labelledby="invoice-operation-title" aria-describedby="operation-form-guidance">
         <input asp-for="Input.CommandId" type="hidden" />
+        <input asp-for="Input.ExpectedVersion" type="hidden" />
         <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
         <h3>@Model.SelectedOperation.Label</h3>
         <partial name="_OperationLesson" model="Model.SelectedOperation" />

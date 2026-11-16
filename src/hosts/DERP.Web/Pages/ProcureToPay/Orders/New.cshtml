@@ -11,7 +11,11 @@
     <input asp-for="Input.Id" type="hidden" />
     <input asp-for="Input.CommandId" type="hidden" />
     <div class="decision-action__fields">
-    <label>Vendor number <input asp-for="Input.PartnerNumber" autocomplete="off" /></label>
+    <label>Vendor
+        <select asp-for="Input.PartnerNumber" asp-items="Model.Vendors" autocomplete="off" required>
+            <option value="">Select a vendor</option>
+        </select>
+    </label>
     <label>Order date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     </div>
     <button type="submit">Create draft order</button>

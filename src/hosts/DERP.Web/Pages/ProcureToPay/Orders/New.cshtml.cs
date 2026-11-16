@@ -7,6 +7,7 @@ namespace DERP.Web.Pages.ProcureToPay.Orders;
 public sealed class NewModel(VendorsDbContext partners, WebProcesses processes, TimeProvider clock) : WritePageModel
 {
     [BindProperty] public NewOrderInput Input { get; set; } = new();
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Vendors { get; private set; } = [];
     public sealed class NewOrderInput
     {
         public Guid Id { get; set; }
@@ -14,10 +15,22 @@ public sealed class NewModel(VendorsDbContext partners, WebProcesses processes, 
         [Required, StringLength(50)] public string PartnerNumber { get; set; } = "";
         [Required] public DateOnly? Date { get; set; }
     }
-    public void OnGet() => Input = new() { Id = Guid.NewGuid(), CommandId = Guid.NewGuid(),
-        Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
+    public async Task OnGetAsync(CancellationToken ct)
+    {
+        Input = new() { Id = Guid.NewGuid(), CommandId = Guid.NewGuid(),
+            Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
+        await LoadVendors(ct);
+    }
+
+    private async Task LoadVendors(CancellationToken ct)
+    {
+        Vendors = await partners.Vendors.AsNoTracking().Where(v => v.IsActive).OrderBy(v => v.Number)
+            .Select(v => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(v.Number + " · " + v.Name, v.Number))
+            .ToListAsync(ct);
+    }
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
+        await LoadVendors(ct);
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {

@@ -1,0 +1,24 @@
+.erd-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block: 1rem; }
+.erd-legend span, .erd-table { border-inline-start: 3px solid var(--erd-color); padding-inline-start: .75rem; }
+.erd-viewport { max-width: 100%; overflow: visible; border: 1px solid var(--border-default); background: var(--surface-1); margin-block: 1rem; }
+#erd-diagram { width: max-content; min-width: 100%; }
+#erd-diagram > svg { display: block; }
+#erd-diagram .node rect,
+#erd-diagram .node .outer-path path[fill]:not([fill="none"]),
+#erd-diagram .node .row-rect-odd path[fill]:not([fill="none"]) { fill: var(--surface-1) !important; }
+#erd-diagram .node .row-rect-even path[fill]:not([fill="none"]) { fill: var(--surface-2) !important; }
+#erd-diagram .cluster rect { fill: var(--surface-2) !important; stroke: var(--border-strong) !important; }
+#erd-diagram svg text,
+#erd-diagram svg text *,
+#erd-diagram svg .nodeLabel,
+#erd-diagram svg .label { fill: var(--text-on-surface-1) !important; color: var(--text-on-surface-1) !important; }
+#erd-diagram .edgePaths path { stroke: var(--text-secondary) !important; }
+#erd-diagram marker path, #erd-diagram marker circle { fill: none !important; stroke: var(--text-secondary) !important; }
+#erd-diagram .edgeLabel rect { fill: var(--surface-1) !important; opacity: 1 !important; }
+#erd-source { max-width: 100%; overflow: auto; }
+.erd-table { margin-block: 1.5rem; min-width: 0; }
+#erd-diagram a { cursor: pointer; }
+#erd-diagram .erd-assembly-link .nodeLabel { text-decoration: underline; text-underline-offset: .15em; }
+#erd-diagram .erd-assembly-link:focus-visible { outline: 2px solid var(--text-on-surface-1); outline-offset: 4px; }
+#erd-diagram a:focus-visible .node .outer-path path { stroke: var(--text-on-surface-1) !important; stroke-width: 4px !important; }
+.erd-table .table-scroll { overflow: auto; }

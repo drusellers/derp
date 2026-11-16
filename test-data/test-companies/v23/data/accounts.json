@@ -45,8 +45,38 @@
     },
     {
       "number": "5000",
+      "name": "Cost of Goods Sold",
+      "type": "Expense",
+      "isActive": true
+    },
+    {
+      "number": "6000",
       "name": "Operating Expenses",
       "type": "Expense",
+      "isActive": true
+    },
+    {
+      "number": "6100",
+      "name": "Inbound Freight Expense",
+      "type": "Expense",
+      "isActive": true
+    },
+    {
+      "number": "6200",
+      "name": "Nonrecoverable Purchase Tax Expense",
+      "type": "Expense",
+      "isActive": true
+    },
+    {
+      "number": "4000-10",
+      "name": "Shipping Revenue",
+      "type": "Revenue",
+      "isActive": true
+    },
+    {
+      "number": "2000-10",
+      "name": "Tax Payable",
+      "type": "Liability",
       "isActive": true
     }
   ]

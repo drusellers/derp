@@ -114,7 +114,7 @@ public sealed partial class PurchasingAccountingTests
         await workflow.PostVendorInvoice(Guid.NewGuid(), invoice.Id, Date);
         foreach (var entry in await workflow.PayablesHistory(invoice.Id))
         {
-            Assert.That(entry.DefinitionVersion, Is.EqualTo(2));
+            Assert.That(entry.DefinitionVersion, Is.EqualTo(entry.Operation == "PostVendorInvoice" ? 4 : 3));
             Assert.That(entry.Evaluation().DefinitionVersion, Is.EqualTo(entry.DefinitionVersion));
             Assert.That(entry.Evaluation().GraphId, Is.EqualTo(entry.Operation));
         }
@@ -123,7 +123,9 @@ public sealed partial class PurchasingAccountingTests
             Assert.That(operation.Graph!.Evaluate(_ => false).Outcome, Is.EqualTo("denied"));
             var legacy = PurchasingAccounting.OperationGraph(operation.Verb, 1);
             Assert.That(legacy.Version, Is.EqualTo(1));
-            if (operation.Verb == "AssignOrderPayment")
+            if (operation.Verb == "PrepareExpenseBill")
+                Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("prepared"));
+            else if (operation.Verb == "AssignOrderPayment")
                 Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("assigned"));
             else if (operation.Verb == "SchedulePurchaseOrderLine")
                 Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("scheduled"));

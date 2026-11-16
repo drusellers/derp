@@ -44,9 +44,88 @@ public sealed class DirectoryTests
         });
         var data = await new DataDirectoryReader().ReadAsync(fixture.Directory);
         Assert.That(data.Items.Length, Is.EqualTo(12));
-        Assert.That(data.PostingAccounts.Length, Is.EqualTo(7));
+        Assert.That(data.PostingAccounts.Length, Is.EqualTo(11));
         Assert.That(data.Customers[0].Email.IsPresent, Is.False);
         Assert.That(data.Customers[1].Email, Is.EqualTo(new OptionalText(true, null)));
+    }
+
+    [Test]
+    public async Task Starter_chart_follows_common_US_ranges_without_inventing_new_account_types()
+    {
+        using var fixture = new DataFixture();
+        var data = await new DataDirectoryReader().ReadAsync(fixture.Directory);
+        Assert.That(data.Accounts.Length, Is.EqualTo(13));
+        foreach (var account in data.Accounts)
+        {
+            var prefix = account.Number[0];
+            var expectedType = prefix switch
+            {
+                '1' => DERP.GL.AccountType.Asset,
+                '2' => DERP.GL.AccountType.Liability,
+                '3' => DERP.GL.AccountType.Equity,
+                '4' => DERP.GL.AccountType.Revenue,
+                '5' or '6' => DERP.GL.AccountType.Expense,
+                _ => throw new AssertionException($"Unexpected starter account {account.Number}")
+            };
+            Assert.That(account.Type, Is.EqualTo(expectedType), account.Number);
+        }
+        Assert.Multiple(() =>
+        {
+            Assert.That(data.Accounts.Single(a => a.Number == "5000").Name, Is.EqualTo("Cost of Goods Sold"));
+            Assert.That(data.Accounts.Single(a => a.Number == "6000").Name, Is.EqualTo("Operating Expenses"));
+            Assert.That(data.Accounts.All(a => a.IsActive), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Optional_posting_roles_can_be_omitted_for_legacy_datasets()
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("posting-accounts.json", n =>
+        {
+            n["orderToCash"]!.AsObject().Remove("shippingRevenue");
+            n["orderToCash"]!.AsObject().Remove("taxPayable");
+            n["procureToPay"]!.AsObject().Remove("freightExpense");
+            n["procureToPay"]!.AsObject().Remove("purchaseTaxExpense");
+        });
+        var data = await new DataDirectoryReader().ReadAsync(fixture.Directory);
+        Assert.That(data.PostingAccounts.Length, Is.EqualTo(7));
+    }
+
+    [TestCase("shippingRevenue", "4000")]
+    [TestCase("shippingRevenue", "1000")]
+    [TestCase("taxPayable", "4000")]
+    [TestCase("taxPayable", "MISSING")]
+    [TestCase("taxPayable", null)]
+    public void Invalid_optional_posting_roles_are_rejected(string field, string? number)
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("posting-accounts.json", n => n["orderToCash"]![field] = number);
+        Assert.ThrowsAsync<DataLoadException>(async () => await new DataDirectoryReader().ReadAsync(fixture.Directory));
+    }
+
+    [TestCase("freightExpense", "6200")]
+    [TestCase("purchaseTaxExpense", "6100")]
+    [TestCase("freightExpense", "1000")]
+    [TestCase("purchaseTaxExpense", "4000")]
+    [TestCase("freightExpense", "MISSING")]
+    [TestCase("purchaseTaxExpense", null)]
+    public void Invalid_optional_purchase_charge_roles_are_rejected(string field, string? number)
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("posting-accounts.json", n => n["procureToPay"]![field] = number);
+        Assert.ThrowsAsync<DataLoadException>(async () => await new DataDirectoryReader().ReadAsync(fixture.Directory));
+    }
+
+    [TestCase("6100")]
+    [TestCase("6200")]
+    [TestCase("4000-10")]
+    [TestCase("2000-10")]
+    public void Optional_posting_roles_require_active_accounts(string number)
+    {
+        using var fixture = new DataFixture();
+        fixture.Change("accounts.json", n => n["items"]!.AsArray().Single(a => a!["number"]!.GetValue<string>() == number)!["isActive"] = false);
+        Assert.ThrowsAsync<DataLoadException>(async () => await new DataDirectoryReader().ReadAsync(fixture.Directory));
     }
 
     [TestCase("paymentTermCode", "bad code")]

@@ -2,6 +2,7 @@
 @model DERP.Web.Pages.Finance.Journals.DetailsModel
 @{
     ViewData["Title"] = Model.Journal.Description;
+    var accountOptionIndex = 0;
 }
 <p><a asp-page="./Index">Journals</a></p>
 <h1>@Model.Journal.Description</h1>
@@ -41,12 +42,45 @@ else
     <partial name="_OperationHeader" model='@("Business-rule action")' />
     <h2 id="append-action-title">Append posting</h2>
     <p id="append-action-guidance" class="decision-action__help">Add a line to this manual draft. Checks the journal version, active account and debit/credit values. This does not post to GL balances.</p>
-    <form method="post" asp-page-handler="Add" class="decision-action__form" autocomplete="off" aria-labelledby="append-action-title" aria-describedby="append-action-guidance">
-        <div class="decision-action__fields">
+    <form method="post" asp-page-handler="Add" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="append-action-title" aria-describedby="append-action-guidance">
+        <div class="decision-action__fields decision-action__fields--posting">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
-        <label>Account number <input name="accountNumber" maxlength="50" required autocomplete="off" /></label>
-        <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required autocomplete="off" /></label>
-        <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required autocomplete="off" /></label>
+        <div class="decision-action__field">
+            <label for="posting-account">Account number</label>
+            <div class="journal-account-picker" data-journal-account-picker>
+                @Html.TextBox("accountNumber", null, new { id = "posting-account", list = "posting-account-options", maxlength = 50, required = "required", autocomplete = "off", data_1p_ignore = "true", aria_describedby = "posting-account-help" })
+                <button type="button" class="journal-account-picker__toggle" data-account-toggle aria-label="Show accounts" hidden><span aria-hidden="true">⌄</span></button>
+                <div class="journal-account-picker__popup" data-account-popup hidden>
+                    <div id="posting-account-listbox" role="listbox" aria-label="Active accounts by type">
+                    @foreach (var folder in Model.AccountChoices.GroupBy(a => a.Type).OrderBy(g => g.Key))
+                    {
+                        <div role="group" aria-labelledby="posting-accounts-@folder.Key">
+                            <div class="journal-account-picker__folder" id="posting-accounts-@folder.Key">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7V5h6l2 2h10v13H3Z" /></svg>
+                                @folder.Key
+                            </div>
+                            @foreach (var account in folder)
+                            {
+                                <div role="option" id="posting-account-option-@(accountOptionIndex++)" data-account-number="@account.Number" data-account-search="@account.Number @account.Name @account.Type" aria-selected="false">
+                                    <strong>@account.Number</strong><span>@account.Name</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    </div>
+                    <p class="journal-account-picker__empty" data-account-empty role="status" hidden>No matching active accounts.</p>
+                </div>
+            </div>
+            <p id="posting-account-help" class="decision-action__help">Search by account number or name. Choose an active account.</p>
+        </div>
+        <datalist id="posting-account-options">
+            @foreach (var account in Model.AccountChoices)
+            {
+                <option value="@account.Number" label="@account.Name · @account.Type"></option>
+            }
+        </datalist>
+        <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required autocomplete="off" data-1p-ignore="true" /></label>
+        <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required autocomplete="off" data-1p-ignore="true" /></label>
         </div>
         <button type="submit">Append line <span aria-hidden="true">→</span></button>
     </form>
@@ -60,9 +94,12 @@ else
     {
         <p class="notice">@error</p>
     }
-    <form method="post" asp-page-handler="Post" class="decision-action__form" autocomplete="off" aria-labelledby="post-journal-title" aria-describedby="post-journal-guidance">
+    <form method="post" asp-page-handler="Post" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="post-journal-title" aria-describedby="post-journal-guidance">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
         <button type="submit" disabled="@(!Model.Validation.CanPost)">Post journal <span aria-hidden="true">→</span></button>
     </form>
     </section>
+}
+@section Scripts {
+    <script src="~/js/journal-account-picker.js" asp-append-version="true" defer></script>
 }

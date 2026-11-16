@@ -34,6 +34,13 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public bool CanCalculateTax => CanEditDelivery && DeliverySaved && Order.TaxRequired;
     public bool LogisticsReady => Order.Status == OrderStatus.Accepted && Credit.ReleaseAllowed;
     public bool ShowLogistics => LogisticsReady || Fulfillment.Shipments.Count > 0;
+    public bool BillingWorkspace => Finance.Action is "PostInvoice" or "CancelInvoice" or "ApplyCash"
+        || (Finance.Action is null && Fulfillment.Progress == "FullyShipped");
+    public bool ShowBillingHandoff => Order.Status == OrderStatus.Accepted
+        && (BillingWorkspace || SelectedOperation.Action == "PrepareInvoice");
+    public bool ShowFulfillmentHandoff => LogisticsReady && Finance.Action is null
+        && SelectedOperation.Action is ("Schedule" or "Ship")
+        && Fulfillment.Lines.Any(line => line.Remaining > 0);
     public bool LogisticsOperationBlocked => Input.Action is ("Schedule" or "Ship") && !LogisticsReady;
     public bool ShowOperationForm => !LogisticsOperationBlocked
         && !(Order.Status == OrderStatus.Accepted && !Credit.ReleaseAllowed && Input.Action == "Submit");
@@ -154,6 +161,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         Input = new() { CommandId = Guid.NewGuid(), Date = today, Action = operation ?? "Submit" };
         if (!await Load(id, ct)) return NotFound();
         if (operation is null && NextStep.Operation is { } suggested) Input.Action = suggested;
+        if (Input.Action == "Ship" && Delivery.Carriers.Any(c => c.IsActive && c.Id == Delivery.CarrierId))
+            Input.FreightProvider = Delivery.CarrierId;
         Workspace.Initialize(finance, cashId, invoiceId, today);
         return Page();
     }
@@ -193,8 +202,11 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                 case "Schedule":
                     await workflow.ScheduleOrderLine(Input.CommandId, id, Line(), await Location(), Date(), ct); break;
                 case "Ship":
+                    var carrierName = string.IsNullOrWhiteSpace(Input.FreightProvider) ? null
+                        : Delivery.Carriers.SingleOrDefault(c => c.IsActive && c.Id == Input.FreightProvider)?.Name
+                            ?? throw new ArgumentException("Choose an active freight carrier from Freight settings.");
                     await workflow.ShipOrder(Input.CommandId, id, Date(),
-                        [new ShippingSelection(Line(), await Location(), Input.Quantity)], ct, Input.FreightProvider); break;
+                        [new ShippingSelection(Line(), await Location(), Input.Quantity)], ct, carrierName); break;
                 case "AssignPayment":
                     await workflow.AssignOrderPayment(Input.CommandId, id, Input.PaymentId ?? throw new ArgumentException("Select a posted payment."),
                         Input.PaymentMethod ?? "", ct); break;
@@ -208,9 +220,17 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         });
         if (saved)
         {
-            if (InvoiceId is null) Confirmation = "Order action completed.";
+            if (InvoiceId is null) Confirmation = Input.Action == "AssignPayment"
+                ? "Posted customer receipt assigned to this order. Review the funding status and next responsibility below."
+                : "Order action completed.";
             if (Input.Action is "AddLine" or "ChangeLine" or "RemoveLine")
                 return RedirectToPage(null, null, new { id }, "add-line-title");
+            if (Input.Action is "Schedule" or "Ship")
+            {
+                var fulfillment = await (await processes.Sales(false, ct)).Fulfillment(id, ct);
+                return RedirectToPage(null, null, new { id },
+                    fulfillment.Lines.Any(line => line.Remaining > 0) ? "fulfillment-handoff" : "billing-handoff");
+            }
             return RedirectToPage(null, null, new { id, finance = InvoiceId is not null ? "PostInvoice" : (string?)null,
                 invoiceId = InvoiceId }, "order-workspace");
         }

@@ -45,6 +45,22 @@ A simulated rate selected by an explicitly configured ship-to country and region
 
 An explicit instruction not to tax a customer in the simulated calculation. DERP retains the customer and reason as evidence and makes merchandise and shipping taxable amounts zero. It does not verify exemption certificates or determine legal eligibility. Removing an exemption changes subsequent calculations, not historical documents. See [tax maintenance](sales-tax-and-shipping.md#tax-maintenance).
 
+## Normal balance
+
+The debit or credit side on which an account usually carries its balance. Assets and expenses normally carry debit balances; liabilities, equity and revenue normally carry credit balances. Contra accounts offset a related account and normally carry the opposite balance. A normal balance is not a restriction on which side can be posted.
+
+## Cost of goods sold (COGS)
+
+The cost recognized for goods that have been sold, distinct from operating expenses such as office costs. The starter reserves 5000–5999 for COGS and 6000–6999 for operating expenses; both use the Expense account type. Creating a COGS account does not implement automatic inventory valuation or COGS posting.
+
+## Chart of accounts
+
+The directory of accounts used to classify financial activity in the general ledger. Each account has an Asset, Liability, Equity, Revenue or Expense type. The chart screen groups accounts into collapsible type folders; folders organize the list and are not posting accounts. Folder counts reflect only the matching accounts on the current page.
+
+## Vendor bill
+
+A vendor’s invoice requesting payment for goods or services. A **standalone expense bill** records expense-account lines without a purchase order or goods receipt. A **receipt-matched invoice** records billing against received PO goods. Both become accounts payable when posted; saving a draft or receiving the bill is not paying it. See [vendor bills](vendor-bills.md).
+
 ## Accounts payable (AP)
 
 Money the business owes its vendors. A posted vendor invoice records a payable; posting it does not pay the vendor.
@@ -98,6 +114,18 @@ An organization exchanging EDI documents with our company. Its offline DERP prof
 ## X12
 
 An EDI standard whose transaction sets identify business document types, such as 850 for a purchase order and 810 for an invoice. Envelopes identify sender/receiver and carry control numbers and counts. DERP checks these envelopes but does not yet validate document-specific rules or process the business contents. A technical acknowledgment (997/999) is distinct from business acceptance (855); TA1 is an interchange-level acknowledgment segment, not a transaction set.
+
+## Vendor-billed freight
+
+The inbound delivery charge printed on a vendor’s invoice. It is separate from the cost of
+matched goods and from freight charged to customers. DERP captures the actual amount per bill
+and expenses it when the reviewed vendor invoice posts; it does not allocate landed cost.
+
+## Nonrecoverable purchase tax
+
+Tax on a vendor’s bill that is treated as an expense rather than a recoverable tax asset.
+DERP accepts the vendor-billed amount, including explicit zero; it does not determine legal
+recoverability or calculate purchase tax from sales-tax rates.
 
 ## Freight provider
 
@@ -166,6 +194,19 @@ Related: [Draft](#draft), [Posting](#posting), [Segregation of duties](#segregat
 Assigning conflicting responsibilities to different people to reduce mistakes and misuse; for example, one person prepares an invoice and another reviews it before posting. DERP's draft/post stages make the handoff visible but do not enforce this separation. Responsibility labels are not proof of permission or approval.
 
 Related: [Review and approval](#review-and-approval).
+
+## Journal entry
+
+One accounting document recording a financial event with an accounting date, description,
+status and optional source reference. It is comprised of postings to individual accounts.
+A draft may be incomplete; posting requires at least two lines with equal total debits and
+credits. Only posted entries affect ledger balances. See the learning panel on Journals.
+
+## Posting line
+
+An individual line within a journal entry, also called a **posting**. It identifies an
+account, line number and an amount on either the debit or credit side, not both.
+This noun is distinct from **posting** as the action that commits a document's effects.
 
 ## Posting
 

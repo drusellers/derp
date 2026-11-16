@@ -135,19 +135,22 @@ public sealed class DataDirectoryReader
     {
         Shape(doc.Json, doc.File, "$", ["orderToCash", "procureToPay"], []);
         var result = ImmutableArray.CreateBuilder<PostingInput>();
+        string[] optionalRoles = ["shippingRevenue", "taxPayable", "freightExpense", "purchaseTaxExpense"];
         void Group(string name, string prefix, (string Field, string Role, AccountType Type)[] roles)
         {
             var obj = doc.Json.GetProperty(name);
-            Shape(obj, doc.File, "$." + name, roles.Select(r => r.Field).ToArray(), [], false);
+            Shape(obj, doc.File, "$." + name, roles.Where(r => !optionalRoles.Contains(r.Field)).Select(r => r.Field).ToArray(),
+                roles.Where(r => optionalRoles.Contains(r.Field)).Select(r => r.Field).ToArray(), false);
             foreach (var role in roles)
             {
+                if (!obj.TryGetProperty(role.Field, out _)) continue;
                 var number = Text(obj, role.Field, doc.File, "$." + name);
                 Trimmed(number, 50, doc.File, "$." + name + "." + role.Field);
                 result.Add(new(prefix + ":Accounts:" + role.Role, number, role.Type, new(doc.File, "$." + name + "." + role.Field)));
             }
         }
-        Group("orderToCash", "Sales", [("receivables", "Receivables", AccountType.Asset), ("revenue", "Revenue", AccountType.Revenue), ("cash", "Cash", AccountType.Asset)]);
-        Group("procureToPay", "Purchasing", [("inventory", "Inventory", AccountType.Asset), ("receivedNotInvoiced", "ReceivedNotInvoiced", AccountType.Liability), ("payables", "Payables", AccountType.Liability), ("cash", "Cash", AccountType.Asset)]);
+        Group("orderToCash", "Sales", [("receivables", "Receivables", AccountType.Asset), ("revenue", "Revenue", AccountType.Revenue), ("cash", "Cash", AccountType.Asset), ("shippingRevenue", "ShippingRevenue", AccountType.Revenue), ("taxPayable", "TaxPayable", AccountType.Liability)]);
+        Group("procureToPay", "Purchasing", [("inventory", "Inventory", AccountType.Asset), ("receivedNotInvoiced", "ReceivedNotInvoiced", AccountType.Liability), ("payables", "Payables", AccountType.Liability), ("cash", "Cash", AccountType.Asset), ("freightExpense", "FreightExpense", AccountType.Expense), ("purchaseTaxExpense", "PurchaseTaxExpense", AccountType.Expense)]);
         return result.ToImmutable();
     }
     private static bool SafeName(string name) => name.EndsWith(".json", StringComparison.Ordinal)

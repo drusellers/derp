@@ -20,4 +20,14 @@ await build({
   outfile: outdir + '/address-form.js',
   legalComments: 'linked',
 });
+await build({
+  entryPoints: ['src/erd.ts'],
+  bundle: true,
+  splitting: true,
+  minify: true,
+  format: 'esm',
+  target: ['es2022'],
+  outdir,
+  legalComments: 'linked',
+});
 await copyFile('node_modules/elkjs/lib/elk-worker.min.js', outdir + '/elk-worker.min.js');

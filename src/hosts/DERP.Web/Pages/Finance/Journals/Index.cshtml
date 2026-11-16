@@ -5,6 +5,9 @@
 }
 <p class="eyebrow">General Ledger</p>
 <h1>Journals</h1>
+<div class="learning-layout">
+    <partial name="_LearningPanel" model='new DERP.Web.Pages.LearningPanel("journal-guide", "Anatomy of a journal entry", "/Pages/Finance/Journals/_Learning.cshtml")' />
+    <section class="learning-content" aria-label="Journal entries">
 <p><a asp-page="./New">New journal</a></p>
 <form method="get" class="filters" autocomplete="off">
     <label>Status <select asp-for="Status" asp-items="Html.GetEnumSelectList<JournalEntryStatus>()" autocomplete="off"><option value="">All</option></select></label>
@@ -33,3 +36,5 @@
         @if (Model.HasNext) { <a asp-route-Status="@Model.Status" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
     </nav>
 }
+    </section>
+</div>

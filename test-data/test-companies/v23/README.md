@@ -13,7 +13,14 @@ v23 buys already-printed shirts from two fictional suppliers, holds stock and fu
 - Threadline supplies Logo shirts with a seven-calendar-day lead time; Inkworks supplies Orbit shirts with a fourteen-calendar-day lead time. Every SKU has one supplier relationship; this is not preferred-vendor selection logic.
 - Three individual customer masters: **Jeff Vanlandingham**, **Rebecca Jackson**, and **Charlie Copa**, each with **PREPAY terms and zero credit**. Contacts and postal addresses are fictional demo data, not IAM accounts. Name-independent customer numbers are `0001` (Jeff), `0002` (Rebecca), and `0003` (Charlie), so future name changes do not require renumbering.
 - MAIN fulfillment stockroom and OVERFLOW storage are independent flat locations, not a hierarchy.
-- Eight active GL accounts cover Cash, AR, Inventory, AP, Received Not Invoiced, Owner Equity, Sales Revenue and Operating Expenses. Both workflow mappings use Cash 1000.
+- Thirteen active GL accounts cover Cash, AR, Inventory, AP, Received Not Invoiced, Owner Equity, Sales Revenue, Cost of Goods Sold, Operating Expenses, Shipping Revenue, Tax Payable, Inbound Freight Expense and Nonrecoverable Purchase Tax Expense. Both workflow mappings use Cash 1000.
+- Dedicated numbered subaccounts `4000-10` (Shipping Revenue, Revenue) and `2000-10` (Tax Payable, Liability) keep shipping charges and collected tax separate from merchandise revenue and supplier payables. GL is flat: these are separate posting accounts, not parent/child rollups. The loader saves all eleven posting mappings atomically with the chart, so `starter:v23` configures sales shipping/tax and purchase invoice charges without a manual settings step. Tax rates remain the separate `starter:tax` layer.
+
+Purchase invoice charge defaults are `6100` Inbound Freight Expense → `Purchasing:Accounts:FreightExpense` and `6200` Nonrecoverable Purchase Tax Expense → `Purchasing:Accounts:PurchaseTaxExpense`. Both are separate active Expense accounts used for actual vendor-billed charges when invoices post. These are not sales tax payable or recoverable tax accounts; they do not calculate tax or allocate landed cost. Maintain them at `/settings/purchase-invoices`; the existing purchase-invoice-charges FDD uses the same mappings.
+
+The default chart uses the [common US numbering convention](../../../src/finance/DERP.GL/README.md#model): `5000` is Cost of Goods Sold and `6000` is Operating Expenses, both Expense accounts. Ranges 7000–9999 are reserved for other income/expenses, taxes/non-operating expenses and special accounts; no unused posting accounts are created. This does not enable automatic COGS posting.
+
+**Existing datasets:** this is a starter-data change, not a migration. Review before rerunning an upsert against an older company: the loader matches by number, so it would rename the old `5000` Operating Expenses account to Cost of Goods Sold and add `6000`, not reclassify historical postings. Do not use a starter reload to correct an established ledger.
 
 USD and the displayed dollar prices are example assumptions for the current single-company/currency model. Standard prices are selling defaults, not costs. Orders will snapshot agreed prices; purchase costs belong on future purchasing documents.
 
@@ -73,4 +80,4 @@ company/currency entity; posting mappings populate existing host configuration k
 
 The setup JSON contains no opening balances, stock quantities, orders, shipments, invoices, payments or journals. Begin any future transaction scenario from separately loaded setup and use supported domain posting operations. Setup alone leaves stock and financial balances at zero in a fresh database.
 
-Taxes, COGS, full inventory valuation, payment terms, fiscal periods, production, dropshipping and storefront integration are deliberately not modeled as working features. Future scenarios should make these limitations explicit rather than imply a complete retail ERP accounting loop.
+Legal tax compliance, COGS, full inventory valuation, fiscal periods, production, dropshipping and storefront integration are deliberately not modeled as working features. Future scenarios should make these limitations explicit rather than imply a complete retail ERP accounting loop.

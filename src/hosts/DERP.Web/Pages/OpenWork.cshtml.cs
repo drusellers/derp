@@ -10,6 +10,8 @@ public sealed class OpenWorkModel(OpenWorkQuery work) : PageModel
 {
     public ErpRole Role { get; private set; } = ErpRoles.Get("sales");
 
+    public bool Overview => !Request.Query.ContainsKey("role");
+    public IReadOnlyList<DepartmentWork> Departments { get; private set; } = [];
     public IReadOnlyList<WorkSection> Sections { get; private set; } = [];
     public IReadOnlyList<WorkLink> Shortcuts => OpenWorkQuery.Shortcuts(Role.Id);
 
@@ -18,7 +20,19 @@ public sealed class OpenWorkModel(OpenWorkQuery work) : PageModel
         if (Request.Query.ContainsKey("role") && WorkspaceRole.Find(Request.Query["role"]) is null)
             return BadRequest();
         Role = WorkspaceRole.Resolve(Request);
-        try { Sections = await work.Load(Role.Id, Request.Query, ct); }
+        try
+        {
+            if (Overview)
+            {
+                var departments = new List<DepartmentWork>();
+                // Scoped owner services share contexts; do not run these reads concurrently.
+                foreach (var role in ErpRoles.All)
+                    departments.Add(new(role, await work.Load(role.Id, new QueryCollection(), ct)));
+                Departments = departments;
+            }
+            else
+                Sections = await work.Load(Role.Id, Request.Query, ct);
+        }
         catch (ArgumentException) { return BadRequest(); }
         return Page();
     }

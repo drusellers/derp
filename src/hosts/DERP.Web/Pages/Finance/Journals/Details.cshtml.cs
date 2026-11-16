@@ -6,12 +6,14 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Finance.Journals;
 
 public sealed record PostingRow(int LineNumber, Guid AccountId, string Number, string Name, decimal Debit, decimal Credit);
+public sealed record PostingAccountChoice(string Number, string Name, AccountType Type);
 
 public sealed class DetailsModel(GlDbContext db, GlJournalOperations operations, TimeProvider clock, ICurrentActor actor) : WritePageModel
 {
     public JournalEntry Journal { get; private set; } = null!;
     public IReadOnlyList<PostingRow> Postings { get; private set; } = [];
     public JournalValidation Validation { get; private set; } = null!;
+    public IReadOnlyList<PostingAccountChoice> AccountChoices { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct) =>
         await Load(id, ct) ? Page() : NotFound();
@@ -63,6 +65,10 @@ public sealed class DetailsModel(GlDbContext db, GlJournalOperations operations,
         Postings = Journal.Postings.OrderBy(p => p.LineNumber).Select(p =>
             new PostingRow(p.LineNumber, p.AccountId, accounts[p.AccountId].Number,
                 accounts[p.AccountId].Name, p.Debit, p.Credit)).ToArray();
+        if (Journal.Status == JournalEntryStatus.Draft && Journal.SourceModule is null)
+            AccountChoices = await db.Accounts.AsNoTracking().Where(a => a.IsActive)
+                .OrderBy(a => a.Number).ThenBy(a => a.Id)
+                .Select(a => new PostingAccountChoice(a.Number, a.Name, a.Type)).ToArrayAsync(ct);
         Validation = await operations.ValidateAsync(id, ct);
         return true;
     }

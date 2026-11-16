@@ -30,6 +30,14 @@
           "$ref": "common.schema.json#/$defs/accountNumber",
           "description": "Must resolve to an active Revenue account."
         },
+        "shippingRevenue": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Optional distinct active Revenue account for shipping charges. Omission leaves configuration untouched."
+        },
+        "taxPayable": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Optional distinct active Liability account for collected tax. Omission leaves configuration untouched."
+        },
         "cash": {
           "$ref": "common.schema.json#/$defs/accountNumber",
           "description": "Must resolve to an active Asset account."
@@ -57,6 +65,14 @@
         "payables": {
           "$ref": "common.schema.json#/$defs/accountNumber",
           "description": "Must resolve to an active Liability account."
+        },
+        "freightExpense": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Optional distinct active Expense account for vendor-billed inbound freight. Omission leaves configuration untouched."
+        },
+        "purchaseTaxExpense": {
+          "$ref": "common.schema.json#/$defs/accountNumber",
+          "description": "Optional distinct active Expense account for vendor-billed nonrecoverable purchase tax, not sales tax payable. Omission leaves configuration untouched."
         },
         "cash": {
           "$ref": "common.schema.json#/$defs/accountNumber",

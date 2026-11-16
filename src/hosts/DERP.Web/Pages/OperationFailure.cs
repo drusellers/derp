@@ -71,6 +71,7 @@ public static class PurchaseOrderFailure
                     new RecoveryAction("Review locations", "/MasterData/Locations/Index")),
                 "date" => Reason(code, "Enter valid dates on or after the order date. The due date cannot precede the invoice date."),
                 "number" => Reason(code, "Enter a vendor invoice number that is not already in use."),
+                "charges" => Reason(code, "Enter nonnegative vendor freight and nonrecoverable tax with no more than two decimal places."),
                 "value" => Reason(code, "The selected quantity must produce a positive value within money precision."),
                 "rounding" => Reason(code, "Consolidate the remaining received quantity so the split does not strand rounding value."),
                 "accounts" => Reason(code, "Configure distinct active inventory, receipt-accrual, payables and cash posting accounts before retrying.",

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     <PackageReference Include="NetEscapades.Configuration.Yaml" Version="3.1.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
@@ -43,18 +44,19 @@
   <ItemGroup>
     <GraphClientSource Include="ClientApp/src/**/*;ClientApp/build.mjs;ClientApp/tsconfig.json;ClientApp/package.json;ClientApp/package-lock.json" />
     <Content Remove="wwwroot/dist/**" />
-    <Content Include="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/decision-graphs.js.LEGAL.txt;wwwroot/dist/elk-worker.min.js"
-             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <Target Name="RestoreGraphClient" BeforeTargets="BuildGraphClient"
-          Inputs="ClientApp/package.json;ClientApp/package-lock.json"
-          Outputs="ClientApp/node_modules/.package-lock.json">
+  <!-- Discover Mermaid's split chunks after the client build, including on a clean checkout. -->
+  <Target Name="IncludeGraphClientAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildGraphClient">
+    <ItemGroup>
+      <Content Include="wwwroot/dist/**/*.js;wwwroot/dist/**/*.css;wwwroot/dist/**/*.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RestoreGraphClient" BeforeTargets="BuildGraphClient" Inputs="ClientApp/package.json;ClientApp/package-lock.json" Outputs="ClientApp/node_modules/.package-lock.json">
     <Exec WorkingDirectory="ClientApp" Command="npm ci --no-audit --no-fund" />
   </Target>
-  <Target Name="BuildGraphClient" BeforeTargets="PrepareForBuild"
-          Inputs="@(GraphClientSource)"
-          Outputs="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/elk-worker.min.js">
+  <Target Name="BuildGraphClient" BeforeTargets="PrepareForBuild" Inputs="@(GraphClientSource)" Outputs="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/elk-worker.min.js;wwwroot/dist/erd.js">
     <Exec WorkingDirectory="ClientApp" Command="npm run build" />
   </Target>
 

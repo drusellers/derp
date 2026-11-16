@@ -20,11 +20,20 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         : null;
     public string PartnerName { get; private set; } = "";
     public string VendorNumber { get; private set; } = "";
+    public bool LogisticsReady => Order.Status == PurchaseOrderStatus.Accepted && Credit.ReleaseAllowed;
+    public bool BillingWorkspace => Finance.Action is "PostInvoice" or "CancelInvoice" or "ApplyCash"
+        || (Finance.Action is null && Flow.Receiving == "FullyReceived");
+    public bool ShowReceivingHandoff => LogisticsReady && Finance.Action is null
+        && SelectedOperation.Action is ("Schedule" or "Receive")
+        && Flow.Lines.Any(line => line.Received < line.Ordered);
+    public bool ShowBillingHandoff => Order.Status == PurchaseOrderStatus.Accepted
+        && (BillingWorkspace || SelectedOperation.Action == "PrepareInvoice");
     public IReadOnlyList<DERP.PaymentTerms.PaymentTerm> PaymentTerms { get; private set; } = [];
     public IReadOnlyList<OrderCashRow> UnassignedPayments => FinanceSnapshot.Cash.Where(c => c.CanAssign).ToArray();
     public OrderFinanceSnapshot FinanceSnapshot { get; private set; } = new([], [], false, false);
     [BindProperty] public OrderFinanceInput Finance { get; set; } = new();
     [TempData] public string? Confirmation { get; set; }
+    [TempData] public string? LineConfirmation { get; set; }
     public OrderWorkspace Workspace => new(Order.Id, Order.Number, PartnerName, true,
         Order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted, Credit, FinanceSnapshot, Input.Action, Finance);
     public DERP.PaymentTerms.CreditCheck Credit { get; private set; } = null!;
@@ -49,7 +58,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         new("Schedule", "Schedule line", "Plan where and when goods are expected", "Set the receiving location and expected date. Scheduling changes logistics, not agreed terms.", "For an accepted order, check funding and record physical receipt when goods arrive. Scheduling neither adds stock nor posts a journal."),
         new("Receive", "Receive line quantity", "Add stock and record receipt accrual", "Receive the selected quantity into stock and post the receipt-accrual GL journal atomically.", "Match the vendor’s invoice to received quantities using Prepare remaining invoice. Receipt accrual records goods received before the vendor bill is posted."),
         new("AssignPayment", "Assign posted payment to order", "Earmark a posted vendor payment", "Assign an existing posted vendor payment to this order. This does not charge a card or create a payment.", "Recheck funding before receiving. Assignment is not invoice settlement; apply the posted payment to the vendor invoice separately."),
-        new("PrepareInvoice", "Prepare remaining invoice", "Draft a bill matched to received goods", "Prepare a draft vendor invoice for all remaining received quantities. Enter the vendor’s invoice number; optional overrides otherwise use payment terms.", "Review the vendor invoice and post it to move receipt accrual into accounts payable. Apply a posted vendor payment separately.")
+        new("PrepareInvoice", "Receive vendor invoice", "Capture the vendor’s bill for received goods", "Match all remaining received quantities at their retained cost. Enter the vendor’s invoice number, actual freight and nonrecoverable tax from this bill. Explicit zero means no charge; dates otherwise use payment terms.", "Review the vendor invoice and post it to move receipt accrual into accounts payable. Apply a posted vendor payment separately.")
     ];
     public OperationForm SelectedOperation => OperationForms.FirstOrDefault(form => form.Action == Input.Action) ?? OperationForms[0];
     public string OperationTitle => NextStep.Operation == SelectedOperation.Action && NextStep.Finance is null
@@ -102,7 +111,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
             }
             if (Flow.Invoices.FirstOrDefault(link => link.Invoice.Status == DERP.Payables.DocumentStatus.Draft) is { } draft)
                 return new("Review the matched vendor invoice", "The draft reserves received quantities. Post it when correct to move receipt accrual into accounts payable; payment is a separate step.", "./Details", Order.Id, Finance: "PostInvoice", Fragment: "order-workspace");
-            return new("Prepare the vendor’s remaining bill", "Goods are received but not fully invoiced. Prepare a draft matched to the remaining received quantities, then review and post it.", "./Details", Order.Id, "PrepareInvoice");
+            return new("Receive the vendor’s invoice", "Goods are received but not fully invoiced. Prepare a draft matched to the remaining received quantities, then review and post it.", "./Details", Order.Id, "PrepareInvoice");
         }
     }
 
@@ -117,6 +126,8 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         [StringLength(50)] public string? LocationCode { get; set; }
         public DateOnly? Date { get; set; }
         public DateOnly? DueDate { get; set; }
+        public decimal FreightAmount { get; set; }
+        public decimal TaxAmount { get; set; }
         public Guid? PaymentId { get; set; }
         [StringLength(50)] public string? PaymentMethod { get; set; }
         [StringLength(50)] public string? PaymentTermCode { get; set; }
@@ -186,7 +197,8 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                         Input.PaymentMethod ?? "", ct); break;
                 case "PrepareInvoice":
                     var invoice = await workflow.PrepareVendorInvoice(Input.CommandId, id, Input.VendorInvoiceNumber ?? "", Date(),
-                        Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode);
+                        Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode,
+                        freightAmount: Input.FreightAmount, taxAmount: Input.TaxAmount);
                     InvoiceId = invoice.Id;
                     Confirmation = $"Draft invoice {invoice.Number} saved, not posted to accounting. Review and post this invoice below."; break;
                 default: throw new ArgumentException("Unknown order action.");
@@ -195,7 +207,21 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         if (saved && SchedulePreview is not null) return Page();
         if (saved)
         {
+            if (Input.Action is "AddLine" or "ChangeLine" or "Revise")
+            {
+                LineConfirmation = Input.Action == "AddLine" ? "Draft line added." : "Draft updated.";
+                return RedirectToPage(null, null, new { id }, "add-line-title");
+            }
             if (InvoiceId is null) Confirmation = "Order action completed.";
+            if (Input.Action is "Schedule" or "Receive")
+            {
+                var workflow = await processes.Purchasing(false, ct);
+                var flow = await workflow.OrderLineage(id, ct);
+                var credit = await workflow.CheckOrderCredit(id, ct);
+                return RedirectToPage(null, null, new { id },
+                    !credit.ReleaseAllowed ? "order-workspace"
+                        : flow.Lines.Any(line => line.Received < line.Ordered) ? "fulfillment-handoff" : "billing-handoff");
+            }
             return RedirectToPage(null, null, new { id, finance = InvoiceId is not null ? "PostInvoice" : (string?)null,
                 invoiceId = InvoiceId }, "order-workspace");
         }
@@ -257,6 +283,14 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                 default: throw new ArgumentException("Unknown finance action.");
             }
         });
+        if (saved && Finance.Action == "AssignCash")
+        {
+            var credit = await (await processes.Purchasing(false, ct)).CheckOrderCredit(id, ct);
+            return RedirectToPage(null, null, new { id },
+                Order.Status == PurchaseOrderStatus.Accepted && credit.ReleaseAllowed
+                    && Flow.Lines.Any(line => line.Received < line.Ordered)
+                    ? "fulfillment-handoff" : "order-workspace");
+        }
         if (saved) return RedirectToPage(null, null, new { id, operation = Input.Action,
             finance = Finance.Action == "RecordCash" ? "PostCash"
                 : Finance.Action == "PostCash" && Finance.InvoiceId is not null ? "ApplyCash" : (string?)null,

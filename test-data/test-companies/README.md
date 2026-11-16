@@ -46,10 +46,10 @@ Use public keys in files, never preassigned database UUIDs. The loader batch-res
 
 `posting-accounts.json` contains account-number strings:
 
-- `orderToCash`: `receivables` (Asset), `revenue` (Revenue), `cash` (Asset).
-- `procureToPay`: `inventory` (Asset), `receivedNotInvoiced` (Liability), `payables` (Liability), `cash` (Asset).
+- `orderToCash`: `receivables` (Asset), `revenue` (Revenue), `cash` (Asset); optional `shippingRevenue` (Revenue) and `taxPayable` (Liability). Optional roles cannot be null; omission leaves existing configuration untouched.
+- `procureToPay`: `inventory` (Asset), `receivedNotInvoiced` (Liability), `payables` (Liability), `cash` (Asset); optional `freightExpense` and `purchaseTaxExpense` (both Expense). Optional roles cannot be null; omission leaves existing configuration untouched.
 
-Every role must resolve to an active account of the indicated type. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../../src/configuration-data/README.md).
+Every supplied role must resolve to an active account of the indicated type, distinct from other roles in the same process. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven required and up to four optional existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../../src/configuration-data/README.md).
 
 ## Editor schemas and validation
 

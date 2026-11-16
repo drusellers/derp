@@ -11,6 +11,18 @@ Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, inc
 browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
 full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).
 
+## API reference
+
+**Learning → Api** opens `/setup/api`, a read-only Razor reference generated from ASP.NET
+API Explorer and endpoint metadata (`AddEndpointsApiExplorer`). It groups `/api` routes by tag
+and shows methods, paths, summaries, request parameters/content types and declared responses.
+GET search (`?q=`) matches paths, methods, groups and summaries without JavaScript.
+Types are .NET contract names, not a full JSON schema; missing response metadata is called out
+rather than inferred from handler implementations. Health probes, Razor Pages and MCP are excluded.
+The page uses DERP theme tokens and native disclosures, with no endpoint execution controls
+or new Swagger UI dependency. `ApiReferenceTests` verifies discovery, filtering, encoding,
+navigation and read-only rendering.
+
 ## Inventory and shortages
 
 - `/inventory`: combined physical quantities, dated demand/incoming supply, physical shortage and buying need; optional item/location filters and independent unassigned-input paging.
@@ -104,7 +116,7 @@ master-key lookups in process forms remain separate. UI fields cannot mutate bal
 | `/order-to-cash/invoices` | List, UUID detail; posting, draft cancellation, receipt application |
 | `/order-to-cash/receipts` | List, /new, UUID detail; recording, posting, unapplied balance and applications |
 | `/procure-to-pay/orders` | List, /new, UUID detail; draft lines, lifecycle, scheduling, receiving, invoice preparation |
-| `/procure-to-pay/invoices` | List, UUID detail; posting, draft cancellation, payment application |
+| `/procure-to-pay/invoices` | List, /new standalone expense bill entry, UUID detail; posting, draft cancellation, payment application |
 | `/procure-to-pay/payments` | List, /new, UUID detail; recording, posting, unapplied balance and applications |
 
 Every write calls the owning process coordinator. No direct Stock, Sales, Purchasing, Receivables or

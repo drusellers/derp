@@ -2,6 +2,7 @@
 @model DERP.Web.Pages.ProcureToPay.Orders.DetailsModel
 @{ ViewData["Title"] = "Purchase order " + Model.Order.Number;
    var editable = Model.Order.Status == DERP.Purchasing.PurchaseOrderStatus.Draft;
+   var payablesRole = DERP.Abstractions.ErpRoles.Get("payables");
    var purchasingRole = DERP.Abstractions.ErpRoles.Get("purchasing");
    var operationRole = OperationOwnership.ForPage("/ProcureToPay/Orders/Details", Model.SelectedOperation.Action)!; }
 <p><a asp-page="./Index">Purchase orders</a></p>
@@ -13,23 +14,6 @@
     new("Billing", Model.Flow.Billing.ToString()),
     new("Settlement", Model.Flow.Settlement.ToString()),
     new("Receiving", Model.Flow.Receiving.ToString())))' />
-<section class="funding-summary" aria-label="Credit and funding guidance">
-<partial name="_StatusBar" model='@(new StatusBar("Credit and funding",
-    new("Terms", Model.Credit.TermCode),
-    new("Credit limit", Model.Credit.Limit.ToString("N2")),
-    new("Exposure", Model.Credit.Exposure.ToString("N2")),
-    new("Headroom", Model.Credit.Headroom.ToString("N2")),
-    new("Order funded", $"{Model.Credit.Funded:N2} / {Model.Credit.OrderTotal:N2}")))' />
-@if (Model.Credit.Prepay)
-{
-    <p class="funding-summary__help">PREPAY requires full funding before receiving. <a href="#order-workspace">Record, post and assign cash below</a> without leaving this order. Method/reference labels do not charge a card. Never enter card numbers or security codes.</p>
-}
-else
-{
-    <p class="funding-summary__help">Receiving rechecks the vendor credit limit against current exposure.
-        <a asp-page="/MasterData/Vendors/FinancialSettings" asp-route-id="@Model.Order.VendorId">Review vendor financial settings</a>.</p>
-}
-</section>
 <partial name="_WriteValidation" model="Model" />
 <div class="table-scroll"><table>
     <caption>Agreed order lines</caption>
@@ -45,7 +29,8 @@ else
 {
     <section class="decision-action department-action" style="--role-color: @purchasingRole.Color" aria-labelledby="add-line-title">
         <partial name="_DecisionActionHeader" model="purchasingRole" />
-        <h2 id="add-line-title">Add a draft line</h2>
+        <h2 id="add-line-title" tabindex="-1">Add a draft line</h2>
+        @if (Model.LineConfirmation is { } lineConfirmation) { <p class="notice" role="status">@lineConfirmation</p> }
         <p id="add-line-guidance" class="decision-action__description">Runs through the decision graph to check the draft and item before adding the line.</p>
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="add-line-title" aria-describedby="add-line-guidance add-line-price-help">
             <input type="hidden" name="Input.CommandId" value="@(Model.Input.Action == "AddLine" ? Model.Input.CommandId : Guid.NewGuid())" />
@@ -70,6 +55,61 @@ else
         @if (Model.SupplierItems.Count == 0) { <p class="notice">Link an item to this vendor before adding a PO line.</p> }
     </section>
 }
+<section class="order-payments" aria-labelledby="payment-terms-title">
+<h2 id="payment-terms-title">Payment and terms</h2>
+<section class="funding-summary" aria-label="Credit and funding guidance">
+<partial name="_StatusBar" model='@(new StatusBar("Credit and funding",
+    new("Terms", Model.Credit.TermCode),
+    new("Credit limit", Model.Credit.Limit.ToString("N2")),
+    new("Exposure", Model.Credit.Exposure.ToString("N2")),
+    new("Headroom", Model.Credit.Headroom.ToString("N2")),
+    new("Order funded", $"{Model.Credit.Funded:N2} / {Model.Credit.OrderTotal:N2}")))' />
+@if (Model.Credit.Prepay)
+{
+    <p class="funding-summary__help">PREPAY requires full funding before receiving. <a href="#order-workspace">Record, post and assign cash below</a> without leaving this order. Method/reference labels do not charge a card. Never enter card numbers or security codes.</p>
+}
+else
+{
+    <p class="funding-summary__help">Receiving rechecks the vendor credit limit against current exposure.
+        <a asp-page="/MasterData/Vendors/FinancialSettings" asp-route-id="@Model.Order.VendorId">Review vendor financial settings</a>.</p>
+}
+</section>
+
+@if (Model.Workspace.NeedsFunding && Model.Order.Lines.Count > 0)
+{
+<section id="funding-handoff" class="decision-action department-action role-handoff" style="--role-color: @payablesRole.Color" aria-labelledby="funding-handoff-title" tabindex="-1">
+    <h2 id="funding-handoff-title">Now put on your @payablesRole.Name hat</h2>
+    <div class="role-action-header">
+        <p class="decision-action__eyebrow">Role handoff</p>
+        <p class="role-action-header__owner">Next responsibility <a href="@Url.Page("/Setup/Roles")#@payablesRole.Id"><partial name="_RoleBadge" model="payablesRole" /></a></p>
+    </div>
+    <p>Purchasing → Accounts payable. Record money already paid, review and post the payment, then assign it to this PREPAY order before receiving. Assignment funds the order; invoice settlement remains separate.</p>
+    <div class="role-handoff__links"><a href="#order-workspace">Continue below <span aria-hidden="true">↓</span></a></div>
+</section>
+}
+@if (!Model.BillingWorkspace)
+{
+<div id="order-workspace" tabindex="-1">
+@if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
+<partial name="_OrderFinancialAction" model="Model.Workspace" />
+</div>
+}
+<partial name="_OrderCashRecords" model="Model.Workspace" />
+@if (Model.Workspace.Active && Model.Order.Lines.Count > 0 && !Model.Workspace.NeedsFunding && Model.Finance.Action is null)
+{
+    <details class="charges-disclosure">
+        <summary>Other payment actions</summary>
+        <p>Record a payment only when money has actually been paid to the vendor.</p>
+        <p><a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-route-finance="RecordCash" asp-fragment="order-workspace">Record a vendor payment</a></p>
+        @if (Model.UnassignedPayments.Count > 0)
+        {
+            <p><a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-route-finance="AssignCash" asp-fragment="order-workspace">Assign an existing posted vendor payment</a></p>
+        }
+    </details>
+}
+</section>
+@if (Model.LogisticsReady || Model.Flow.Receipts.Count > 0)
+{
 <section class="order-logistics" aria-labelledby="order-logistics-title">
 <h2 id="order-logistics-title">Logistics</h2>
 @foreach (var line in Model.Flow.Lines)
@@ -112,11 +152,27 @@ else
 </table></div>
 </section>
 }
-<partial name="_OrderCashRecords" model="Model.Workspace" />
+
+}
+@if (Model.ShowBillingHandoff)
+{
+<section id="billing-handoff" class="decision-action department-action role-handoff" style="--role-color: @payablesRole.Color" aria-labelledby="billing-handoff-title" tabindex="-1">
+    <h2 id="billing-handoff-title">Now put on your @payablesRole.Name hat</h2>
+    <div class="role-action-header">
+        <p class="decision-action__eyebrow">Role handoff</p>
+        <p class="role-action-header__owner">Next responsibility <a href="@Url.Page("/Setup/Roles")#@payablesRole.Id"><partial name="_RoleBadge" model="payablesRole" /></a></p>
+    </div>
+    <p>Warehouse → Accounts payable. Match the vendor’s bill to received goods, review and post the invoice, then apply posted vendor payments. Receiving records stock and receipt accrual; it does not pay the vendor. Partial receipts can be billed while other goods are still due.</p>
+    <div class="role-handoff__links"><a href="@(Model.BillingWorkspace ? "#order-workspace" : "#order-operation-title")">Continue below <span aria-hidden="true">↓</span></a></div>
+</section>
+}
+@if (Model.BillingWorkspace)
+{
 <div id="order-workspace" tabindex="-1">
 @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
 <partial name="_OrderFinancialAction" model="Model.Workspace" />
 </div>
+}
 @if (Model.Order.Status is DERP.Purchasing.PurchaseOrderStatus.Closed or DERP.Purchasing.PurchaseOrderStatus.Cancelled)
 {
 <section class="order-operation" aria-labelledby="order-operation-title">
@@ -126,6 +182,18 @@ else
 }
 else
 {
+@if (Model.ShowReceivingHandoff)
+{
+<section id="fulfillment-handoff" class="decision-action department-action role-handoff" style="--role-color: @operationRole.Color" aria-labelledby="fulfillment-handoff-title" tabindex="-1">
+    <h2 id="fulfillment-handoff-title">Now put on your @operationRole.Name hat</h2>
+    <div class="role-action-header">
+        <p class="decision-action__eyebrow">Role handoff</p>
+        <p class="role-action-header__owner">Next responsibility <a href="@Url.Page("/Setup/Roles")#@operationRole.Id"><partial name="_RoleBadge" model="operationRole" /></a></p>
+    </div>
+    <p>@(Model.SelectedOperation.Action == "Schedule" ? "Purchasing and payment → Planning. Choose the expected date and receiving location for each outstanding line. Scheduling does not add stock or reserve goods." : "Planning → Warehouse. Record the goods actually received in the action below. Receiving adds stock and posts receipt accrual; the vendor invoice and settlement are separate.")</p>
+    <div class="role-handoff__links"><a href="#order-operation-title">Continue below <span aria-hidden="true">↓</span></a></div>
+</section>
+}
 <section class="decision-action department-action order-operation" style="--role-color: @operationRole.Color" aria-labelledby="order-operation-title">
 <h2 id="order-operation-title" tabindex="-1">@Model.OperationTitle</h2>
 @if (Model.SelectedOperation.Action == "PrepareInvoice")
@@ -139,7 +207,7 @@ else
 </div>
 <partial name="_WorkflowHint" model="Model.NextStep" view-data='@(new ViewDataDictionary(ViewData) { ["HideExploreLink"] = true, ["Compact"] = true })' />
 <details class="other-order-actions"><summary>Other available actions</summary>
-<partial name="_OperationSelector" model='@(new OperationSelector(Model.Order.Id, "order-workspace", DERP.Web.Pages.ProcureToPay.Orders.DetailsModel.OperationForms, Model.SelectedOperation.Action, Model.ActionAvailability))' />
+<partial name="_OperationSelector" model='@(new OperationSelector(Model.Order.Id, "order-operation-title", DERP.Web.Pages.ProcureToPay.Orders.DetailsModel.OperationForms, Model.SelectedOperation.Action, Model.ActionAvailability))' />
 </details>
 <form method="post" asp-page="./Details" asp-route-id="@Model.Order.Id" class="decision-action__form" autocomplete="off" aria-labelledby="order-operation-title" aria-describedby="operation-form-guidance selected-action-availability">
     <input type="hidden" name="Input.CommandId" value="@(Model.Input.Action == "AddLine" ? Guid.NewGuid() : Model.Input.CommandId)" />
@@ -189,6 +257,9 @@ else
                 <label>Vendor’s invoice number <input asp-for="Input.VendorInvoiceNumber" maxlength="200" autocomplete="off" placeholder="e.g. INV-1042" aria-describedby="vendor-invoice-number-help" required /></label>
                 <p id="vendor-invoice-number-help" class="decision-action__help">Enter the number printed on the vendor’s bill.</p>
             </div>
+            <label>Vendor-billed freight <input asp-for="Input.FreightAmount" type="number" min="0" step="0.01" autocomplete="off" required aria-describedby="invoice-charge-help" /></label>
+            <label>Nonrecoverable purchase tax <input asp-for="Input.TaxAmount" type="number" min="0" step="0.01" autocomplete="off" required aria-describedby="invoice-charge-help" /></label>
+            <p id="invoice-charge-help" class="decision-action__help">Enter the actual charges on this bill, including zero. Do not repeat the full bill’s charges on each partial invoice. Charges are expensed when posted, not added to inventory cost. Goods must match retained receipt costs; price differences and recoverable tax are not supported. <a asp-page="/Settings/PurchaseInvoices">Configure purchase invoice accounts</a>.</p>
             <label>Due date override (optional) <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
             <partial name="_PaymentTermOverride" model="@(new PaymentTermOverride(Model.Credit.TermCode, Model.PaymentTerms))" />
         }

@@ -1,0 +1,8 @@
+.api-group { margin-block: var(--space-8); min-inline-size: 0; }
+.api-endpoint { margin-block: var(--space-3); border: 1px solid var(--border-default); background: var(--surface-1); color: var(--text-on-surface-1); }
+.api-endpoint > summary { padding: var(--space-4); overflow-wrap: anywhere; }
+.api-method { display: inline-block; margin-inline-end: var(--space-2); }
+.api-summary { display: block; margin-block-start: var(--space-2); }
+.api-definition { padding: var(--space-4); border-block-start: 1px solid var(--border-default); min-inline-size: 0; overflow-wrap: anywhere; }
+.api-definition h3:first-child { margin-block-start: 0; }
+.api-definition code, .api-endpoint > summary code { white-space: normal; overflow-wrap: anywhere; }

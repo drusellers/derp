@@ -12,6 +12,54 @@ public sealed partial class PurchasingAccounting
 
     public static DecisionGraph OperationGraph(string verb, int? version = null)
     {
+        if (verb == "PrepareExpenseBill")
+        {
+            if (version is not (null or 1)) throw new ArgumentException("Unknown expense bill graph version.");
+            var facts = new[] { ("vendor", "Vendor exists and is active?"), ("date", "Invoice and due dates are valid?"),
+                ("number", "Vendor invoice number is available?"), ("value", "1–100 positive expense lines form a valid total?"),
+                ("accounts", "All coded accounts are active Expense accounts?") };
+            var nodes = facts.Select((f, i) => new DecisionNode(f.Item1, f.Item2,
+                i + 1 < facts.Length ? facts[i + 1].Item1 : "prepared", "blocked")).ToList();
+            nodes.Insert(0, new("permitted", "Actor may prepare this bill?", "vendor", "denied"));
+            return new(verb, 1, "permitted", nodes.AsReadOnly(),
+                Array.AsReadOnly(new DecisionOutcome[] { new("prepared", "Draft bill created; no GL effect"),
+                    new("blocked", "Preconditions not met"), new("denied", "Permission denied") }));
+        }
+        if (verb == "PostVendorInvoice" && version is null or 4)
+            return new(verb, 4, "permitted", Array.AsReadOnly(new DecisionNode[] {
+                new("permitted", "Actor may post this invoice?", "state", "denied"),
+                new("state", "Vendor invoice is draft?", "value", "blocked"),
+                new("value", "Complete receipt-matched or expense bill lines equal a positive total?", "date", "blocked"),
+                new("date", "Accounting date is on or after invoice and any receipt dates?", "accounts", "blocked"),
+                new("accounts", "Applicable active control and expense accounts are valid?", "posted", "blocked")
+            }), Array.AsReadOnly(new DecisionOutcome[] { new("posted", "Post AP and balanced GL"),
+                new("blocked", "Preconditions not met"), new("denied", "Permission denied") }));
+        if (verb is "PrepareVendorInvoice" or "PostVendorInvoice" && version is null or 3)
+        {
+            var prior = Graphs[verb];
+            var nodes = prior.Nodes.Select(n => n.Id == "value"
+                ? n with { Label = "Matched goods plus vendor freight and tax equal a positive invoice total?",
+                    Yes = verb == "PrepareVendorInvoice" ? "charges" : n.Yes }
+                : n).ToList();
+            if (verb == "PrepareVendorInvoice")
+                nodes.Add(new("charges", "Vendor freight and nonrecoverable tax are nonnegative two-decimal amounts?", "prepared", "blocked"));
+            else
+                nodes = nodes.Select(n => n.Id == "accounts"
+                    ? n with { Label = "Active control accounts and separate expense accounts for nonzero vendor charges?" } : n).ToList();
+            return new(verb, 3, prior.Start, nodes.AsReadOnly(), prior.Outcomes);
+        }
+        if (verb == "ApplyVendorPayment" && version is null or 3)
+        {
+            var prior = Graphs[verb];
+            return new(verb, 3, prior.Start, Array.AsReadOnly(prior.Nodes.Select(n => n.Id == "amount" ? n with { Yes = "funding" } : n)
+                .Append(new DecisionNode("funding", "Payment is unassigned or assigned to this bill's purchase order?", "applied", "blocked")).ToArray()), prior.Outcomes);
+        }
+        if (verb == "PostVendorPayment" && version is null or 3)
+        {
+            var prior = Graphs[verb];
+            return new(verb, 3, prior.Start, Array.AsReadOnly(prior.Nodes.Select(n => n.Id == "accounts"
+                ? n with { Label = "Distinct active AP liability and Cash asset accounts?" } : n).ToArray()), prior.Outcomes);
+        }
         if (verb == "AssignOrderPayment")
         {
             if (version is not (null or 1)) throw new ArgumentException("Unknown funding graph version.");
@@ -60,9 +108,10 @@ public sealed partial class PurchasingAccounting
         new ProcessOperation("CancelPurchaseOrder", "Unreceived PO", "Cancelled PO", "Withdraw commitment"),
         new ProcessOperation("ClosePurchaseOrder", "Fully received and billed PO", "Closed PO", "Finish processing; payment not required"),
         new ProcessOperation("ReceivePurchaseOrder", "Accepted PO", "Purchase receipt + Stock + GL", "Debit inventory / credit received-not-invoiced"),
+        new ProcessOperation("PrepareExpenseBill", "Vendor and expense lines", "Draft vendor bill", "Capture expense coding; no PO, receipt or GL effect"),
         new ProcessOperation("PrepareVendorInvoice", "Received quantities", "Draft vendor invoice", "Reserve receipt quantities and retained value"),
-        new ProcessOperation("CancelDraftVendorInvoice", "Draft vendor invoice", "Cancelled invoice", "Release matching reservations"),
-        new ProcessOperation("PostVendorInvoice", "Draft vendor invoice", "Posted AP + GL", "Debit received-not-invoiced / credit AP"),
+        new ProcessOperation("CancelDraftVendorInvoice", "Draft vendor invoice", "Cancelled invoice", "Cancel draft; release any receipt reservations"),
+        new ProcessOperation("PostVendorInvoice", "Draft vendor invoice", "Posted AP + GL", "Debit coded expenses or receipt accrual / credit AP"),
         new ProcessOperation("RecordVendorPayment", "Vendor", "Draft payment", "Record payment intent"),
         new ProcessOperation("PostVendorPayment", "Draft payment", "Posted payment + GL", "Debit AP / credit cash"),
         new ProcessOperation("ApplyVendorPayment", "Posted invoice and payment", "Application", "Allocate settlement; no GL effect")
@@ -78,7 +127,7 @@ public sealed partial class PurchasingAccounting
         "CancelPurchaseOrder" or "CancelDraftVendorInvoice" => "cancelled",
         "ClosePurchaseOrder" => "closed",
         "ReceivePurchaseOrder" => "received",
-        "PrepareVendorInvoice" => "prepared",
+        "PrepareVendorInvoice" or "PrepareExpenseBill" => "prepared",
         "PostVendorInvoice" or "PostVendorPayment" => "posted",
         "RecordVendorPayment" => "recorded",
         "ApplyVendorPayment" => "applied",

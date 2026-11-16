@@ -143,6 +143,14 @@ class SchemaTests(unittest.TestCase):
         document["files"][1]["type"] = "company"
         self.assert_invalid("manifest", document)
 
+    def test_optional_purchase_charge_mappings(self):
+        for field in ("freightExpense", "purchaseTaxExpense"):
+            document = self.example("posting-accounts")
+            del document["procureToPay"][field]
+            self.validator("posting-accounts").validate(document)
+            document["procureToPay"][field] = None
+            self.assert_invalid("posting-accounts", document)
+
     def test_object_contracts(self):
         document = self.example("company")
         document["currencyCode"] = "usd"

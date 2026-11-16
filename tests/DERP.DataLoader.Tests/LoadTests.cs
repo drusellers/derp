@@ -74,9 +74,18 @@ public sealed class LoadTests
         Assert.That(await Vendors.Vendors.CountAsync(), Is.EqualTo(2));
         Assert.That(await Items.Items.CountAsync(), Is.EqualTo(12));
         Assert.That(await Locations.Locations.CountAsync(), Is.EqualTo(2));
-        Assert.That(await Gl.Accounts.CountAsync(), Is.EqualTo(8));
+        Assert.That(await Gl.Accounts.CountAsync(), Is.EqualTo(13));
+        foreach (var (prefix, role, number, type) in new[] { ("Sales", "ShippingRevenue", "4000-10", AccountType.Revenue), ("Sales", "TaxPayable", "2000-10", AccountType.Liability), ("Purchasing", "FreightExpense", "6100", AccountType.Expense), ("Purchasing", "PurchaseTaxExpense", "6200", AccountType.Expense) })
+        {
+            var mapping = result.PostingAccounts.Single(p => p.Key == prefix + ":Accounts:" + role);
+            var account = await Gl.Accounts.AsNoTracking().SingleAsync(a => a.Number == number);
+            Assert.That(mapping.AccountId, Is.EqualTo(account.Id));
+            Assert.That(account.Type, Is.EqualTo(type));
+            Assert.That(account.IsActive, Is.True);
+            Assert.That(await Configuration.ConfigurationEntries.Where(c => c.Key == mapping.Key).Select(c => c.Value).SingleAsync(), Is.EqualTo(number));
+        }
         Assert.That(await Purchasing.SupplierItems.CountAsync(), Is.EqualTo(12));
-        Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(7));
+        Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(11));
         var ar = contexts.OfType<DERP.Receivables.ReceivablesDbContext>().Single();
         var ap = contexts.OfType<DERP.Payables.PayablesDbContext>().Single();
         Assert.That(await ar.FinancialSettings.CountAsync(), Is.EqualTo(3));
@@ -215,16 +224,38 @@ public sealed class LoadTests
     }
 
     [Test]
+    public async Task Omitted_purchase_charge_roles_preserve_previously_saved_configuration()
+    {
+        await Loader().LoadAsync(fixture.Directory);
+        var before = await Configuration.ConfigurationEntries.AsNoTracking()
+            .Where(c => c.Key == "Purchasing:Accounts:FreightExpense" || c.Key == "Purchasing:Accounts:PurchaseTaxExpense")
+            .OrderBy(c => c.Key).Select(c => new { c.Key, c.Value, c.Version }).ToArrayAsync();
+        fixture.Change("posting-accounts.json", n =>
+        {
+            n["procureToPay"]!.AsObject().Remove("freightExpense");
+            n["procureToPay"]!.AsObject().Remove("purchaseTaxExpense");
+        });
+        var result = await Loader().LoadAsync(fixture.Directory);
+        var after = await Configuration.ConfigurationEntries.AsNoTracking()
+            .Where(c => c.Key == "Purchasing:Accounts:FreightExpense" || c.Key == "Purchasing:Accounts:PurchaseTaxExpense")
+            .OrderBy(c => c.Key).Select(c => new { c.Key, c.Value, c.Version }).ToArrayAsync();
+        Assert.That(after, Is.EqualTo(before));
+        Assert.That(result.PostingAccounts.Length, Is.EqualTo(9));
+        Assert.That(result.Changes.Any(c => c.Key == "Purchasing:Accounts:FreightExpense"
+            || c.Key == "Purchasing:Accounts:PurchaseTaxExpense"), Is.False);
+    }
+
+    [Test]
     public async Task Configuration_scopes_soft_deletion_and_skipped_retained_roles_are_validated()
     {
         await Loader().LoadAsync(fixture.Directory);
         var entry = await Configuration.ConfigurationEntries.SingleAsync(c => c.Key == "Sales:Accounts:Cash");
         Configuration.Remove(entry); await Configuration.SaveChangesAsync();
         await Loader().LoadAsync(fixture.Directory);
-        Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(7));
+        Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(11));
         var scoped = await Loader().LoadAsync(fixture.Directory, new(Environment: "Development"));
         Assert.That(scoped.PostingAccounts.All(p => p.SourceEnvironment == "Development"), Is.True);
-        Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(14));
+        Assert.That(await Configuration.ConfigurationEntries.CountAsync(), Is.EqualTo(22));
         // Insert-only must validate retained configuration, not pretend JSON will overwrite it.
         await new DerpConfigurationStore(Configuration).SetAsync(new("Sales:Accounts:Cash", "1100"));
         Assert.ThrowsAsync<DataLoadException>(async () => await Loader().LoadAsync(fixture.Directory, new(LoadMode.InsertOnly)));

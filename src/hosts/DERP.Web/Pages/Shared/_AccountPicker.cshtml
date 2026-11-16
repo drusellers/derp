@@ -1,0 +1,30 @@
+@model DERP.Web.Pages.AccountPicker
+@{
+    var field = "Input." + Model.Role;
+    var prefix = "Create[" + Model.Role + "]";
+    var id = "account-" + Model.Role;
+    var creating = Model.Creation.Mode == "create";
+}
+<fieldset class="account-picker" data-account-picker>
+    <legend>@Model.Label</legend>
+    <label for="@(id)-mode">Select or create</label>
+    <select id="@(id)-mode" name="@(prefix).Mode" data-account-mode autocomplete="off">
+        <option value="select" selected="@(!creating)">Select existing</option>
+        <option value="create" selected="@creating">Create new</option>
+    </select>
+    <p><strong>Type: @Model.Type</strong></p>
+    <p class="muted" id="@(id)-range">Common numbers: @DERP.Web.Pages.AccountNumberGuidance.For(Model.Type). Numbering is a suggestion, not a restriction.</p>
+    <div data-account-existing data-account-required="@Model.Required.ToString().ToLowerInvariant()">
+        <label for="@id">Existing account</label>
+        @Html.DropDownList(field, new SelectList(Model.Accounts, "Value", "Text", Model.Selected),
+            Model.Required ? "Select an account" : "Not configured",
+            new { id, autocomplete = "off", aria_describedby = id + "-range" })
+    </div>
+    <div data-account-create>
+        <label for="@(id)-number">Number</label>
+        <input id="@(id)-number" name="@(prefix).Number" value="@Model.Creation.Number" maxlength="50" autocomplete="off" aria-describedby="@(id)-range" />
+        <label for="@(id)-name">Name</label>
+        <input id="@(id)-name" name="@(prefix).Name" value="@Model.Creation.Name" maxlength="200" autocomplete="off" />
+        <p class="muted">Creates an active @Model.Type account when you save these settings. The new account and mapping save together. In Select existing mode, these fields are ignored.</p>
+    </div>
+</fieldset>

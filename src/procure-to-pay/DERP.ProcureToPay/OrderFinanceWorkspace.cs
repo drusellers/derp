@@ -48,7 +48,7 @@ public sealed partial class PurchasingAccounting
                 posted && remaining > 0 && (assigned is null || assigned == orderId), p.JournalEntryId, usedHere.Contains(p.Id));
         }).ToArray(), invoices.Take(100).Select(i => new OrderInvoiceRow(i.Id, i.Number, i.Status.ToString(),
             i.InvoiceDate, i.DueDate, i.Total, i.Total - applied.GetValueOrDefault(i.Id),
-            0, 0, i.JournalEntryId,
+            i.FreightAmount, i.TaxAmount, i.JournalEntryId,
             i.Lines.OrderBy(l => l.LineNumber).Select(l => new OrderInvoiceLine(l.LineNumber, l.Description,
                 l.Quantity, l.UnitCost, l.Amount)).ToArray())).ToArray(), funds.Count > 100, invoices.Count > 100);
     }, ct);

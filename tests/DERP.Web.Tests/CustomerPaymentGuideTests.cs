@@ -17,7 +17,7 @@ public sealed class CustomerPaymentGuideTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
         var main = Regex.Match(html, "<main\\b[\\s\\S]*?</main>").Value;
-        foreach (var anchor in new[] { "customer-receipt", "payment-steps", "payment-terms", "worked-example", "next-steps" })
+        foreach (var anchor in new[] { "customer-receipt", "payment-steps", "payment-terms", "worked-example", "fulfillment-handoff", "next-steps" })
         {
             Assert.That(Regex.Matches(main, $"id=\"{anchor}\"").Count, Is.EqualTo(1));
             Assert.That(main, Does.Contain($"href=\"#{anchor}\""));
@@ -25,7 +25,9 @@ public sealed class CustomerPaymentGuideTests
         Assert.That(main, Does.Not.Contain("<form").And.Not.Contain("<button"));
         Assert.That(main, Does.Contain("Record customer receipt").And.Contain("Post customer receipt")
             .And.Contain("Assign to order").And.Contain("Apply to invoice").And.Contain("550.00 / 550.00")
-            .And.Contain("These actions do not charge a card"));
+            .And.Contain("These actions do not charge a card")
+            .And.Contain("Now change roles").And.Contain("not a login, permission change or approval to ship")
+            .And.Contain("it does not reserve stock or record a shipment"));
         foreach (var path in new[] { "/order-to-cash/orders", "/order-to-cash/receipts", "/order-to-cash/invoices" })
             Assert.That(main, Does.Contain($"href=\"{path}\""));
     }

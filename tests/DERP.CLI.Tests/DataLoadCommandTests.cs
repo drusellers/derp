@@ -187,7 +187,7 @@ public sealed class DataLoadPostgresTests
             Assert.That(inserted, Does.Contain("Sales:Accounts:Cash"));
             Assert.That(inserted, detailed ? Does.Contain("Completed actions") : Does.Contain("Use --detailed"));
             Assert.That(inserted, detailed ? Does.Contain("0001") : Does.Not.Contain("0001"));
-            Assert.That(await contexts.OfType<GlDbContext>().Single().Accounts.CountAsync(), Is.EqualTo(8));
+            Assert.That(await contexts.OfType<GlDbContext>().Single().Accounts.CountAsync(), Is.EqualTo(13));
 
             var repeated = await Report();
             Assert.That(repeated, Does.Contain("No records changed."));
@@ -216,7 +216,7 @@ public sealed class DataLoadPostgresTests
             Assert.That(detailedJson.Output, Is.EqualTo(json.Output));
             using var document = JsonDocument.Parse(json.Output);
             Assert.That(document.RootElement.GetProperty("committed").GetBoolean(), Is.True);
-            Assert.That(document.RootElement.GetProperty("changes").GetArrayLength(), Is.EqualTo(51));
+            Assert.That(document.RootElement.GetProperty("changes").GetArrayLength(), Is.EqualTo(60));
 
             var failure = await Execute(Path.Combine(DataLoadParsingTests.DataDirectory, "missing"), "--detailed");
             Assert.That(failure.Code, Is.EqualTo(2));

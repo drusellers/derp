@@ -13,6 +13,17 @@ Order funding, invoice settlement and fulfillment remain independent. See
 
 Procure-to-pay integration: Purchasing → Stock / Payables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. The host owns the data source; audit identity is not authorization. No generic workflow runtime or HTTP API is introduced.
 
+Actual vendor-billed freight and nonrecoverable tax are supported on receipt-matched invoice drafts.
+`PurchasingAccounts` accepts optional FreightExpense/PurchaseTaxExpense UUIDs, required for nonzero
+charges at posting. `PrepareVendorInvoice` and `ExplainPreparation` accept freightAmount/taxAmount,
+default zero. Routine setup is `/settings/purchase-invoices`, with a matching FDD v1. See
+[purchase invoice charges](../../../docs/purchase-to-pay.md#receive-the-vendors-invoice-freight-and-tax).
+
+Standalone vendor expense bills are supported through `PrepareExpenseBill`, with explicit invoice
+posting/cancellation and the existing payment/application boundary. Posting debits the captured
+Expense accounts and credits AP without inventory or receipt accrual. All UI/API/MCP/CLI adapters
+share this owner; see [vendor bills](../../../docs/vendor-bills.md). No email/OCR capture is implemented.
+
 `PurchasingAccounting` coordinates PO lifecycle, immediate physical purchase receipts, exact-cost receipt-matched vendor invoices, payments/applications, as-of vendor statements, AP reconciliation and received-not-invoiced reconciliation. It requires `PurchasingAccounts` (Inventory, ReceivedNotInvoiced, Payables, Cash UUIDs), a host-owned data source, time provider, audit actor and explicit resource-aware authorizer.
 
 ```csharp

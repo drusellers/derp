@@ -22,7 +22,13 @@ public static class OrderFinanceFailure
                 "available" => "This cash is already assigned or applied elsewhere. Choose eligible cash for this order.",
                 "payment" => "Choose posted cash for this order’s partner.",
                 "values" => "Check the date, positive amount, reference and payment method required by this action.",
+                "accounts" when operation == "PostVendorInvoice" => "Review the control accounts and configure separate active Expense accounts for vendor-billed freight and nonrecoverable purchase tax. The invoice remains a draft.",
                 "accounts" => "Review active posting-account configuration before retrying.",
+                "charge_accounts" => "Tax payable or freight revenue posting accounts are missing or invalid for this invoice. Configure Tax payable as an active Liability account and Shipping revenue as an active Revenue account when charged. Each mapping must use a different account, distinct from receivables, sales revenue and cash. Save the settings, then return here and retry posting. The invoice remains a draft.",
                 _ => "A required accounting check did not pass. Review the decision details before retrying."
-            }, [])).ToArray());
+            }, s.Id == "charge_accounts" && operation == "PostInvoice"
+                ? [new RecoveryAction("Configure sales posting accounts", "/Settings/SalesPosting")]
+                : s.Id == "accounts" && operation == "PostVendorInvoice"
+                    ? [new RecoveryAction("Configure purchase invoice accounts", "/Settings/PurchaseInvoices")]
+                    : [])).ToArray());
 }

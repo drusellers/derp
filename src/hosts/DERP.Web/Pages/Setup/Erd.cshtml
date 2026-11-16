@@ -1,0 +1,72 @@
+@page "/setup/erd/{assemblyName?}"
+@model DERP.Web.Pages.Setup.ErdModel
+@{ ViewData["Title"] = "ERD"; }
+<link rel="stylesheet" href="~/css/erd.css" asp-append-version="true" />
+<h1>@(Model.Assembly ?? "ERD")</h1>
+<p><a asp-page="/Setup/Erd/Tables">Browse and search tables</a></p>
+<p>Tables belong to assembly subgraphs. Border colors follow the business-role palette. Crow’s feet show foreign-key cardinality; dashed lines are non-identifying relationships.</p>
+@if (Model.ShowColumns)
+{
+    <p>Rows show column names, then types and PK/FK keys. Types ending in ? are nullable.</p>
+}
+else
+{
+    <p>Overview shows table names only. Select a subgraph title to see its assembly’s columns, or select a table to open its definition.</p>
+}
+<p>This map uses the current EF model, not the deployed database. It covers persisted modules referenced by the web host; IAM and migration infrastructure are not included. Only declared foreign keys appear—not every business-document reference.</p>
+@if (Model.Assembly is not null)
+{
+    <p><a asp-page="/Setup/Erd" asp-route-assemblyName="">All assemblies</a></p>
+}
+<details>
+    <summary>Assembly links</summary>
+    <nav aria-label="ERD assemblies" class="erd-legend">
+    @{ var assemblyIndex = 0; }
+    @foreach (var group in Model.Diagram.Tables.GroupBy(t => t.Assembly))
+    {
+        <a asp-page="/Setup/Erd" asp-route-assemblyName="@group.Key" data-erd-assembly="@($"assembly{assemblyIndex++}")">@group.Key</a>
+    }
+    </nav>
+</details>
+<p>@Model.Diagram.Tables.Count tables · @Model.Diagram.Relationships.Count foreign keys. Filtered views show relationships within the selected assembly only.</p>
+<div id="erd-controls" hidden>
+    <button type="button" data-erd-zoom="out" aria-label="Zoom out">−</button>
+    <button type="button" data-erd-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" data-erd-zoom="fit">Fit diagram</button>
+</div>
+<p id="erd-status" role="status">The diagram requires JavaScript. Table definitions and Mermaid source are available below.</p>
+<div id="erd-viewport" class="erd-viewport" role="region" aria-label="Entity relationship diagram" hidden>
+    <div id="erd-diagram" data-show-columns="@(Model.ShowColumns ? "true" : "false")"></div>
+</div>
+<details>
+    <summary>@(Model.ShowColumns ? "Table definitions (all columns)" : "Tables")</summary>
+    @foreach (var table in Model.Diagram.Tables)
+    {
+        <section class="erd-table" data-erd-node="@table.Id" style="--erd-color: @table.Color">
+            <h2><a asp-page="/Setup/Erd/Table" asp-route-tableName="@table.Name">@table.Name</a></h2>
+            <p>@table.Assembly</p>
+            @if (Model.ShowColumns)
+            {
+            <div class="table-scroll">
+                <table>
+                    <caption class="sr-only">@table.Name columns</caption>
+                    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Nullable</th></tr></thead>
+                    <tbody>
+                    @foreach (var column in table.Columns)
+                    {
+                        <tr><td>@column.Name</td><td>@column.Type</td><td>@(column.PrimaryKey ? "PK " : "")@(column.ForeignKey ? "FK" : "")</td><td>@(column.Nullable ? "Yes" : "No")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            }
+        </section>
+    }
+</details>
+<details>
+    <summary>Mermaid source and foreign-key relationships</summary>
+    <pre id="erd-source">@Model.Mermaid</pre>
+</details>
+@section Scripts {
+    <script type="module" src="~/dist/erd.js" asp-append-version="true"></script>
+}

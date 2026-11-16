@@ -1,0 +1,41 @@
+@page "/procure-to-pay/invoices/new"
+@model DERP.Web.Pages.ProcureToPay.Invoices.NewModel
+@{ ViewData["Title"] = "Enter vendor bill"; }
+<p><a asp-page="./Index">Vendor invoices</a></p>
+<h1>Enter vendor bill</h1>
+<div class="learning-layout">
+    <partial name="_LearningPanel" model='new DERP.Web.Pages.LearningPanel("expense-bill-guide", "From a bill to accounting", "/Pages/ProcureToPay/Invoices/_BillLearning.cshtml")' />
+    <section class="learning-content" aria-label="Expense bill entry">
+        <p>Record a vendor’s expense bill without a purchase order or goods receipt. Save a draft first; review and post it separately.</p>
+        <p>Expense accounts only. Enter actual billed amounts, including any nonrecoverable tax in the relevant expense lines. No tax calculation, recoverable tax or inventory costing is performed.</p>
+        <div asp-validation-summary="All" role="alert"></div>
+        <form method="post" asp-page="./New" asp-page-handler="" class="editor" autocomplete="off" data-1p-ignore="true">
+            <input asp-for="Input.Id" type="hidden" />
+            <label>Vendor number <input asp-for="Input.VendorNumber" list="bill-vendors" autocomplete="off" data-1p-ignore="true" maxlength="50" required /></label>
+            <datalist id="bill-vendors">@foreach (var vendor in Model.Choices.Vendors) { <option value="@vendor.Number" label="@vendor.Name"></option> }</datalist>
+            <p class="muted">Search by vendor number or name. Suggestions show up to 100 active vendors; an exact number can also be entered.</p>
+            <label>Vendor invoice number <input asp-for="Input.VendorInvoiceNumber" maxlength="200" autocomplete="off" data-1p-ignore="true" required /></label>
+            <label>Invoice date <input asp-for="Input.Date" type="date" autocomplete="off" required /></label>
+            <label>Payment term code (optional override) <input asp-for="Input.PaymentTermCode" maxlength="50" autocomplete="off" /></label>
+            <label>Due date (optional override) <input asp-for="Input.DueDate" type="date" autocomplete="off" /></label>
+            <p class="muted">Omitted overrides use the vendor’s payment terms. The terms and resulting due date are retained on the draft.</p>
+            <h2>Expense lines</h2>
+            <datalist id="bill-expenses">@foreach (var account in Model.Choices.Accounts) { <option value="@account.Number" label="@account.Name · Expense"></option> }</datalist>
+            @for (var i = 0; i < Model.Input.Lines.Count; i++)
+            {
+                <fieldset class="account-picker">
+                    <legend>Line @(i + 1) · Expense</legend>
+                    <label>Account number <input asp-for="Input.Lines[i].AccountNumber" list="bill-expenses" maxlength="50" autocomplete="off" data-1p-ignore="true" required /></label>
+                    <label>Description <input asp-for="Input.Lines[i].Description" maxlength="200" autocomplete="off" data-1p-ignore="true" required /></label>
+                    <label>Amount <input asp-for="Input.Lines[i].Amount" type="number" min="0.01" step="0.01" autocomplete="off" required /></label>
+                </fieldset>
+            }
+            <div class="customer-editor__actions">
+                <button type="submit" asp-page-handler="AddLine" formnovalidate>Add expense line</button>
+                @if (Model.Input.Lines.Count > 1) { <button type="submit" asp-page-handler="RemoveLine" formnovalidate>Remove last line</button> }
+            </div>
+            <p>Save captures these lines as a complete draft. Review before posting; to replace incorrect captured content, cancel the draft and enter a replacement bill.</p>
+            <button type="submit" asp-page="./New" asp-page-handler="">Save draft bill</button>
+        </form>
+    </section>
+</div>

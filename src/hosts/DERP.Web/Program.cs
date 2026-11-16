@@ -71,6 +71,7 @@ builder.Services.AddSingleton(new DERP.EDI.TradingPartnerFileStore(
     Path.Combine(builder.Environment.ContentRootPath, "App_Data", "edi")));
 builder.Services.AddScoped<EmailSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.SalesPostingSettingsOperations>();
+builder.Services.AddScoped<DERP.ProcureToPay.PurchaseInvoiceChargesSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.TaxSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.FreightSettingsOperations>();
 builder.Services.AddScoped<DERP.Web.Pages.OrderFreightForms>();
@@ -90,9 +91,13 @@ builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout
     .ConfigurePrimaryHttpMessageHandler(DERP.Llm.LlmHttpTransport.CreateHandler)
     .RemoveAllLoggers();
 builder.Services.AddProblemDetails();
+builder.Services.AddEndpointsApiExplorer();
 // Keep malformed/missing JSON and query values as 400s in Development too.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.SessionMode = ModelContextProtocol.AspNetCore.HttpServerSessionMode.Stateless)
+    .WithTools<DERP.Web.Mcp.PayablesTools>();
 builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
 builder.Services.AddScoped<DERP.Planning.InventoryPlanningInquiry>();
 builder.Services.AddScoped<DERP.Planning.AvailableToPromiseInquiry>();
@@ -204,6 +209,24 @@ app.MapHealthChecks("/health/ready", CreateHealthCheckOptions(check => check.Tag
 app.MapHealthChecks("/healthz", CreateHealthCheckOptions(_ => true));
 app.MapHealthChecks("/health", CreateHealthCheckOptions(_ => true));
 
+// MCP is trusted-local dev tooling, not browser-cookie authority. Reject rebinding and browser requests.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/mcp"))
+    {
+        var host = context.Request.Host.Host.Trim('[', ']');
+        if (!app.Environment.IsDevelopment()
+            || host is not ("localhost" or "127.0.0.1" or "::1")
+            || context.Connection.RemoteIpAddress is { } ip && !global::System.Net.IPAddress.IsLoopback(ip)
+            || context.Request.Headers.ContainsKey("Origin") || context.Request.Headers.ContainsKey("Sec-Fetch-Site"))
+        {
+            await Results.Problem(statusCode: 403, title: "MCP is available only to trusted local non-browser clients in Development.").ExecuteAsync(context);
+            return;
+        }
+        context.Response.Headers.CacheControl = "no-store";
+    }
+    await next();
+});
 app.UseRouting();
 app.UseStaticFiles();
 app.MapRazorPages();
@@ -212,7 +235,9 @@ app.MapPlanningApi();
 app.MapSalesTaxApi();
 app.MapFunctionalDesignApi();
 app.MapPurchaseProposalApi();
+app.MapPayablesApi();
 app.MapDerpSystemEndpoints();
+if (app.Environment.IsDevelopment()) app.MapMcp("/mcp");
 
 app.Run();
 Log.CloseAndFlush();
@@ -224,7 +249,7 @@ static HealthCheckOptions CreateHealthCheckOptions(Func<HealthCheckRegistration,
 };
 
 static bool IsMachineRequest(PathString path) =>
-    path.StartsWithSegments("/api") || path.StartsWithSegments("/health")
+    path.StartsWithSegments("/api") || path.StartsWithSegments("/mcp") || path.StartsWithSegments("/health")
     || path == "/livez" || path == "/readyz" || path == "/healthz";
 
 public partial class Program;

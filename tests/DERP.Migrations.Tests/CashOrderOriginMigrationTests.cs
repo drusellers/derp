@@ -27,7 +27,8 @@ public sealed class CashOrderOriginMigrationTests
             foreach (var context in contexts)
             {
                 if (context is ReceivablesDbContext or PayablesDbContext)
-                    await context.GetService<IMigrator>().MigrateAsync(context.Database.GetMigrations().ToArray()[^2]);
+                    await context.GetService<IMigrator>().MigrateAsync(context.Database.GetMigrations()
+                        .TakeWhile(m => !m.EndsWith("_CashOrderOrigin", StringComparison.Ordinal)).Last());
                 else await context.Database.MigrateAsync();
             }
             var customers = contexts.OfType<CustomersDbContext>().Single();

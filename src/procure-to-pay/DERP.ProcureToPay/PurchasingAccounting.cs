@@ -10,7 +10,8 @@ using Npgsql;
 
 namespace DERP.ProcureToPay;
 
-public sealed record PurchasingAccounts(Guid Inventory, Guid ReceivedNotInvoiced, Guid Payables, Guid Cash);
+public sealed record PurchasingAccounts(Guid Inventory, Guid ReceivedNotInvoiced, Guid Payables, Guid Cash,
+    Guid FreightExpense = default, Guid PurchaseTaxExpense = default);
 public sealed record ReceivingSelection(Guid OrderLineId, Guid LocationId, decimal Quantity);
 
 /// <summary>Single-company/currency, receipt-accrual purchase-to-pay integration. No price variances or valued issues.</summary>

@@ -10,6 +10,20 @@ Purchase proposals separate current totals, input problems, buyer exceptions and
 
 Sales-order Logistics shows the freight provider retained on each shipment (or “Not recorded”) and links each stock movement to `/stock/movements/{id}`. The read-only movement page uses Stock's authorized history boundary and displays quantity, item/location links and retained evidence. The optional provider is captured when shipping; it does not change historical shipments or book a carrier.
 
+## Sales-order progression
+
+March down the page: agreed lines and delivery → payment/funding → logistics → Accounts receivable. Keep shipment history above the billing handoff. Successful scheduling and partial shipments return to the fulfillment handoff; completed shipments return to the Warehouse → Accounts receivable handoff below logistics, never back to funding. Invoice records, review/post and receipt application live after that handoff, with one finance workspace rendered per page. Explicit cash/funding actions remain in Payment and terms. Early billing remains available independently of shipment progress; the handoff must not imply unshipped goods have shipped.
+
+## Purchase-order progression
+
+Purchase orders follow agreed lines → Payment and terms → Logistics/physical receipts → Accounts payable.
+Line edits return to Add a draft line, not the payment workspace. PREPAY funding calls out
+Purchasing → Accounts payable; accepted, released orders hand off to Planning for scheduling
+and Warehouse for physical receiving. Completed receipt redirects to the Accounts payable
+handoff; partial receiving stays with the receiving handoff. AP matches bills to received
+quantities, independently of remaining receipts. Payment assignment is not invoice settlement.
+Only one financial workspace is rendered, in funding or billing as appropriate.
+
 ## Customer workspace
 
 `/master-data/customers/{id}` keeps Customer details, Bill-to, Ship-to and Terms and credit in on-page tabs.
@@ -64,6 +78,19 @@ This pass changes presentation only. Antiforgery, command IDs, concurrency field
 
 ## Role-based Open Work
 
+`/open-work` opens a department overview, regardless of the saved role preference.
+Each department card links to its existing explicit `?role=` queues. Cards use a muted
+surface for empty queues and a brighter role-colored surface/border for outstanding work;
+visible status text and queue-entry counts supplement color. Counts sum queue membership,
+not unique documents or actionable commands. If any queue is unavailable, the card shows
+an unavailable state without a misleading partial total. Existing authorized queries supply
+these read-only summaries; scoped owner reads run sequentially. Department detail includes
+an **All departments** link, and the role selector/persistence behavior is unchanged.
+
+`DepartmentWorkTests` covers empty/active/unavailable aggregation; Open Work integration
+tests cover overview links and existing department queries. These changes passed 30 focused
+tests (22 summary/validation/role tests and 8 Open Work tests).
+
 The header's native **Work as** dropdown selects one of `ErpRoles.All` and opens
 `/open-work?role={id}`. It is a presentation lens, never impersonation or authorization.
 The dedicated antiforgery-protected form cannot submit the document form below it.
@@ -84,6 +111,95 @@ AR/AP own billing and settlement; Accounting owns manual journals; Implementatio
 setup interviews. Creation, inquiry and reconciliation links are separate shortcuts, not fake tasks.
 Do not hide blocked orders, infer stock readiness, require a shipment before all customer billing,
 or equate closed orders with settled debt. Existing operation forms remain the execution boundary.
+
+## Chart of accounts
+
+`/finance/accounts` groups each bounded page of search results into native, initially open
+account-type folders, ordered Asset → Liability → Equity → Revenue → Expense. Each folder
+shows a page-local count and an account table with UUID-backed number links, names and status.
+Search, pagination and inactive records are unchanged; folders are presentation, not new
+posting entities or a persisted custom hierarchy. Disclosures work without JavaScript.
+A right-hand read-only guide explains GL, all five types and draft-versus-posting behavior,
+and links to the existing GL guide. It stacks below the accounts on narrower screens.
+Shared tokens support both themes. `GlPageTests` covers grouping, filtering, encoding,
+empty results, pagination and guide content (14 focused tests passed).
+
+## Standalone vendor bills
+
+Procure to Pay → Vendor invoices offers **Enter vendor bill** at `/procure-to-pay/invoices/new`.
+The expense-only entry form captures a vendor, external bill number, dates/term overrides and
+1–100 account/description/amount lines. Add/remove-last-line forms preserve inputs and the stable
+draft UUID without JavaScript. Draft saving is separate from review/posting and does not create GL.
+The learning panel teaches expense/AP accounting and the separate payment/application steps.
+
+The shared invoice detail renders expense-account links instead of receipt quantities or a fake
+source order, and uses an expense-bill process map/hints. Existing payment entry and application
+settle either invoice kind. See [vendor bills](vendor-bills.md) for API/MCP/CLI, setup, migration,
+authorization and testing. Browser checks cover the full bill/payment cycle in both themes and
+320/390/768/1440 widths with and without JavaScript, against a disposable v23 database.
+
+## Journal posting account dropdown
+
+Manual draft journals use a searchable account-number combobox. With JavaScript, a wider
+viewport-constrained flyout groups active accounts into Asset / Liability / Equity / Revenue /
+Expense folders, matching the chart-of-accounts metaphor. Each option shows number and name;
+search matches number, name or type and hides empty groups. The flyout supports arrow keys,
+Enter, Escape, Tab, pointer selection, outside dismissal and an explicit empty state. Selecting
+an option never submits a posting. It opens below or above as space permits, and stays within
+the viewport on narrow screens. Input alignment and the hint below Account number are preserved.
+
+The input retains autocomplete=off and data-1p-ignore. Without JavaScript, native datalist
+suggestions remain available (flat because browsers control their rendering). The submitted
+value remains the public account number. Suggestions load only for editable manual drafts;
+the server still resolves the exact number and rejects missing/inactive accounts, stale
+versions and process-owned/posted edits. Failed appends retain the attempted number.
+
+Verification: 26 focused GL/journal tests and two browser tests passed. Browser checks used a
+disposable database, both themes at 320/390/768/1440, grouped filtering, flyout width/viewport
+containment, keyboard and pointer selection, empty results, alignment, active/inactive filtering,
+encoded labels and successful appends with and without JavaScript.
+
+## Account selection and creation
+
+`_AccountPicker.cshtml` is shared by Sales posting and Purchase invoice settings. Role type
+and common number ranges appear below Select existing / Create new. Creation
+asks for Number then Name. The role fixes the type; number ranges are advisory and custom
+numbers remain allowed. New accounts and mappings save together through the settings owner,
+not an independent form or client-side insert. Invalid saves retain all attempted inputs.
+The standalone `/finance/accounts/new` follows the same type/range/number/name progression.
+
+`account-picker.js` switches visible fields without clearing values or submitting anything,
+and updates standalone range hints when Type changes. Native mode selection and both sets
+of fields remain usable without JavaScript. Browser coverage in `account-picker.spec.ts`
+checks both themes at 320/390/768/1440, unique IDs, retained edits, atomic sales creation and
+no-JavaScript purchase creation against a disposable database.
+
+## Reusable learning panel
+
+`Pages/Shared/_LearningPanel.cshtml` and the typed `LearningPanel` model render a native
+disclosure around a caller-owned read-only content partial. Wrap the panel and business
+content in `.learning-layout`: open learning sits in a right column on wide screens and
+below business content on narrower screens; closing it returns the full width to the work.
+The Show learning / Hide learning summary remains available. No modal, focus trap or
+business form submission is involved.
+
+The shared browser cookie `derp.learning` defaults to visible; only `hidden` closes it.
+Razor reads the cookie before rendering, avoiding a client-side visibility flash.
+`learning-panel.js` stores explicit toggles for one year with Path=/ and SameSite=Lax
+(and Secure on HTTPS). This preference applies across all learning panels, not to
+authorization or business settings. Without JavaScript the cookie is still respected
+and native disclosures still toggle, but new choices are not persisted. Blocked cookies
+leave the disclosure usable for the current page.
+
+Accounts reuses its existing guide; Journals explains entry context, account-level
+postings, a balanced illustrative cash-sale example, and draft versus posted behavior.
+Neither guide fetches or changes business records. Adding help requires a typed model
+and a content partial, not another cookie handler or page-specific script.
+
+Verification: 23 GL page tests, 6 Node component tests and 3 Playwright tests passed.
+Browser checks used a migrated disposable database, both themes at 320/390/768/1440,
+open/closed layout, keyboard toggling, cross-page/reload persistence, retained search
+input, no business POSTs and no-JavaScript reopening.
 
 ## GL interview learning links
 
@@ -275,6 +391,62 @@ component; graph questions remain diagnostic detail rather than validation headl
 ## Recorded operation history
 
 Sales and purchase orders share `_RecordedHistory.cshtml`, a native Razor/CSS adaptation of shadcn's Trace pattern. Compact icon/title/outcome/time rows expand into retained decision steps, actor, definition version and lifecycle transition. Step states are explicitly labeled; color is supplementary. Recorded evidence and the original decision JSON remain in nested disclosures. No decisions are re-evaluated, history is not a live preview, and source ordering is preserved. Empty history is explicit; unparseable historical traces retain their raw diagnostic content. Native disclosures work with keyboard and without JavaScript; shared tokens support both themes and timestamps wrap on narrow screens.
+
+## Raw configuration viewer
+
+`/configuration` is a read-only Setup diagnostic over `configuration.configuration_entries`,
+guarded by `ReadConfiguration`. It does not edit arbitrary keys, resolve effective settings,
+or introduce configurable behavior/FDD questions. GET filters cover case-insensitive literal
+key containment, exact case-sensitive environment or global-only scope, and active/inactive/
+deleted/all status. Defaults show active, nondeleted rows across scopes. Stable key/environment/
+ID ordering bounds results to 50 rows with a lookahead; pagination retains filters.
+
+Values are omitted from the database projection by default. **Show stored values** opts into
+plaintext diagnostics; credential-like keys are redacted before rendering. Key-name redaction
+is conservative, not a guarantee that arbitrary JSON or other values contain no secrets.
+Razor encodes values, and responses disable caching. No effective-runtime values, host
+connection strings or environment-variable values are inspected. This remains a permissive
+dev/test workspace, not a new production authentication boundary.
+
+`ConfigurationViewerTests` and `ConfigurationViewerWebTests` cover permission denial,
+scope/status/key filters, invalid inputs, pagination, HTML encoding, hidden/redacted values,
+no-store headers and unchanged row versions. `ClientApp/browser-tests/configuration.spec.ts`
+covers no-JavaScript filters/reset and both themes at 320/768/1440 widths. It needs a migrated
+database via `ConnectionStrings__Derp`; verification used a freshly migrated disposable database.
+
+## Setup ERD
+
+`/setup/erd` renders a locally bundled Mermaid `erDiagram` with native assembly subgraphs
+(requires Mermaid 11.17+). Crow’s-foot cardinalities reflect FK nullability and uniqueness;
+identifying relationships use solid lines, other relationships use dashed lines. `ErdCatalog` reads the current design-time EF relational models without opening
+database connections. Excluded cross-module stub tables are not duplicated; declared foreign
+keys connect the owning tables. This is a code-model map, not deployed-schema inspection or
+an inferred document-lineage graph. IAM and migration infrastructure are outside this first pass.
+
+Table borders reuse `ErpRoles` colors; explicit assembly labels supplement color.
+Subgraph titles are underlined native SVG links to their assembly diagrams, with keyboard
+activation and focus styling. The separate assembly link bar and color legend are removed;
+a collapsed **Assembly links** disclosure preserves navigation without JavaScript. Table links
+remain independent rather than being nested inside an assembly link.
+The root `/setup/erd` is a compact overview: table names only inside assembly subgraphs,
+with no attribute rows. Assembly links navigate to `/setup/erd/{assemblyName}` (for example,
+`/setup/erd/DERP.Customers`), where entities show every mapped column in native attribute rows, including combined PK/FK
+keys and nullable type markers (`?`). The viewer places column names before types by reordering
+Mermaid’s measured SVG cells and their divider; exported Mermaid retains its required type-first syntax.
+PostgreSQL type whitespace becomes underscores in Mermaid;
+exact SQL type names remain available in native table disclosures, with copyable Mermaid source
+available without JavaScript. Assembly selection uses route-based read-only GET links, not query
+strings, and limits edges to that assembly. Tables link through native SVG anchors to
+`/setup/erd/tables/{schema.table}`, showing columns, keys, nullability and incoming/outgoing
+foreign-key links. `/setup/erd/tables` provides a GET search by table or assembly, usable without
+JavaScript. The same definition links appear in the diagram's fallback table list.
+The diagram panel expands to its full content height without internal scrollbars. Zoomed
+content uses page scrolling; Fit diagram returns it to the available width. Native SVG links
+remain keyboard accessible; shared surface/text tokens support both themes.
+
+`ErdPageTests` covers ownership, cross-assembly keys, navigation, filtering and unknown assembly
+requests. `ClientApp/browser-tests/erd.spec.ts` covers Mermaid rendering, subgraphs, zoom,
+320/768/1440 viewport containment in both themes and no-JavaScript definitions/source.
 
 ## Verification
 

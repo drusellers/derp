@@ -208,6 +208,17 @@ flow, not a prerequisite for routine settings edits. See [settings screens](../.
 
 `/functional-design` guides configuration decisions, prerequisite checks, Markdown question/answer exchange and explicit reviewed application. `/api/functional-design` exposes the same domain workflow. Apply the FunctionalDesign migration first. See [functional design](../../../docs/functional-design.md); initial scope is sales tax, shipping and posting accounts. Database configuration is not runtime/production certification.
 
+## Standalone vendor bills and local MCP
+
+Vendor invoices now offers **Enter vendor bill** for expense-only bills without a PO/receipt.
+`/api/payables` supplies explicit draft/post/cancel/payment/application operations with the normal
+JSON envelope and antiforgery protections. Development also exposes the official SDK’s stateless
+MCP endpoint at `/mcp` for trusted local non-browser clients, with explicit tool registration and
+Host/Origin/loopback restrictions. It is not production authentication or automatic posting.
+All adapters share PurchasingAccounting. Apply the StandaloneExpenseBills migration before use;
+the host never migrates automatically. See [vendor bills](../../../docs/vendor-bills.md) for contracts,
+CLI examples, limits and future email-ingestion notes.
+
 ## API endpoints
 
 Current bootstrap endpoints:

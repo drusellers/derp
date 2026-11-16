@@ -19,6 +19,8 @@ public sealed class PurchasingParsingTests
     [TestCase("purchasing", "supplier-item", "list", "--help")]
     [TestCase("purchasing", "--help")]
     [TestCase("purchasing", "order", "--help")]
+    [TestCase("ap", "invoice", "create", "--help")]
+    [TestCase("ap", "invoice", "bill-options", "--help")]
     [TestCase("ap", "invoice", "--help")]
     [TestCase("ap", "payment", "--help")]
     public async Task Help_is_offline(params string[] args)
@@ -42,7 +44,7 @@ public sealed class PurchasingParsingTests
 
 [TestFixture]
 [NonParallelizable]
-public sealed class PurchasingCommandPostgresTests
+public sealed partial class PurchasingCommandPostgresTests
 {
     private const string Date = "2026-10-20";
     private string databaseName = null!;
@@ -265,6 +267,30 @@ public sealed class PurchasingCommandPostgresTests
         var after = await Ok("purchasing", "order", "show", order);
         Assert.That(after.GetProperty("version").GetString(), Is.EqualTo(before.GetProperty("version").GetString()));
         Assert.That((await Ok("ap", "invoice", "list")).GetArrayLength(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Vendor_invoice_CLI_captures_actual_charges_and_uses_configured_expense_accounts()
+    {
+        foreach (var (number, role) in new[] { ("6100", "FreightExpense"), ("6200", "PurchaseTaxExpense") })
+        {
+            await Ok("gl", "account", "create", number, "--name", role, "--type", "Expense");
+            await Ok("config", "set", "Purchasing:Accounts:" + role, "--value", number);
+        }
+        var (order, line) = await Order();
+        await Ok("purchasing", "order", "submit", order, "--command-id", Id());
+        await Receive(order, line, 10);
+        await Ok("ap", "invoice", "preview-prepare", "--order", order, "--vendor-invoice", "CHARGES", "--date", Date,
+            "--freight", "7.50", "--tax", "4.60");
+        var invoice = await Ok("ap", "invoice", "prepare", "--id", Id(), "--order", order, "--vendor-invoice", "CHARGES",
+            "--date", Date, "--freight", "7.50", "--tax", "4.60");
+        Assert.That(invoice.GetProperty("total").GetDecimal(), Is.EqualTo(62.10m));
+        Assert.That(invoice.GetProperty("freightAmount").GetDecimal(), Is.EqualTo(7.50m));
+        Assert.That(invoice.GetProperty("taxAmount").GetDecimal(), Is.EqualTo(4.60m));
+        Assert.That(await Gl.JournalEntries.CountAsync(), Is.EqualTo(1));
+        await Ok("ap", "invoice", "post", invoice.GetProperty("id").GetString()!, "--command-id", Id(), "--date", Date);
+        Assert.That((await Ok("ap", "reconcile", "--as-of", Date)).GetProperty("difference").GetDecimal(), Is.Zero);
+        Assert.That((await Ok("purchasing", "received-not-invoiced", "--as-of", Date)).GetProperty("balance").GetDecimal(), Is.Zero);
     }
 
     [Test]

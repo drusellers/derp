@@ -3,12 +3,16 @@
   "orderToCash": {
     "receivables": "1100",
     "revenue": "4000",
-    "cash": "1000"
+    "cash": "1000",
+    "shippingRevenue": "4000-10",
+    "taxPayable": "2000-10"
   },
   "procureToPay": {
     "inventory": "1200",
     "receivedNotInvoiced": "2100",
     "payables": "2000",
-    "cash": "1000"
+    "cash": "1000",
+    "freightExpense": "6100",
+    "purchaseTaxExpense": "6200"
   }
 }

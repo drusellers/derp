@@ -42,6 +42,14 @@ Apply these migrations before deploying the inline order workspace. Origin is pr
 not order funding; the existing assignment/application tables and posting rules are unchanged.
 Fresh-schema/idempotent-SQL tests and a pre-origin cash upgrade test cover this addition.
 
+## Vendor invoice charges
+
+Payables `VendorInvoiceCharges` adds nonnegative numeric(19,2) freight_amount and tax_amount
+to invoices, defaulting existing documents to zero without changing totals or evidence.
+Apply before deploying the updated host. Normal Payables guards retain posted/cancelled charges.
+Down refuses to discard any nonzero charge rather than silently breaking retained invoice totals.
+No settings/accounts, tax rates, freight estimates or journals are seeded by this migration.
+
 ## pg_search bootstrap
 
 Local PostgreSQL 18 now uses the Debian-based image in `docker/postgres/Dockerfile`, with pg_search 0.26.2, pgvector 0.8.2 and pg_search preloaded. The approved development-bootstrap transition discards the old Alpine volume; see [the destructive reset instructions](../docker/postgres/README.md). Do not reuse an Alpine data directory with the new image.
@@ -152,6 +160,15 @@ nullable as a pair for First Class (no promised delivery date). It does not upda
 SQL retention and current-quote protections remain. Downgrade refuses new carrier/no-promise evidence
 rather than erase snapshots or fabricate dates. Run `mise run init` before using the updated web model.
 See [carrier configuration](freight-carriers.md).
+
+## Standalone expense bills
+
+`20261115231249_StandaloneExpenseBills` adds invoice kind (historical receipt-matched rows default
+to 0), makes the source PO nullable only for expense bills, and creates `payables.expense_invoice_lines`
+with retained GL-account references. It does not rewrite receipt matching, accounting totals or historical
+operation evidence. Apply with the shared runner before using the new vendor-bill interfaces. No
+application host migrates automatically. Down refuses to remove retained standalone bills or lines,
+rather than dropping accounting history or manufacturing source-order UUIDs. See [vendor bills](vendor-bills.md).
 
 ## Add the next migration
 

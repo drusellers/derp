@@ -42,7 +42,7 @@ There is no recursive discovery. Loading v23 creates setup only: no stock, openi
 | update-only | Skip | Update supplied editable fields |
 
 The policy applies to customers, vendors, items, locations, accounts, supplier pairs and each of the
-seven posting configuration keys. Skips have explicit reasons; identical eligible records are
+seven required posting configuration keys plus any supplied optional sales or purchase charge roles. Skips have explicit reasons; identical eligible records are
 `Unchanged` and retain UUIDs, audit timestamps and concurrency versions. Records not in the input
 are never deleted or changed. Keys match exactly; the file contract requires canonical uppercase master
 keys. UUIDs are assigned internally; inputs cannot renumber/recreate persisted identities.
@@ -113,8 +113,10 @@ Unknown commit outcomes exit 5. Cancellation before commit exits 130.
 
 Dataset posting roles write these existing host-wiring keys with **public GL account numbers**, not UUIDs:
 
-- `Sales:Accounts:Receivables`, `Revenue`, `Cash`.
-- `Purchasing:Accounts:Inventory`, `ReceivedNotInvoiced`, `Payables`, `Cash`.
+- `Sales:Accounts:Receivables`, `Revenue`, `Cash`; optional `ShippingRevenue` (Revenue) and `TaxPayable` (Liability). Omitted optional mappings are untouched; explicit null is rejected. Supplied roles must be active and distinct. V23 supplies all five sales roles using dedicated shipping/tax accounts.
+- These optional roles are the existing `sales-shipping` / `sales-tax` bindings in the sales-posting FDD and settings screen; this loader extension adds no new configurable behavior or questionnaire version.
+- `Purchasing:Accounts:Inventory`, `ReceivedNotInvoiced`, `Payables`, `Cash`; optional `FreightExpense` and `PurchaseTaxExpense` (both active distinct Expense accounts). Omission leaves configuration untouched; null, wrong types, inactive or shared accounts are rejected. V23 supplies `6100` for inbound freight and `6200` for nonrecoverable purchase tax.
+- Purchase charge mapping notes: these are the existing `purchase-freight-expense` / `purchase-tax-expense` bindings in purchase-invoice-charges FDD v1 and `/settings/purchase-invoices`. They expense actual vendor-billed charges on invoice posting, not recoverable tax, tax calculation or landed-cost allocation. This loader extension introduces no new policy or questionnaire version.
 
 Global/default scope is used unless `--environment NAME` is explicit; no environment is inferred.
 Existing inactive/soft-deleted keys count as existing for mode selection; eligible updates restore

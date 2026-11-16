@@ -60,7 +60,7 @@ Lifecycle, receiving progress, invoice reservations/posted billing and settlemen
 
 ## Strict receipt matching and rounding
 
-Each vendor invoice belongs to one PO and can match several of its receipts. Lines reference the exact receipt line, PO line and item UUID. Invoice quantity/cost/item/description come from retained purchase receipts, never today's selling price. The initial API does not accept a price override, unreceived quantity, non-PO invoice or cross-PO consolidation.
+Each receipt-matched vendor invoice belongs to one PO and can match several of its receipts. Lines reference the exact receipt line, PO line and item UUID. Invoice quantity/cost/item/description come from retained purchase receipts, never today's selling price. Receipt matching does not accept a price override, unreceived quantity or cross-PO consolidation. Standalone expense bills use a separate entry operation and expense-line table, with no PO or receipt; see [vendor bills](vendor-bills.md).
 
 `PrepareVendorInvoice` accepts a receipt-line-ID/quantity dictionary. Null selects all currently unreserved received quantities; an explicit empty selection is invalid. Both drafts and posted invoices reserve receipt quantities and values. `CancelDraftVendorInvoice` retains its document and releases these reservations. Posted invoices are immutable and cannot be cancelled.
 
@@ -76,6 +76,42 @@ Quantities/costs fit numeric(19,4) without rounding. Money fits numeric(19,2). R
 This retains exact cost snapshots while distributing receipt-level pennies, including after a draft cancellation. For example, 3 units at $0.0033 retain $0.01: matching 1 unit would allocate $0.00, and matching 2 would consume all $0.01. Both partial selections are blocked before reserving anything; matching all 3 is safe. Rejecting zero-valued partial reservations also prevents a later draft cancellation from restoring quantity without value. The guard prevents new stranded splits; it does not repair historical posted allocations by editing or inventing money. The allocated invoice amount need not equal a separately rounded quantity × cost extension. Fully invoicing a receipt clears precisely its original accrual, not a newly calculated value. Receipt and invoice totals must be positive; zero-cost lines can accompany valued lines, but zero-only receipts/invoices are not supported. Consolidate selections when their rounded value would otherwise be zero.
 
 Posting must be on/after the invoice date and every matched receipt's accounting date. Invoice date itself may precede receipt, as a vendor can have dated its invoice before delivery; preparation still requires already posted goods receipts.
+
+## Receive the vendor’s invoice: freight and tax
+
+After physical receiving, the Accounts payable handoff offers **Receive vendor invoice**.
+This captures the vendor invoice number, dates, exact matched goods and the actual freight and
+nonrecoverable purchase tax on this bill. Saving reserves matched quantities but posts nothing;
+review goods, freight, tax and total on the same order, then explicitly post and apply payment.
+
+Goods still match retained receipt values exactly. FreightAmount and TaxAmount are separate
+nonnegative numeric(19,2) header amounts; zero explicitly means no charge. Invoice Total includes
+goods plus charges. A partial bill carries only its own charges; remaining bills default to zero,
+not an automatic allocation of previously entered freight/tax. Cancel and replace an incorrect draft;
+posted invoices remain immutable. No charge-only or unmatched invoice, price variance or PO repricing.
+
+Posting debits ReceivedNotInvoiced for matched goods only, FreightExpense for inbound freight,
+PurchaseTaxExpense for nonrecoverable tax, and credits Payables for the full invoice total.
+AP balances, credit exposure, payment application and reconciliation include the full bill;
+received-not-invoiced reconciliation still uses goods values only. No new Stock movement or
+inventory-cost allocation occurs. Invoice charges do not increase the PO’s captured PREPAY amount.
+
+Configure separate active Expense accounts at **/settings/purchase-invoices**, or use the
+**Purchase invoice charges** FDD v1. Owned keys are Purchasing:Accounts:FreightExpense and
+Purchasing:Accounts:PurchaseTaxExpense. Nonzero charges require eligible accounts at posting;
+zero-charge legacy invoices require no new mapping. Configuration is environment scoped,
+audited and stale-snapshot checked; database polling/host overrides still apply. Setup creates
+no accounts or journals and never changes existing posted documents.
+
+Web, CLI and domain commands use the same validation. CLI prepare/preview-prepare accept
+`--freight` and `--tax`; omission means zero. Charges are canonical retry inputs and retained in
+invoice evidence. PrepareVendorInvoice/PostVendorInvoice execute decision graph v3 and retain
+v1/v2 for historical rendering. Old zero-charge request shapes remain replay compatible.
+
+Apply Payables migration **VendorInvoiceCharges** before running the updated host. It adds
+zero-defaulted charge columns without rewriting invoice totals or historical evidence.
+Downgrade refuses to discard nonzero retained charges. No sales-tax rates/providers or outbound
+carrier setup is reused. Recoverable VAT/GST, landed costs, discounts and other charges remain unsupported.
 
 ## Payments and reporting
 
@@ -120,7 +156,7 @@ These are not security boundaries against raw SQL, bulk operations, owner creden
 
 Apply migrations through `DERP.Migrations`: Stock, GL and master schemas precede Purchasing receiving; Payables follows Purchasing. Existing POs backfill to **Draft**, not Accepted. No historical receipts or journals are fabricated. Review legacy intent and explicitly accept it before receiving. Migration downgrade drops new documents/evidence and is only suitable for disposable test databases or an explicit rollback plan.
 
-Scope: one company, one two-decimal functional currency, exact-cost receipt matching. No tax, freight, discounts, terms defaults, price variances, invoice-before-receipt posting, service/nonstock procurement, approvals, over-receipt tolerances, returns, debit/credit memos, reversals, unapplication, fiscal-period validation, multicurrency or HTTP endpoints.
+Scope: one company, one two-decimal functional currency, exact-cost receipt matching. No automatic purchase tax calculation, recoverable tax, landed-cost allocation, discounts, price variances, invoice-before-receipt posting, service/nonstock procurement, approvals, over-receipt tolerances, returns, debit/credit memos, reversals, unapplication, fiscal-period validation, multicurrency or HTTP endpoints.
 
 **Receipt accrual values are not full inventory costing.** Stock still owns quantities only. Standalone issues, adjustments and transfers have no costing/GL effects. FIFO/average cost, valued issues and COGS remain future work; inventory GL must not be claimed to reconcile to all Stock activity.
 

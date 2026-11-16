@@ -87,6 +87,43 @@ async function post(page: Page, path: string, values: Record<string, string>) {
   expect(response.status(), path + '\n' + (body.match(/<div[^>]*class="validation-summary-errors"[\s\S]*?<\/div>/)?.[0] ?? body.slice(-1500))).toBe(302);
   return response.headers().location;
 }
+for (const javaScriptEnabled of [true, false]) {
+  test(`PO adding lines stays at the line form (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 390, height: 900 } });
+    const page = await context.newPage();
+    try {
+      const number = 'LINE-' + crypto.randomUUID().slice(0, 8);
+      for (const kind of ['vendors', 'items']) {
+        await post(page, `/master-data/${kind}/new`, {
+          'Input.Number': number, 'Input.Name': 'Line workflow ' + kind,
+          'Input.IsActive': 'true', 'Input.StandardPrice': '5', 'Input.StockingUnit': 'EA',
+        });
+      }
+      await post(page, '/procure-to-pay/supplier-items', {
+        'Input.VendorNumber': number, 'Input.ItemNumber': number, 'Input.UnitPrice': '5',
+        'Input.VendorItemNumber': number, 'Input.LeadTimeDays': '0',
+      });
+      const order = await post(page, '/procure-to-pay/orders/new', {
+        'Input.PartnerNumber': number, 'Input.Date': '2026-01-15',
+      });
+      await page.goto(order);
+      const form = page.locator('section[aria-labelledby="add-line-title"]');
+      for (const quantity of ['1', '2']) {
+        await form.locator('#add-line-item').selectOption(number);
+        await form.locator('#add-line-quantity').fill(quantity);
+        await form.getByRole('button', { name: 'Add draft line' }).click();
+        await expect(page).toHaveURL(/#add-line-title$/);
+        await expect(form.getByRole('status')).toHaveText('Draft line added.');
+        await expect(form.getByRole('status')).toBeInViewport();
+        await expect(form.getByRole('button', { name: 'Add draft line' })).toBeInViewport();
+        await expect(page.locator('#order-workspace [role="status"]')).toHaveCount(0);
+      }
+      await expect(page.getByRole('table', { name: 'Agreed order lines' }).locator('tbody tr')).toHaveCount(2);
+    } finally {
+      await context.close();
+    }
+  });
+}
 async function seed(page: Page, purchasing: boolean) {
   const number = 'WS-' + crypto.randomUUID().slice(0, 8);
   const root = purchasing ? '/procure-to-pay' : '/order-to-cash';
@@ -156,6 +193,15 @@ async function exercise(page: Page, purchasing: boolean) {
   if (!purchasing) {
     const payments = page.locator('section[aria-labelledby="payment-terms-title"]');
     await expect(payments).toContainText('Fully funded');
+    const handoff = page.getByRole('region', { name: 'Now put on your Warehouse hat' });
+    await expect(payments.locator('#fulfillment-handoff')).toHaveCount(0);
+    await expect(page.locator('#fulfillment-handoff + section[aria-labelledby="order-operation-title"]')).toHaveCount(1);
+    await expect(handoff).toHaveClass(/decision-action department-action role-handoff/);
+    await expect(handoff.locator('.role-action-header')).toContainText('Role handoff');
+    await expect(handoff).not.toContainText('Decision-graph action');
+    await expect(handoff).toContainText('the goods still need to ship.');
+    await expect(handoff.getByRole('link', { name: 'Review what to ship' })).toHaveAttribute('href', '#order-operation-title');
+    await expect(handoff.getByRole('link', { name: /Learn why/ })).toHaveAttribute('href', '/order-to-cash/learn/customer-payments#fulfillment-handoff');
     await expect(payments).toContainText('No additional payment needed for funding.');
     await expect(payments.locator(':scope > p')).toHaveCount(0);
     await expect(payments.locator('.order-cash-records')).toHaveCount(1);

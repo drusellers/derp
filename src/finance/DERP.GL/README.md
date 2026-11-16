@@ -17,7 +17,19 @@ There is one chart of accounts and one functional currency for this initial, sin
 | 2100 | Sales Tax Payable | Liability |
 | 3000 | Retained Earnings | Equity |
 | 4000 | Sales Revenue | Revenue |
-| 5000 | Operating Expenses | Expense |
+| 5000 | Cost of Goods Sold | Expense |
+| 6000 | Operating Expenses | Expense |
+
+The starter follows a common US numbering convention (not a legal requirement):
+1000–1999 Assets (normally debit), 2000–2999 Liabilities (credit), 3000–3999 Equity
+(credit), 4000–4999 Revenue (credit), 5000–5999 COGS (debit), 6000–6999 Operating
+Expenses (debit), 7000–7999 Other Income / Expenses (mixed), 8000–8999 Taxes /
+Non-operating Expenses (debit), and 9000–9999 Miscellaneous / Special Accounts (mixed).
+The later ranges vary by company and remain reserved in the starter until needed.
+COGS and operating expenses both use `AccountType.Expense`; other income uses Revenue
+and other expenses use Expense according to their meaning. Numbering is not enforced
+and does not determine an account's type. Contra accounts may have the opposite normal
+balance. Adding a COGS account does not enable automatic inventory costing or COGS posting.
 
 Accounts are deactivated rather than soft-deleted. Account numbers remain reserved, and foreign keys prevent deleting referenced accounts.
 

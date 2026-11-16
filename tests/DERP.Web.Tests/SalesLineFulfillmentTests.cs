@@ -84,6 +84,10 @@ public sealed partial class WebWriteTests
         }
         Assert.That(scheduleHtml, Does.Contain("role=\"combobox\"").And.Contain("stock-location.js"));
         var shipmentForm = await Get(sale + "?operation=Ship");
+        var carrierPicker = Regex.Match(shipmentForm, """<select[^>]*name="Input.FreightProvider"[^>]*>[\s\S]*?</select>""").Value;
+        Assert.That(carrierPicker, Does.Contain("value=\"demo-express\"").And.Contain("Demo Express")
+            .And.Contain("value=\"demo-postal\"").And.Contain("Not recorded"));
+        Assert.That(shipmentForm, Does.Not.Contain("placeholder=\"e.g. FedEx\""));
         Assert.That(shipmentForm, Does.Contain("min=\"2026-01-15\"")
             .And.Contain("id=\"shipment-date-help\"").And.Contain("actual date the goods ship"));
         Assert.That(Regex.Matches(shipmentForm, ">Delivery, freight and tax</h2>").Count, Is.EqualTo(1));
@@ -105,26 +109,43 @@ public sealed partial class WebWriteTests
                 .And.Not.Contain("ShipOrder blocked:"));
         }
         await AssertLine("0", "2", "Not shipped");
-        await OrderAction(sale, "Ship", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        var partialShipment = await OrderAction(sale, "Ship", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        Assert.That(partialShipment, Does.EndWith("#fulfillment-handoff"));
         await AssertLine("1", "1", "Partially shipped");
         overview = await Get(itemOverview);
         Assert.That(overview, Does.Contain("1 EA remaining across 1 sales order lines.")
             .And.Contain("Shipping location"));
         Assert.That(Regex.Match(overview, "<caption>On-hand inventory by location</caption>[\\s\\S]*?</table>").Value,
             Does.Contain("<td class=\"number\">1</td>"));
-        await OrderAction(sale, "Ship", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1", ["Input.FreightProvider"] = "FedEx" });
+        using (var invalidCarrier = await Post(sale, new()
+        {
+            ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "Ship",
+            ["Input.LineNumber"] = "1", ["Input.LocationCode"] = location,
+            ["Input.Quantity"] = "1", ["Input.Date"] = "2026-01-15", ["Input.FreightProvider"] = "FedEx",
+        }))
+            Assert.That(await invalidCarrier.Content.ReadAsStringAsync(), Does.Contain("Choose an active freight carrier"));
+        await AssertLine("1", "1", "Partially shipped");
+        var completedShipment = await OrderAction(sale, "Ship", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1", ["Input.FreightProvider"] = "demo-express" });
+        Assert.That(completedShipment, Does.EndWith("#billing-handoff"));
         await AssertLine("2", "0", "Fully shipped");
         Assert.That(await Get(itemOverview), Does.Contain("No open demand for this item."));
         var shippedHtml = await Get(sale);
         var logisticsStart = shippedHtml.IndexOf("<h2 id=\"logistics-title\">Logistics</h2>", StringComparison.Ordinal);
         Assert.That(logisticsStart, Is.GreaterThan(shippedHtml.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal))
             .And.GreaterThan(shippedHtml.IndexOf("class=\"order-payments\"", StringComparison.Ordinal)));
+        var billingStart = shippedHtml.IndexOf("id=\"billing-handoff\"", StringComparison.Ordinal);
+        Assert.That(billingStart, Is.GreaterThan(logisticsStart));
+        Assert.That(shippedHtml, Does.Contain("Now put on your Accounts receivable hat")
+            .And.Contain("Warehouse &#x2192; Accounts receivable"));
+        Assert.That(shippedHtml.IndexOf("id=\"order-operation-title\"", StringComparison.Ordinal), Is.GreaterThan(billingStart));
+        Assert.That(shippedHtml.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal), Is.GreaterThan(billingStart));
+        Assert.That(Regex.Matches(shippedHtml, "id=\"order-workspace\"").Count, Is.EqualTo(1));
         var logistics = shippedHtml[logisticsStart..];
         logistics = logistics[..logistics.IndexOf("</section>", StringComparison.Ordinal)];
         Assert.That(logistics, Does.Match("href=\"/master-data/locations/[^\"]+\"[^>]*>" + location)
             .And.Match("href=\"/master-data/items/[^\"]+\"[^>]*>" + item));
         Assert.That(Regex.Replace(logistics, "<[^>]+>", ""), Does.Not.Match("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"));
-        Assert.That(logistics, Does.Contain("Freight provider: FedEx").And.Contain("Freight provider: Not recorded"));
+        Assert.That(logistics, Does.Contain("Freight provider: Demo Express").And.Contain("Freight provider: Not recorded"));
         var movementLink = Regex.Match(logistics, "href=\"(/stock/movements/[^\"]+)\"").Groups[1].Value;
         Assert.That(movementLink, Is.Not.Empty);
         Assert.That(await Get(movementLink), Does.Contain("Recorded evidence").And.Contain("Shipping item").And.Contain("Shipping location"));

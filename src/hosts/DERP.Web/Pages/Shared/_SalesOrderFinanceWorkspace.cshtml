@@ -1,0 +1,7 @@
+@model DERP.Web.Pages.OrderToCash.Orders.DetailsModel
+    <div id="order-workspace" tabindex="-1">
+        @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
+        @if (Model.DeliveryAttempt is null && Model.Finance.Action is not null) { <partial name="_WriteValidation" model="Model" /> }
+        <partial name="_OrderFinancialAction" model="Model.Workspace" />
+
+    </div>

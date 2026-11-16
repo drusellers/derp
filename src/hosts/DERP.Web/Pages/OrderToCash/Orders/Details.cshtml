@@ -240,22 +240,11 @@ else if (Model.DeliveryAttempt is not null)
             <dd>@Model.Credit.Funded.ToString("N2") <span>/ @Model.Credit.OrderTotal.ToString("N2")</span></dd>
         </dl>
     </div>
-    <div id="order-workspace" tabindex="-1">
-        @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
-        @if (Model.DeliveryAttempt is null && Model.Finance.Action is not null) { <partial name="_WriteValidation" model="Model" /> }
-        <partial name="_OrderFinancialAction" model="Model.Workspace" />
-    </div>
-    <partial name="_OrderCashRecords" model="Model.Workspace" />
-    @if (Model.Flow.Invoices.Count > 0)
+    @if (!Model.BillingWorkspace)
     {
-        <section aria-labelledby="related-invoices">
-            <h3 id="related-invoices">Related invoices</h3>
-            @foreach (var link in Model.Flow.Invoices)
-            {
-                <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@link.Id">@link.Number</a> · @link.Status · @link.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
-            }
-        </section>
+        <partial name="_SalesOrderFinanceWorkspace" model="Model" />
     }
+    <partial name="_OrderCashRecords" model="Model.Workspace" />
     @if (Model.Workspace.Active && Model.Order.Lines.Count > 0 && !Model.Workspace.NeedsFunding && Model.Finance.Action is null)
     {
         <details class="charges-disclosure">
@@ -287,12 +276,71 @@ else if (Model.DeliveryAttempt is not null)
         </div>
     </details>
 </section>
+<partial name="_SalesOrderLogistics" model="Model" />
+@if (Model.ShowBillingHandoff)
+{
+    var billingRole = DERP.Abstractions.ErpRoles.Get("receivables");
+    <section id="billing-handoff" class="decision-action department-action role-handoff" style="--role-color: @billingRole.Color" aria-labelledby="billing-handoff-title" tabindex="-1">
+        <h2 id="billing-handoff-title">Now put on your @billingRole.Name hat</h2>
+        <div class="role-action-header">
+            <p class="decision-action__eyebrow">Role handoff</p>
+            <p class="role-action-header__owner">Next responsibility <a href="@Url.Page("/Setup/Roles")#@billingRole.Id"><partial name="_RoleBadge" model="billingRole" /></a></p>
+        </div>
+        <p>@(Model.Fulfillment.Progress == "FullyShipped" ? "Warehouse → Accounts receivable. Shipment is complete; continue below to prepare, review and post the customer invoice, then apply posted customer receipts." : "Warehouse → Accounts receivable. Billing can proceed separately from remaining shipments. Continue below to prepare, review and post the customer invoice.")</p>
+        <p>Funding the order did not settle the invoice. Posting records what the customer owes; applying a receipt settles that balance.</p>
+        <div class="role-handoff__links">
+            <a href="@(Model.Finance.Action is "PostInvoice" or "CancelInvoice" or "ApplyCash" ? "#order-workspace" : "#order-operation-title")">Continue with billing <span aria-hidden="true">↓</span></a>
+        </div>
+    </section>
+}
+    @if (Model.Flow.Invoices.Count > 0)
+    {
+        <section aria-labelledby="related-invoices">
+            <h3 id="related-invoices">Related invoices</h3>
+            @foreach (var link in Model.Flow.Invoices)
+            {
+                <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@link.Id">@link.Number</a> · @link.Status · @link.Total.ToString("N2") · remaining @link.Remaining?.ToString("N2")</p>
+            }
+        </section>
+    }
+@if (Model.BillingWorkspace)
+{
+    <partial name="_SalesOrderFinanceWorkspace" model="Model" />
+}
 @if (Model.Order.Status is DERP.Sales.OrderStatus.Closed or DERP.Sales.OrderStatus.Cancelled)
 {
     <partial name="_WorkflowHint" model="Model.NextStep" />
 }
 else
 {
+@if (Model.ShowFulfillmentHandoff)
+{
+    <section id="fulfillment-handoff" class="decision-action department-action role-handoff" style="--role-color: @operationRole.Color" aria-labelledby="fulfillment-handoff-title" tabindex="-1">
+        <h2 id="fulfillment-handoff-title">Now put on your @operationRole.Name hat</h2>
+        <div class="role-action-header">
+            <p class="decision-action__eyebrow">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20">
+                    <path d="M3 7h17m-5-5 5 5-5 5M21 17H4m5-5-5 5 5 5" />
+                </svg>
+                Role handoff
+            </p>
+            <p class="role-action-header__owner">Next responsibility <a href="@Url.Page("/Setup/Roles")#@operationRole.Id"><partial name="_RoleBadge" model="operationRole" /></a></p>
+        </div>
+        <p>The order is accepted and @(Model.Credit.Prepay ? "fully funded" : "within its credit limit"); the goods still need to ship.</p>
+        @if (Model.SelectedOperation.Action == "Schedule")
+        {
+            <p>Sales and payment → Planning. Choose where and when each remaining line is needed in the action below. Warehouse records the shipment later; scheduling does not reserve stock.</p>
+        }
+        else
+        {
+            <p>Sales and payment → Warehouse. Choose the line, quantity, stock location and shipment date in the action below. Shipping reduces stock; billing and settlement are separate.</p>
+        }
+        <div class="role-handoff__links">
+            <a href="#order-operation-title">@(Model.SelectedOperation.Action == "Schedule" ? "Plan where and when to ship" : "Review what to ship") <span aria-hidden="true">↓</span></a>
+            <a asp-page="/OrderToCash/PaymentGuide" asp-fragment="fulfillment-handoff" target="_blank" rel="noopener">Learn why <span class="sr-only">about the handoff to fulfillment (opens in a new tab)</span></a>
+        </div>
+    </section>
+}
 <section class="decision-action department-action" style="--role-color: @operationRole.Color" aria-labelledby="order-operation-title">
 <h2 id="order-operation-title" tabindex="-1">@Model.OperationTitle</h2>
 @if (Model.SelectedOperation.Action == "PrepareInvoice")
@@ -367,7 +415,16 @@ else
         @if (Model.SelectedOperation.Action == "Ship")
         {
             <p id="shipment-date-help" class="decision-action__help">Enter the actual date the goods ship, on or after order date @Model.Order.OrderDate.ToString("yyyy-MM-dd"). The order date is when the sale was placed, not the requested delivery date. Do not enter a future date to bypass this check.</p>
-            <label>Freight provider (optional) <input asp-for="Input.FreightProvider" maxlength="100" autocomplete="off" placeholder="e.g. FedEx" /></label>
+            <label>Freight carrier (optional)
+                <select asp-for="Input.FreightProvider" autocomplete="off" aria-describedby="shipment-carrier-help">
+                    <option value="">Not recorded</option>
+                    @foreach (var carrier in Model.Delivery.Carriers.Where(c => c.IsActive))
+                    {
+                        <option value="@carrier.Id">@carrier.Name</option>
+                    }
+                </select>
+            </label>
+            <p id="shipment-carrier-help" class="decision-action__help">Active carriers from <a asp-page="/Settings/Freight">Freight settings</a>. Defaults to the order’s quoted carrier when active. Records who ships this shipment; it does not change the agreed freight charge or delivery estimate.</p>
         }
         @if (Model.SelectedOperation.Action == "PrepareInvoice")
         {
@@ -397,36 +454,6 @@ else
     }
     <button type="submit">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
 </form>
-}
-</section>
-}
-@if (Model.ShowLogistics)
-{
-<section class="order-logistics" aria-labelledby="logistics-title">
-<h2 id="logistics-title">Logistics</h2>
-@foreach (var line in Model.Fulfillment.Lines)
-{
-    var lineNumber = Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber;
-    <partial name="_StatusBar" model='@(new StatusBar($"Logistics for line {lineNumber}",
-        new("Line", lineNumber.ToString()),
-        new("Shipped", line.Shipped.ToString("0.####")),
-        new("Remaining", line.Remaining.ToString("0.####")),
-        new("Need date", line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled"),
-        new("Location", line.Schedule is { } schedule ? Model.LocationLabels[schedule.LocationId] : "Not scheduled",
-            Href: line.Schedule is { } scheduled ? Url.Content($"~/master-data/locations/{scheduled.LocationId}") : null)))' />
-    @foreach (var shipment in Model.Fulfillment.Shipments.Where(s => s.Lines.Any(l => l.SalesOrderLineId == line.OrderLineId)))
-{
-    <details id="shipment-@shipment.Id-line-@line.OrderLineId"><summary>Shipment · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
-    <p>Freight provider: @(shipment.FreightProvider ?? "Not recorded")</p>
-    @foreach (var shippedLine in shipment.Lines.Where(l => l.SalesOrderLineId == line.OrderLineId))
-    {
-        <p>Line @Model.Order.Lines.Single(l => l.Id == shippedLine.SalesOrderLineId).LineNumber ·
-            <a href="@Url.Content($"~/master-data/items/{shippedLine.ItemId}")">@Model.ItemLabels[shippedLine.ItemId]</a> ·
-            @shippedLine.Quantity.ToString("0.####") @shippedLine.StockingUnit ·
-            From <a href="@Url.Content($"~/master-data/locations/{shippedLine.LocationId}")">@Model.LocationLabels[shippedLine.LocationId]</a> · <a asp-page="/Stock/Movements/Details" asp-route-id="@shippedLine.StockMovementId">Stock movement</a></p>
-    }
-    </details>
-}
 }
 </section>
 }

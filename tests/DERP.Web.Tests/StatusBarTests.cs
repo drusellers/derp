@@ -62,6 +62,8 @@ public sealed class StatusBarTests
         Assert.That(root, Is.Not.Null);
         var source = File.ReadAllText(Path.Combine(root!.FullName,
             $"src/hosts/DERP.Web/Pages/{process}/Orders/Details.cshtml"));
+        if (process == "OrderToCash" && label.StartsWith("Logistics", StringComparison.Ordinal))
+            source = File.ReadAllText(Path.Combine(root.FullName, "src/hosts/DERP.Web/Pages/Shared/_SalesOrderLogistics.cshtml"));
         var barStart = source.IndexOf("new StatusBar(" + (label.Contains('{') ? "$" : "") + "\"" + label + "\"", StringComparison.Ordinal);
         Assert.That(barStart, Is.GreaterThanOrEqualTo(0));
         var barEnd = source.IndexOf("' />", barStart, StringComparison.Ordinal);

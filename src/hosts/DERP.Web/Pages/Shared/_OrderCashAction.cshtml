@@ -45,7 +45,10 @@
         }
         else
         {
-            <label>Payment method label <input autocomplete="off" name="Finance.Method" value="@Model.Input.Method" maxlength="50" required /></label>
+            <label>How was this payment made? (required)
+                <input autocomplete="off" name="Finance.Method" value="@Model.Input.Method" maxlength="50" required aria-describedby="order-payment-method-help" placeholder="e.g. Bank transfer, card, or check" />
+            </label>
+            <p id="order-payment-method-help" class="decision-action__help">Record how this money was @(Model.Purchasing ? "paid to the vendor" : "received from the customer"). This is saved with the order funding assignment; it does not initiate a payment or charge a card. Never enter card numbers or security codes.</p>
         }
     }
     <footer class="action-panel__footer">
