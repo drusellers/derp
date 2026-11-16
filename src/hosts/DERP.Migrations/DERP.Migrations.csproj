@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.10">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
