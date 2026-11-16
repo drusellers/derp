@@ -16,6 +16,10 @@
             new("Status", Model.Input.IsActive ? "Active" : "Inactive")))' />
     }
 </header>
+@if (Model.Id is { } ediCustomerId)
+{
+    <p><a asp-page="/Edi/Partners/Edit" asp-route-customerId="@ediCustomerId">Set up customer EDI trading partner</a> · <a asp-page="/Edi/Upload">Upload an EDI purchase order</a></p>
+}
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
 <div class="customer-tabs" data-customer-tabs data-active-tab="@Model.ActiveTab" data-save-attempt="@Model.SaveAttempt.ToString().ToLowerInvariant()">

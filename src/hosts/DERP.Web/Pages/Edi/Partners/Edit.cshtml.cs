@@ -3,6 +3,7 @@ using System.Text.Json;
 using DERP.EDI;
 using DERP.EdiIntegration;
 using DERP.Vendors;
+using DERP.Customers;
 using DERP.Purchasing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -10,12 +11,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Edi.Partners;
 
-public sealed class EditModel(PartnerOperations operations, VendorsDbContext vendors, PurchasingDbContext purchasing) : WritePageModel
+public sealed class EditModel(PartnerOperations operations, VendorsDbContext vendors, PurchasingDbContext purchasing, CustomersDbContext customers) : WritePageModel
 {
     public Guid? Id { get; private set; }
     public PartnerEnrollment? Current { get; private set; }
     public string? VendorLabel { get; private set; }
     public IReadOnlyList<SelectListItem> Vendors { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> Customers { get; private set; } = [];
+    public string? CustomerLabel { get; private set; }
+    [BindProperty] public Guid CustomerId { get; set; }
+    [BindProperty] public string Role { get; set; } = "Vendor";
     [BindProperty] public Guid VendorId { get; set; }
     [BindProperty(SupportsGet = true)] public Guid? OrderId { get; set; }
     [BindProperty(SupportsGet = true)] public bool ReturnToVendor { get; set; }
@@ -48,6 +53,14 @@ public sealed class EditModel(PartnerOperations operations, VendorsDbContext ven
         Current = id is null ? null : await operations.Get(id.Value, ct);
         if (id is not null && Current is null) return false;
         if (Current?.VendorId is { } linked) VendorId = linked;
+        if (Current?.CustomerId is { } linkedCustomer) CustomerId = linkedCustomer;
+        if (Current?.Role is "Customer" or "Vendor") Role = Current.Role;
+        await operations.Require("ListCustomers", Guid.Empty, ct);
+        var customerRows = await customers.Customers.AsNoTracking().Where(c => c.IsActive || c.Id == CustomerId)
+            .OrderBy(c => c.Id == CustomerId ? 0 : 1).ThenBy(c => c.Number).Take(200).ToListAsync(ct);
+        foreach (var c in customerRows) await operations.Require("ReadCustomer", c.Id, ct);
+        Customers = customerRows.Select(c => new SelectListItem(c.Number + " · " + c.Name, c.Id.ToString())).ToArray();
+        CustomerLabel = customerRows.SingleOrDefault(c => c.Id == CustomerId) is { } selected ? selected.Number + " · " + selected.Name : null;
         await operations.Require("ListVendors", Guid.Empty, ct);
         var rows = await vendors.Vendors.AsNoTracking().Where(v => v.IsActive || v.Id == VendorId)
             .OrderBy(v => v.Id == VendorId ? 0 : 1).ThenBy(v => v.Number).Take(200).ToListAsync(ct);
@@ -62,15 +75,25 @@ public sealed class EditModel(PartnerOperations operations, VendorsDbContext ven
         return true;
     }
 
-    public async Task<IActionResult> OnGetAsync(Guid? id, Guid? vendorId, CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(Guid? id, Guid? vendorId, Guid? customerId, CancellationToken ct)
     {
         VendorId = vendorId ?? Guid.Empty;
+        CustomerId = customerId ?? Guid.Empty;
+        if (CustomerId != Guid.Empty) Role = "Customer";
+        if (id is null && CustomerId != Guid.Empty && await operations.ForCustomer(CustomerId, ct) is { } customerProfile)
+            return RedirectToPage("./Edit", new { id = customerProfile.Id });
         if (id is null && VendorId != Guid.Empty && await operations.ForVendor(VendorId, ct) is { } existing)
             return RedirectToPage("./Edit", new { id = existing.Id, OrderId, ReturnToVendor });
         if (!await Load(id, ct)) return NotFound();
         if (Current is null)
         {
             Input.NewId = Guid.NewGuid();
+            if (CustomerId != Guid.Empty)
+            {
+                var customer = await customers.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == CustomerId, ct);
+                if (customer is null) return NotFound();
+                Input.Code = customer.Number; Input.Name = customer.Name; Input.TransactionSets = "850";
+            }
             if (VendorId != Guid.Empty)
             {
                 var vendor = await vendors.Vendors.AsNoTracking().SingleOrDefaultAsync(v => v.Id == VendorId, ct);
@@ -95,10 +118,16 @@ public sealed class EditModel(PartnerOperations operations, VendorsDbContext ven
     {
         // Do not accept a hidden-field attempt to reassign an existing vendor relationship.
         var requestedVendor = VendorId;
+        var requestedCustomer = CustomerId;
+        var requestedRole = Role;
         if (!await Load(id, ct)) return NotFound();
         if (Current?.VendorId is not null && requestedVendor != VendorId)
             ModelState.AddModelError("", "A linked vendor cannot be reassigned.");
-        if (VendorId == Guid.Empty) ModelState.AddModelError(nameof(VendorId), "Choose a vendor.");
+        if (Current?.CustomerId is not null && requestedCustomer != CustomerId || Current?.Role is "Customer" or "Vendor" && requestedRole != Current.Role)
+            ModelState.AddModelError("", "A linked business relationship cannot be reassigned.");
+        if (Role is not ("Vendor" or "Customer")) ModelState.AddModelError(nameof(Role), "Choose Vendor or Customer.");
+        if (Role == "Vendor" && VendorId == Guid.Empty) ModelState.AddModelError(nameof(VendorId), "Choose a vendor.");
+        if (Role == "Customer" && CustomerId == Guid.Empty) ModelState.AddModelError(nameof(CustomerId), "Choose a customer.");
         if (!ModelState.IsValid) return Page();
         Guid savedId = Guid.Empty;
         try
@@ -113,7 +142,9 @@ public sealed class EditModel(PartnerOperations operations, VendorsDbContext ven
                     InterchangeVersion = Input.InterchangeVersion, GroupVersion = Input.GroupVersion, UsageIndicator = Input.UsageIndicator,
                     TransactionSets = Input.TransactionSets.Split([',', ' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).ToList()
                 };
-                savedId = (await operations.Save(p, Input.Version, VendorId, Input.IsActive, ct)).Id;
+                savedId = (Role == "Customer"
+                    ? await operations.SaveCustomer(p, Input.Version, CustomerId, Input.IsActive, customers, ct)
+                    : await operations.Save(p, Input.Version, VendorId, Input.IsActive, ct)).Id;
             });
             if (!saved) return Page();
         }

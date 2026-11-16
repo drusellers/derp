@@ -1,0 +1,63 @@
+@page "/edi/upload"
+@model DERP.Web.Pages.Edi.UploadModel
+@{ ViewData["Title"] = "Upload and inspect X12"; }
+<h1>Upload and inspect X12</h1>
+<p><a asp-page="/Edi/Index">EDI</a> · <a asp-page="/Edi/Partners/Index">Trading partners</a></p>
+<p>Choose a local text file. Inspect any supported X12 envelope, or select a customer trading partner to review an inbound 005010 purchase order (850) for a draft sales order.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" enctype="multipart/form-data" class="editor">
+    <label asp-for="DocumentFile">X12 document (up to 256 KB / 5,000 segments)</label>
+    <input asp-for="DocumentFile" type="file" required />
+    <label asp-for="PartnerId">Customer trading partner (optional for viewing)</label>
+    <select asp-for="PartnerId" asp-items="Model.Partners"><option value="">View only — no sales order</option></select>
+    <button type="submit">Upload and review</button>
+</form>
+<p>The viewer checks envelope structure, not partner-guide compliance. Viewing never creates an order. Uploads are not saved as server files; the protected review expires after 30 minutes.</p>
+@if (Model.ImportBlocker is { } blocker)
+{
+    <p class="notice" role="alert"><strong>Cannot create a sales order:</strong> @blocker</p>
+}
+@if (Model.Preview is { } preview)
+{
+    <section aria-labelledby="sales-preview">
+        <h2 id="sales-preview">Review draft sales order</h2>
+        <dl><dt>Customer</dt><dd><a asp-page="/MasterData/Customers/Edit" asp-route-id="@preview.CustomerId">@preview.CustomerLabel</a></dd>
+            <dt>Customer PO</dt><dd>@preview.Order.PurchaseOrderNumber</dd><dt>Order date</dt><dd>@preview.Order.Date</dd></dl>
+        <table><caption>Incoming agreed quantities and unit prices — no rounding or unit conversion</caption>
+            <thead><tr><th>PO line</th><th>Item</th><th>Quantity</th><th>Unit</th><th>Unit price</th></tr></thead>
+            <tbody>@for (var i = 0; i < preview.Lines.Count; i++)
+            {
+                var line = preview.Lines[i];
+                <tr><td>@preview.Order.Lines[i].Number</td><td><a asp-page="/MasterData/Items/Edit" asp-route-id="@line.ItemId">@line.ItemNumber</a></td>
+                    <td>@line.Quantity</td><td>@line.StockingUnit</td><td>@line.UnitPrice</td></tr>
+            }</tbody>
+        </table>
+        @foreach (var notice in preview.Order.Notices) { <p class="notice">@notice</p> }
+        <p>Creation is all-or-nothing. The same partner and PO reference cannot create another order. A changed duplicate is rejected. No acceptance, stock movement, invoice or acknowledgment is created. Existing customer payment defaults are captured by the normal draft workflow.</p>
+        <form method="post" asp-page-handler="Create">
+            <input asp-for="ReviewToken" type="hidden" />
+            <button type="submit">Create draft sales order</button>
+        </form>
+    </section>
+}
+@if (Model.Document is { } document)
+{
+    <h2>Generic X12 viewer</h2>
+    <p>@document.Segments.Count segments. Element separator: <code>@document.Separators.Element</code>;
+        component: <code>@document.Separators.Component</code>; repetition: <code>@document.Separators.Repetition</code>;
+        segment: <code>@document.Separators.Segment</code>.</p>
+    <p>Expand a segment to inspect its numbered elements. Empty values and padding are preserved. Composite and repeated values remain raw text, separated by the delimiters shown above.</p>
+    @for (var i = 0; i < document.Segments.Count; i++)
+    {
+        var segment = document.Segments[i];
+        <details><summary>@(i + 1). <strong>@segment.Tag</strong> · @segment.Elements.Count elements</summary>
+            <table><caption>@segment.Tag element values</caption><thead><tr><th>Element</th><th>Raw value</th></tr></thead><tbody>
+            @for (var j = 0; j < segment.Elements.Count; j++)
+            {
+                <tr><td>@segment.Tag@((j + 1).ToString("00"))</td><td><pre>@segment.Elements[j]</pre></td></tr>
+            }
+            </tbody></table>
+        </details>
+    }
+    <details><summary>Canonical X12 text</summary><pre>@Model.CanonicalText</pre></details>
+}

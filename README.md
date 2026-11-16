@@ -201,8 +201,10 @@ file-based trading-partner profiles. Drive it through `DERP.CLI edi`:
 dotnet run --project src/hosts/DERP.CLI -- edi --help
 ```
 
-No database or network connection is required. Document-specific schemas and ERP
-processing are future work; VAN/FTP delivery is explicitly deferred.
+No database or network connection is required. The Web UI at `/edi/upload` also provides a generic segment/element viewer and reviewed inbound
+005010 850 → draft sales-order creation for customer-linked profiles. VP identifiers match DERP
+item numbers; addresses are selected manually afterward. Apply migrations first. Full guide
+validation and VAN/FTP delivery remain deferred.
 See [DERP.EDI](src/integrations/DERP.EDI/README.md) for sample files and the X12 document checklist.
 
 ## Scripting

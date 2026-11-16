@@ -17,6 +17,7 @@ public sealed class PartnerEnrollment : Entity<Guid>
     public string Name { get; private set; } = "";
     public string Role { get; private set; } = "Unlinked";
     public Guid? VendorId { get; private set; }
+    public Guid? CustomerId { get; private set; }
     public bool IsActive { get; private set; }
     public PartnerAgreement Agreement { get; private set; } = new();
     public string? LegacyFingerprint { get; private set; }
@@ -40,6 +41,8 @@ public sealed class PartnerEnrollment : Entity<Guid>
             || profile.Code.Any(char.IsControl) || profile.Name.Any(char.IsControl)
             || profile.TransactionSets.Count > 100)
             throw new ArgumentException("Use a trimmed code (up to 50), name (up to 200), group version (up to 30), and at most 100 transaction sets.");
+        if (CustomerId is not null && vendorId is not null)
+            throw new ArgumentException("A linked business relationship cannot be reassigned.");
         if (VendorId is { } existing && existing != vendorId)
             throw new ArgumentException("A linked vendor cannot be reassigned.");
         if (vendorId == Guid.Empty) throw new ArgumentException("Choose a vendor.");
@@ -49,6 +52,16 @@ public sealed class PartnerEnrollment : Entity<Guid>
         Version = Guid.NewGuid(); // Agreement-only edits must fence the owning row too.
         // Once edited, a legacy row is no longer eligible for repeat-import skipping.
         LegacyFingerprint = null;
+    }
+
+    internal void UpdateCustomer(TradingPartner profile, Guid customerId, bool active)
+    {
+        if (VendorId is not null || (CustomerId is { } existing && existing != customerId))
+            throw new ArgumentException("A linked business relationship cannot be reassigned.");
+        if (customerId == Guid.Empty) throw new ArgumentException("Choose a customer.");
+        Update(profile, null, active);
+        CustomerId = customerId;
+        Role = "Customer";
     }
 
     internal void StampLegacy(string fingerprint, DateTimeOffset at, string by)

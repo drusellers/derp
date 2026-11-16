@@ -3,8 +3,8 @@
 @{ ViewData["Title"] = Model.Id is null ? "Enroll trading partner" : "Edit trading partner"; }
 <h1>@ViewData["Title"]</h1>
 <p><a asp-page="/Edi/Index">EDI setup</a> · <a asp-page="./Index">Trading partners</a> · <a asp-page="/Edi/Documents">X12 document support</a></p>
-<p>A trading partner is a business that exchanges structured documents with us through electronic data interchange (EDI). This profile connects a vendor to the identifiers and document rules we agree to use.</p>
-<p><strong>Before you begin:</strong> Choose an existing vendor and obtain both companies' EDI identifiers and agreed versions. These are not login credentials. Saving records setup only; it does not send documents or create orders.</p>
+<p>A trading partner is a business that exchanges structured documents with us through electronic data interchange (EDI). This profile connects a customer or vendor to the identifiers and document rules we agree to use.</p>
+<p><strong>Before you begin:</strong> Choose an existing customer or vendor and obtain both companies' EDI identifiers and agreed versions. These are not login credentials. Saving records setup only; it does not send documents or create orders.</p>
 <p><a asp-page="/Edi/PartnerGuide" asp-fragment="purpose" target="_blank" rel="noopener">Learn about this page (opens in a new tab)</a></p>
 @if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
 <div asp-validation-summary="All" role="alert"></div>
@@ -12,8 +12,28 @@
     <input asp-for="OrderId" type="hidden" />
     <input asp-for="ReturnToVendor" type="hidden" />
     <h2>Business relationship</h2>
-    <p>Relationship type: @(Model.Current?.Role ?? "Vendor"). Customer enrollment is not available yet.</p>
-    <p>Choose the supplier whose purchase orders will use this profile. A vendor is the business we buy from; the profile describes how we identify each other in EDI. Each vendor can have one profile, and a saved vendor link cannot be changed.</p>
+    @if (Model.Current?.Role is "Vendor" or "Customer")
+    {
+        <input asp-for="Role" type="hidden" /><p>Relationship type: @Model.Role (cannot be reassigned).</p>
+    }
+    else
+    {
+        <label asp-for="Role">Relationship type</label>
+        <select asp-for="Role"><option value="Vendor">Vendor — outbound PO preview</option><option value="Customer">Customer — inbound 850 to sales order</option></select>
+    }
+    <label asp-for="CustomerId">Customer (for Customer relationship)</label>
+    @if (Model.Current?.CustomerId is { } customerId)
+    {
+        <input asp-for="CustomerId" type="hidden" />
+        <p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@customerId">@Model.CustomerLabel</a></p>
+    }
+    else
+    {
+        <select asp-for="CustomerId" asp-items="Model.Customers"><option value="@Guid.Empty">Choose a customer</option></select>
+    }
+    <p>Customer imports require an active customer, versions 00501 / 005010 and transaction set 850. VP product identifiers must equal DERP item numbers. Upload and review before creating a draft; select addresses afterward.</p>
+    <p><a asp-page="/Edi/Upload">Upload an X12 document</a></p>
+    <p>For Vendor relationships, choose the supplier whose purchase orders will use this profile. A vendor is the business we buy from; the profile describes how we identify each other in EDI. Each vendor can have one profile, and a saved vendor link cannot be changed.</p>
     <p><a asp-page="/Edi/PartnerGuide" asp-fragment="business-relationship" target="_blank" rel="noopener">Learn why <span class="sr-only">about vendor relationships (opens in a new tab)</span></a></p>
     @if (Model.Current?.VendorId is { } linkedVendor)
     {
@@ -23,7 +43,7 @@
     else
     {
         <label asp-for="VendorId">Vendor</label>
-        <select asp-for="VendorId" asp-items="Model.Vendors" required autocomplete="off" aria-describedby="vendor-help"><option value="">Choose a vendor</option></select>
+        <select asp-for="VendorId" asp-items="Model.Vendors" autocomplete="off" aria-describedby="vendor-help"><option value="@Guid.Empty">Choose a vendor</option></select>
         <p id="vendor-help">Choose an active vendor. This list shows up to 200 vendors, including the vendor you started from. If yours is missing, open its record from Vendors and start EDI setup there. Imported profiles need a vendor assignment before purchase-order previews are available.</p>
         <p><a asp-page="/MasterData/Vendors/Index" target="_blank" rel="noopener">Find or create a vendor (opens in a new tab)</a></p>
     }
@@ -87,4 +107,4 @@
 <pre><code>derp edi validate sample.x12 --partner partner.json --direction inbound</code></pre>
 <p>The export uses a UUID filename; pass its actual path after --partner. Choose outbound for documents sent by us.
     Envelope success is not business acceptance or implementation-guide approval. Live transport, acknowledgment automation,
-    customer links and item mappings are not implemented. Vendor-linked profiles support a limited test-only PO 850 preview, not partner-guide validation. Do not enter credentials in this profile.</p>
+    customer-specific item mappings are not implemented. Vendor-linked profiles support a limited test-only PO 850 preview, not partner-guide validation. Do not enter credentials in this profile.</p>

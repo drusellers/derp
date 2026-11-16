@@ -3,6 +3,13 @@
 <h1>EDI setup</h1>
 <p>Electronic data interchange (EDI) uses agreed identifiers and document formats to exchange business documents. A trading partner profile records that agreement; saving one does not activate a connection.</p>
 <p><a asp-page="/Edi/PartnerGuide" asp-fragment="purpose">Learn about trading partners and EDI setup</a></p>
+<h2>Create a sales order from a customer purchase order</h2>
+<ol>
+    <li><a asp-page="/Edi/Partners/Index">Enroll a customer trading partner</a> with the agreed ISA/GS identifiers, 00501 / 005010 versions and transaction set 850.</li>
+    <li><a asp-page="/Edi/Upload">Upload and inspect X12</a>. Select the customer partner to validate and preview an original 850.</li>
+    <li>Review item numbers, quantities and agreed prices, then explicitly create a draft sales order. Select addresses on the draft.</li>
+</ol>
+<p>For a generic segment/element viewer, upload without selecting a partner. Viewing creates no ERP records.</p>
 <h2>Set up a vendor</h2>
 <ol>
     <li>Choose an existing active vendor and obtain both sides' ISA and GS identifiers.</li>
@@ -12,4 +19,4 @@
 <p><a asp-page="/Edi/Partners/Import">Import existing local profiles</a> only after reviewing the source catalog. Imported profiles need an explicit vendor assignment.</p>
 <h2>Know the limits</h2>
 <p><a asp-page="/Edi/Documents">X12 document support</a> distinguishes generic envelope checks from the demo PO mapping and future documents.</p>
-<p>Preview only — do not send. There is no delivery, durable document history, acknowledgment automation or partner-guide certification. Customer and sales-order integration comes later.</p>
+<p>Preview only — do not send. There is no delivery, durable document history, acknowledgment automation or partner-guide certification. Inbound 850 creation is limited to reviewed drafts; acceptance and fulfillment remain explicit.</p>

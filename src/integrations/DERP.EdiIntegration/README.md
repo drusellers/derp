@@ -1,7 +1,19 @@
 # DERP.EdiIntegration
 
-Company-database EDI enrollment and **test-only** outbound purchase-order 850 previews.
+Company-database EDI enrollment, reviewed inbound customer 005010 850 → draft sales orders,
+and **test-only** outbound purchase-order 850 previews.
+
+See [customer upload mapping and limits](../../../docs/edi-sales-order-import.md). The generic
+viewer is at /edi/upload; choose a customer-linked profile to review a supported original 850.
+Creation uses the atomic Sales operation boundary and guards duplicate partner/PO references.
 The generic dependency-free codec remains in DERP.EDI; Purchasing/Vendors do not depend on EDI.
+
+## Inbound customer orders
+
+See [customer EDI imports](../../../docs/edi-sales-order-import.md) for setup, supported mapping,
+upload/review limits, duplicate behavior and test commands. Generic viewing is at /edi/upload.
+The sample [order-850.x12](../DERP.EDI/examples/order-850.x12) uses remote ACME, local DERP,
+test usage and seller item PART1; enroll the customer and create the matching item before importing.
 
 ## Setup
 
@@ -53,7 +65,8 @@ View and download carry the same timestamp and fingerprint; changed source conte
 A direct download always rechecks setup. HTML segment formatting is separate from canonical raw text.
 
 **Preview only — do not send.** Envelope validation and a bounded outbound demo do not constitute
-full typed 850 support or compliance with a partner implementation guide. No durable documents,
-production sequence allocation, live transport, acknowledgment generation or inbound ERP processing.
-Customer roles and sales-order integrations are deferred. FDD enrollment v2 records review-only intent;
+full typed 850 support or compliance with a partner implementation guide. No durable outbound documents,
+production sequence allocation, live transport or acknowledgment generation. Inbound customer uploads
+are a separate reviewed draft-creation flow, not automatic acceptance or posting.
+Customer roles and reviewed inbound sales-order drafts are now supported (below). FDD enrollment v3 records review-only intent;
 v1 remains available unchanged.

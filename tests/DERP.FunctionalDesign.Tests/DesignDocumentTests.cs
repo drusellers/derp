@@ -57,6 +57,7 @@ public sealed class DesignDocumentTests
 
     [TestCase(1)]
     [TestCase(2)]
+    [TestCase(3)]
     public void Edi_enrollment_records_reviewed_intent_without_creating_profiles_or_enabling_transport(int version)
     {
         var definition = DesignCatalog.Get("edi-partner-enrollment", version);

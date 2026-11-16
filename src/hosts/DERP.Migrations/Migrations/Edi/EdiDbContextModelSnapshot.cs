@@ -18,10 +18,25 @@ namespace DERP.Migrations.Migrations.Edi
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("edi")
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("DERP.EdiIntegration.EdiDbContext+CustomerReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("customers", "customers", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
 
             modelBuilder.Entity("DERP.EdiIntegration.EdiDbContext+VendorReference", b =>
                 {
@@ -58,6 +73,10 @@ namespace DERP.Migrations.Migrations.Edi
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("created_by");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
@@ -110,6 +129,9 @@ namespace DERP.Migrations.Migrations.Edi
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("CustomerId")
+                        .IsUnique();
+
                     b.HasIndex("VendorId")
                         .IsUnique();
 
@@ -119,12 +141,17 @@ namespace DERP.Migrations.Migrations.Edi
 
                             t.HasCheckConstraint("ck_edi_partner_name", "btrim(name) <> ''");
 
-                            t.HasCheckConstraint("ck_edi_partner_role", "(role = 'Vendor' AND vendor_id IS NOT NULL) OR (role = 'Unlinked' AND vendor_id IS NULL)");
+                            t.HasCheckConstraint("ck_edi_partner_role", "(role = 'Vendor' AND vendor_id IS NOT NULL AND customer_id IS NULL) OR (role = 'Customer' AND customer_id IS NOT NULL AND vendor_id IS NULL) OR (role = 'Unlinked' AND vendor_id IS NULL AND customer_id IS NULL)");
                         });
                 });
 
             modelBuilder.Entity("DERP.EdiIntegration.PartnerEnrollment", b =>
                 {
+                    b.HasOne("DERP.EdiIntegration.EdiDbContext+CustomerReference", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DERP.EdiIntegration.EdiDbContext+VendorReference", null)
                         .WithMany()
                         .HasForeignKey("VendorId")

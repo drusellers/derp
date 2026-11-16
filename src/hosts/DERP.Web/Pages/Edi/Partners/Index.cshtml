@@ -3,7 +3,7 @@
 @{ ViewData["Title"] = "Trading partners"; }
 <p><a asp-page="/Edi/Index">EDI setup</a></p>
 <h1>EDI trading partners</h1>
-<p>Link one profile to each vendor. A saved profile identifies the exchange agreement; it does not connect to a partner or send documents. Customer enrollment comes later.</p>
+<p>Link one profile to each customer or vendor. A saved profile identifies the exchange agreement; it does not connect to a partner or send documents. Customer profiles support reviewed inbound 850 imports to draft sales orders.</p>
 <p><a asp-page="./Edit">Enroll trading partner</a> · <a asp-page="./Import">Import local profiles</a> · <a asp-page="/Edi/Documents">X12 document support</a></p>
 @if (Model.Partners.Count == 0)
 {
@@ -19,7 +19,7 @@ else
         {
             <tr>
                 <td><a asp-page="./Edit" asp-route-id="@row.Id">@row.Code · @row.Name</a></td>
-                <td>@if (row.VendorId is { } vendorId) { <span>Vendor · </span><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@vendorId">@Model.VendorLabels[vendorId]</a> } else { <span>Unlinked legacy profile — assign a vendor</span> }</td>
+                <td>@if (row.VendorId is { } vendorId) { <span>Vendor · </span><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@vendorId">@Model.VendorLabels[vendorId]</a> } else if (row.CustomerId is { } customerId) { <span>Customer · </span><a asp-page="/MasterData/Customers/Edit" asp-route-id="@customerId">@Model.CustomerLabels[customerId]</a> } else { <span>Unlinked legacy profile — assign a customer or vendor</span> }</td>
                 <td>@(row.IsActive ? "Active profile — no delivery" : "Inactive profile")</td>
                 <td>@row.Agreement.UsageIndicator</td>
                 <td>@string.Join(", ", row.Agreement.TransactionSets)</td>

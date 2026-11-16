@@ -35,8 +35,8 @@ It links one profile per vendor, with audit/version checks and an explicit legac
 import at `/edi/partners/import`. Import preserves source files and UUIDs; imported profiles
 need manual vendor assignment. Export retains the existing portable CLI JSON format.
 Activation gates new web profile exports and PO test previews; earlier files remain usable.
-Customer links, external item mappings, acknowledgment policy and durable control-number
-allocation remain deferred. Never put transport credentials in these profiles.
+Customer links and reviewed inbound 005010 850 draft creation are implemented in EdiIntegration.
+External item mappings, acknowledgment policy and durable control-number allocation remain deferred. Never put transport credentials in these profiles.
 
 See [the sample profile](examples/acme.partner.json). Local and remote identifiers
 reverse when validating inbound versus outbound documents. Validating against a profile
@@ -98,7 +98,8 @@ ERP integration is a separate milestone for each document.
 - [ ] 860 — Purchase Order Change Request — Buyer Initiated.
 - [ ] 865 — Purchase Order Change Acknowledgment/Request — Seller Initiated.
 
-An inbound customer 850 eventually maps to a Sales operation. The separate EdiIntegration
+An inbound original customer 005010 850 now maps to reviewed draft Sales creation through
+EdiIntegration; see [the upload workflow](../../../docs/edi-sales-order-import.md). The separate EdiIntegration
 DLL now offers a limited outbound supplier 850 test preview from Purchasing data (005010 only,
 fixed demo control numbers, always T). **Do not send it.** This is not a full typed 850 implementation
 or partner-guide validation, so the checklist intentionally remains unchecked. An 855 is business acceptance/rejection, not a 997/999.
@@ -134,7 +135,7 @@ Start with 850/855 and technical acknowledgments; sequence the rest with ERP cap
 
 ## Explicitly deferred
 
-VAN, FTP/SFTP and AS2; automated delivery/polling; ERP document processing;
-durable inbox/outbox, retries and duplicate detection; automatic acknowledgment generation.
+VAN, FTP/SFTP and AS2; automated delivery/polling; automatic ERP acceptance/posting;
+durable inbox/outbox and transport retries/replay detection (Sales imports guard duplicate partner/PO references); automatic acknowledgment generation.
 Business modules must not depend on this library. Future adapters call business operations,
 not HTTP endpoints or direct entity inserts.

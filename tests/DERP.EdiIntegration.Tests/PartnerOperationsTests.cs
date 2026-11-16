@@ -10,7 +10,7 @@ using Npgsql;
 namespace DERP.EdiIntegration.Tests;
 
 [NonParallelizable]
-public sealed class PartnerOperationsTests
+public sealed partial class PartnerOperationsTests
 {
     private string connection = null!;
     private ServiceProvider provider = null!;
@@ -34,6 +34,8 @@ public sealed class PartnerOperationsTests
         var services = new ServiceCollection();
         services.AddSingleton<ICurrentActor, Actor>();
         services.AddSingleton<IOperationAuthorizer>(authorizer);
+        DERP.Customers.CustomersServiceCollectionExtensions.AddDerpCustomers(services, o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
+        DERP.Inventory.InventoryServiceCollectionExtensions.AddDerpInventory(services, o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
         services.AddDerpVendors(o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
         services.AddDerpEdiIntegration(o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
         provider = services.BuildServiceProvider();

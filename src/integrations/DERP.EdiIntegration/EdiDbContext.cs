@@ -16,7 +16,7 @@ public sealed class EdiDbContext(DbContextOptions<EdiDbContext> options) : DerpD
         var b = model.Entity<PartnerEnrollment>();
         b.ToTable("partners", t =>
         {
-            t.HasCheckConstraint("ck_edi_partner_role", "(role = 'Vendor' AND vendor_id IS NOT NULL) OR (role = 'Unlinked' AND vendor_id IS NULL)");
+            t.HasCheckConstraint("ck_edi_partner_role", "(role = 'Vendor' AND vendor_id IS NOT NULL AND customer_id IS NULL) OR (role = 'Customer' AND customer_id IS NOT NULL AND vendor_id IS NULL) OR (role = 'Unlinked' AND vendor_id IS NULL AND customer_id IS NULL)");
             t.HasCheckConstraint("ck_edi_partner_code", "code = upper(btrim(code)) AND code <> ''");
             t.HasCheckConstraint("ck_edi_partner_name", "btrim(name) <> ''");
         });
@@ -27,6 +27,8 @@ public sealed class EdiDbContext(DbContextOptions<EdiDbContext> options) : DerpD
         b.Property(p => p.Role).HasMaxLength(20).IsRequired();
         b.HasIndex(p => p.Code).IsUnique();
         b.HasIndex(p => p.VendorId).IsUnique();
+        b.HasIndex(p => p.CustomerId).IsUnique();
+        b.HasOne<CustomerReference>().WithMany().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<VendorReference>().WithMany().HasForeignKey(p => p.VendorId).OnDelete(DeleteBehavior.Restrict);
         b.OwnsOne(p => p.Agreement, a =>
         {
@@ -45,6 +47,12 @@ public sealed class EdiDbContext(DbContextOptions<EdiDbContext> options) : DerpD
         foreach (var property in b.Metadata.GetProperties())
             property.SetColumnName(System.Text.RegularExpressions.Regex.Replace(property.Name, "([a-z0-9])([A-Z])", "$1_$2").ToLowerInvariant());
 
+        model.Entity<CustomerReference>(c =>
+        {
+            c.ToTable("customers", "customers", t => t.ExcludeFromMigrations());
+            c.HasKey(x => x.Id);
+            c.Property(x => x.Id).HasColumnName("id");
+        });
         model.Entity<VendorReference>(v =>
         {
             v.ToTable("vendors", "vendors", t => t.ExcludeFromMigrations());
@@ -61,6 +69,7 @@ public sealed class EdiDbContext(DbContextOptions<EdiDbContext> options) : DerpD
     public override int SaveChanges(bool acceptAllChangesOnSuccess) { Retain(); return base.SaveChanges(acceptAllChangesOnSuccess); }
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
     { Retain(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); }
+    private sealed class CustomerReference { public Guid Id { get; set; } }
     private sealed class VendorReference { public Guid Id { get; set; } }
 }
 
@@ -76,6 +85,7 @@ public static class EdiServiceCollectionExtensions
         });
         services.AddScoped<PartnerOperations>();
         services.AddScoped<PurchaseOrderX12Preview>();
+        services.AddScoped<Inbound850Operations>();
         return services;
     }
 }

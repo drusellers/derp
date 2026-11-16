@@ -14,7 +14,7 @@ public sealed partial class WebWriteTests
     private static Dictionary<string, string> EdiValues(string html, Guid vendorId) => new()
     {
         ["Input.NewId"] = Hidden(html, "Input.NewId"), ["Input.Version"] = Hidden(html, "Input.Version"),
-        ["VendorId"] = vendorId.ToString(),
+        ["VendorId"] = vendorId.ToString(), ["Role"] = "Vendor",
         ["Input.Code"] = "EDI-" + Guid.NewGuid().ToString("N")[..10], ["Input.Name"] = "Acme <script>", ["Input.IsActive"] = "true",
         ["Input.LocalQualifier"] = "ZZ", ["Input.LocalInterchangeId"] = "DERP", ["Input.LocalApplicationId"] = "DERP",
         ["Input.RemoteQualifier"] = "ZZ", ["Input.RemoteInterchangeId"] = "ACME", ["Input.RemoteApplicationId"] = "ACME",
@@ -203,7 +203,7 @@ public sealed partial class WebWriteTests
     public async Task Edi_navigation_groups_setup_partners_and_document_support()
     {
         var html = await Get("/edi");
-        Assert.That(html, Does.Contain("EDI setup").And.Contain("Customer and sales-order integration comes later"));
+        Assert.That(html, Does.Contain("EDI setup").And.Contain("Inbound 850 creation is limited to reviewed drafts"));
         Assert.That(await Get("/edi/documents"), Does.Contain("limited outbound purchase-order 850 demo").And.Contain("TA1"));
     }
 }

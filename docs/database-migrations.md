@@ -24,7 +24,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers, ship_tos, bill_tos |
 | VendorsDbContext | vendors | vendors |
-| EdiDbContext | edi | partners (vendor-linked profiles and unlinked legacy imports) |
+| EdiDbContext | edi | partners (customer/vendor-linked profiles and unlinked legacy imports) |
 | InventoryDbContext | inventory | items, item_measurement_profiles |
 | LocationsDbContext | locations | locations |
 | StockDbContext | stock | movements |

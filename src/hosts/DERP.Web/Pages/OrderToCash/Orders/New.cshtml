@@ -1,6 +1,7 @@
 @page "/order-to-cash/orders/new"
 @model DERP.Web.Pages.OrderToCash.Orders.NewModel
 @{ ViewData["Title"] = "New sales order"; }
+<p><a asp-page="/Edi/Upload">Create from an uploaded EDI 850</a></p>
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
 <section class="decision-action" aria-labelledby="create-operation-title">

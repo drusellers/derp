@@ -38,6 +38,14 @@ public sealed class PartnerOperations(EdiDbContext db, VendorsDbContext vendors,
         return row;
     }
 
+    public async Task<PartnerEnrollment?> ForCustomer(Guid customerId, CancellationToken ct = default)
+    {
+        await Require("ReadCustomer", customerId, ct);
+        var row = await db.Partners.AsNoTracking().SingleOrDefaultAsync(p => p.CustomerId == customerId, ct);
+        if (row is not null) await Require("ReadEdiPartner", row.Id, ct);
+        return row;
+    }
+
     public async Task<PartnerEnrollment> Save(TradingPartner profile, Guid expectedVersion, Guid vendorId, bool active,
         CancellationToken ct = default)
     {
@@ -53,8 +61,30 @@ public sealed class PartnerOperations(EdiDbContext db, VendorsDbContext vendors,
             throw new ArgumentException("Choose an active vendor for new enrollment.");
         if (await db.Partners.AnyAsync(p => p.Id != profile.Id && p.VendorId == vendorId, ct))
             throw new ArgumentException("This vendor already has a trading partner profile. Edit that profile instead.");
+        if (row?.CustomerId is not null) throw new ArgumentException("A customer profile cannot become a vendor profile.");
         if (row is null) { row = new(profile, vendorId, active); db.Add(row); }
         else row.Update(profile, vendorId, active);
+        await db.SaveChangesAsync(ct);
+        return row;
+    }
+
+    public async Task<PartnerEnrollment> SaveCustomer(TradingPartner profile, Guid expectedVersion, Guid customerId,
+        bool active, DERP.Customers.CustomersDbContext customers, CancellationToken ct = default)
+    {
+        await Require("MaintainEdiPartner", profile.Id, ct);
+        await Require("ReadEdiPartner", profile.Id, ct);
+        await Require("ReadCustomer", customerId, ct);
+        var row = await db.Partners.SingleOrDefaultAsync(p => p.Id == profile.Id, ct);
+        if ((row?.Version ?? Guid.Empty) != expectedVersion)
+            throw new DbUpdateConcurrencyException("This partner changed. Reload before saving.");
+        var customer = await customers.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == customerId, ct)
+            ?? throw new ArgumentException("Choose an existing customer.");
+        if (row?.CustomerId != customerId && !customer.IsActive)
+            throw new ArgumentException("Choose an active customer for new enrollment.");
+        if (await db.Partners.AnyAsync(p => p.Id != profile.Id && p.CustomerId == customerId, ct))
+            throw new ArgumentException("This customer already has a trading partner profile.");
+        if (row is null) { row = new(profile, null, active); db.Add(row); }
+        row.UpdateCustomer(profile, customerId, active);
         await db.SaveChangesAsync(ct);
         return row;
     }
@@ -74,7 +104,7 @@ public sealed class PartnerOperations(EdiDbContext db, VendorsDbContext vendors,
             var current = await db.Partners.SingleOrDefaultAsync(p => p.Id == legacy.Partner.Id || p.Code == code, ct);
             if (current is not null)
             {
-                if (current.Id == legacy.Partner.Id && current.VendorId is null && current.LegacyFingerprint == fingerprint) continue;
+                if (current.Id == legacy.Partner.Id && current.VendorId is null && current.CustomerId is null && current.LegacyFingerprint == fingerprint) continue;
                 throw new ArgumentException($"Profile '{legacy.Partner.Code}' conflicts with database setup. Resolve it manually; nothing was imported.");
             }
             var row = new PartnerEnrollment(legacy.Partner, null, legacy.IsActive);
