@@ -4,8 +4,8 @@
 @{ ViewData["Title"] = Model.Title; }
 <p><a asp-page="/Settings/Freight">← Freight settings</a></p>
 <h1>@Model.Title</h1>
-<p>Maintain demo carriers, their service levels and the fixed USD charge per sales order. Sales selects a carrier and service level; the server supplies the charge.</p>
-<p>Demo Express is FedEx-like; Demo Postal is USPS-like. Neither is a real carrier integration. No label, tracking, carrier bill or payment is created. There is no ship-via abstraction.</p>
+<p>Maintain demo carriers, their service levels and the fixed USD charge per sales order. Sales selects Ship Via; routing chooses an eligible carrier service and the server supplies the charge.</p>
+<p>Demo Express is FedEx-like; Demo Postal is USPS-like. Neither is a real carrier integration. No label, tracking, carrier bill or payment is created. Sales chooses <a asp-page="/Settings/ShipVia">Ship Via</a>; routing selects an eligible carrier service.</p>
 <p>Transit estimates use calendar days, including weekends. Blank transit days means <strong>no promised delivery date</strong>, not zero days. Charges do not depend on weight, distance, packages or split shipments.</p>
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.SavedMessage is { } message) { <p class="notice" role="status">@message</p> }

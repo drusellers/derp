@@ -17,8 +17,7 @@
   not a purchasing budget. Zero never means unlimited.
 - Financial-settings screens are linked from customer/vendor editors. Updates require the current
   settings version and resource-specific setup permission; stale forms cannot overwrite newer policy.
-- V23 customer/vendor files explicitly select PREPAY / zero credit. Loading V23 does not create other
-  terms. The shared migration itself contains only PREPAY.
+- V23 selects NET30 / $500 credit for Rebecca (0002); Jeff, Charlie and both vendors retain PREPAY / zero credit. `starter:payment-terms` ensures shared PREPAY and NET30 before v23 loads partner defaults. It preserves matching immutable definitions and rejects conflicts. Company loading never creates terms; the migration still contains only PREPAY. See [payment-terms starter](../test-data/payment-terms/README.md).
 
 Shared definitions are immutable, including their public codes: create a new code rather than
 changing a rule already used by documents. Manage them at **Setup → Payment terms** (`/settings/payment-terms`), or through `terms list` / `terms create`. Web and CLI reuse `PaymentTermOperations` for independent read/create authorization, owner validation, audited inserts and unique codes. The Web form retains a stable definition UUID so replaying the same submission does not create a second term; changed replay payloads are rejected. There is no edit/delete operation.

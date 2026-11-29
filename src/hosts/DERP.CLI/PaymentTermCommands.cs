@@ -19,12 +19,13 @@ public sealed partial class CliApp
         var description = Required("--description", "Business-readable description.");
         var kind = new Option<PaymentTermKind>("--kind") { Required = true };
         var days = new Option<int>("--days");
-        var create = new Command("create", "Define immutable payment-term rules; use a new code to change a rule.") { code, description, kind, days };
+        var id = new Option<Guid?>("--id") { Description = "Stable definition UUID for retry-safe setup; omitted generates a new UUID." };
+        var create = new Command("create", "Define immutable payment-term rules; use a new code to change a rule.") { code, description, kind, days, id };
         BindHost(create, true, async (connectionString, actorId, p, ct) =>
         {
             await using var source = Npgsql.NpgsqlDataSource.Create(connectionString);
             var terms = new PaymentTermOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
-            return new(await terms.Create(new(Guid.NewGuid(), p.GetValue(code)!, p.GetValue(description)!, p.GetValue(kind), p.GetValue(days)), ct));
+            return new(await terms.Create(new(p.GetValue(id) ?? Guid.NewGuid(), p.GetValue(code)!, p.GetValue(description)!, p.GetValue(kind), p.GetValue(days)), ct));
         });
         group.Subcommands.Add(create);
         return group;

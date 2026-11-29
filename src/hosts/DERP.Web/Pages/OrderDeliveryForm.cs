@@ -9,6 +9,8 @@ public sealed class OrderDeliveryInput
     public Guid ShipToId { get; set; }
     public Guid? BillToId { get; set; }
     public string FreightMode { get; set; } = "simulated";
+    public string ShipViaId { get; set; } = DERP.OrderToCash.ShipViaCatalog.DefaultId;
+    public IReadOnlyList<DERP.OrderToCash.ShipViaPolicy> ShipViaOptions { get; set; } = [];
     public string? CarrierId { get; set; }
     public Guid OriginWarehouseId { get; set; }
     public string ServiceId { get; set; } = DERP.OrderToCash.SimulatedFreightProvider.DefaultService;

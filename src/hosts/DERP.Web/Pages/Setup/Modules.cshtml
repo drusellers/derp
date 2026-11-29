@@ -1,15 +1,23 @@
 @page "/documentation/modules"
 @model DERP.Web.Pages.Setup.ModulesModel
-@{ ViewData["Title"] = "Modules"; }
+@{ ViewData["Title"] = "Modules"; var groups = Model.Modules.GroupBy(module => module.Category).ToArray(); }
 <link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
 <h1>Modules</h1>
-<p>Arrows point from a module to a project it directly depends on. Groups follow the source folders.</p>
-<p>This catalog is generated at build time from evaluated MSBuild ProjectReference entries and each project's Description. It includes modules not referenced by the web host. It is a code dependency map—not a database relationship or business-process flow. External packages and transitive-only dependencies are omitted.</p>
+<p class="modules-intro">Explore the projects that make up DERP and how they depend on each other.</p>
+<details class="modules-about">
+    <summary>About this catalog</summary>
+    <p>Generated at build time from evaluated MSBuild ProjectReference entries and each project's Description. Includes modules not referenced by the web host, grouped by source folder. This is a code dependency map—not a database relationship or business-process flow. External packages and transitive-only dependencies are omitted.</p>
+</details>
 <form method="get">
     <label><input type="checkbox" name="includeHosts" value="true" checked="@Model.IncludeHosts" /> Include Web, CLI and Migrations hosts</label>
-    <button type="submit">Update diagram</button>
+    <button type="submit">Update catalog</button>
 </form>
-<p id="modules-status" role="status">The diagram requires JavaScript. Descriptions and direct dependencies are listed below.</p>
+<nav class="modules-tabs" aria-label="Module views" data-modules-tabs>
+    <a id="modules-graph-tab" href="#modules-graph">Graph</a>
+    <a id="modules-list-tab" href="#modules-list">Modules</a>
+</nav>
+<section id="modules-graph" aria-labelledby="modules-graph-tab">
+<p id="modules-status" role="status">The diagram requires JavaScript. Descriptions and direct dependencies are available in the Modules directory.</p>
 <div id="modules-controls" hidden>
     <button type="button" data-modules-zoom="out" aria-label="Zoom out">−</button>
     <button type="button" data-modules-zoom="in" aria-label="Zoom in">+</button>
@@ -18,17 +26,36 @@
 <div id="modules-viewport" class="modules-viewport" role="region" aria-label="Module dependency graph" tabindex="0" hidden>
     <div id="modules-diagram"></div>
 </div>
-<h2>Module directory</h2>
-@foreach (var group in Model.Modules.GroupBy(module => module.Category))
+<details>
+    <summary>Mermaid source</summary>
+    <pre id="modules-source">@Model.Mermaid</pre>
+</details>
+</section>
+<section id="modules-list" aria-labelledby="modules-list-tab">
+<header class="module-directory-header">
+    <h2>Module directory</h2>
+    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Length source groups</p>
+</header>
+<nav class="module-category-nav" aria-label="Module categories">
+    @foreach (var group in groups)
+    {
+        <a href="#module-category-@group.Key">@group.Key <span>(@group.Count())</span></a>
+    }
+</nav>
+@foreach (var group in groups)
 {
-    <section>
-        <h3>@group.Key</h3>
+    <section class="module-category" id="module-category-@group.Key" aria-labelledby="module-category-heading-@group.Key">
+        <header class="module-category-header">
+            <h3 id="module-category-heading-@group.Key">@group.Key</h3>
+            <span>@group.Count() projects</span>
+        </header>
         @foreach (var module in group)
         {
             <article id="@module.Name" class="module-entry">
-                <h4>@module.Name</h4>
-                <p>@module.Description</p>
-                <p>Direct dependencies:
+                <h4><a href="#@module.Name">@module.Name</a></h4>
+                <div class="module-entry-body">
+                <p class="module-description">@module.Description</p>
+                <p class="module-dependencies"><span class="module-dependencies-label">Direct dependencies</span>
                 @if (module.Dependencies.Count == 0)
                 {
                     <span>None.</span>
@@ -41,14 +68,12 @@
                     }
                 }
                 </p>
+                </div>
             </article>
         }
     </section>
 }
-<details>
-    <summary>Mermaid source</summary>
-    <pre id="modules-source">@Model.Mermaid</pre>
-</details>
+</section>
 @section Scripts {
     <script type="module" src="~/dist/modules.js" asp-append-version="true"></script>
 }

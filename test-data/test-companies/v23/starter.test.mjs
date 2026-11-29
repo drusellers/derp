@@ -20,7 +20,7 @@ test('one warehouse contains active receiving, picking, packing and overflow bin
     assert.ok(warehouse.bins.some(bin => bin.code === warehouse.defaultBin));
 });
 
-test('three named customers have PREPAY, zero credit and demo address coverage', () => {
+test('Rebecca has NET30 and $500 credit; other customers retain PREPAY and zero credit', () => {
     const { items: customers } = JSON.parse(readFileSync(new URL('data/customers.json', import.meta.url), 'utf8'));
     assert.deepEqual(customers.map(c => c.name), ['Jeff Vanlandingham', 'Rebecca Jackson', 'Charlie Copa']);
     assert.deepEqual(customers.map(c => c.number), ['0001', '0002', '0003']);
@@ -28,8 +28,8 @@ test('three named customers have PREPAY, zero credit and demo address coverage',
     assert.equal(addresses.length, 3);
     for (const customer of customers) {
         assert.equal(customer.contactName, customer.name);
-        assert.equal(customer.paymentTermCode, 'PREPAY');
-        assert.equal(customer.creditLimit, 0);
+        assert.equal(customer.paymentTermCode, customer.number === '0002' ? 'NET30' : 'PREPAY');
+        assert.equal(customer.creditLimit, customer.number === '0002' ? 500 : 0);
         const matches = addresses.filter(a => a.customerNumber === customer.number);
         assert.equal(matches.length, 1);
         assert.equal(matches[0].address.name, customer.name);

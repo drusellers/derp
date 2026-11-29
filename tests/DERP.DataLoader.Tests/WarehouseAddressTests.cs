@@ -9,7 +9,7 @@ public sealed class WarehouseAddressTests
         var data = await new DataDirectoryReader().ReadAsync(fixture.Directory);
         Assert.That(data.Warehouses[0].AddressPresent, Is.True);
         Assert.That(data.Warehouses[0].Address!.CountryCode, Is.EqualTo("US"));
-        Assert.That(data.Warehouses[1].AddressPresent, Is.False);
+        Assert.That(data.Warehouses.Length, Is.EqualTo(1));
         fixture.Change("warehouses.json", n => n["items"]![0]!["address"] = null);
         data = await new DataDirectoryReader().ReadAsync(fixture.Directory);
         Assert.That(data.Warehouses[0].AddressPresent, Is.True);

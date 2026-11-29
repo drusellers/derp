@@ -96,7 +96,15 @@ bulk writes bypass these application guards and are not supported business APIs.
 
 Existing trial balances and ledgers remain posted-only date-based inquiries. Close/reopen
 does not change totals. The accounting-periods FDD checks existing year setup without
-creating periods, changing states or writing configuration.
+creating periods, changing states or writing configuration. Version 2 adds an explicit
+human-reviewed opening-period policy question; version 1 remains unchanged.
+
+The explicit [v23 starter](../../../test-data/test-companies/v23/README.md) creates the
+current UTC calendar year and closes elapsed empty opening months through normal period
+commands before loading setup/stock. In November 2026, January–October are closed and
+November–December open. It creates no opening journals/balances, preserves operator-created
+years and manual period decisions, and anchors reruns to the original creation receipt.
+This is demo initialization, not an automatic monthly close or an FDD apply effect.
 
 ## Persistence boundaries and limits
 

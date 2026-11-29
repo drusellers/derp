@@ -4,10 +4,11 @@
 <link rel="stylesheet" href="~/css/api-reference.css" asp-append-version="true" />
 <h1>Api</h1>
 <p>Browse the JSON endpoints exposed by this host. This reference comes from ASP.NET API Explorer and endpoint metadata, not a separate list of routes.</p>
+<p><a href="/api/resources">Business resource catalog</a>: configuration, master and transaction describe business meaning, not permissions. Capabilities describe implemented entry points, not runtime readiness or actions available on a particular document.</p>
 <p>Read-only reference: opening a definition does not call its endpoint. Types are .NET contract names. Only declared metadata is shown; an omitted response type or status is not a guarantee about runtime behavior.</p>
 <p>Business commands still enforce their own rules. Browser writes require antiforgery protection where configured; obtain the token through <code>/api/antiforgery</code> and send it in <code>X-CSRF-TOKEN</code>. This local learning host does not provide production login or permissions.</p>
 <form method="get" class="filters" role="search">
-    <div><label for="api-search">Find an endpoint</label><input id="api-search" name="q" value="@Model.Search" type="search" placeholder="Path, method, group or summary" /></div>
+    <div><label for="api-search">Find an endpoint</label><input id="api-search" name="q" value="@Model.Search" type="search" placeholder="Path, method, resource, class or summary" /></div>
     <button type="submit">Search</button>
     <a asp-page="/Setup/Api">Reset</a>
 </form>
@@ -25,6 +26,14 @@
             <details class="api-endpoint">
                 <summary><strong class="api-method">@api.HttpMethod</strong> <code>/@api.RelativePath</code>@if (DERP.Web.Pages.Setup.ApiModel.Summary(api) is { } summary) { <span class="api-summary">@summary</span> }</summary>
                 <div class="api-definition">
+                    @if (Model.Projection(api) is { } projection)
+                    {
+                        <p><strong>Projection:</strong> @projection. Sources below have their own classifications; the inquiry is not a persisted resource.</p>
+                    }
+                    @if (Model.ResourceLabels(api) is { Count: > 0 } labels)
+                    {
+                        <p><strong>Resources:</strong> @string.Join("; ", labels)</p>
+                    }
                     @if (DERP.Web.Pages.Setup.ApiModel.Description(api) is { } description) { <p>@description</p> }
                     <h3>Request</h3>
                     @if (api.ParameterDescriptions.Count == 0)

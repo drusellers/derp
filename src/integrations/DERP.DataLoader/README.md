@@ -1,5 +1,9 @@
 # DERP.DataLoader
 
+## Resource discovery and classification
+
+`GET /api/resources` describes the existing version-1 JSON directory loader by resource and supported field subset, including validate/preview/run, prerequisites and trusted-admin scope. Both masters and configuration use this adapter; classification never implies import support. There is no HTTP upload, Parquet/YAML adapter, implicit deletion or company-wide export/restore contract. See [data classification](../../../docs/data-classification.md); domain validation and the loading rules below remain authoritative.
+
 Warehouses accept an optional `address` object (`name`, `line1`, optional `line2`, `city`, `region`, `postalCode`, two-letter `countryCode`). Omission preserves the address; explicit null clears it. Complete normalized addresses enable simulated freight; no address is invented for legacy warehouses. V23 MAIN has a fictional demonstration address.
 
 See [vendor/item flat pricing](../../../docs/vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.

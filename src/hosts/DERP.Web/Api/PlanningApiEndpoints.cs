@@ -27,18 +27,18 @@ public static class PlanningApiEndpoints
             var tokens = antiforgery.GetAndStoreTokens(context);
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(ApiDocument<object>.Create(new { tokens.RequestToken, headerName = "X-CSRF-TOKEN" }));
-        });
+        }).AsPlatformEndpoint("Browser antiforgery token exchange, not business data.");
         api.MapGet("/planning/inventory", async (Guid? itemId, Guid? warehouseId, DateOnly planningDate,
             bool? exceptionsOnly, bool? showAll, int? limit, int? offset, int? unassignedOffset,
             InventoryPlanningInquiry inquiry, CancellationToken ct) =>
             Results.Ok(ApiDocument<InventoryPlanningResult>.Create(await inquiry.Read(
-                new(itemId, warehouseId, planningDate, exceptionsOnly ?? false, showAll ?? false, limit ?? 50, offset ?? 0, unassignedOffset ?? 0), ct))));
+                new(itemId, warehouseId, planningDate, exceptionsOnly ?? false, showAll ?? false, limit ?? 50, offset ?? 0, unassignedOffset ?? 0), ct)))).WithProjection("planning.inventory", "inspect");
         api.MapGet("/planning/shortages", async (Guid itemId, Guid warehouseId, DateOnly planningDate,
             PlanningOperations planning, CancellationToken ct) =>
-            Results.Ok(ApiDocument<ShortagePreview>.Create(await planning.PreviewShortages(itemId, warehouseId, planningDate, ct))));
+            Results.Ok(ApiDocument<ShortagePreview>.Create(await planning.PreviewShortages(itemId, warehouseId, planningDate, ct)))).WithProjection("planning.shortages", "inspect");
         api.MapGet("/purchasing/supplier-items", async (Guid itemId, int? limit, int? offset, WebProcesses processes, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await processes.Purchasing(false, ct))
-                .SupplierItems(itemId, limit ?? 100, offset ?? 0, ct))));
+                .SupplierItems(itemId, limit ?? 100, offset ?? 0, ct)))).WithResource("purchasing.supplier-items", "list", "read");
         api.MapPut("/purchasing/supplier-items/{vendorId:guid}/{itemId:guid}", async (Guid vendorId, Guid itemId,
             SupplierRequest request, WebProcesses processes, CancellationToken ct) =>
         {
@@ -47,21 +47,21 @@ public static class PlanningApiEndpoints
             return Results.Ok(ApiDocument<object>.Create(await (await processes.Purchasing(false, ct))
                 .SetSupplierItem(vendorId, itemId, request.LeadTimeDays, request.UnitPrice, request.VendorItemNumber,
                     request.IsPreferred, request.ExpectedVersion, ct)));
-        });
+        }).WithResource("purchasing.supplier-items", "set", "write", ["vendors.vendors", "inventory.items"]);
         api.MapPost("/purchasing/orders/{orderId:guid}/lines/{lineId:guid}/schedule/preview",
             async (Guid orderId, Guid lineId, ScheduleRequest request, WebProcesses processes, CancellationToken ct) =>
         {
             ValidateSchedule(orderId, lineId, request);
             return Results.Ok(ApiDocument<OperationPreview>.Create(await (await processes.Purchasing(false, ct))
                 .ExplainPurchaseOrderLineSchedule(orderId, lineId, request.WarehouseId, request.ExpectedDate, ct)));
-        });
+        }).WithProjection("purchasing.schedule-preview", "preview");
         api.MapPost("/purchasing/orders/{orderId:guid}/lines/{lineId:guid}/schedule",
             async (Guid orderId, Guid lineId, ScheduleRequest request, WebProcesses processes, CancellationToken ct) =>
         {
             ValidateSchedule(orderId, lineId, request); RequireId(request.CommandId);
             return Results.Ok(ApiDocument<object>.Create(await (await processes.Purchasing(false, ct))
                 .SchedulePurchaseOrderLine(request.CommandId, orderId, lineId, request.WarehouseId, request.ExpectedDate, ct)));
-        });
+        }).WithResource("purchasing.schedules", "schedule", "write", ["purchasing.orders", "warehouse.warehouses"]);
         return endpoints;
     }
 

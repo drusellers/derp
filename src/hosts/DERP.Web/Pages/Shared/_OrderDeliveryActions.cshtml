@@ -7,7 +7,7 @@
 <section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="delivery-action-title">
     <partial name="_DecisionActionHeader" model="role" />
     <h3 id="delivery-action-title">Set delivery and freight</h3>
-    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Select a demo carrier and service level; the server sets the fixed per-order charge. Then calculate tax again. This does not purchase a carrier service.</p>
+    <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Select Ship Via; routing picks the cheapest eligible demo carrier service and sets the fixed per-order charge. Then calculate tax again. This does not purchase a carrier service.</p>
     <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Delivery" class="decision-action__form" aria-labelledby="delivery-action-title" aria-describedby="delivery-action-guidance" autocomplete="off">
         <input type="hidden" name="@Model.Name("DeliveryCommandId")" value="@Model.Input.DeliveryCommandId" autocomplete="off" />
         <div class="decision-action__fields">
@@ -25,24 +25,19 @@
                     <option value="@address.Id" selected="@(address.Id == Model.Input.BillToId)">@address.Code · @address.Address().City</option>
                 }
             </select></label>
-            <label>Carrier <select name="@Model.Name("CarrierId")" data-freight-carrier required autocomplete="off">
-                <option value="">Choose a carrier</option>
-                @foreach (var carrier in Model.Input.Carriers.Where(c => c.IsActive))
-                { <option value="@carrier.Id" selected="@(carrier.Id == Model.Input.CarrierId)">@carrier.Name</option> }
+            <label>Ship Via <select name="@Model.Name("ShipViaId")" required autocomplete="off">
+                <option value="">Choose a delivery requirement</option>
+                @foreach (var option in Model.Input.ShipViaOptions.Where(p => p.IsActive))
+                { <option value="@option.Id" selected="@(option.Id == Model.Input.ShipViaId)">@option.Name · within @option.MaximumCalendarDays calendar days</option> }
             </select></label>
             <label>Origin <select name="@Model.Name("OriginWarehouseId")" autocomplete="off">
                 <option value="">Choose an addressed origin</option>
                 @foreach (var origin in Model.Input.Origins)
                 { <option value="@origin.Id" selected="@(origin.Id == Model.Input.OriginWarehouseId)" disabled="@(!origin.Ready)">@origin.Code · @origin.Name @(!origin.Ready ? "(inactive or address missing)" : "")</option> }
             </select></label>
-            <label>Service level <select name="@Model.Name("ServiceId")" data-freight-service required autocomplete="off">
-                <option value="">Choose a service level</option>
-                @foreach (var service in DERP.OrderToCash.FreightCatalog.Services(Model.Input.Carriers))
-                { <option value="@service.Id" data-carrier="@service.CarrierId" data-charge="@service.Amount.ToString("N2") USD" data-timing="@(service.CalendarDays is { } days ? $"{days} calendar days" : "No promised delivery date")" selected="@(service.Id == Model.Input.ServiceId)">@service.CarrierName · @service.Name · $@service.Amount.ToString("N2") USD</option> }
-            </select></label>
             <label>Planned ship date <input name="@Model.Name("PlannedShipDate")" type="date" value="@Model.Input.PlannedShipDate.ToString("yyyy-MM-dd")" autocomplete="off" /></label>
-            <p data-freight-charge role="status">Select a carrier and service level to see the charge. The saved charge is calculated by the server.</p>
-            <p><a asp-page="/Settings/Freight">Carriers, service levels and charges</a> · <a asp-page="/Warehouse/Warehouses/Index">Warehouse addresses</a>. Express estimates include weekends; First Class has no promised delivery date. These are demo carriers, not live FedEx or USPS services.</p>
+            <p>The saved quote shows the selected carrier, service and charge. Routing uses allowed active offerings with a transit estimate; lowest price wins, then faster transit and stable carrier/service IDs break ties.</p>
+            <p><a asp-page="/Settings/ShipVia">Manage Ship Via</a> · <a asp-page="/Settings/Freight">Carriers, service levels and charges</a> · <a asp-page="/Warehouse/Warehouses/Index">Warehouse addresses</a>. Express estimates include weekends; First Class has no promised delivery date. These are demo carriers, not live FedEx or USPS services.</p>
         </div>
         <button type="submit">Save delivery and freight</button>
     </form>

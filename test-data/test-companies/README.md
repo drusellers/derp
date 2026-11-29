@@ -6,7 +6,7 @@ These are business datasets, not .NET test projects. Each company lives in `<com
 
 ## Financial defaults
 
-Customer/vendor records optionally include `paymentTermCode` (an existing normalized shared code) and `creditLimit` (nonnegative exact numeric(19,2)). Omitted fields preserve current financial setup; null is not allowed for these fields. New counterparties receive PREPAY / zero credit defaults in the same transaction. V23 explicitly specifies those values and defines no additional terms. See [payment terms and credit](../../docs/payment-terms-and-credit.md).
+Customer/vendor records optionally include `paymentTermCode` (an existing normalized shared code) and `creditLimit` (nonnegative exact numeric(19,2)). Omitted fields preserve current financial setup; null is not allowed for these fields. New counterparties receive PREPAY / zero credit defaults in the same transaction. V23 explicitly sets Rebecca (0002) to NET30 / $500 credit and keeps Jeff, Charlie and both vendors on PREPAY / zero credit. Run `starter:payment-terms` before company loading to ensure PREPAY and NET30; the company loader defines no terms. See [payment terms and credit](../../docs/payment-terms-and-credit.md).
 
 ## Version 1 JSON contract
 
@@ -89,6 +89,7 @@ python3 -m venv /tmp/derp-schema-venv
 
 ```sh
 mise run init
+mise run starter:payment-terms
 mise run cli -- data-load validate test-data/test-companies/v23/data --json
 mise run cli -- data-load preview test-data/test-companies/v23/data --json
 mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loader

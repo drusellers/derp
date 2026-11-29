@@ -5,7 +5,7 @@ namespace DERP.OrderToCash;
 public sealed record FreightService(string Id, string Name, int? CalendarDays, decimal Amount,
     string CarrierId = "demo-express", string CarrierName = "Demo Express");
 public sealed record FreightRequest(Guid CommandId, Guid OrderId, WarehouseAddressData Origin,
-    string DestinationJson, string ServiceId, DateOnly PlannedShipDate, FreightService? Selection = null);
+    string DestinationJson, string ServiceId, DateOnly PlannedShipDate, FreightService? Selection = null, ShipViaSelection? ShipVia = null);
 public sealed record FreightResult(string Provider, string ProviderVersion, bool Simulated,
     FreightService Service, string Currency, DateOnly? EstimatedDeliveryDate);
 
@@ -34,7 +34,7 @@ public static class FreightOptions
 {
     public const string OriginKey = "Freight:DefaultOriginWarehouseId";
     public const string ServiceKey = "Freight:DefaultService";
-    public static IReadOnlyList<string> Keys { get; } = [OriginKey, ServiceKey, FreightCatalog.Key];
+    public static IReadOnlyList<string> Keys { get; } = [OriginKey, ServiceKey, FreightCatalog.Key, ShipViaCatalog.Key, ShipViaCatalog.DefaultKey];
     public static bool Ready(WarehouseFacility warehouse) => warehouse.IsActive && warehouse.Address() is not null;
     public static void Validate(WarehouseFacility warehouse, string service, IReadOnlyList<FreightCarrier>? carriers = null)
     {

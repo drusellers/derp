@@ -29,3 +29,11 @@ public sealed record ApiEnvelopeSchema(
     string PropertyNamingPolicy);
 
 public sealed record ApiResourceSchema(string Name, string Path, string Description);
+
+public sealed record ApiBusinessResourceCatalog(
+    string CatalogVersion,
+    string Coverage,
+    string Caveats,
+    IReadOnlyList<string> Exclusions,
+    IReadOnlyList<DERP.Abstractions.Resources.BusinessResourceDefinition> Resources,
+    IReadOnlyList<DERP.Abstractions.Resources.ResourceProjectionDefinition> Projections);

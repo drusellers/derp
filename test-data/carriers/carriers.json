@@ -1,0 +1,48 @@
+{
+  "description": "Demo outbound carriers (fixed per-order charges, not live integrations).",
+  "defaultServiceId": "three-day",
+  "carriers": [
+    {
+      "id": "demo-express",
+      "name": "Demo Express",
+      "isActive": true,
+      "levels": [
+        {
+          "id": "one-day",
+          "name": "Next Day",
+          "calendarDays": 1,
+          "amount": 30,
+          "isActive": true
+        },
+        {
+          "id": "two-day",
+          "name": "Two Day",
+          "calendarDays": 2,
+          "amount": 20,
+          "isActive": true
+        },
+        {
+          "id": "three-day",
+          "name": "Three Day",
+          "calendarDays": 3,
+          "amount": 10,
+          "isActive": true
+        }
+      ]
+    },
+    {
+      "id": "demo-postal",
+      "name": "Demo Postal",
+      "isActive": true,
+      "levels": [
+        {
+          "id": "first-class",
+          "name": "First Class",
+          "calendarDays": null,
+          "amount": 5,
+          "isActive": true
+        }
+      ]
+    }
+  ]
+}

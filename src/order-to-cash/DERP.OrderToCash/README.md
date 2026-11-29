@@ -11,13 +11,13 @@
 `FreightCatalog` owns editable demo carriers/service levels, active flags, fixed order-level USD charges
 and optional calendar-day estimates. Built-ins: Demo Express one-day/$30, two-day/$20, three-day/$10
 (default); Demo Postal first-class/$5 with no promised date. `IFreightProvider`/`SimulatedFreightProvider`
-quote the selected runtime offering; the browser never supplies a charge. No ship-via abstraction.
+quote the selected runtime offering; the browser never supplies a charge. `ShipViaCatalog` separates Sales delivery intent from carrier selection, choosing the cheapest eligible active demo offering.
 `QuoteOrderFreight` prepares snapshots, calls outside transaction retries, compares selected offering and order/master versions
 and atomically saves delivery plus immutable Sales evidence. `FreightHistory` authorizes history reads.
 Manual delivery clears the current receipt but retains history; either path invalidates tax.
 No carrier purchase, real shopping, payable or shipment occurs. Existing invoice freight allocation/GL is reused.
 `FreightSettingsOperations`, runtime and supplemental `freight-carriers` v1 FDD share typed catalog validation
-and scoped stale-save fences. API/CLI keep explicit external amounts; sales screens use carrier/level selection.
+and scoped stale-save fences. API/CLI keep explicit external amounts; sales screens use Ship Via. `ship-via` v1 FDD and `starter:ship-via` configure delivery requirements/defaults. See [Ship Via](../../../docs/ship-via.md) for routing, configuration and immutable evidence.
 See [carrier setup and deployment](../../../docs/freight-carriers.md).
 
 ## Order-local finance workspace

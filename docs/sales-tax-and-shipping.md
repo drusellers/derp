@@ -2,11 +2,11 @@
 
 ## Simulated freight
 
-For outbound sales, select a **carrier**, then a **service level**, on the order or delivery/charges page.
+For outbound sales, select **Ship Via**, the delivery requirement, on the order or delivery/charges page. Routing chooses the cheapest eligible demo carrier service; see [Ship Via](ship-via.md).
 The server derives the charge from the editable demo catalog at `/settings/freight`.
 Demo Express starts with Next Day/$30, Two Day/$20, Three Day/$10 (default), using calendar days including weekends.
 Demo Postal offers First Class/$5 with no promised delivery date. Charges are fixed per order, independent of
-weight, dimensions or distance. These are demo carriers, not real FedEx/USPS adapters or a ship-via abstraction.
+weight, dimensions or distance. These are demo carriers, not real FedEx/USPS adapters. Ship Via is a separate configurable delivery requirement.
 See [carriers and service levels](freight-carriers.md) for setup, API contracts, evidence and deployment.
 
 Maintain a complete origin postal address at `/warehouse/warehouses/{id}`, then select the default
@@ -31,7 +31,7 @@ serviceId, plannedShipDate` and optional `carrierId`; prices are server-derived 
 ## Implemented flow
 
 1. Maintain customer-owned ship-to/bill-to addresses.
-2. Select carrier/service level on a draft order; the server supplies freight. API integrations can instead provide an externally calculated amount.
+2. Select Ship Via on a draft order; the server routes to an eligible service and supplies freight. API integrations can instead provide an externally calculated amount.
 3. Explicitly calculate tax through `DERP.Tax.ITaxProvider`.
 4. Accept the order only with a current calculation when delivery tax is required.
 5. Prepare full/split invoices with retained tax allocations and freight; post AR, merchandise revenue,

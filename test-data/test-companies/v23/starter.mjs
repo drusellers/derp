@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { ensureOpeningFiscalYear } from './fiscal-year.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const data = fileURLToPath(new URL('data/', import.meta.url));
@@ -59,18 +60,24 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         console.error('Usage: mise run starter:v23 (select a local database with DERP_DB)');
         process.exitCode = 1;
     } else {
-        const { items } = JSON.parse(readFileSync(new URL('data/items.json', import.meta.url), 'utf8'));
-        process.exitCode = runStarter(starterCommands(items), command =>
-            spawnSync('bash', ['scripts/local-db.sh', 'cli', ...command], { cwd: root, stdio: 'inherit' }));
+        const today = new Date(); // One UTC calendar date for this starter invocation.
+        const runJson = (command, input, echo = true) => {
+            const result = spawnSync('bash', ['scripts/local-db.sh', 'cli', ...command], {
+                cwd: root, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'],
+            });
+            if (result.stdout && (echo || result.status !== 0)) process.stdout.write(result.stdout);
+            return result;
+        };
+        process.exitCode = ensureOpeningFiscalYear(today, command => runJson(command, undefined, false));
+        if (process.exitCode === 0) {
+            console.log(`V23 opening fiscal year ${today.getUTCFullYear()}: setup checked; existing period decisions preserved.`);
+            const { items } = JSON.parse(readFileSync(new URL('data/items.json', import.meta.url), 'utf8'));
+            process.exitCode = runStarter(starterCommands(items), command =>
+                spawnSync('bash', ['scripts/local-db.sh', 'cli', ...command], { cwd: root, stdio: 'inherit' }));
+        }
         if (process.exitCode === 0) {
             const customers = JSON.parse(readFileSync(new URL('customer-addresses.json', import.meta.url), 'utf8'));
-            process.exitCode = ensureCustomerAddresses(customers, (command, input) => {
-                const result = spawnSync('bash', ['scripts/local-db.sh', 'cli', ...command], {
-                    cwd: root, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'],
-                });
-                if (result.stdout) process.stdout.write(result.stdout);
-                return result;
-            });
+            process.exitCode = ensureCustomerAddresses(customers, runJson);
         }
     }
 }

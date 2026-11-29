@@ -4,12 +4,27 @@ test('module graph renders, zooms and includes hosts only on request', async ({ 
   await page.goto('/documentation/modules');
   await expect(page.locator('#modules-diagram svg')).toBeVisible();
   await expect(page.locator('#modules-status')).toContainText('Arrows mean');
-  await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Graph', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('article[id="DERP.IAM"]')).toBeHidden();
   await expect(page.locator('article[id="DERP.Web"]')).toHaveCount(0);
   const diagram = page.locator('#modules-diagram svg');
   const before = await diagram.evaluate(node => node.getBoundingClientRect().width);
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   expect(await diagram.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(before);
+  const panelLayout = await page.locator('#modules-viewport').evaluate(panel => {
+    const style = getComputedStyle(panel);
+    return {
+      overflowX: style.overflowX,
+      overflowY: style.overflowY,
+      maxHeight: style.maxHeight,
+      panelHeight: panel.getBoundingClientRect().height,
+      diagramHeight: panel.querySelector('svg')!.getBoundingClientRect().height,
+    };
+  });
+  expect(panelLayout.overflowX).toBe('visible');
+  expect(panelLayout.overflowY).toBe('visible');
+  expect(panelLayout.maxHeight).toBe('none');
+  expect(panelLayout.panelHeight).toBeGreaterThanOrEqual(panelLayout.diagramHeight);
   // The same rendered SVG must follow system preference and explicit theme changes.
   for (const preference of ['system', 'explicit'] as const) {
     for (const theme of ['light', 'dark'] as const) {
@@ -51,7 +66,36 @@ test('module graph renders, zooms and includes hosts only on request', async ({ 
     }
   }
   await page.getByLabel('Include Web, CLI and Migrations hosts').check();
-  await page.getByRole('button', { name: 'Update diagram' }).click();
+  await page.getByRole('button', { name: 'Update catalog' }).click();
   await expect(page.locator('#modules-diagram svg')).toBeVisible();
+  await page.getByRole('tab', { name: 'Modules', exact: true }).click();
   await expect(page.locator('article[id="DERP.Web"]')).toBeVisible();
+  await expect(page.locator('#modules-graph')).toBeHidden();
+  await page.getByRole('tab', { name: 'Modules', exact: true }).press('ArrowLeft');
+  await expect(page.getByRole('tab', { name: 'Graph', exact: true })).toBeFocused();
+  await expect(page.locator('#modules-graph')).toBeVisible();
+  await expect(page.locator('#modules-list')).toBeHidden();
+  await page.getByRole('tab', { name: 'Modules', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Modules', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.goto('/documentation/modules#DERP.IAM');
+  await expect(page.getByRole('tab', { name: 'Modules', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();
+  await expect(page.locator('#module-category-master-data article[id="DERP.Warehouse"]')).toHaveCount(1);
+  await expect(page.locator('#module-category-supply-chain article[id="DERP.Warehouse"]')).toHaveCount(0);
+  const categoryLink = page.getByRole('navigation', { name: 'Module categories' }).getByRole('link').first();
+  await categoryLink.click();
+  await expect(page.locator('.module-category').first()).toBeInViewport();
+  await expect(page.getByRole('tab', { name: 'Modules', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('module directory remains available without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/documentation/modules');
+  await page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true }).click();
+  await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();
+  await context.close();
 });

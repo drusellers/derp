@@ -14,15 +14,24 @@ public static class DerpApiEndpoints
 
         api.MapGet("/", GetRoot)
             .WithName("GetApiRoot")
-            .WithSummary("Returns the DERP API root document.");
+            .WithSummary("Returns the DERP API root document.")
+            .AsPlatformEndpoint("API discovery, not business data.");
 
         api.MapGet("/status", GetStatus)
             .WithName("GetApiStatus")
-            .WithSummary("Returns basic API status without exposing secrets.");
+            .WithSummary("Returns basic API status without exposing secrets.")
+            .AsPlatformEndpoint("Host status, not business data.");
 
         api.MapGet("/schema", GetSchema)
             .WithName("GetApiSchema")
-            .WithSummary("Returns the initial JSON envelope/schema conventions for DERP API responses.");
+            .WithSummary("Returns the initial JSON envelope/schema conventions for DERP API responses.")
+            .AsPlatformEndpoint("API schema discovery, not business data.");
+
+        api.MapGet("/resources", (ResourceCatalog catalog) => TypedResults.Ok(ApiDocument<ApiBusinessResourceCatalog>.Create(
+                catalog.Current, new Dictionary<string, ApiLink> { ["self"] = new("/api/resources"), ["root"] = new("/api") })))
+            .WithName("GetBusinessResourceCatalog")
+            .WithSummary("Returns business data classifications and implemented interfaces; not permissions or runtime readiness.")
+            .AsPlatformEndpoint("Compiled resource metadata only; no company data or commands.");
 
         return endpoints;
     }
@@ -44,6 +53,7 @@ public static class DerpApiEndpoints
                 ["self"] = new("/api"),
                 ["status"] = new("/api/status"),
                 ["schema"] = new("/api/schema"),
+                ["resources"] = new("/api/resources"),
                 ["functionalDesign"] = new("/api/functional-design/definitions"),
                 ["customerAddresses"] = new("/api/customers/{customerId}/addresses"),
                 ["salesOrderTax"] = new("/api/sales/orders/{orderId}/tax"),
@@ -106,6 +116,7 @@ public static class DerpApiEndpoints
             new Dictionary<string, ApiLink>
             {
                 ["self"] = new("/api/schema"),
+                ["resources"] = new("/api/resources"),
                 ["root"] = new("/api"),
             });
 

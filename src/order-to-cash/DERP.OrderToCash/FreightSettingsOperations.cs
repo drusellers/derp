@@ -19,7 +19,10 @@ public sealed record FreightSettingsSnapshot(string Version, FreightSettingValue
     public IReadOnlyList<FreightCarrier> Carriers { get; init; } = FreightCatalog.Defaults;
     public FreightSettingValue Catalog { get; init; } = new("", null);
     public string? CatalogError { get; init; }
+    public FreightSettingValue ShipVia { get; init; } = new("", null);
+    public FreightSettingValue DefaultShipVia { get; init; } = new(ShipViaCatalog.DefaultId, null);
 }
+public sealed record SaveShipViaCatalog(string ExpectedVersion, IReadOnlyList<ShipViaPolicy> Policies, string DefaultShipViaId);
 public sealed record SaveFreightCatalog(string ExpectedVersion, IReadOnlyList<FreightCarrier> Carriers, string DefaultServiceId);
 public sealed record SaveFreightSettings(string ExpectedVersion, Guid OriginWarehouseId, string ServiceId);
 
@@ -32,11 +35,14 @@ public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvi
     public async Task SaveCatalog(string environmentName, SaveFreightCatalog request, CancellationToken ct = default) =>
         _ = await Run(environmentName, null, ct, request);
 
+    public async Task SaveShipVia(string environmentName, SaveShipViaCatalog request, CancellationToken ct = default) =>
+        _ = await Run(environmentName, null, ct, shipVia: request);
+
     private async Task<FreightSettingsSnapshot> Run(string environmentName, SaveFreightSettings? request, CancellationToken ct,
-        SaveFreightCatalog? catalog = null)
+        SaveFreightCatalog? catalog = null, SaveShipViaCatalog? shipVia = null)
     {
         await Require("ReadConfiguration", Guid.Empty, ct);
-        var writes = request is not null || catalog is not null;
+        var writes = request is not null || catalog is not null || shipVia is not null;
         if (writes) await Require("WriteConfiguration", Guid.Empty, ct);
         if (catalog is not null) { FreightCatalog.Validate(catalog.Carriers); FreightCatalog.Service(catalog.Carriers, catalog.DefaultServiceId); }
         var environment = ConfigurationKeys.NormalizeEnvironmentName(environmentName);
@@ -84,12 +90,21 @@ public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvi
                 catch (ArgumentException ex) { catalogError = ex.Message; }
                 var snapshot = new FreightSettingsSnapshot(version, Resolve(FreightOptions.OriginKey, ""),
                     Resolve(FreightOptions.ServiceKey, SimulatedFreightProvider.DefaultService), choices)
-                { Carriers = carriers, Catalog = catalogValue, CatalogError = catalogError };
+                { Carriers = carriers, Catalog = catalogValue, CatalogError = catalogError,
+                    ShipVia = Resolve(ShipViaCatalog.Key, JsonSerializer.Serialize(ShipViaCatalog.Defaults, FreightCatalog.Json)),
+                    DefaultShipVia = Resolve(ShipViaCatalog.DefaultKey, ShipViaCatalog.DefaultId) };
                 if (writes)
                 {
-                    if ((request?.ExpectedVersion ?? catalog!.ExpectedVersion) != version) throw new DbUpdateConcurrencyException("Freight setup changed. Reload before saving.");
+                    if ((request?.ExpectedVersion ?? catalog?.ExpectedVersion ?? shipVia!.ExpectedVersion) != version) throw new DbUpdateConcurrencyException("Freight setup changed. Reload before saving.");
                     var values = new Dictionary<string, string>();
-                    if (request is not null)
+                    if (shipVia is not null)
+                    {
+                        if (catalogError is not null) throw new ArgumentException("Correct the carrier catalog before configuring Ship Via.");
+                        ShipViaCatalog.ValidateSetup(shipVia.Policies, carriers, shipVia.DefaultShipViaId);
+                        values[ShipViaCatalog.Key] = JsonSerializer.Serialize(shipVia.Policies, FreightCatalog.Json);
+                        values[ShipViaCatalog.DefaultKey] = shipVia.DefaultShipViaId;
+                    }
+                    else if (request is not null)
                     {
                         if (catalogError is not null) throw new ArgumentException("Saved carriers are invalid. Correct the carrier catalog before saving delivery defaults.");
                         var warehouse = rows.SingleOrDefault(l => l.Id == request.OriginWarehouseId)
@@ -100,6 +115,9 @@ public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvi
                     }
                     else
                     {
+                        // Once Ship Via is explicitly configured, carrier edits must preserve its eligible routes.
+                        if (snapshot.ShipVia.SourceEnvironment is not null)
+                            ShipViaCatalog.ValidateSetup(ShipViaCatalog.Parse(snapshot.ShipVia.Value), catalog!.Carriers, snapshot.DefaultShipVia.Value);
                         values[FreightCatalog.Key] = JsonSerializer.Serialize(catalog!.Carriers, FreightCatalog.Json);
                         values[FreightOptions.ServiceKey] = catalog.DefaultServiceId;
                     }
@@ -108,7 +126,7 @@ public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvi
                     {
                         var old = entries.SingleOrDefault(e => e.NormalizedKey == ConfigurationKeys.NormalizeKey(key) && e.EnvironmentName == environment);
                         if (old is { IsActive: true, IsDeleted: false } && old.Value == value) continue;
-                        changes.Add(new(key, value, environment, old?.ContentType ?? (key == FreightCatalog.Key ? "application/json" : "text/plain"), old?.Description ?? "Simulated freight defaults"));
+                        changes.Add(new(key, value, environment, old?.ContentType ?? (key is FreightCatalog.Key or ShipViaCatalog.Key ? "application/json" : "text/plain"), old?.Description ?? "Simulated freight defaults"));
                     }
                     await new DerpConfigurationStore(db).SetManyAsync(changes, ct);
                 }

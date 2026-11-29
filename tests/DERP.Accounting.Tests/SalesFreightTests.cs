@@ -105,6 +105,36 @@ public sealed partial class SalesAccountingTests
         Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Count, Is.EqualTo(1));
     }
 
+    [Test]
+    public async Task Ship_via_snapshots_routing_replays_after_configuration_changes_and_rejects_late_policy_changes()
+    {
+        var setup = await TaxDraft(); var origin = await FreightOrigin();
+        IReadOnlyList<ShipViaPolicy> policies = ShipViaCatalog.Defaults;
+        var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(),
+            shipViaCatalog: () => policies);
+        var command = Guid.NewGuid();
+        await wf.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "", Date, shipViaId: "standard");
+        var receipt = (await wf.FreightHistory(setup.OrderId)).Calculations.Single();
+        Assert.That(receipt.ServiceId, Is.EqualTo("three-day"));
+        Assert.That(receipt.Amount, Is.EqualTo(10));
+        Assert.That(ShipViaCatalog.FromReceipt(receipt.RequestJson)!.Name, Is.EqualTo("Standard"));
+        Assert.That(receipt.RequestJson, Does.Contain("Candidates"));
+        policies = [new("standard", "Renamed", 1, ["one-day"])];
+        await wf.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "", Date, shipViaId: "standard");
+        Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Single().Amount, Is.EqualTo(10));
+        var late = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(),
+            freightProvider: new CallbackFreight(async request =>
+            {
+                policies = [new("standard", "Changed while quoting", 1, ["one-day"])];
+                return await new SimulatedFreightProvider().Quote(request);
+            }), shipViaCatalog: () => policies);
+        Assert.ThrowsAsync<OperationBlockedException>(() => late.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
+            origin.Id, setup.ShipToId, null, "", Date, shipViaId: "standard"));
+        Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Count, Is.EqualTo(1));
+        Assert.ThrowsAsync<ArgumentException>(() => wf.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
+            origin.Id, setup.ShipToId, null, "one-day", Date, shipViaId: "standard"));
+    }
+
     private sealed class DenyFreight(string denied) : IOperationAuthorizer
     {
         public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>

@@ -1,5 +1,9 @@
 # DERP.Web
 
+## Business resource discovery
+
+`GET /api/resources` returns the compiled, database-independent business inventory: configuration/master/transaction classifications, explicit ownership, implemented HTTP/CLI/UI/loader surfaces and derived inquiries. `/api` and `/api/schema` link to it; existing schema fields remain unchanged. `/documentation/api` displays/searches the same resource context. Metadata is not authorization, runtime readiness or record-state availability; UI entries are navigation only. No credential values or company rows are returned. See [data classification](../../../docs/data-classification.md).
+
 ## Company onboarding bootstrap
 
 Set `DERP_ONBOARDING_COMPANY_ID` to an explicit stable nonempty UUID before starting this local host, then open `/onboarding`. The first authorized start atomically pins it in `onboarding.local_company_binding`; missing/mismatched values deny onboarding access and GL/FDD reference validation. It is bootstrap identity (YAML/env/arguments), not an ordinary database-editable business setting. Do not change it to relabel an operational database. This is a local dev/test restriction, not production IAM or multi-company operational isolation. See [onboarding](../../../docs/onboarding.md).

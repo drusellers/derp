@@ -1,0 +1,49 @@
+@page "/settings/ship-via"
+@model DERP.Web.Pages.Settings.ShipViaModel
+@{ ViewData["Title"] = "Ship Via"; }
+<h1>Ship Via</h1>
+<p>Sales chooses the delivery requirement. Operations routing selects the lowest-priced active, allowed carrier service that meets it.</p>
+<p>Demo prices are fixed USD charges per order. Transit uses calendar days, including weekends—not guaranteed arrival dates. Services without a transit estimate cannot meet a timed requirement. Carrier success-rate scoring, live rates, labels and tracking are not implemented.</p>
+@if (Model.SavedMessage is not null) { <p role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All"></div>
+<p>Editing database scope: <strong>@Model.Scope</strong>. Catalog source: <strong>@(Model.Current.ShipVia.SourceEnvironment is null ? "Built-in demo defaults (not saved)" : Model.Current.ShipVia.SourceEnvironment == "" ? "Global" : Model.Current.ShipVia.SourceEnvironment)</strong>. Loaded default: <strong>@Model.RuntimeDefault</strong>.</p>
+<p>Environment-specific settings override global settings. Host overrides and polling can delay or mask saved values. Saving configuration does not reprice existing orders.</p>
+<form method="post" autocomplete="off">
+    <input asp-for="ExpectedVersion" type="hidden" />
+    <div class="table-scroll">
+    <table>
+        <caption>Delivery requirements and eligible carrier offerings</caption>
+        <thead><tr><th>ID</th><th>Name Sales sees</th><th>Maximum calendar days</th><th>Allowed service IDs</th><th>Active</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Policies.Count; i++)
+        {
+            <tr>
+                <td><input asp-for="Policies[i].Id" aria-label="Ship Via ID row @(i + 1)" maxlength="50" /></td>
+                <td><input asp-for="Policies[i].Name" aria-label="Ship Via name row @(i + 1)" maxlength="100" /></td>
+                <td><input asp-for="Policies[i].MaximumCalendarDays" aria-label="Maximum calendar days row @(i + 1)" type="number" min="1" max="365" /></td>
+                <td><input asp-for="Policies[i].AllowedServiceIds" aria-label="Allowed service IDs row @(i + 1)" /></td>
+                <td><input asp-for="Policies[i].IsActive" aria-label="Active row @(i + 1)" /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <p>Keep IDs stable when renaming. Separate allowed service IDs with commas. Leave the new row blank to skip it; save and reopen to add another. Deactivate options instead of reusing their IDs.</p>
+    <label>Default Ship Via ID <input asp-for="DefaultShipViaId" maxlength="50" required /></label>
+    <button type="submit">Save Ship Via</button>
+</form>
+<h2>Carrier offerings</h2>
+<p><a asp-page="/Settings/Freight">Manage carriers, service levels and delivery origin</a>. Every active Ship Via needs at least one eligible active offering. Configure new offerings before adding them here.</p>
+@if (Model.Current.CatalogError is not null) { <p role="alert">@Model.Current.CatalogError</p> }
+else
+{
+    <div class="table-scroll"><table>
+        <thead><tr><th>Service ID</th><th>Carrier / service</th><th>USD per order</th><th>Transit</th></tr></thead>
+        <tbody>
+        @foreach (var service in DERP.OrderToCash.FreightCatalog.Services(Model.Current.Carriers))
+        {
+            <tr><td><code>@service.Id</code></td><td>@service.CarrierName · @service.Name</td><td>@service.Amount.ToString("N2")</td><td>@(service.CalendarDays is { } days ? $"{days} calendar days" : "No promised delivery date")</td></tr>
+        }
+        </tbody>
+    </table></div>
+}

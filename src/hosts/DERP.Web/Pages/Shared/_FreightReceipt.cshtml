@@ -12,6 +12,8 @@
             var destination = JsonSerializer.Deserialize<DERP.Customers.CustomerAddressData>(receipt.DestinationAddressJson)!;
             <article id="freight-@receipt.Id">
                 <h3>@(receipt.CarrierName is { } carrier ? carrier + " · " : "")@receipt.ServiceName · @receipt.Amount.ToString("N2") @receipt.Currency — @(receipt.Id == Model.CurrentId ? "Current" : "Historical")</h3>
+                @if (DERP.OrderToCash.ShipViaCatalog.FromReceipt(receipt.RequestJson) is { } shipVia)
+                { <p><strong>Ship Via: @shipVia.Name</strong> · within @shipVia.MaximumCalendarDays calendar days. Lowest-priced eligible offering at quote time.</p> }
                 <p>Simulated provider @receipt.Provider / @receipt.ProviderVersion</p>
                 <h4>From: @receipt.OriginCode · @receipt.OriginName</h4>
                 <address>@origin.Name<br />@origin.Line1<br />@origin.Line2<br />@origin.City, @origin.Region @origin.PostalCode<br />@origin.CountryCode</address>

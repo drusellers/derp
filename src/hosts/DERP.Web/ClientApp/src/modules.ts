@@ -37,9 +37,55 @@ async function render() {
     viewport.hidden = false;
     controls.hidden = false;
     fit();
-    status.textContent = 'Arrows mean “depends on.” Zoom in and scroll to explore; the directory below lists every direct dependency.';
+    status.textContent = 'Arrows mean “depends on.” Zoom in to explore; the Modules tab lists every direct dependency.';
   } catch {
     status.textContent = 'The diagram could not be rendered. Descriptions, direct dependencies and Mermaid source remain available below.';
   }
 }
-void render();
+function setupTabs() {
+  const list = document.querySelector<HTMLElement>('[data-modules-tabs]');
+  if (!list) return;
+  const tabs = Array.from(list.querySelectorAll<HTMLAnchorElement>('a'));
+  const panels = tabs.map(tab => document.querySelector<HTMLElement>(tab.hash)!);
+  list.setAttribute('role', 'tablist');
+  tabs.forEach((tab, index) => {
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panels[index].id);
+    panels[index].setAttribute('role', 'tabpanel');
+    panels[index].tabIndex = 0;
+  });
+  const select = (index: number) => {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+  };
+  const fromHash = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    const index = panels.findIndex(panel => panel === target || (target !== null && panel.contains(target)));
+    select(index < 0 ? 0 : index);
+    if (target && index >= 0) target.scrollIntoView();
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', event => {
+      event.preventDefault();
+      select(index);
+      history.replaceState(null, '', tab.hash);
+    });
+    tab.addEventListener('keydown', event => {
+      let next: number;
+      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      tabs[next].click();
+      tabs[next].focus();
+    });
+  });
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+}
+void render().then(setupTabs);

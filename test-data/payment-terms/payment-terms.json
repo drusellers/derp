@@ -1,0 +1,19 @@
+{
+  "description": "Shared demo payment terms: PREPAY and NET30. Catalog setup only; customer/vendor defaults and credit limits are separate.",
+  "terms": [
+    {
+      "id": "766d9017-5d47-4fa5-86df-52acf62b2c00",
+      "code": "PREPAY",
+      "description": "Payment before fulfillment",
+      "kind": "Prepay",
+      "days": 0
+    },
+    {
+      "id": "83b22b88-e850-4f29-b835-dc7d8404cd30",
+      "code": "NET30",
+      "description": "Net 30",
+      "kind": "NetDays",
+      "days": 30
+    }
+  ]
+}

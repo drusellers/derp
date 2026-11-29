@@ -1,5 +1,25 @@
 # Glossary
 
+## Configuration data
+
+Rules, defaults and policy that govern behavior. Examples include posting mappings, payment-term definitions and tax policy. Classification is independent of storage format, volume or change frequency. See [data classification](data-classification.md).
+
+## Master data
+
+Durable shared identities or reference catalogs used across business activity: customers, vendors, items, warehouses and GL accounts. Loading a master from a setup file does not make it configuration. See [data classification](data-classification.md).
+
+## Transaction data
+
+Business activity, documents and retained decision evidence. Draft orders/invoices remain transactional; posting and lifecycle rules determine when they can change. Setup interviews and application receipts are transaction evidence, not the settings they configure.
+
+## Resource capability
+
+An implemented operation and entry point described by `/api/resources`, separately from the resource's data class. It is not permission, runtime readiness or a claim that a particular document currently allows the action. UI entry points describe navigation only.
+
+## Derived inquiry
+
+A read-only projection with source resource references, such as on-hand, shortages, ATP or a statement. It has `derivedFrom` sources rather than a fourth persisted-data class.
+
 ## Warehouse
 
 A facility that supplies the planning/scheduling destination and optional freight-origin address. Each warehouse has an active owned default bin. Warehouse codes are global; changing a default does not move stock.
@@ -73,7 +93,7 @@ See [sales freight](sales-tax-and-shipping.md#simulated-freight).
 
 ## Carrier and service level
 
-The carrier is the selected demo delivery company; a service level is one of its offerings, with an active status, fixed per-order charge and optional calendar-day estimate. Sales selects the carrier and level directly. There is no ship-via abstraction or real carrier booking. See [freight configuration](freight-carriers.md).
+The carrier is the selected demo delivery company; a service level is one of its offerings, with an active status, fixed per-order charge and optional calendar-day estimate. Sales selects **Ship Via**: a delivery requirement independent of carrier. Routing chooses the cheapest active allowed service meeting its maximum calendar-day transit. Carrier success-rate scoring and real booking are not implemented. See [Ship Via](ship-via.md) and [freight configuration](freight-carriers.md).
 
 ## Shipping origin
 

@@ -14,7 +14,7 @@ Replace the flat generic location model with explicit warehouses and bins. DERP 
 
 ## Approach
 
-- Replace Locations with `src/supply-chain/DERP.Warehouse` (namespace DERP.Warehouse, schema warehouse).
+- Replace Locations with `src/master-data/DERP.Warehouse` (namespace DERP.Warehouse, schema warehouse).
 - Warehouse owns Warehouse and Bin master records and physical allocation workflows. Keep Stock separate as the posted quantity ledger; Sales/Purchasing retain commercial documents.
 - Warehouse owns facility address; bins belong to exactly one warehouse, with codes unique within that warehouse.
 - Plan and schedule by warehouse; hold and move physical stock by bin. Display warehouse rollups derived from bin stock.
@@ -26,7 +26,7 @@ Replace the flat generic location model with explicit warehouses and bins. DERP 
 
 ## Files to modify
 
-- Replace `src/master-data/DERP.Locations/**`; add `src/supply-chain/DERP.Warehouse/**`.
+- Replace `src/master-data/DERP.Locations/**`; add `src/master-data/DERP.Warehouse/**`.
 - Stock, Planning, Sales, Purchasing and both process coordinators: persistence, operations, snapshots, locking and queries.
 - Web/CLI/Migrations composition, warehouse/bin pages, functional-design definitions, DataLoader and test-data.
 - `derp.slnx`, module project references, tests, `AGENT.md`, `src/README.md`, glossary and workflow documentation.

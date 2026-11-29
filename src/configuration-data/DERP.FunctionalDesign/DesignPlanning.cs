@@ -38,7 +38,8 @@ public static class DesignBindings
     {
         "purchasing-posting" => [.. DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => r.Key), "Sales:Accounts:Cash"],
         "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),
-        "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey],
+        "ship-via" => [DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey, DERP.OrderToCash.FreightCatalog.Key],
+        "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey, DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
         "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
@@ -50,12 +51,13 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
         "warehouse-facility" or "warehouse-default-bin" => kind == "reference",
         "warehouse-allocation-policy" or "warehouse-receiving-policy" => kind == "single",
         "accounting-calendar" => kind == "single", "accounting-year" => kind == "text",
+        "ship-via-catalog" => kind == "json", "ship-via-default" => kind == "text",
         "freight-catalog" => kind == "json", "freight-catalog-default" => kind == "text",
         "freight-provider" or "freight-service" => kind == "single",
         "freight-origin" => kind == "reference",
@@ -168,6 +170,17 @@ public static class DesignBindings
                         : validYear ? $"Create year {year} at Finance → Accounting periods or run 'gl period create-year --year {year} --command-id <UUID>', then refresh this plan."
                             : "Enter a year from 1 to 9999 using digits only.", null, "/finance/periods"));
                     break;
+                case "ship-via-catalog":
+                    try
+                    {
+                        var policies = DERP.OrderToCash.ShipViaCatalog.Parse(answer.Value.GetRawText());
+                        Change(q, DERP.OrderToCash.ShipViaCatalog.Key, JsonSerializer.Serialize(policies, DERP.OrderToCash.FreightCatalog.Json));
+                    }
+                    catch (ArgumentException ex) { items.Add(new(q.Id, "blocked", ex.Message)); }
+                    break;
+                case "ship-via-default":
+                    Change(q, DERP.OrderToCash.ShipViaCatalog.DefaultKey, answer.Value.GetString()!);
+                    break;
                 case "freight-catalog":
                     try
                     {
@@ -276,7 +289,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,
@@ -290,6 +303,30 @@ public static class DesignBindings
                 items.Add(new(error.Id, "blocked", error.Message));
             if (changes.Any(c => c.Key.StartsWith("Tax:", StringComparison.Ordinal) && c.Action != "Unchanged"))
                 items.Add(new("tax-calculation-refresh", "decision", "Tax settings affect subsequent calculations only. Explicitly review/recalculate affected draft orders; accepted orders and posted invoices are not re-rated."));
+        }
+        if (definition.Header.Id == "freight-carriers" && Effective(DERP.OrderToCash.ShipViaCatalog.Key) is { } savedShipVia)
+        {
+            try
+            {
+                var proposedCarriers = changes.SingleOrDefault(c => c.Key == DERP.OrderToCash.FreightCatalog.Key)?.Value
+                    ?? Effective(DERP.OrderToCash.FreightCatalog.Key)?.Value;
+                DERP.OrderToCash.ShipViaCatalog.ValidateSetup(DERP.OrderToCash.ShipViaCatalog.Parse(savedShipVia.Value),
+                    DERP.OrderToCash.FreightCatalog.Parse(proposedCarriers),
+                    Effective(DERP.OrderToCash.ShipViaCatalog.DefaultKey)?.Value ?? DERP.OrderToCash.ShipViaCatalog.DefaultId);
+            }
+            catch (ArgumentException ex) { items.Add(new("ship-via-eligibility", "blocked", ex.Message, null, "/settings/ship-via")); }
+        }
+        if (definition.Header.Id == "ship-via")
+        {
+            try
+            {
+                string? Proposed(string key) => changes.SingleOrDefault(c => c.Key == key)?.Value ?? Effective(key)?.Value;
+                DERP.OrderToCash.ShipViaCatalog.ValidateSetup(
+                    DERP.OrderToCash.ShipViaCatalog.Parse(Proposed(DERP.OrderToCash.ShipViaCatalog.Key)),
+                    DERP.OrderToCash.FreightCatalog.Parse(Effective(DERP.OrderToCash.FreightCatalog.Key)?.Value),
+                    Proposed(DERP.OrderToCash.ShipViaCatalog.DefaultKey) ?? DERP.OrderToCash.ShipViaCatalog.DefaultId);
+            }
+            catch (ArgumentException ex) { items.Add(new("ship-via-routing", "blocked", ex.Message, null, "/settings/ship-via")); }
         }
         if (definition.Header.Id == "purchasing-posting")
         {

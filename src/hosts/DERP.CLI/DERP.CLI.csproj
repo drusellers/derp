@@ -20,7 +20,7 @@
     <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
     <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
     <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <ProjectReference Include="../../supply-chain/DERP.Warehouse/DERP.Warehouse.csproj" />
+    <ProjectReference Include="../../master-data/DERP.Warehouse/DERP.Warehouse.csproj" />
     <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
     <ProjectReference Include="../../integrations/DERP.DataLoader/DERP.DataLoader.csproj" />
   </ItemGroup>

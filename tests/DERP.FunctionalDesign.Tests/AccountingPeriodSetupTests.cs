@@ -35,6 +35,37 @@ public sealed partial class FunctionalDesignOperationsTests
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ReadAccountingPeriods").Preview(created.SessionId));
     }
 
+    [Test]
+    public async Task Opening_year_questionnaire_v2_records_review_without_changing_periods_or_v1_interviews()
+    {
+        Assert.That(DesignCatalog.Get("accounting-periods", 1).Questions.Count, Is.EqualTo(2));
+        var definition = DesignCatalog.Get("accounting-periods", 2);
+        Assert.That(definition.Questions.Single(q => q.Id == "opening-period-review").Binding, Is.EqualTo("review-note"));
+        var periods = new GlPeriodOperations(source, TimeProvider.System, new Actor(), new Access());
+        var january = (await periods.List(2026))[0];
+        await periods.Close(Guid.NewGuid(), january.Id, january.Version, "Opening year reviewed");
+        var historyBefore = (await periods.History(2026)).Count;
+        var service = Service();
+        var created = await service.Create(new(Guid.NewGuid(), Guid.NewGuid(), "Opening fiscal year", "accounting-periods", 2, ""));
+        var saved = await service.SaveAnswers(created.SessionId, new(Guid.NewGuid(), created.Version,
+            [DesignDocumentTests.Answer("calendar", "calendar-months"), DesignDocumentTests.Answer("setup-year", "2026"),
+                DesignDocumentTests.Answer("opening-period-review", "Reviewed actual opening months.")]));
+        Assert.That((await service.Preview(created.SessionId)).CanApply, Is.False);
+        await service.SaveAnswers(created.SessionId, new(Guid.NewGuid(), saved.Version,
+            [DesignDocumentTests.Answer("calendar", "calendar-months"), DesignDocumentTests.Answer("setup-year", "2026"),
+                DesignDocumentTests.Answer("opening-period-review", "Reviewed actual opening months.", true, "Confirmed in Finance; no automated calendar changes.")]));
+        var plan = await service.Preview(created.SessionId);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes, Is.Empty);
+        var export = DesignDocuments.ReadAnswers(await service.Export(created.SessionId));
+        Assert.That(export.Answers.Count, Is.EqualTo(3));
+        await service.Apply(created.SessionId, ApplyRequest(plan));
+        Assert.That((await periods.List(2026))[0].Status, Is.EqualTo(AccountingPeriodStatus.Closed));
+        Assert.That((await periods.History(2026)).Count, Is.EqualTo(historyBefore));
+        Assert.That(await Config.ConfigurationEntries.CountAsync(), Is.Zero);
+        Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
+    }
+
     [TestCase("other-fiscal-year", "2028")]
     [TestCase("calendar-months", "0")]
     [TestCase("calendar-months", "10000")]

@@ -13,7 +13,7 @@ public sealed class ApiReferenceTests
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
         var provider = factory.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>();
-        var model = new ApiModel(provider);
+        var model = new ApiModel(provider, factory.Services.GetRequiredService<DERP.Web.Api.ResourceCatalog>());
         model.OnGet(null);
         var endpoints = model.Groups.SelectMany(g => g).ToArray();
         Assert.That(endpoints.Length, Is.GreaterThan(20));

@@ -53,10 +53,11 @@ public sealed partial class CliApp
             var taxRates = await context.Setting("Tax:Stub:Rates", options, parse, ct);
             var taxable = await context.Setting("Tax:Stub:ShippingTaxable", options, parse, ct);
             var carriers = FreightCatalog.Parse(await context.Setting(FreightCatalog.Key, options, parse, ct));
+            var shipVia = ShipViaCatalog.Parse(await context.Setting(ShipViaCatalog.Key, options, parse, ct));
             var exemptions = await context.Setting(DERP.Tax.StubTaxOptions.ExemptionsKey, options, parse, ct);
             context.Addresses = new CustomerAddressOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             context.Workflow = new SalesAccounting(source, mappings, TimeProvider.System,
-                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer(), DERP.Tax.StubTaxProvider.FromJson(taxRates, taxable is null || bool.Parse(taxable), exemptions), new SimulatedFreightProvider(), () => carriers);
+                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer(), DERP.Tax.StubTaxProvider.FromJson(taxRates, taxable is null || bool.Parse(taxable), exemptions), new SimulatedFreightProvider(), () => carriers, () => shipVia);
             return await action(context, parse, ct);
         });
     }

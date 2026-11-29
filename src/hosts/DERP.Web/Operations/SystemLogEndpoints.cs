@@ -15,11 +15,13 @@ public static class SystemLogEndpoints
 
         system.MapGet("/logs", GetLogConfiguration)
             .WithName("GetSystemLogConfiguration")
-            .WithSummary("Returns the current dynamic Serilog log levels.");
+            .WithSummary("Returns the current dynamic Serilog log levels.")
+            .AsPlatformEndpoint("Runtime logging administration, not a business resource.");
 
         system.MapPost("/logs", UpdateLogLevel)
             .WithName("UpdateSystemLogLevel")
-            .WithSummary("Updates a dynamic Serilog log level switch.");
+            .WithSummary("Updates a dynamic Serilog log level switch.")
+            .AsPlatformEndpoint("Runtime logging administration, not a business resource.");
 
         return endpoints;
     }

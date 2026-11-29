@@ -19,7 +19,8 @@ public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configu
                 await OptionalAccount("Sales:Accounts:TaxPayable", ct), await OptionalAccount("Sales:Accounts:ShippingRevenue", ct))
             : new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty);
         return new(source, accounts, clock, actor, authorizer, taxProvider, freightProvider,
-            () => FreightCatalog.Parse(configuration[FreightCatalog.Key]));
+            () => FreightCatalog.Parse(configuration[FreightCatalog.Key]),
+            () => ShipViaCatalog.Parse(configuration[ShipViaCatalog.Key]));
     }
 
     public async Task<PurchasingAccounting> Purchasing(bool posting, CancellationToken ct)

@@ -12,7 +12,7 @@ public sealed partial class SalesAccounting
             return DraftEditGraph;
         }
         if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder" or "ApproveOrder" or "ReturnOrder" or "WithdrawOrder") return OrderGraph(operation, version);
-        var currentVersion = operation == "ShipOrder" ? 3 : operation == "AssignOrderPayment" ? 2 : operation is "PostInvoice" or "PrepareInvoice" or "ScheduleOrderLine" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" or "QuoteOrderFreight" ? 2 : 1;
+        var currentVersion = operation is "ShipOrder" or "QuoteOrderFreight" ? 3 : operation == "AssignOrderPayment" ? 2 : operation is "PostInvoice" or "PrepareInvoice" or "ScheduleOrderLine" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" ? 2 : 1;
         if (version is not null && (version < 1 || version > currentVersion)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
@@ -53,7 +53,9 @@ public sealed partial class SalesAccounting
             _ => throw new ArgumentException("Unknown business operation.", nameof(operation))
         };
         if (operation == "QuoteOrderFreight" && (version ?? currentVersion) >= 2)
-            checks = checks.Append(("service", "Selected carrier/service level is active and its quoted configuration is unchanged?")).ToArray();
+            checks = checks.Append(("service", (version ?? currentVersion) >= 3
+                ? "Ship Via routing or direct offering is active, eligible and unchanged since quoting?"
+                : "Selected carrier/service level is active and its quoted configuration is unchanged?")).ToArray();
         if (operation is "ShipOrder" or "AllocateAndShip" && (operation == "AllocateAndShip" || (version ?? currentVersion) >= 2))
             checks = checks.Append(("credit", "Current credit permits release or this PREPAY order is fully funded?")).ToArray();
         if (operation is "ShipOrder" or "AllocateAndShip" && (operation == "AllocateAndShip" || (version ?? currentVersion) >= 3))

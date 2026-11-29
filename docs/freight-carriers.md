@@ -1,8 +1,9 @@
 # Demo carriers and service levels
 
-DERP's outbound sales freight is a teaching simulation. Choose a **carrier**, then
-one of that carrier's **service levels**. There is no ship-via/routing abstraction,
-real FedEx or USPS adapter, rate shopping, label, tracking, carrier bill or payment.
+DERP's outbound sales freight is a teaching simulation. Sales chooses a [Ship Via](ship-via.md)
+delivery requirement; routing picks the cheapest eligible active carrier/service.
+This page maintains the underlying offerings. There is no real FedEx or USPS adapter,
+live rate shopping, label, tracking, carrier bill or payment.
 
 | Carrier | Service-level ID | Level | Per order (USD) | Transit |
 | --- | --- | --- | --- | --- |
@@ -33,9 +34,10 @@ Save one before editing the other. Catalog and default service save together;
 other keys, environments and existing metadata are preserved. Unchanged values
 are not rewritten. Saving a carrier catalog replaces that scope's whole catalog.
 
-Sales order details and Charges use carrier/service selectors only. Browser filtering
-and price text are advisory; the server revalidates the pair, active flags and charge.
-No-JavaScript users can select the labeled carrier/service pair and submit normally.
+Sales order details and Charges use Ship Via selectors, including without JavaScript.
+The server resolves the policy to the cheapest eligible active offering; the quote
+retains the intent and routing candidates. Direct carrier/service selection remains
+available through API/CLI. See [Ship Via](ship-via.md) for constraints and tie-breakers.
 A missing origin leads to setup, not an invented address. Legacy/manual deliveries
 remain unchanged until explicitly saved again through the new form.
 

@@ -1,0 +1,36 @@
+{
+  "description": "Demo Ship Via delivery requirements: Standard, Two Day and Next Day. Lowest-priced eligible offering; no carrier performance scores.",
+  "defaultShipViaId": "standard",
+  "policies": [
+    {
+      "id": "standard",
+      "name": "Standard",
+      "maximumCalendarDays": 3,
+      "allowedServiceIds": [
+        "one-day",
+        "two-day",
+        "three-day"
+      ],
+      "isActive": true
+    },
+    {
+      "id": "two-day",
+      "name": "Two Day",
+      "maximumCalendarDays": 2,
+      "allowedServiceIds": [
+        "one-day",
+        "two-day"
+      ],
+      "isActive": true
+    },
+    {
+      "id": "next-day",
+      "name": "Next Day",
+      "maximumCalendarDays": 1,
+      "allowedServiceIds": [
+        "one-day"
+      ],
+      "isActive": true
+    }
+  ]
+}

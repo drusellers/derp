@@ -10,7 +10,7 @@ public sealed partial class LoadTests
     {
         await Loader().LoadAsync(fixture.Directory);
         var warehouses = await Warehouses.Warehouses.AsNoTracking().Include(w => w.Bins).ToListAsync();
-        Assert.That(warehouses.Sum(w => w.Bins.Count), Is.EqualTo(3));
+        Assert.That(warehouses.Sum(w => w.Bins.Count), Is.EqualTo(5));
         foreach (var warehouse in warehouses)
             Assert.That(warehouse.Bins.Single(b => b.Code == "DEFAULT").Id, Is.EqualTo(warehouse.DefaultBinId));
         var before = await Warehouses.Bins.AsNoTracking().OrderBy(b => b.Id).Select(b => new { b.Id, b.Version }).ToArrayAsync();

@@ -3,6 +3,10 @@
 Warehouse setup: published `warehouse-setup` v1 checks an active warehouse and its exact active owned default bin (`WAREHOUSE/BIN`), and records fixed manual-allocation/direct-bin-receiving intent. It creates no masters, default selections, allocations, postings or feature flags. Unsupported automatic/staging workflows block apply. Current owner/bin versions enter the reviewed fingerprint. Maintain records in Warehouse → Warehouses and bins; refresh before review/apply. See [warehouse management](warehouse-management.md).
  documents (FDD)
 
+## Opening fiscal year
+
+[Accounting-periods v2](../src/configuration-data/DERP.FunctionalDesign/Definitions/accounting-periods-v2.md) retains the calendar/year prerequisites and adds a human-reviewed opening-period policy question. `starter:v23` explicitly initializes the current UTC year (elapsed empty months closed; current/future months open) using existing GL commands. The interview only checks existing periods and records review; applying it never creates/closes/reopens months or writes opening balances. Version 1 is retained unchanged. See [v23 starter behavior](../test-data/test-companies/v23/README.md).
+
 ## Relationship to onboarding
 
 [Company onboarding](onboarding.md) complements FDD with discovery and setup progress. Onboarding may retain a validated interview or application-receipt reference; it neither creates/applies an interview implicitly nor treats its answers as operational configuration. FDD interviews have no CompanyId: the local adapter permits links only through the explicit persisted database/company binding. Production integration needs ownership-aware authorization.

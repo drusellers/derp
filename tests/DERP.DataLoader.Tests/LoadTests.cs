@@ -39,6 +39,9 @@ public sealed partial class LoadTests
         contexts = ModuleContexts.CreateAll(connection);
         foreach (var db in contexts) await db.Database.MigrateAsync();
         source = NpgsqlDataSource.Create(connection);
+        // Company setup references shared configuration; it does not define terms.
+        await new DERP.PaymentTerms.PaymentTermOperations(source, TimeProvider.System, new Actor(), new Allow())
+            .Create(new(Guid.Parse("83b22b88-e850-4f29-b835-dc7d8404cd30"), "NET30", "Net 30", DERP.PaymentTerms.PaymentTermKind.NetDays, 30));
     }
     [TearDown]
     public async Task TearDown()
@@ -73,7 +76,7 @@ public sealed partial class LoadTests
         Assert.That(await Customers.Customers.CountAsync(), Is.EqualTo(3));
         Assert.That(await Vendors.Vendors.CountAsync(), Is.EqualTo(2));
         Assert.That(await Items.Items.CountAsync(), Is.EqualTo(12));
-        Assert.That(await Warehouses.Warehouses.CountAsync(), Is.EqualTo(2));
+        Assert.That(await Warehouses.Warehouses.CountAsync(), Is.EqualTo(1));
         Assert.That(await Gl.Accounts.CountAsync(), Is.EqualTo(13));
         foreach (var (prefix, role, number, type) in new[] { ("Sales", "ShippingRevenue", "4000-10", AccountType.Revenue), ("Sales", "TaxPayable", "2000-10", AccountType.Liability), ("Purchasing", "FreightExpense", "6100", AccountType.Expense), ("Purchasing", "PurchaseTaxExpense", "6200", AccountType.Expense) })
         {
@@ -90,9 +93,12 @@ public sealed partial class LoadTests
         var ap = contexts.OfType<DERP.Payables.PayablesDbContext>().Single();
         Assert.That(await ar.FinancialSettings.CountAsync(), Is.EqualTo(3));
         Assert.That(await ap.FinancialSettings.CountAsync(), Is.EqualTo(2));
-        Assert.That(await ar.FinancialSettings.AllAsync(p => p.DefaultTermId == DERP.PaymentTerms.PaymentTerm.PrepayId && p.CreditLimit == 0), Is.True);
+        var rebecca = await Customers.Customers.SingleAsync(c => c.Number == "0002");
+        var net30 = await contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single().Terms.SingleAsync(t => t.Code == "NET30");
+        Assert.That(await ar.FinancialSettings.AnyAsync(p => p.Id == rebecca.Id && p.DefaultTermId == net30.Id && p.CreditLimit == 500), Is.True);
+        Assert.That(await ar.FinancialSettings.Where(p => p.Id != rebecca.Id).AllAsync(p => p.DefaultTermId == DERP.PaymentTerms.PaymentTerm.PrepayId && p.CreditLimit == 0), Is.True);
         Assert.That(await ap.FinancialSettings.AllAsync(p => p.DefaultTermId == DERP.PaymentTerms.PaymentTerm.PrepayId && p.CreditLimit == 0), Is.True);
-        Assert.That(await contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single().Terms.CountAsync(), Is.EqualTo(1));
+        Assert.That(await contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single().Terms.CountAsync(), Is.EqualTo(2));
         var before = await Items.Items.AsNoTracking().OrderBy(i => i.Number).Select(i => new { i.Id, i.Version, i.CreatedBy, i.ModifiedAt }).ToArrayAsync();
         Assert.That(before.All(i => i.CreatedBy == "data-loader-test"), Is.True);
         var configVersions = await Configuration.ConfigurationEntries.AsNoTracking().OrderBy(c => c.Key).Select(c => c.Version).ToArrayAsync();
@@ -105,6 +111,15 @@ public sealed partial class LoadTests
         Assert.That(await Configuration.ConfigurationEntries.AsNoTracking().Where(c => c.Key == "Sales:Accounts:Cash").Select(c => c.Value).SingleAsync(), Is.EqualTo("1000"));
         var inventoryIds = await Items.Items.Select(i => i.Id).ToArrayAsync();
         Assert.That(await Purchasing.SupplierItems.AllAsync(l => inventoryIds.Contains(l.ItemId)), Is.True);
+    }
+
+    [Test]
+    public async Task Company_loading_requires_existing_shared_terms_and_never_creates_them()
+    {
+        fixture.Change("customers.json", n => n["items"]![1]!["paymentTermCode"] = "NET99");
+        Assert.ThrowsAsync<DataLoadException>(() => Loader().LoadAsync(fixture.Directory));
+        Assert.That(await Customers.Customers.CountAsync(), Is.Zero);
+        Assert.That(await contexts.OfType<DERP.PaymentTerms.PaymentTermsDbContext>().Single().Terms.AnyAsync(t => t.Code == "NET99"), Is.False);
     }
 
     [Test]

@@ -1,5 +1,7 @@
 # Business setup and configuration
 
+See [data classification](../../docs/data-classification.md): setup is not a data class. Published policies/definitions are configuration, shared identities remain masters, and interviews/decisions/application history are transaction evidence. `/api/resources` describes supported interfaces without moving ownership or changing configuration behavior.
+
 ## Company onboarding
 
 [DERP.Onboarding](DERP.Onboarding/README.md) owns persistent discovery, snapshotted module tasks, progress, configuration references and explicit verification. It does not apply configuration or replace FDD interviews. See [onboarding](../../docs/onboarding.md) for the explicit local database/company binding and workflow.

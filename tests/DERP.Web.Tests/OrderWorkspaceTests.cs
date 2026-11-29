@@ -35,7 +35,7 @@ public sealed partial class WebWriteTests
         using (var saved = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"),
-            ["Delivery.ShipToId"] = shipId, ["Delivery.CarrierId"] = "demo-postal", ["Delivery.ServiceId"] = "first-class",
+            ["Delivery.ShipToId"] = shipId, ["Delivery.ShipViaId"] = "standard",
             ["Delivery.OriginWarehouseId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         })) Assert.That(await AssertRedirect(saved), Does.StartWith(path).And.EndWith("#order-delivery"));
         html = await Get(path);
@@ -72,14 +72,14 @@ public sealed partial class WebWriteTests
         using (var malformed = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = deliveryCommand, ["Delivery.ShipToId"] = shipId,
-            ["Delivery.CarrierId"] = "demo-express", ["Delivery.ServiceId"] = "first-class",
+            ["Delivery.ShipViaId"] = "unknown",
             ["Delivery.OriginWarehouseId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         }))
         {
             var retry = await malformed.Content.ReadAsStringAsync();
             AssertChargeDisclosure(retry, "Change delivery and freight", true);
             Assert.That(Hidden(retry, "Delivery.DeliveryCommandId"), Is.EqualTo(deliveryCommand));
-            Assert.That(retry, Does.Contain("Choose an active carrier and one of its active service levels"));
+            Assert.That(retry, Does.Contain("Choose an active Ship Via option"));
             Assert.That(retry.IndexOf("role=\"alert\"", StringComparison.Ordinal), Is.GreaterThan(retry.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal)));
         }
         using (var unrelated = await Post(path, new()
@@ -89,13 +89,13 @@ public sealed partial class WebWriteTests
         }))
         {
             var retry = await unrelated.Content.ReadAsStringAsync();
-            Assert.That(retry, Does.Not.Contain("name=\"Delivery.ShippingAmount\"").And.Contain("value=\"first-class\""));
+            Assert.That(retry, Does.Not.Contain("name=\"Delivery.ShippingAmount\"").And.Contain("value=\"standard\""));
             Assert.That(retry, Does.Contain("value=\"" + shipId + "\" selected=\"selected\""));
         }
         using (var saved = await Post(path + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Guid.NewGuid().ToString(), ["Delivery.ShipToId"] = shipId,
-            ["Delivery.CarrierId"] = "demo-postal", ["Delivery.ServiceId"] = "first-class",
+            ["Delivery.ShipViaId"] = "standard",
             ["Delivery.OriginWarehouseId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         })) await AssertRedirect(saved);
         html = await Get(path);

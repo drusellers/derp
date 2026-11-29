@@ -1,4 +1,4 @@
-.modules-viewport { overflow: auto; max-block-size: 75vh; margin-block: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-default); background: var(--surface-1); }
+.modules-viewport { overflow: visible; margin-block: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-default); background: var(--surface-1); }
 /* Override Mermaid's generated palette with live theme tokens (no re-render needed). */
 #modules-diagram .node rect { fill: var(--surface-1) !important; stroke: var(--border-strong) !important; }
 #modules-diagram .cluster rect { fill: var(--surface-2) !important; stroke: var(--border-strong) !important; }
@@ -6,6 +6,31 @@
 #modules-diagram svg text * { fill: var(--text-on-surface-1) !important; }
 #modules-diagram .flowchart-link { stroke: var(--text-secondary) !important; }
 #modules-diagram marker path { fill: var(--text-secondary) !important; stroke: var(--text-secondary) !important; }
-.module-entry { margin-block: var(--space-4); scroll-margin-block-start: var(--space-4); }
-.module-entry h4 { margin-block-end: var(--space-2); }
-.module-entry p { margin-block: var(--space-2); overflow-wrap: anywhere; }
+.modules-tabs { display: flex; gap: var(--space-1); border-block-end: 1px solid var(--border-default); margin-block: var(--space-4); }
+.modules-tabs a { display: block; padding: var(--space-3) var(--space-4); border-block-end: 3px solid transparent; text-decoration: none; font-weight: 650; color: var(--text-secondary); }
+.modules-tabs a:hover { background: var(--surface-2); color: var(--text-on-surface-2); }
+.modules-tabs a[aria-selected="true"] { border-block-end-color: var(--action-link-fg); color: var(--text-on-surface-0); }
+.modules-intro { font-size: var(--text-lg); }
+.modules-about { margin-block: var(--space-4); color: var(--text-secondary); font-size: var(--text-sm); }
+.modules-about p { max-inline-size: var(--content-reading); }
+.module-directory-header { margin-block: var(--space-6) var(--space-4); }
+.module-directory-header h2 { font-size: var(--text-lg); margin: 0; }
+.module-directory-header p { margin-block: var(--space-2) 0; color: var(--text-secondary); font-size: var(--text-sm); }
+.module-category-nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-block-end: var(--space-6); }
+.module-category-nav span { color: var(--text-secondary); }
+.module-category { margin-block: var(--space-6); scroll-margin-block-start: var(--space-4); }
+.module-category-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-2); color: var(--text-on-surface-2); border-block-start: 2px solid var(--border-strong); }
+.module-category-header h3 { margin: 0; font-size: var(--text-lg); }
+.module-category-header span { font-size: var(--text-sm); }
+.module-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-3) var(--space-6); padding: var(--space-4); border-block-end: 1px solid var(--border-default); scroll-margin-block-start: var(--space-4); }
+.module-entry h4 { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.module-entry h4 a { color: inherit; text-decoration: none; }
+.module-entry h4 a:hover { text-decoration: underline; }
+.module-entry p { margin: 0; overflow-wrap: anywhere; }
+.module-entry-body { min-inline-size: 0; }
+.module-description { max-inline-size: var(--content-reading); }
+.module-entry .module-dependencies { margin-block-start: var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
+.module-dependencies-label { display: block; font-weight: 650; margin-block-end: var(--space-1); }
+@media (max-width: 48rem) {
+    .module-entry { grid-template-columns: minmax(0, 1fr); }
+}

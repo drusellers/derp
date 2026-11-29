@@ -6,7 +6,7 @@ namespace DERP.OrderToCash;
 public sealed record FreightServiceLevel(string Id, string Name, int? CalendarDays, [property: JsonRequired] decimal Amount, bool IsActive = true);
 public sealed record FreightCarrier(string Id, string Name, IReadOnlyList<FreightServiceLevel> Levels, bool IsActive = true);
 
-/// <summary>Demo outbound carrier offerings, not real adapters or a ship-via abstraction.</summary>
+/// <summary>Demo outbound carrier offerings, separate from Ship Via delivery requirements; not real carrier adapters.</summary>
 public static class FreightCatalog
 {
     public const string Key = "Freight:Carriers";

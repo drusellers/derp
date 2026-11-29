@@ -97,6 +97,7 @@ builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout
     .RemoveAllLoggers();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSingleton<ResourceCatalog>();
 // Keep malformed/missing JSON and query values as 400s in Development too.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");

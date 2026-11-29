@@ -1,5 +1,9 @@
 # DERP.CLI
 
+## Shared payment-term starter
+
+`mise run starter:payment-terms` ensures PREPAY and NET30 configuration definitions. `terms create --id <UUID> --code NET30 --description "Net 30" --kind NetDays --days 30` supports retry-safe definition creation; omit `--id` for a generated UUID. Exact replays retain the original definition; changed payloads or duplicate codes are rejected. The starter preserves matching existing codes and never changes customer/vendor defaults. `starter:v23` applies Rebecca (0002) NET30 / $500 separately through company loading. See [payment-terms starter](../../../test-data/payment-terms/README.md).
+
 ## Accounting periods
 
 Use an explicit connection and audit actor, as for other writes:
@@ -313,6 +317,16 @@ No reservations or automatic buying.
 
 After `mise run init`, compose `mise run starter:v23 ::: starter:tax` (Mise requires
 `:::` between tasks). See [demo layers](../../../test-data/README.md).
+
+`sales order quote-freight <order-id> --ship-via standard --origin MAIN --ship-to MAIN --ship-date 2026-01-01 --command-id <UUID>` routes to the cheapest eligible active demo offering. Do not combine `--ship-via` with `--carrier`/`--service`.
+
+`sales freight-settings save-ship-via --file <SaveShipViaCatalog.json|->` saves `{expectedVersion,policies,defaultShipViaId}` through authorized/audited scoped configuration; `starter:ship-via` supplies Standard, Two Day and Next Day. See [Ship Via](../../../docs/ship-via.md).
+
+`sales freight-settings show [--environment <scope>]` returns the freight settings fingerprint.
+`sales freight-settings save-catalog --file <SaveFreightCatalog.json|-> [--environment <scope>]`
+saves `expectedVersion`, `carriers` and `defaultServiceId` through the authorized/audited
+freight settings boundary, preserving the origin warehouse. `mise run starter:carriers`
+uses this to persist Demo Express/Postal; reruns replace the catalog/default service.
 
 `sales tax-settings show [--environment <scope>]` returns a rate-section fingerprint.
 `sales tax-settings save-rates --file <SaveTaxRates.json|-> [--environment <scope>]`

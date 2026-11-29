@@ -117,7 +117,7 @@ See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
 
 ## Warehouses
 
-`DERP.Warehouse` owns the flat inventory warehouse master in `warehouse.warehouses`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; warehouse hierarchies remain deferred. See [DERP.Warehouse](src/supply-chain/DERP.Warehouse/README.md).
+`DERP.Warehouse` owns the flat inventory warehouse master in `warehouse.warehouses`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; warehouse hierarchies remain deferred. See [DERP.Warehouse](src/master-data/DERP.Warehouse/README.md).
 
 ## Stock
 

@@ -14,6 +14,7 @@ public sealed partial class CliApp
     }
     private void AddSalesTaxCommands(Command sales, Command orders, SalesCliOptions options)
     {
+        AddFreightSettingsCommands(sales);
         var taxSettings = new Command("tax-settings", "Read/save simulated tax rates; does not change customer exemptions.");
         foreach (var verb in new[] { "show", "save-rates" })
         {
@@ -64,6 +65,7 @@ public sealed partial class CliApp
             var freight = new Option<decimal>("--shipping") { Required = true };
             var origin = new Option<string?>("--origin") { Description = "Warehouse code; omitted uses freight setup." };
             var service = new Option<string?>("--service");
+            var shipVia = new Option<string?>("--ship-via") { Description = "Ship Via ID; automatically routes to the cheapest eligible demo offering. Cannot combine with --service or --carrier." };
             var carrier = new Option<string?>("--carrier") { Description = "Optional carrier ID; must own the selected service level." };
             var shipDate = new Option<DateOnly?>("--ship-date");
             var readOnly = verb is "tax" or "freight";
@@ -72,7 +74,7 @@ public sealed partial class CliApp
             if (verb == "quote-freight")
             {
                 command.Options.Add(ship); command.Options.Add(bill);
-                command.Options.Add(origin); command.Options.Add(service); command.Options.Add(carrier); command.Options.Add(shipDate);
+                command.Options.Add(shipVia); command.Options.Add(origin); command.Options.Add(service); command.Options.Add(carrier); command.Options.Add(shipDate);
             }
             if (verb == "delivery") { command.Options.Add(ship); command.Options.Add(bill); command.Options.Add(freight); }
             BindSales(command, options, !readOnly, async (s, p, ct) =>
@@ -98,10 +100,13 @@ public sealed partial class CliApp
                     var originId = p.GetValue(origin) is { } codeValue ? await s.WarehouseFacility(codeValue, ct)
                         : prior?.OriginWarehouseId ?? (Guid.TryParse(await s.Setting(DERP.OrderToCash.FreightOptions.OriginKey, options, p, ct), out var configured)
                             ? configured : throw new ArgumentException("Configure a default origin or supply --origin."));
+                    var shipViaId = p.GetValue(shipVia);
+                    if (shipViaId is not null && (p.GetValue(service) is not null || p.GetValue(carrier) is not null))
+                        throw new ArgumentException("Choose --ship-via or --service/--carrier, not both.");
                     var serviceId = p.GetValue(service) ?? prior?.ServiceId ?? await s.Setting(DERP.OrderToCash.FreightOptions.ServiceKey, options, p, ct)
                         ?? DERP.OrderToCash.SimulatedFreightProvider.DefaultService;
                     return new(await s.Workflow.QuoteOrderFreight(Nonempty(p.GetValue(commandId)), orderId, originId, shipId, billId,
-                        serviceId, p.GetValue(shipDate) ?? prior?.PlannedShipDate ?? DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime), ct, p.GetValue(carrier)));
+                        shipViaId is null ? serviceId : "", p.GetValue(shipDate) ?? prior?.PlannedShipDate ?? DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime), ct, p.GetValue(carrier), shipViaId));
                 }
                 return new(await s.Workflow.SetOrderDelivery(Nonempty(p.GetValue(commandId)), orderId, shipId, billId, p.GetValue(freight), ct));
             });

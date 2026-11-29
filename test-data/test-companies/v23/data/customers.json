@@ -13,8 +13,8 @@
     },
     {
       "number": "0002",
-      "paymentTermCode": "PREPAY",
-      "creditLimit": 0,
+      "paymentTermCode": "NET30",
+      "creditLimit": 500,
       "name": "Rebecca Jackson",
       "contactName": "Rebecca Jackson",
       "email": "rebecca@example.com",
