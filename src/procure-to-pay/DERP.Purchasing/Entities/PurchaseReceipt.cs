@@ -19,23 +19,29 @@ public sealed class PurchaseReceipt : Entity<Guid>
     public Guid JournalEntryId { get; private set; }
     public decimal Total { get; private set; }
     public IReadOnlyCollection<PurchaseReceiptLine> Lines => lines.AsReadOnly();
-    public void AddLine(Guid orderLineId, Guid itemId, Guid locationId, Guid movementId, string description,
+
+    public PurchaseReceiptLine AddLine(Guid orderLineId, Guid itemId, Guid warehouseId, string description,
         string stockingUnit, decimal quantity, decimal unitCost)
     {
-        var line = new PurchaseReceiptLine(Id, orderLineId, itemId, locationId, movementId, description, stockingUnit, quantity, unitCost);
+        if (lines.Any(l => l.PurchaseOrderLineId == orderLineId))
+            throw new InvalidOperationException("Receive each PO line once per receipt; split physical quantities underneath that line.");
+        var line = new PurchaseReceiptLine(Id, orderLineId, itemId, warehouseId, description, stockingUnit, quantity, unitCost);
         var total = checked(Total + line.Amount);
         if (total > 99999999999999999.99m) throw new ArgumentOutOfRangeException(nameof(quantity));
         lines.Add(line); Total = total;
+        return line;
     }
 }
 
+/// <summary>Commercial receipt grain: one extension/rounding and invoice-match target per PO line.</summary>
 public sealed class PurchaseReceiptLine : Entity<Guid>
 {
+    private readonly List<PurchaseReceiptBin> bins = [];
     private PurchaseReceiptLine() { }
-    internal PurchaseReceiptLine(Guid receiptId, Guid orderLineId, Guid itemId, Guid locationId, Guid movementId,
+    internal PurchaseReceiptLine(Guid receiptId, Guid orderLineId, Guid itemId, Guid warehouseId,
         string description, string unit, decimal quantity, decimal unitCost)
     {
-        if (new[] { receiptId, orderLineId, itemId, locationId, movementId }.Contains(Guid.Empty)
+        if (new[] { receiptId, orderLineId, itemId, warehouseId }.Contains(Guid.Empty)
             || string.IsNullOrWhiteSpace(description) || description.Length > 200 || string.IsNullOrWhiteSpace(unit) || unit.Length > 20
             || quantity <= 0 || quantity > 999999999999999.9999m || decimal.Round(quantity, 4) != quantity
             || unitCost < 0 || unitCost > 999999999999999.9999m || decimal.Round(unitCost, 4) != unitCost)
@@ -43,17 +49,51 @@ public sealed class PurchaseReceiptLine : Entity<Guid>
         var amount = decimal.Round(checked(quantity * unitCost), 2, MidpointRounding.AwayFromZero);
         if (amount > 99999999999999999.99m) throw new ArgumentOutOfRangeException(nameof(unitCost));
         Id = Guid.NewGuid(); PurchaseReceiptId = receiptId; PurchaseOrderLineId = orderLineId;
-        ItemId = itemId; LocationId = locationId; StockMovementId = movementId; Description = description;
+        ItemId = itemId; WarehouseId = warehouseId; Description = description;
         StockingUnit = unit; Quantity = quantity; UnitCost = unitCost; Amount = amount;
     }
     public Guid PurchaseReceiptId { get; private set; }
     public Guid PurchaseOrderLineId { get; private set; }
     public Guid ItemId { get; private set; }
-    public Guid LocationId { get; private set; }
-    public Guid StockMovementId { get; private set; }
+    public Guid WarehouseId { get; private set; }
     public string Description { get; private set; } = "";
     public string StockingUnit { get; private set; } = "";
     public decimal Quantity { get; private set; }
     public decimal UnitCost { get; private set; }
     public decimal Amount { get; private set; }
+    public IReadOnlyCollection<PurchaseReceiptBin> Bins => bins.AsReadOnly();
+
+    public void AddBin(Guid binId, Guid movementId, decimal quantity, string warehouseCode, string binCode, string binName)
+    {
+        if (bins.Any(b => b.BinId == binId)) throw new InvalidOperationException("Select a receipt line/bin pair once.");
+        if (quantity > Quantity - bins.Sum(b => b.Quantity)) throw new InvalidOperationException("Bin quantities exceed the commercial receipt line.");
+        bins.Add(new PurchaseReceiptBin(Id, WarehouseId, binId, movementId, quantity, warehouseCode, binCode, binName));
+    }
+}
+
+/// <summary>Physical receipt detail: a bin quantity and immutable Stock movement, not a second accrual line.</summary>
+public sealed class PurchaseReceiptBin : Entity<Guid>
+{
+    private PurchaseReceiptBin() { }
+    internal PurchaseReceiptBin(Guid lineId, Guid warehouseId, Guid binId, Guid movementId, decimal quantity,
+        string warehouseCode, string binCode, string binName)
+    {
+        if (new[] { lineId, warehouseId, binId, movementId }.Contains(Guid.Empty)
+            || quantity <= 0 || quantity > 999999999999999.9999m || decimal.Round(quantity, 4) != quantity
+            || string.IsNullOrWhiteSpace(warehouseCode) || warehouseCode.Length > 50
+            || string.IsNullOrWhiteSpace(binCode) || binCode.Length > 50
+            || string.IsNullOrWhiteSpace(binName) || binName.Length > 200)
+            throw new ArgumentException("Invalid receipt bin quantity, links or snapshots.");
+        Id = Guid.NewGuid(); PurchaseReceiptLineId = lineId; WarehouseId = warehouseId;
+        BinId = binId; StockMovementId = movementId; Quantity = quantity;
+        WarehouseCode = warehouseCode; BinCode = binCode; BinName = binName;
+    }
+    public Guid PurchaseReceiptLineId { get; private set; }
+    public Guid WarehouseId { get; private set; }
+    public Guid BinId { get; private set; }
+    public Guid StockMovementId { get; private set; }
+    public decimal Quantity { get; private set; }
+    public string WarehouseCode { get; private set; } = "";
+    public string BinCode { get; private set; } = "";
+    public string BinName { get; private set; } = "";
 }

@@ -1,7 +1,7 @@
 using DERP.Abstractions;
 using DERP.GL;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Migrations;
 using DERP.Payables;
 using DERP.Purchasing;
@@ -29,7 +29,7 @@ public sealed partial class PurchasingAccountingTests
     private PurchasingAccounts accounts = null!;
     private Vendor vendor = null!;
     private Item item = null!;
-    private Location location = null!;
+    private WarehouseFacility warehouse = null!;
     private PurchaseOrder order = null!;
     private Guid lineId;
     private PayablesDbContext Ap => contexts.OfType<PayablesDbContext>().Single();
@@ -54,8 +54,8 @@ public sealed partial class PurchasingAccountingTests
         var vendors = contexts.OfType<VendorsDbContext>().Single(); vendors.Add(vendor); await vendors.SaveChangesAsync();
         item = new Item("Original item", 999m, stockingUnit: "KG");
         var inventory = contexts.OfType<InventoryDbContext>().Single(); inventory.Add(item); await inventory.SaveChangesAsync();
-        location = new Location("Main warehouse");
-        var locations = contexts.OfType<LocationsDbContext>().Single(); locations.Add(location); await locations.SaveChangesAsync();
+        warehouse = new WarehouseFacility("Main warehouse");
+        var warehouses = contexts.OfType<WarehouseDbContext>().Single(); warehouses.Add(warehouse); await warehouses.SaveChangesAsync();
         var inventoryAccount = new Account("1200","Inventory",AccountType.Asset);
         var accrual = new Account("2100","Received not invoiced",AccountType.Liability);
         var ap = new Account("2000","AP",AccountType.Liability);
@@ -72,7 +72,8 @@ public sealed partial class PurchasingAccountingTests
         order = await workflow.CreatePurchaseOrder(Guid.NewGuid(),vendor.Id,Date);
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(),order.Id,item.Id,10,5);
         lineId = (await workflow.OrderLineage(order.Id)).Lines.Single().OrderLineId;
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(),order.Id);
+        var submitted = await workflow.SubmitPurchaseOrder(Guid.NewGuid(), order.Id);
+        await workflow.ApprovePurchaseOrder(Guid.NewGuid(), order.Id, submitted.OrderVersion, submitted.Id);
     }
     private PurchasingAccounting Make(IOperationAuthorizer? authorizer = null, string actor = "purchase-test", PurchasingAccounts? configuration = null) =>
         new(source,configuration ?? accounts,new FixedTime(),new Actor(actor),authorizer ?? new Allow());
@@ -90,7 +91,22 @@ public sealed partial class PurchasingAccountingTests
             await using var cmd = new NpgsqlCommand($"DROP DATABASE \"{databaseName}\" WITH (FORCE)",admin); await cmd.ExecuteNonQueryAsync(); await admin.DisposeAsync();
         }
     }
-    private Task<PurchaseReceipt> Receive(decimal quantity = 10, DateOnly? date = null) => workflow.ReceivePurchaseOrder(Guid.NewGuid(),order.Id,date ?? Date,[new(lineId,location.Id,quantity)]);
+    private readonly SemaphoreSlim receiptScheduleLock = new(1, 1);
+    private async Task EnsureReceiptSchedule()
+    {
+        await receiptScheduleLock.WaitAsync();
+        try
+        {
+            if (!await Po.LineSchedules.AnyAsync(s => s.Id == lineId))
+                await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, warehouse.Id, Date);
+        }
+        finally { receiptScheduleLock.Release(); }
+    }
+    private async Task<PurchaseReceipt> Receive(decimal quantity = 10, DateOnly? date = null)
+    {
+        await EnsureReceiptSchedule();
+        return await workflow.ReceivePurchaseOrder(Guid.NewGuid(), order.Id, date ?? Date, [new(lineId, warehouse.DefaultBinId, quantity)]);
+    }
     private Task<Invoice> Prepare(string number = "V-001", IReadOnlyDictionary<Guid,decimal>? quantities = null) => workflow.PrepareVendorInvoice(Guid.NewGuid(),order.Id,number,Date,Date.AddDays(30),quantities);
     private async Task<Payment> Pay(decimal amount = 20, DateOnly? date = null)
     {
@@ -108,7 +124,7 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(receipt.CreatedBy,Is.EqualTo("purchase-test"));
         Assert.That(receipt.CreatedAt,Is.EqualTo(Now));
         var movement = await Stock.Movements.SingleAsync();
-        Assert.That(movement.Id,Is.EqualTo(receipt.Lines.Single().StockMovementId));
+        Assert.That(movement.Id,Is.EqualTo(receipt.Lines.Single().Bins.Single().StockMovementId));
         Assert.That(movement.Quantity,Is.EqualTo(10));
         Assert.That(movement.StockingUnit,Is.EqualTo("KG"));
         Assert.That((await workflow.ReconcileReceiving(Date)).Subledger,Is.EqualTo(50));
@@ -176,13 +192,14 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Replays_are_actor_and_request_bound_including_null_remaining_selections()
     {
+        await EnsureReceiptSchedule();
         var receiptId = Guid.NewGuid();
-        var receipt = await workflow.ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,location.Id,4)]);
-        var replay = await workflow.ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,location.Id,4.0000m)]);
+        var receipt = await workflow.ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,warehouse.DefaultBinId,4)]);
+        var replay = await workflow.ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,warehouse.DefaultBinId,4.0000m)]);
         Assert.That(replay.Id,Is.EqualTo(receipt.Id));
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,location.Id,5)]));
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await Make(actor:"another").ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,location.Id,4)]));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Make(new Deny("Receipt")).ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,location.Id,4)]));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,warehouse.DefaultBinId,5)]));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await Make(actor:"another").ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,warehouse.DefaultBinId,4)]));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Make(new Deny("Receipt")).ReceivePurchaseOrder(receiptId,order.Id,Date,[new(lineId,warehouse.DefaultBinId,4)]));
         var invoiceId = Guid.NewGuid();
         var invoice = await workflow.PrepareVendorInvoice(invoiceId,order.Id,"V-001",Date,Date);
         await Receive(6);
@@ -224,11 +241,11 @@ public sealed partial class PurchasingAccountingTests
     {
         Assert.ThrowsAsync<OperationBlockedException>(async () => await Prepare());
         Assert.ThrowsAsync<OperationBlockedException>(async () => await Receive(date:Date.AddDays(-1)));
-        var locations = contexts.OfType<LocationsDbContext>().Single(); location.Deactivate(); await locations.SaveChangesAsync();
+        var warehouses = contexts.OfType<WarehouseDbContext>().Single(); warehouse.Deactivate(); await warehouses.SaveChangesAsync();
         Assert.ThrowsAsync<OperationBlockedException>(async () => await Receive());
-        location.Activate(); await locations.SaveChangesAsync();
+        warehouse.Activate(); await warehouses.SaveChangesAsync();
         var invalid = Make(configuration:accounts with { Inventory = accounts.Cash });
-        Assert.ThrowsAsync<OperationBlockedException>(async () => await invalid.ReceivePurchaseOrder(Guid.NewGuid(),order.Id,Date,[new(lineId,location.Id,1)]));
+        Assert.ThrowsAsync<OperationBlockedException>(async () => await invalid.ReceivePurchaseOrder(Guid.NewGuid(),order.Id,Date,[new(lineId,warehouse.DefaultBinId,1)]));
         Assert.That(await Stock.Movements.CountAsync(),Is.Zero);
         await Receive(date:Date.AddDays(1));
         var invoice = await Prepare();

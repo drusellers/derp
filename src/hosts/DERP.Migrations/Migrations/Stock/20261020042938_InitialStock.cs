@@ -22,8 +22,8 @@ namespace DERP.Migrations.Migrations.Stock
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     kind = table.Column<int>(type: "integer", nullable: false),
                     item_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    source_location_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    destination_location_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    source_bin_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    destination_bin_id = table.Column<Guid>(type: "uuid", nullable: true),
                     quantity = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
                     movement_date = table.Column<DateOnly>(type: "date", nullable: false),
                     reason = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
@@ -42,7 +42,7 @@ namespace DERP.Migrations.Migrations.Stock
                     table.CheckConstraint("ck_stock_definition", "definition_version = 1");
                     table.CheckConstraint("ck_stock_quantity", "quantity <> 0 AND quantity <> 'NaN'::numeric AND (kind = 2 OR quantity > 0)");
                     table.CheckConstraint("ck_stock_reason", "btrim(reason) <> ''");
-                    table.CheckConstraint("ck_stock_shape", "(kind IN (0, 2) AND source_location_id IS NULL AND destination_location_id IS NOT NULL)\nOR (kind = 1 AND source_location_id IS NOT NULL AND destination_location_id IS NULL)\nOR (kind = 3 AND source_location_id IS NOT NULL AND destination_location_id IS NOT NULL AND source_location_id <> destination_location_id)");
+                    table.CheckConstraint("ck_stock_shape", "(kind IN (0, 2) AND source_bin_id IS NULL AND destination_bin_id IS NOT NULL)\nOR (kind = 1 AND source_bin_id IS NOT NULL AND destination_bin_id IS NULL)\nOR (kind = 3 AND source_bin_id IS NOT NULL AND destination_bin_id IS NOT NULL AND source_bin_id <> destination_bin_id)");
                     table.CheckConstraint("ck_stock_unit", "stocking_unit ~ '^[A-Z0-9][A-Z0-9._-]{0,9}$'");
                     table.ForeignKey(
                         name: "FK_movements_items_item_id",
@@ -52,44 +52,44 @@ namespace DERP.Migrations.Migrations.Stock
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_movements_locations_destination_location_id",
-                        column: x => x.destination_location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_movements_bins_destination_bin_id",
+                        column: x => x.destination_bin_id,
+                        principalSchema: "warehouse",
+                        principalTable: "bins",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_movements_locations_source_location_id",
-                        column: x => x.source_location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_movements_bins_source_bin_id",
+                        column: x => x.source_bin_id,
+                        principalSchema: "warehouse",
+                        principalTable: "bins",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_movements_destination_location_id",
+                name: "IX_movements_destination_bin_id",
                 schema: "stock",
                 table: "movements",
-                column: "destination_location_id");
+                column: "destination_bin_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_movements_item_id_destination_location_id",
+                name: "IX_movements_item_id_destination_bin_id",
                 schema: "stock",
                 table: "movements",
-                columns: new[] { "item_id", "destination_location_id" });
+                columns: new[] { "item_id", "destination_bin_id" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_movements_item_id_source_location_id",
+                name: "IX_movements_item_id_source_bin_id",
                 schema: "stock",
                 table: "movements",
-                columns: new[] { "item_id", "source_location_id" });
+                columns: new[] { "item_id", "source_bin_id" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_movements_source_location_id",
+                name: "IX_movements_source_bin_id",
                 schema: "stock",
                 table: "movements",
-                column: "source_location_id");
+                column: "source_bin_id");
 
             migrationBuilder.Sql("""
                 CREATE FUNCTION stock.retain_movements() RETURNS trigger LANGUAGE plpgsql AS $$

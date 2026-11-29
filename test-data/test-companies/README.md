@@ -24,7 +24,7 @@ JSON is intentionally jq-friendly: UTF-8, two-space indentation, camelCase prope
 | `customers` / `customers.json` | Object with `items` array | `number`, `name` (strings), `isActive` (boolean) |
 | `vendors` / `vendors.json` | Object with `items` array | Same as customers |
 | `items` / `items.json` | Object with `items` array | `number`, `name`, `stockingUnit` (strings), `standardPrice` (number) |
-| `locations` / `locations.json` | Object with `items` array | `code`, `name` (strings), `isActive` (boolean) |
+| `warehouses` / `warehouses.json` | Object with `items` array | `code`, `name` (strings), `isActive` (boolean) |
 | `accounts` / `accounts.json` | Object with `items` array | `number`, `name`, `type` (strings), `isActive` (boolean) |
 | `postingAccounts` / `posting-accounts.json` | Object | `orderToCash`, `procureToPay` (objects described below) |
 | `supplierItems` / `supplier-items.json` | Object with `items` array | `vendorNumber`, `itemNumber`, `vendorItemNumber` (strings), `leadTimeDays` (integer), `unitPrice` (number); optional `isPreferred` (boolean) |
@@ -33,7 +33,7 @@ Customer/vendor optional fields: `contactName`, `email`, `phone` (string or null
 
 ### Field constraints and identity
 
-- Master numbers and location codes are unique within their collection, uppercase ASCII matching `^[A-Z0-9][A-Z0-9._-]{0,49}$`. Names are nonblank, trimmed, at most 200 characters. Customer/vendor contact names are at most 200, emails 320, phones 50 characters. Use synthetic contacts and reserved example domains.
+- Master numbers and warehouse codes are unique within their collection, uppercase ASCII matching `^[A-Z0-9][A-Z0-9._-]{0,49}$`. Names are nonblank, trimmed, at most 200 characters. Customer/vendor contact names are at most 200, emails 320, phones 50 characters. Use synthetic contacts and reserved example domains.
 - Account numbers are unique nonblank trimmed strings of at most 50 characters (GL does not impose the master-number character rule). `type` is exactly `Asset`, `Liability`, `Equity`, `Revenue` or `Expense`.
 - `standardPrice` is a nonnegative selling-price default fitting numeric(19,4), at most 999999999999999.9999 with at most four decimal places. It is **not purchase cost or inventory valuation**. The loader validates raw number tokens exactly before decimal persistence, without binary floating-point arithmetic.
 - `stockingUnit` matches `^[A-Z0-9][A-Z0-9._-]{0,9}$` and is immutable after creation. v23 uses `EA`; separate size/color combinations are separate items, not a new variants subsystem. Items have no active flag.
@@ -115,13 +115,13 @@ done
 jq -e '.items | length == (map(.number) | unique | length)' "$D/customers.json"
 jq -e '.items | length == (map(.number) | unique | length)' "$D/vendors.json"
 jq -e '.items | length == (map(.number) | unique | length)' "$D/accounts.json"
-jq -e '.items | length == (map(.code) | unique | length)' "$D/locations.json"
+jq -e '.items | length == (map(.code) | unique | length)' "$D/warehouses.json"
 jq -e '.items | length == 12 and
   length == (map(.number) | unique | length) and
   all(.[]; .stockingUnit == "EA" and
     (.standardPrice | type == "number" and . >= 0 and
       . <= 999999999999999.9999 and (. * 10000 | round) == (. * 10000)))' "$D/items.json"
-jq -e '.items | all(.[]; .isActive | type == "boolean")' "$D/customers.json" "$D/vendors.json" "$D/locations.json"
+jq -e '.items | all(.[]; .isActive | type == "boolean")' "$D/customers.json" "$D/vendors.json" "$D/warehouses.json"
 jq -e '.items | all(.[]; (.isActive | type == "boolean") and
   (.type | IN("Asset", "Liability", "Equity", "Revenue", "Expense")))' "$D/accounts.json"
 

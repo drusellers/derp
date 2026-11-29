@@ -5,7 +5,7 @@ using DERP.Customers;
 using DERP.Data;
 using DERP.GL;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Purchasing;
 using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +22,7 @@ internal sealed class LoadSession : IAsyncDisposable
     public CustomersDbContext Customers { get; }
     public VendorsDbContext Vendors { get; }
     public InventoryDbContext Items { get; }
-    public LocationsDbContext Locations { get; }
+    public WarehouseDbContext Warehouses { get; }
     public GlDbContext Gl { get; }
     public ConfigurationDbContext Configuration { get; }
     public PurchasingDbContext Purchasing { get; }
@@ -38,12 +38,12 @@ internal sealed class LoadSession : IAsyncDisposable
         DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>()
             .UseNpgsql(connection, pg => pg.UseParadeDb()).AddInterceptors(interceptors.Append(audit)).Options;
         Customers = new(Options<CustomersDbContext>()); Vendors = new(Options<VendorsDbContext>());
-        Items = new(Options<InventoryDbContext>()); Locations = new(Options<LocationsDbContext>());
+        Items = new(Options<InventoryDbContext>()); Warehouses = new(Options<WarehouseDbContext>());
         Gl = new(Options<GlDbContext>()); Configuration = new(Options<ConfigurationDbContext>());
         Purchasing = new(Options<PurchasingDbContext>());
         Receivables = new(Options<DERP.Receivables.ReceivablesDbContext>());
         Payables = new(Options<DERP.Payables.PayablesDbContext>());
-        contexts = [Customers, Vendors, Items, Locations, Gl, Configuration, Purchasing, Receivables, Payables];
+        contexts = [Customers, Vendors, Items, Warehouses, Gl, Configuration, Purchasing, Receivables, Payables];
     }
     public static async Task<LoadSession> Open(NpgsqlDataSource source, TimeProvider clock, ICurrentActor actor,
         bool preview, IEnumerable<IInterceptor> interceptors, CancellationToken ct)
@@ -110,7 +110,7 @@ internal sealed class LoadSession : IAsyncDisposable
 
 /// <summary>One batched target snapshot per attempt. No per-record database lookups during planning.</summary>
 internal sealed record TargetSnapshot(RecordResolver<Customer> Customers, RecordResolver<Vendor> Vendors,
-    RecordResolver<Item> Items, RecordResolver<Location> Locations, RecordResolver<Account> Accounts,
+    RecordResolver<Item> Items, RecordResolver<WarehouseFacility> Warehouses, RecordResolver<Account> Accounts,
     IReadOnlyDictionary<(Guid Vendor, Guid Item), SupplierItem> Suppliers, IReadOnlyList<ConfigurationEntry> Configuration)
 {
     public IReadOnlyDictionary<string, DERP.PaymentTerms.PaymentTerm> Terms { get; init; } = new Dictionary<string, DERP.PaymentTerms.PaymentTerm>();
@@ -126,19 +126,19 @@ internal sealed record TargetSnapshot(RecordResolver<Customer> Customers, Record
         var customerKeys = data.Customers.Select(c => c.Number).ToArray();
         var vendorKeys = data.Vendors.Select(c => c.Number).ToArray();
         var itemKeys = data.Items.Select(c => c.Number).ToArray();
-        var locationKeys = data.Locations.Select(c => c.Code).ToArray();
+        var locationKeys = data.Warehouses.Select(c => c.Code).ToArray();
         var accountKeys = data.Accounts.Select(c => c.Number).Concat(config.Select(c => c.Value)).Distinct().ToArray();
         var customers = await s.Customers.Customers.Where(c => customerKeys.Contains(c.Number)).ToListAsync(ct);
         var vendors = await s.Vendors.Vendors.Where(c => vendorKeys.Contains(c.Number)).ToListAsync(ct);
         var items = await s.Items.Items.Where(c => itemKeys.Contains(c.Number)).ToListAsync(ct);
-        var locations = await s.Locations.Locations.Where(c => locationKeys.Contains(c.Code)).ToListAsync(ct);
+        var warehouses = await s.Warehouses.Warehouses.Include(w => w.Bins).Where(c => locationKeys.Contains(c.Code)).ToListAsync(ct);
         var accounts = await s.Gl.Accounts.Where(c => accountKeys.Contains(c.Number)).ToListAsync(ct);
         var vendorIds = vendors.Select(v => v.Id).ToArray();
         var itemIds = items.Select(i => i.Id).ToArray();
         var suppliers = await s.Purchasing.SupplierItems.AsNoTracking()
             .Where(l => vendorIds.Contains(l.VendorId) && itemIds.Contains(l.ItemId)).ToListAsync(ct);
         return new(new(customers, c => c.Number), new(vendors, v => v.Number), new(items, i => i.Number),
-            new(locations, l => l.Code), new(accounts, a => a.Number),
+            new(warehouses, l => l.Code), new(accounts, a => a.Number),
             suppliers.ToDictionary(l => (l.VendorId, l.ItemId)), config)
         {
             Terms = await s.Receivables.Set<DERP.PaymentTerms.PaymentTerm>().AsNoTracking().ToDictionaryAsync(t => t.Code, ct),

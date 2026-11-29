@@ -5,14 +5,14 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Planning.Proposals;
 
 public sealed class DetailsModel(PurchaseProposalOperations proposals,
-    DERP.Inventory.InventoryDbContext items, DERP.Locations.LocationsDbContext locations,
+    DERP.Inventory.InventoryDbContext items, DERP.Warehouse.WarehouseDbContext warehouses,
     DERP.Sales.SalesDbContext sales, DERP.Purchasing.PurchasingDbContext purchasing) : WritePageModel
 {
     public ProposalDetail? Detail { get; private set; }
     public string? ItemNumber { get; private set; }
     public string? ItemLabel { get; private set; }
-    public string? LocationCode { get; private set; }
-    public string? LocationLabel { get; private set; }
+    public string? WarehouseCode { get; private set; }
+    public string? WarehouseLabel { get; private set; }
     public IReadOnlyDictionary<Guid, string> SalesNumbers { get; private set; } = new Dictionary<Guid, string>();
     public IReadOnlyDictionary<Guid, int> SalesLines { get; private set; } = new Dictionary<Guid, int>();
     public IReadOnlyDictionary<Guid, string> PurchaseNumbers { get; private set; } = new Dictionary<Guid, string>();
@@ -34,10 +34,10 @@ public sealed class DetailsModel(PurchaseProposalOperations proposals,
                 .Select(i => new { i.Number, i.Name }).SingleOrDefaultAsync(ct);
             ItemNumber = item?.Number;
             ItemLabel = item is null ? null : item.Number + " · " + item.Name;
-            var location = await locations.Locations.AsNoTracking().Where(l => l.Id == p.LocationId)
+            var warehouse = await warehouses.Warehouses.AsNoTracking().Where(l => l.Id == p.WarehouseId)
                 .Select(l => new { l.Code, l.Name }).SingleOrDefaultAsync(ct);
-            LocationCode = location?.Code;
-            LocationLabel = location is null ? null : location.Code + " · " + location.Name;
+            WarehouseCode = warehouse?.Code;
+            WarehouseLabel = warehouse is null ? null : warehouse.Code + " · " + warehouse.Name;
             var salesIds = p.Coverage().Select(c => c.OrderId).Distinct().ToArray();
             var orders = await sales.SalesOrders.AsNoTracking().Where(o => salesIds.Contains(o.Id))
                 .Select(o => new { o.Id, o.Number, Lines = o.Lines.Select(l => new { l.Id, l.LineNumber }).ToArray() }).ToListAsync(ct);

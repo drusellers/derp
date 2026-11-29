@@ -18,7 +18,7 @@ public sealed class SalesOrderFreightCalculation : Entity<Guid>
             || (days is { } duration && estimatedDeliveryDate != plannedShipDate.AddDays(duration))
             || (carrierId is null) != (carrierName is null))
             throw new ArgumentException("Invalid freight receipt.");
-        Id = id; SalesOrderId = orderId; OriginLocationId = originId; DestinationId = destinationId;
+        Id = id; SalesOrderId = orderId; OriginWarehouseId = originId; DestinationId = destinationId;
         Provider = provider; ProviderVersion = providerVersion; ServiceId = serviceId; ServiceName = serviceName;
         CalendarDays = days; Amount = amount; PlannedShipDate = plannedShipDate; EstimatedDeliveryDate = estimatedDeliveryDate;
         CarrierId = carrierId; CarrierName = carrierName;
@@ -26,7 +26,7 @@ public sealed class SalesOrderFreightCalculation : Entity<Guid>
         DestinationAddressJson = destinationAddress; RequestJson = request; ResponseJson = response;
     }
     public Guid SalesOrderId { get; private set; }
-    public Guid OriginLocationId { get; private set; }
+    public Guid OriginWarehouseId { get; private set; }
     public Guid DestinationId { get; private set; }
     public string Provider { get; private set; } = "";
     public string ProviderVersion { get; private set; } = "";

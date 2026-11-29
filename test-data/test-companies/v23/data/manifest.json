@@ -20,8 +20,8 @@
       "path": "items.json"
     },
     {
-      "type": "locations",
-      "path": "locations.json"
+      "type": "warehouses",
+      "path": "warehouses.json"
     },
     {
       "type": "accounts",

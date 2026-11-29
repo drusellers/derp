@@ -80,6 +80,33 @@ public sealed partial class CliApp
             orders.Subcommands.Add(command);
         }
 
+
+        foreach (var verb in new[] { "approve", "return", "withdraw" })
+        {
+            var id = new Argument<Guid>("order-id");
+            var commandId = CallerId("--command-id");
+            var version = CallerId("--version");
+            var submission = CallerId("--submission");
+            var reason = Required("--reason", "Reason for returning the submitted order, up to 1000 characters.");
+            var command = new Command(verb, "Review an exact pending submission. Self-approval is allowed.") { id, commandId, version, submission };
+            if (verb == "return") command.Options.Add(reason);
+            BindPurchasing(command, options, true, async (s, p, ct) =>
+            {
+                var order = await s.Order(p.GetValue(id), ct);
+                var caller = Nonempty(p.GetValue(commandId));
+                var expected = Nonempty(p.GetValue(version));
+                var pending = Nonempty(p.GetValue(submission));
+                var result = verb switch
+                {
+                    "approve" => await s.Workflow.ApprovePurchaseOrder(caller, order.Id, expected, pending, ct),
+                    "return" => await s.Workflow.ReturnPurchaseOrder(caller, order.Id, expected, pending, p.GetValue(reason)!, ct),
+                    _ => await s.Workflow.WithdrawPurchaseOrder(caller, order.Id, expected, pending, ct)
+                };
+                return new(result);
+            });
+            orders.Subcommands.Add(command);
+        }
+
         foreach (var verb in new[] { "submit", "revise", "cancel", "close" })
         {
             var id = new Argument<Guid>("order-id");
@@ -127,7 +154,7 @@ public sealed partial class CliApp
         var receiptLookup = new Argument<Guid>("receipt-id");
         var showReceipt = new Command("show", "Show retained receipt lines, Stock movement IDs and accrual journal.") { receiptLookup };
         BindPurchasing(showReceipt, options, false, async (s, p, ct) => new(
-            await s.Po.Receipts.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == Nonempty(p.GetValue(receiptLookup)), ct)
+            await s.Po.Receipts.AsNoTracking().Include(r => r.Lines).ThenInclude(l => l.Bins).SingleOrDefaultAsync(r => r.Id == Nonempty(p.GetValue(receiptLookup)), ct)
             ?? throw new KeyNotFoundException("Purchase receipt was not found.")));
         receiptGroup.Subcommands.Add(showReceipt);
         group.Subcommands.Add(receiptGroup);

@@ -10,10 +10,10 @@
         const requested = Number(quantity.value);
         if (requested > 0 && Number.isFinite(requested)) {
             if (!facts.atpNow) promise = "ATP unknown: schedule outstanding sales demand first.";
-            else if (Number(facts.atpNow) >= requested) promise = "Requested quantity is available to promise now across active locations.";
+            else if (Number(facts.atpNow) >= requested) promise = "Requested quantity is available to promise now across active warehouses.";
             else {
                 const date = (JSON.parse(facts.atpDates || "null") ?? []).find(d => d.Quantity >= requested);
-                promise = date ? `Requested quantity is expected to be available after receipt on ${date.Date} across active locations.`
+                promise = date ? `Requested quantity is expected to be available after receipt on ${date.Date} across active warehouses.`
                     : "Requested quantity is not covered by current stock and eligible incoming purchases.";
             }
         }

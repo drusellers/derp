@@ -14,20 +14,20 @@
 <p class="muted">All quantities are in @Model.Item.StockingUnit. Standard price is a selling reference, not inventory cost.</p>
 
 <h2>Inventory levels</h2>
-<p><a asp-page="/Inventory/Index" asp-route-ItemNumber="@Model.Item.Number">Inventory and buying need across all locations</a></p>
+<p><a asp-page="/Inventory/Index" asp-route-ItemNumber="@Model.Item.Number">Inventory and buying need across all warehouses</a></p>
 <p class="muted">Current posted on-hand across all business dates. Stock is not reserved for the orders below.</p>
 @if (Model.Inventory.Count == 0) { <p>No posted stock movements for this item.</p> }
 else
 {
     <div class="table-scroll"><table>
-        <caption>On-hand inventory by location</caption>
-        <thead><tr><th>Location</th><th>Status</th><th class="number">On hand</th><th>Planning</th></tr></thead>
+        <caption>On-hand inventory by warehouse</caption>
+        <thead><tr><th>Warehouse</th><th>Status</th><th class="number">On hand</th><th>Planning</th></tr></thead>
         <tbody>
         @foreach (var row in Model.Inventory)
         {
-            <tr><td><a asp-page="/MasterData/Locations/Edit" asp-route-id="@row.LocationId">@row.Label</a></td>
+            <tr><td><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@row.WarehouseId">@row.Label</a></td>
                 <td>@(row.IsActive ? "Active" : "Inactive")</td><td class="number">@row.Quantity.ToString("0.####")</td>
-                <td><a asp-page="/Planning/Shortages" asp-route-ItemNumber="@Model.Item.Number" asp-route-LocationCode="@row.Code">Inspect shortages</a></td></tr>
+                <td><a asp-page="/Planning/Shortages" asp-route-ItemNumber="@Model.Item.Number" asp-route-WarehouseCode="@row.Code">Inspect shortages</a></td></tr>
         }
         </tbody>
     </table></div>
@@ -63,13 +63,13 @@ else
     <p>@Model.OpenDemand.ToString("0.####") @Model.Item.StockingUnit remaining across @Model.DemandCount sales order lines.</p>
     <div class="table-scroll"><table>
         <caption>Unshipped accepted sales order lines</caption>
-        <thead><tr><th>Sales order</th><th>Line</th><th>Need date</th><th>Location</th><th class="number">Remaining</th></tr></thead>
+        <thead><tr><th>Sales order</th><th>Line</th><th>Need date</th><th>Warehouse</th><th class="number">Remaining</th></tr></thead>
         <tbody>
         @foreach (var row in Model.Demand)
         {
             <tr><td><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@row.OrderId">@row.Number</a></td><td>@row.Line</td>
                 <td>@(row.NeedDate?.ToString("yyyy-MM-dd") ?? "Schedule needed")</td>
-                <td>@if (row.LocationId is { } location) { <a asp-page="/MasterData/Locations/Edit" asp-route-id="@location">@row.Location</a> } else { <span>Not scheduled</span> }</td>
+                <td>@if (row.WarehouseId is { } warehouse) { <a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@warehouse">@row.WarehouseFacility</a> } else { <span>Not scheduled</span> }</td>
                 <td class="number">@row.Remaining.ToString("0.####")</td></tr>
         }
         </tbody>

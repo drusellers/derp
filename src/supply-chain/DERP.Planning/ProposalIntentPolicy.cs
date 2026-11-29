@@ -1,7 +1,7 @@
 namespace DERP.Planning;
 
 internal sealed record DraftIntent(Guid OrderId, Guid LineId, Guid OrderVersion, decimal Quantity,
-    Guid? LocationId, DateOnly? ExpectedDate, Guid? ScheduleVersion, IReadOnlyList<Guid> Origins);
+    Guid? WarehouseId, DateOnly? ExpectedDate, Guid? ScheduleVersion, IReadOnlyList<Guid> Origins);
 
 internal static class ProposalIntentPolicy
 {
@@ -11,9 +11,9 @@ internal static class ProposalIntentPolicy
         var issues = snapshot.Issues.ToList();
         foreach (var line in drafts)
         {
-            if (line.LocationId != snapshot.LocationId)
+            if (line.WarehouseId != snapshot.WarehouseId)
             {
-                if (line.Origins.Contains(snapshot.LocationId)) issues.Add(new("UnresolvedDraftIntent", line.OrderId, line.LineId, line.Quantity,
+                if (line.Origins.Contains(snapshot.WarehouseId)) issues.Add(new("UnresolvedDraftIntent", line.OrderId, line.LineId, line.Quantity,
                     "Converted draft intent is moved or unscheduled; review it before recommending more purchases."));
                 continue;
             }

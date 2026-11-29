@@ -25,7 +25,7 @@ public sealed class FreightDetailsModel(FreightSettingsOperations settings, IWeb
         }
     }
     [BindProperty] public string ExpectedVersion { get; set; } = "";
-    [BindProperty] public Guid OriginLocationId { get; set; }
+    [BindProperty] public Guid OriginWarehouseId { get; set; }
     [BindProperty] public string ServiceId { get; set; } = SimulatedFreightProvider.DefaultService;
     [BindProperty] public string CatalogDefaultService { get; set; } = SimulatedFreightProvider.DefaultService;
     [BindProperty] public List<CarrierInput> Carriers { get; set; } = [];
@@ -87,7 +87,7 @@ public sealed class FreightDetailsModel(FreightSettingsOperations settings, IWeb
             if (!IsDefaults && !IsRepair && Id != "new" && !Current.Carriers.Any(c => c.Id == Id)) return NotFound();
             if (Current.CatalogError is not null && !IsRepair) return RedirectToPage(new { id = "repair" });
             ExpectedVersion = Current.Version;
-            OriginLocationId = Guid.TryParse(Current.Origin.Value, out var id) ? id : Guid.Empty;
+            OriginWarehouseId = Guid.TryParse(Current.Origin.Value, out var id) ? id : Guid.Empty;
             ServiceId = Current.Service.Value;
             LoadCatalog();
             return Page();
@@ -101,7 +101,7 @@ public sealed class FreightDetailsModel(FreightSettingsOperations settings, IWeb
         {
             foreach (var key in ModelState.Keys.Where(k => k.StartsWith("Carriers[", StringComparison.Ordinal) || k == "CatalogDefaultService").ToArray()) ModelState.Remove(key);
             if (ModelState.IsValid && await TryWriteAsync(() => settings.Save(Scope,
-                new(ExpectedVersion, OriginLocationId, ServiceId), ct)))
+                new(ExpectedVersion, OriginWarehouseId, ServiceId), ct)))
             {
                 SavedMessage = "Freight defaults saved. Existing orders and receipts are unchanged.";
                 return RedirectToPage("/Settings/Freight");
@@ -120,7 +120,7 @@ public sealed class FreightDetailsModel(FreightSettingsOperations settings, IWeb
             Current = await settings.Read(Scope, ct);
             if (!IsRepair && Id != "new" && !Current.Carriers.Any(c => c.Id == Id)) return NotFound();
             if (Current.CatalogError is not null && !IsRepair) return RedirectToPage(new { id = "repair" });
-            ModelState.Remove(nameof(OriginLocationId)); ModelState.Remove(nameof(ServiceId));
+            ModelState.Remove(nameof(OriginWarehouseId)); ModelState.Remove(nameof(ServiceId));
             if (ModelState.IsValid && await TryWriteAsync(() => settings.SaveCatalog(Scope,
                 new(ExpectedVersion, MergeCatalog(), CatalogDefaultService), ct)))
             {

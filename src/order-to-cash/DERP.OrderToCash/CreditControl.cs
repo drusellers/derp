@@ -141,7 +141,7 @@ public sealed partial class SalesAccounting
         var available = !await s.Receivables.OrderFunding.AnyAsync(f => f.ReceiptId == payment.Id, ct)
             && !await s.Receivables.Applications.AnyAsync(a => a.ReceiptId == payment.Id
                 && s.Receivables.Invoices.Any(i => i.Id == a.InvoiceId && i.SalesOrderId != orderId), ct);
-        var evaluation = Decide(verb, ("state", order.Status is OrderStatus.Draft or OrderStatus.Accepted),
+        var evaluation = Decide(verb, ("state", order.Status is OrderStatus.Draft or OrderStatus.Accepted or OrderStatus.PendingApproval),
             ("payment", payment.Status == DocumentStatus.Posted && payment.CustomerId == order.CustomerId),
             ("available", available), ("values", !string.IsNullOrWhiteSpace(method) && method.Length <= 50));
         s.Receivables.Add(new OrderFunding(commandId, orderId, payment.Id, method));

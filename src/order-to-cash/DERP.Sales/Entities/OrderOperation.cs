@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace DERP.Sales;
 
-public enum OrderStatus { Draft, Accepted, Rejected, Cancelled, Closed }
+public enum OrderStatus { Draft = 0, Accepted = 1, Rejected = 2, Cancelled = 3, Closed = 4, PendingApproval = 5 }
 
 /// <summary>Immutable command receipt. Kept with its order, in the same transaction as its effects.</summary>
 public sealed class OrderOperation : Entity<Guid>

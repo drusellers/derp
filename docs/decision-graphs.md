@@ -38,16 +38,18 @@ Mermaid is an initial export format, not the domain model. Consumers can render 
 
 ### Durable document lifecycle
 
-An order has a small lifecycle: `Draft`, `Accepted`, `Rejected`, `Cancelled`, `Closed`.
+An order has a small lifecycle: `Draft`, `PendingApproval`, `Accepted`, `Rejected`, `Cancelled`, `Closed`. See [order approval](order-approvals.md) for the current human-review requirement.
 
 - `CreateOrder` creates a draft.
 - `AddOrderLine` and `ChangeOrderLine` edit drafts.
-- `SubmitOrder` evaluates acceptance and either accepts or rejects the draft.
+- `SubmitOrder` validates and freezes the draft in PendingApproval; invalid submissions remain Draft.
+- `ApproveOrder` rechecks current policy and explicitly accepts the pending revision.
+- `ReturnOrder` requires a reason and returns pending content for changes; `WithdrawOrder` returns it to Draft.
 - `ReviseOrder` explicitly returns a rejected order to draft before editing.
 - `CancelOrder` withdraws draft/rejected/accepted intent, provided no non-cancelled invoices or posted shipments exist.
 - `CloseOrder` finishes an accepted order when all quantities have been posted to invoices and shipped, and no draft invoice remains. Payment is not required.
 
-Do not persist a `Submitted` state unless submission genuinely waits for later human or asynchronous action. In the initial flow, accept/reject are immediate outcomes of submission. Add a waiting state and separate `AcceptOrder` / `RejectOrder` commands only when approval becomes a real domain requirement.
+Submission now genuinely waits for human review, so PendingApproval is persisted. Earlier graph definitions retain their immediate accept/reject meaning for historical receipts. Self-approval is allowed; the shared Web development actor is not proof of a second reviewer.
 
 ### Decision outcome
 
@@ -183,15 +185,16 @@ Purchase orders now adopt the **pattern**, not Sales's states, rules, tables or 
 The purchasing flow is:
 
 ```text
-CreatePurchaseOrder → edit → SubmitPurchaseOrder
-                                  ├─ accept
-                                  └─ reject → RevisePurchaseOrder → submit
+CreatePurchaseOrder → edit → SubmitPurchaseOrder → PendingApproval
+                                  ├─ ApprovePurchaseOrder → Accepted
+                                  ├─ ReturnPurchaseOrder → Rejected → RevisePurchaseOrder → Draft
+                                  └─ WithdrawPurchaseOrder → Draft
 Accepted PO → ReceivePurchaseOrder → PrepareVendorInvoice → PostVendorInvoice
                                                         └─ posted Payables + GL
 RecordVendorPayment → PostVendorPayment → ApplyVendorPayment
 ```
 
-These verbs are implemented by `PurchasingAccounting`. Physical receiving posts Stock and receipt-accrual GL atomically; vendor invoices match retained receipt quantities/costs. Full inventory costing and human approvals remain deferred. Do not assume the untaxed service-sales accounting model applies.
+These verbs are implemented by `PurchasingAccounting`. Physical receiving posts Stock and receipt-accrual GL atomically; vendor invoices match retained receipt quantities/costs. Full inventory costing remains deferred. Human order approval is implemented separately from physical receiving and invoice posting; see [order approval](order-approvals.md). Do not assume the untaxed service-sales accounting model applies.
 
 Possible PO decisions include:
 
@@ -217,6 +220,6 @@ The adoption checklist remains:
 
 ## Scope and follow-up
 
-The subsequent [fulfillment/planning slice](fulfillment-and-planning.md) adds quantity-only shipments and separate mutable schedules. Close/Cancel now execute v2, retaining v1 definitions for old traces. It does not add inventory costing/COGS. The Sales lifecycle slice does not add credit policy, fiscal-period rules, human approvals, a graphical UI, or HTTP business endpoints. Purchasing now integrates physical receipts/Stock and receipt accruals as described separately. It does not add credit memos, posted reversals, or unapplication: **posted corrections remain prohibited until explicit linked corrective-document workflows exist**. Never implement those corrections by editing/deleting posted content or cancelling a posted invoice.
+The subsequent [fulfillment/planning slice](fulfillment-and-planning.md) adds quantity-only shipments and separate mutable schedules. Close/Cancel now execute v2, retaining v1 definitions for old traces. It does not add inventory costing/COGS. The original Sales lifecycle slice did not add credit policy, fiscal-period rules, human approvals, a graphical UI, or HTTP business endpoints; subsequent slices add some of these capabilities, including explicit order approval. Purchasing now integrates physical receipts/Stock and receipt accruals as described separately. It does not add credit memos, posted reversals, or unapplication: **posted corrections remain prohibited until explicit linked corrective-document workflows exist**. Never implement those corrections by editing/deleting posted content or cancelling a posted invoice.
 
 The lifecycle migration leaves pre-existing orders as drafts. It does not silently accept historical orders. Existing invoices remain retained; reconcile and explicitly transition legacy orders under an approved migration policy before attempting new billing. Apply migrations through the standalone runner; deployment migration tests cover both EF application and idempotent SQL.

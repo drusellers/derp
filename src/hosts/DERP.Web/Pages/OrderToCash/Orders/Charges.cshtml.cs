@@ -10,7 +10,7 @@ public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperatio
     public OrderDeliveryInput Delivery { get; set; } = new();
     [BindProperty] public string? FreightMode { get; set; } = "simulated";
     [BindProperty] public string? CarrierId { get; set; }
-    [BindProperty] public Guid OriginLocationId { get; set; }
+    [BindProperty] public Guid OriginWarehouseId { get; set; }
     [BindProperty] public string? ServiceId { get; set; } = SimulatedFreightProvider.DefaultService;
     [BindProperty] public DateOnly PlannedShipDate { get; set; }
     public OrderFreightHistory? FreightHistory { get; private set; }
@@ -34,7 +34,7 @@ public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperatio
         preserveDelivery = !calculate;
         Delivery = new() { DeliveryCommandId = DeliveryCommandId, TaxCommandId = TaxCommandId,
             ShipToId = ShipToId, BillToId = BillToId,
-            FreightMode = FreightMode ?? "simulated", CarrierId = CarrierId, OriginLocationId = OriginLocationId, ServiceId = ServiceId ?? SimulatedFreightProvider.DefaultService, PlannedShipDate = PlannedShipDate };
+            FreightMode = FreightMode ?? "simulated", CarrierId = CarrierId, OriginWarehouseId = OriginWarehouseId, ServiceId = ServiceId ?? SimulatedFreightProvider.DefaultService, PlannedShipDate = PlannedShipDate };
         if (ModelState.IsValid && await TryWriteAsync(async () =>
         {
             var workflow = await processes.Sales(false, ct);

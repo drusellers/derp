@@ -9,9 +9,9 @@ Demo Postal offers First Class/$5 with no promised delivery date. Charges are fi
 weight, dimensions or distance. These are demo carriers, not real FedEx/USPS adapters or a ship-via abstraction.
 See [carriers and service levels](freight-carriers.md) for setup, API contracts, evidence and deployment.
 
-Maintain a complete origin postal address at `/master-data/locations/{id}`, then select the default
+Maintain a complete origin postal address at `/warehouse/warehouses/{id}`, then select the default
 origin/service at `/settings/freight` or through `simulated-freight` v1 FDD. The supplemental `freight-carriers` v1 FDD configures the editable catalog/default. Orders can override the origin.
-Inventory-only/legacy locations may remain addressless; simulated quoting requires an active addressed origin
+Inventory-only/legacy warehouses may remain addressless; simulated quoting requires an active addressed origin
 and active customer-owned destination. Missing defaults never cause a guessed origin.
 
 Saving simulated delivery records immutable `sales.sales_order_freight_calculations` with origin/destination
@@ -24,7 +24,7 @@ Both paths invalidate tax and feed existing `ShippingAmount`, tax-on-freight, sp
 shipping-revenue posting. Fixed freight is charged once across split invoices, not per shipment.
 Saving a quote creates no GL journal, stock movement, cash receipt or carrier bill.
 
-API: `POST /api/sales/orders/{id}/freight/quote` takes `commandId, originLocationId, shipToId, billToId,
+API: `POST /api/sales/orders/{id}/freight/quote` takes `commandId, originWarehouseId, shipToId, billToId,
 serviceId, plannedShipDate` and optional `carrierId`; prices are server-derived and extra request properties are rejected.
 `GET /api/sales/orders/{id}/freight` reads retained evidence. Commands require antiforgery and stable UUIDs.
 

@@ -16,11 +16,11 @@ public sealed partial class PurchasingAccountingTests
         await workflow.CancelPurchaseOrder(Guid.NewGuid(), order.Id, "Use proposal buying instead");
         await workflow.SetSupplierItem(vendor.Id, item.Id, 2, 5m, "SUP-ITEM");
         await Demand(quantity);
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        return (await Proposals().List(item.Id, location.Id)).ToArray();
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        return (await Proposals().List(item.Id, warehouse.Id)).ToArray();
     }
     private ProposalConversion Conversion(PurchaseProposal p, decimal? quantity = null, decimal cost = 4) =>
-        new(Guid.NewGuid(), item.Id, location.Id, Date, vendor.Id, Date, [new(p.Id, p.Version, quantity ?? p.Remaining, cost)]);
+        new(Guid.NewGuid(), item.Id, warehouse.Id, Date, vendor.Id, Date, [new(p.Id, p.Version, quantity ?? p.Remaining, cost)]);
 
     [Test]
     public async Task Outstanding_work_is_paged_authorized_read_only_and_tracks_partial_conversion()
@@ -28,7 +28,7 @@ public sealed partial class PurchasingAccountingTests
         await workflow.CancelPurchaseOrder(Guid.NewGuid(), order.Id, "Use proposal work");
         await workflow.SetSupplierItem(vendor.Id, item.Id, 0, 5m, "WORK");
         for (var day = 1; day <= 21; day++) await Demand(2, day);
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
         var operations = await Planning.Operations.CountAsync();
         var first = await Proposals().OutstandingWork();
         var second = await Proposals().OutstandingWork(2);
@@ -47,7 +47,7 @@ public sealed partial class PurchasingAccountingTests
         var current = (await Proposals().Detail(proposal.Id)).Proposal;
         await Proposals().Convert(Conversion(current));
         Assert.That((await Proposals().OutstandingWork()).Count, Is.EqualTo(20));
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
         Assert.That((await Proposals().OutstandingWork()).Rows.Select(p => p.Id), Does.Not.Contain(proposal.Id));
         Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Proposals().OutstandingWork(0));
     }
@@ -56,11 +56,11 @@ public sealed partial class PurchasingAccountingTests
     public async Task Proposal_refresh_is_idempotent_supersedes_without_duplicate_intent_and_retains_evidence()
     {
         var initial = (await Recommend()).Single();
-        var command = new ProposalRefresh(Guid.NewGuid(), item.Id, location.Id, Date);
+        var command = new ProposalRefresh(Guid.NewGuid(), item.Id, warehouse.Id, Date);
         var first = await Proposals().Refresh(command);
         var retry = await Proposals().Refresh(command);
         Assert.That(retry.ProposalIds, Is.EqualTo(first.ProposalIds));
-        Assert.That((await Proposals().List(item.Id, location.Id)).Single().Quantity, Is.EqualTo(12));
+        Assert.That((await Proposals().List(item.Id, warehouse.Id)).Single().Quantity, Is.EqualTo(12));
         var detail = await Proposals().Detail(initial.Id);
         Assert.That(detail.Proposal.Superseded, Is.True);
         Assert.That(detail.History.Count, Is.EqualTo(2));
@@ -82,19 +82,19 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(po.Status, Is.EqualTo(PurchaseOrderStatus.Draft));
         Assert.That(po.Lines.Single().UnitCost, Is.EqualTo(3.25m));
         Assert.That(po.Lines.Single().VendorItemNumber, Is.EqualTo("SUP-ITEM"));
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Snapshot.Suppliers.Single().UnitPrice, Is.EqualTo(5));
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Snapshot.Suppliers.Single().UnitPrice, Is.EqualTo(5));
         Assert.That(po.Lines.Single().Quantity, Is.EqualTo(5));
         Assert.That((await Po.LineSchedules.SingleAsync(s => s.Id == po.Lines.Single().Id)).ExpectedDate, Is.EqualTo(Date.AddDays(3)));
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
-        Assert.That((await Planner().PreviewShortages(item.Id, location.Id, Date)).Calculation.TotalShortage, Is.EqualTo(12));
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Calculation.TotalShortage, Is.EqualTo(7));
+        Assert.That((await Planner().PreviewShortages(item.Id, warehouse.Id, Date)).Calculation.TotalShortage, Is.EqualTo(12));
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Calculation.TotalShortage, Is.EqualTo(7));
         var detail = await Proposals().Detail(proposal.Id);
         Assert.That(detail.Proposal.Remaining, Is.EqualTo(7));
         Assert.That(detail.Allocations.Single().Quantity, Is.EqualTo(5));
         Assert.That(detail.History.Last().Actor, Is.EqualTo("buyer"));
         await Proposals().Convert(Conversion(detail.Proposal));
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        Assert.That(await Proposals().List(item.Id, location.Id), Is.Empty);
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        Assert.That(await Proposals().List(item.Id, warehouse.Id), Is.Empty);
         Assert.That(await Planning.Allocations.CountAsync(), Is.EqualTo(2));
         Assert.ThrowsAsync<InvalidOperationException>(async () => await Proposals().Convert(request with { OrderDate = Date.AddDays(1) }));
     }
@@ -105,20 +105,21 @@ public sealed partial class PurchasingAccountingTests
         var p = (await Recommend()).Single();
         var result = await Proposals().Convert(Conversion(p));
         var id = result.PurchaseOrderId!.Value;
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(), id);
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Calculation.TotalShortage, Is.Zero);
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Calculation.UnusedSupply.Sum(s => s.Remaining), Is.Zero);
+        await workflow.SubmitAndApprovePurchaseOrder(Guid.NewGuid(), id);
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Calculation.TotalShortage, Is.Zero);
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Calculation.UnusedSupply.Sum(s => s.Remaining), Is.Zero);
         await workflow.CancelPurchaseOrder(Guid.NewGuid(), id, "Withdraw commitment");
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        var replacement = (await Proposals().List(item.Id, location.Id)).Single();
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        var replacement = (await Proposals().List(item.Id, warehouse.Id)).Single();
         Assert.That(replacement.Quantity, Is.EqualTo(12));
         var draft = (await Proposals().Convert(Conversion(replacement))).PurchaseOrderId!.Value;
+        var submission = await workflow.SubmitPurchaseOrder(Guid.NewGuid(), draft);
+        await workflow.ReturnPurchaseOrder(Guid.NewGuid(), draft, submission.OrderVersion, submission.Id, "Review sourcing");
         vendor.Deactivate(); await contexts.OfType<DERP.Vendors.VendorsDbContext>().Single().SaveChangesAsync();
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(), draft);
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Calculation.TotalShortage, Is.EqualTo(12));
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Calculation.TotalShortage, Is.EqualTo(12));
         vendor.Activate(); await contexts.OfType<DERP.Vendors.VendorsDbContext>().Single().SaveChangesAsync();
         await workflow.RevisePurchaseOrder(Guid.NewGuid(), draft);
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Calculation.TotalShortage, Is.Zero);
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Calculation.TotalShortage, Is.Zero);
     }
 
     [Test]
@@ -131,13 +132,14 @@ public sealed partial class PurchasingAccountingTests
         var incoming = await workflow.CreatePurchaseOrder(Guid.NewGuid(), vendor.Id, Date);
         await workflow.AddPurchaseOrderLine(Guid.NewGuid(), incoming.Id, item.Id, 12, 2);
         var line = (await workflow.OrderLineage(incoming.Id)).Lines.Single().OrderLineId;
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(), incoming.Id);
-        await workflow.ReceivePurchaseOrder(Guid.NewGuid(), incoming.Id, Date, [new(line, location.Id, 12)]);
+        await workflow.SubmitAndApprovePurchaseOrder(Guid.NewGuid(), incoming.Id);
+        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), incoming.Id, line, warehouse.Id, Date);
+        await workflow.ReceivePurchaseOrder(Guid.NewGuid(), incoming.Id, Date, [new(line, warehouse.DefaultBinId, 12)]);
         Assert.ThrowsAsync<OperationBlockedException>(async () => await Proposals().Convert(request));
         Assert.That(await Planning.Allocations.CountAsync(), Is.Zero);
         Assert.That(await Po.PurchaseOrders.CountAsync(o => o.Id == request.CommandId), Is.Zero);
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        Assert.That(await Proposals().List(item.Id, location.Id), Is.Empty);
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        Assert.That(await Proposals().List(item.Id, warehouse.Id), Is.Empty);
     }
 
     [Test]
@@ -159,9 +161,9 @@ public sealed partial class PurchasingAccountingTests
     {
         var p = (await Recommend()).Single();
         async Task Buy() { try { await Proposals().Convert(Conversion(p)); } catch (OperationBlockedException) { } }
-        await Task.WhenAll(Buy(), Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date)));
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        var outstanding = (await Proposals().List(item.Id, location.Id)).Sum(p => p.Remaining);
+        await Task.WhenAll(Buy(), Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date)));
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        var outstanding = (await Proposals().List(item.Id, warehouse.Id)).Sum(p => p.Remaining);
         Assert.That(outstanding + await Planning.Allocations.SumAsync(a => a.Quantity), Is.EqualTo(12));
     }
 
@@ -169,13 +171,13 @@ public sealed partial class PurchasingAccountingTests
     public async Task Incomplete_plan_and_denied_commands_do_not_write_and_previews_explain_permission()
     {
         await Demand(12, schedule: false);
-        var r = new ProposalRefresh(Guid.NewGuid(), item.Id, location.Id, Date);
+        var r = new ProposalRefresh(Guid.NewGuid(), item.Id, warehouse.Id, Date);
         Assert.That((await Proposals().ExplainRefresh(r)).Evaluation.Outcome, Is.EqualTo("blocked"));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await Proposals().Refresh(r));
         Assert.That(await Planning.Operations.CountAsync(), Is.Zero);
         Assert.That((await Proposals(new Deny("RefreshPurchaseProposals")).ExplainRefresh(r)).Evaluation.Outcome, Is.EqualTo("denied"));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Proposals(new Deny("RefreshPurchaseProposals")).Refresh(r));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Proposals(new Deny("ReadOrder")).Preview(item.Id, location.Id, Date));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Proposals(new Deny("ReadOrder")).Preview(item.Id, warehouse.Id, Date));
     }
 
     [Test]
@@ -184,17 +186,17 @@ public sealed partial class PurchasingAccountingTests
         var p = (await Recommend(4)).Single();
         await Demand(3, 3);
         await Demand(5, 4);
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        var rows = await Proposals().List(item.Id, location.Id);
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        var rows = await Proposals().List(item.Id, warehouse.Id);
         Assert.That(rows.Count, Is.EqualTo(2));
         Assert.That(rows[0].Coverage().Count, Is.EqualTo(2));
-        var request = new ProposalConversion(Guid.NewGuid(), item.Id, location.Id, Date, vendor.Id, Date,
+        var request = new ProposalConversion(Guid.NewGuid(), item.Id, warehouse.Id, Date, vendor.Id, Date,
             rows.Select(p => new ProposalSelection(p.Id, p.Version, p.Remaining, 2)).ToArray());
         var result = await Proposals().Convert(request);
         var po = await Po.PurchaseOrders.Include(o => o.Lines).SingleAsync(o => o.Id == result.PurchaseOrderId);
         Assert.That(po.Lines.Count, Is.EqualTo(2));
         Assert.That(await Planning.Allocations.CountAsync(), Is.EqualTo(2));
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Calculation.TotalShortage, Is.Zero);
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Calculation.TotalShortage, Is.Zero);
     }
 
     [Test]
@@ -222,12 +224,12 @@ public sealed partial class PurchasingAccountingTests
         var p = (await Recommend()).Single();
         var link = p.Coverage().Single();
         var sales = new DERP.OrderToCash.SalesAccounting(source, new(Guid.NewGuid(), Guid.NewGuid(), accounts.Cash), new FixedTime(), new Actor("sales"), new Allow());
-        await sales.ScheduleOrderLine(Guid.NewGuid(), link.OrderId, link.LineId, location.Id, Date.AddDays(5));
+        await sales.ScheduleOrderLine(Guid.NewGuid(), link.OrderId, link.LineId, warehouse.Id, Date.AddDays(5));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await Proposals().Convert(Conversion(p)));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Proposals(new Deny("ReadOrder")).Detail(p.Id));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Proposals(new Deny("ReadVendor")).List(item.Id, location.Id));
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
-        Assert.That((await Proposals().List(item.Id, location.Id)).Single().NeedDate, Is.EqualTo(Date.AddDays(5)));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Proposals(new Deny("ReadVendor")).List(item.Id, warehouse.Id));
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
+        Assert.That((await Proposals().List(item.Id, warehouse.Id)).Single().NeedDate, Is.EqualTo(Date.AddDays(5)));
     }
 
     [Test]
@@ -235,15 +237,15 @@ public sealed partial class PurchasingAccountingTests
     {
         var p = (await Recommend()).Single();
         var result = await Proposals().Convert(Conversion(p));
-        var destination = new DERP.Locations.Location("Other destination");
-        var locations = contexts.OfType<DERP.Locations.LocationsDbContext>().Single();
-        locations.Add(destination); await locations.SaveChangesAsync();
+        var destination = new DERP.Warehouse.WarehouseFacility("Other destination");
+        var warehouses = contexts.OfType<DERP.Warehouse.WarehouseDbContext>().Single();
+        warehouses.Add(destination); await warehouses.SaveChangesAsync();
         var poLine = await Po.PurchaseOrderLines.SingleAsync(l => l.PurchaseOrderId == result.PurchaseOrderId);
         await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), result.PurchaseOrderId!.Value, poLine.Id, destination.Id, p.NeedDate);
         var link = p.Coverage().Single();
         var sales = new DERP.OrderToCash.SalesAccounting(source, new(Guid.NewGuid(), Guid.NewGuid(), accounts.Cash), new FixedTime(), new Actor("sales"), new Allow());
         await sales.ScheduleOrderLine(Guid.NewGuid(), link.OrderId, link.LineId, destination.Id, p.NeedDate);
-        Assert.That((await Proposals().Preview(item.Id, location.Id, Date)).Snapshot.Issues.Any(i => i.Code == "UnresolvedDraftIntent"), Is.True);
+        Assert.That((await Proposals().Preview(item.Id, warehouse.Id, Date)).Snapshot.Issues.Any(i => i.Code == "UnresolvedDraftIntent"), Is.True);
         Assert.That((await Proposals().Preview(item.Id, destination.Id, Date)).Calculation.TotalShortage, Is.Zero);
         await Proposals().Refresh(new(Guid.NewGuid(), item.Id, destination.Id, Date));
         Assert.That(await Proposals().List(item.Id, destination.Id), Is.Empty);
@@ -285,13 +287,13 @@ public sealed partial class PurchasingAccountingTests
     {
         var p = (await Recommend()).Single();
         var result = await Proposals().Convert(Conversion(p));
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(), result.PurchaseOrderId!.Value);
+        await workflow.SubmitAndApprovePurchaseOrder(Guid.NewGuid(), result.PurchaseOrderId!.Value);
         var demand = p.Coverage().Single();
         var sales = new DERP.OrderToCash.SalesAccounting(source, new(Guid.NewGuid(), Guid.NewGuid(), accounts.Cash), new FixedTime(), new Actor("sales"), new Allow());
         await sales.CancelOrder(Guid.NewGuid(), demand.OrderId, "Customer withdrew");
-        var plan = await Proposals().Preview(item.Id, location.Id, Date);
+        var plan = await Proposals().Preview(item.Id, warehouse.Id, Date);
         Assert.That(plan.Exceptions.Single().Quantity, Is.EqualTo(12));
-        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, location.Id, Date));
+        await Proposals().Refresh(new(Guid.NewGuid(), item.Id, warehouse.Id, Date));
         Assert.That((await Po.PurchaseOrders.AsNoTracking().Include(o => o.Lines).SingleAsync(o => o.Id == result.PurchaseOrderId)).Lines.Single().Quantity, Is.EqualTo(12));
     }
 }

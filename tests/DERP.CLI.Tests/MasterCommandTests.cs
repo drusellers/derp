@@ -3,7 +3,7 @@ using System.Text.Json;
 using DERP.Customers;
 using DERP.Migrations;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Vendors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -17,7 +17,7 @@ public sealed class MasterParsingTests
     [TestCase("customer")]
     [TestCase("vendor")]
     [TestCase("item")]
-    [TestCase("location")]
+    [TestCase("warehouse")]
     public async Task Help_does_not_need_connection(string group)
     {
         var output = new StringWriter();
@@ -42,7 +42,7 @@ public sealed class MasterParsingTests
     [TestCase("customer", "search")]
     [TestCase("item", "deactivate", "WIDGET")]
     [TestCase("customer", "delete", "ACME")]
-    [TestCase("location", "create")]
+    [TestCase("warehouse", "create")]
     [TestCase("item", "update", "WIDGET", "--stocking-unit", "KG")]
     public async Task Unsupported_or_incomplete_commands_are_usage_errors(params string[] args)
     {
@@ -66,7 +66,7 @@ public sealed class MasterPostgresTests
         collection.AddDerpCustomers(o => { o.ConnectionString = ConnectionString; o.EnableRetryOnFailure = false; });
         collection.AddDerpVendors(o => { o.ConnectionString = ConnectionString; o.EnableRetryOnFailure = false; });
         collection.AddDerpInventory(o => { o.ConnectionString = ConnectionString; o.EnableRetryOnFailure = false; });
-        collection.AddDerpLocations(o => { o.ConnectionString = ConnectionString; o.EnableRetryOnFailure = false; });
+        collection.AddDerpWarehouse(o => { o.ConnectionString = ConnectionString; o.EnableRetryOnFailure = false; });
         services = collection.BuildServiceProvider(validateScopes: true);
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CustomersDbContext>();
@@ -79,7 +79,7 @@ public sealed class MasterPostgresTests
         {
             scope.ServiceProvider.GetRequiredService<VendorsDbContext>(),
             scope.ServiceProvider.GetRequiredService<InventoryDbContext>(),
-            scope.ServiceProvider.GetRequiredService<LocationsDbContext>()
+            scope.ServiceProvider.GetRequiredService<WarehouseDbContext>()
         })
             await context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
     }
@@ -90,7 +90,7 @@ public sealed class MasterPostgresTests
     [TestCase("customer", "number")]
     [TestCase("vendor", "number")]
     [TestCase("item", "number")]
-    [TestCase("location", "code")]
+    [TestCase("warehouse", "code")]
     public async Task Create_lookup_rename_renumber_and_page(string group, string key)
     {
         var generated = await Ok(group, "create", "--name", " Generated ");
@@ -118,11 +118,11 @@ public sealed class MasterPostgresTests
 
     [TestCase("customer")]
     [TestCase("vendor")]
-    [TestCase("location")]
+    [TestCase("warehouse")]
     public async Task Inactive_records_are_retained_and_can_be_reactivated(string group)
     {
         var created = await Ok(group, "create", "--name", "Retained");
-        var key = created.GetProperty(group == "location" ? "code" : "number").GetString()!;
+        var key = created.GetProperty(group == "warehouse" ? "code" : "number").GetString()!;
         await Ok(group, "deactivate", key);
         Assert.That((await Ok(group, "list")).GetArrayLength(), Is.Zero);
         Assert.That((await Ok(group, "list", "--inactive")).GetArrayLength(), Is.EqualTo(1));
@@ -172,7 +172,7 @@ public sealed class MasterPostgresTests
     [TestCase("customer", "number")]
     [TestCase("vendor", "number")]
     [TestCase("item", "number")]
-    [TestCase("location", "code")]
+    [TestCase("warehouse", "code")]
     public async Task Failures_are_structured_and_do_not_write(string group, string key)
     {
         Assert.That((await Run(group, "create", "--name", "No actor", "--actor", "")).Code, Is.EqualTo(2));

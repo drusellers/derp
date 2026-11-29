@@ -26,7 +26,7 @@ Service IDs are globally unique. Deactivate offerings to stop new selections.
 At least one active carrier/level and an active default must remain. An explicit
 zero charge is supported. Blank days means no promise, not zero days.
 
-The origin/default editor requires an active Location with a complete postal
+The origin/default editor requires an active WarehouseFacility with a complete postal
 address. The carrier editor does not require an origin yet, so setup can be layered.
 Both forms use authorized, audited, atomic scoped saves with optimistic concurrency.
 Save one before editing the other. Catalog and default service save together;
@@ -44,7 +44,7 @@ remain unchanged until explicitly saved again through the new form.
 `Freight:Carriers` stores a typed JSON array of `{id,name,isActive,levels}`. Levels
 contain `{id,name,isActive,calendarDays,amount}`. `Freight:DefaultService` is a
 service-level ID (built-in three-day); its carrier is derived from that ID.
-`Freight:DefaultOriginLocationId` remains the UUID of an addressed Location.
+`Freight:DefaultOriginWarehouseId` remains the UUID of an addressed WarehouseFacility.
 The catalog validator is shared by runtime, settings and the versioned
 `freight-carriers` v1 FDD. Existing simulated-freight v1 interviews are retained.
 
@@ -66,7 +66,7 @@ still freezes order contents. No automatic repricing, shipment or GL posting occ
 ## API and CLI
 
 - `GET /api/sales/freight/services`: active runtime carrier/service offerings.
-- `POST /api/sales/orders/{id}/freight/quote`: `commandId, originLocationId,
+- `POST /api/sales/orders/{id}/freight/quote`: `commandId, originWarehouseId,
   shipToId, billToId, serviceId, plannedShipDate`, and optional `carrierId`.
   If carrierId is supplied it must own the selected level. Omitting it derives
   the carrier from the unique service ID. Charges are server-derived; extra

@@ -1,21 +1,21 @@
 # Composable demo data
 
-Initialize the local database, then choose independent starter layers:
+Initialize the local database, then load the v23 starter (including demo tax):
 
 ```sh
 mise run init
-mise run starter:v23 ::: starter:tax
+mise run starter:v23
 mise run web
 ```
 
 | Layer | Data | Behavior |
 | --- | --- | --- |
-| `starter:v23` | [test-companies/v23](test-companies/v23/README.md) | Company setup, three PREPAY/zero-credit customers with ship-to/bill-to addresses, 50 of each SKU at MAIN |
+| `starter:v23` | [test-companies/v23](test-companies/v23/README.md) | Company setup, three PREPAY/zero-credit customers with ship-to/bill-to addresses, 50 of each SKU at MAIN, then `starter:tax` |
 | `starter:tax` | [tax/us](tax/us/README.md) | Destination-scoped 3% demo rates; preserves all customer exemptions |
 
-The layers can run independently, in either order. There is no implicit reset,
-migration or automatic seed. `init` creates/migrates only; it does not load data.
-Mise may execute independent tasks concurrently; the layers own separate settings.
+`starter:v23` runs company setup/stock/address loading first, then runs `starter:tax`
+only if that succeeds. `starter:tax` can also run on its own. There is no implicit
+reset, migration or automatic seed. `init` creates/migrates only; it does not load data.
 Select a local database with `DERP_DB` as with the normal CLI.
 
 - [Test-company contract](test-companies/README.md) and [schemas](schemas/v1/)

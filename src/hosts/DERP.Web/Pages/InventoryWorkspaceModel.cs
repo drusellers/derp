@@ -8,7 +8,7 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
     BulkProposalRefresh bulk, TimeProvider clock) : WritePageModel
 {
     [BindProperty(SupportsGet = true)] public string? ItemNumber { get; set; }
-    [BindProperty(SupportsGet = true)] public string? LocationCode { get; set; }
+    [BindProperty(SupportsGet = true)] public string? WarehouseCode { get; set; }
     [BindProperty(SupportsGet = true)] public DateOnly? PlanningDate { get; set; }
     [BindProperty(SupportsGet = true)] public bool ExceptionsOnly { get; set; }
     [BindProperty(SupportsGet = true)] public bool ShowAll { get; set; }
@@ -16,7 +16,7 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
     [BindProperty(SupportsGet = true)] public int UnassignedOffset { get; set; }
     [BindProperty] public List<RefreshSelection> Selections { get; set; } = [];
     public IReadOnlyList<PlanningLookupOption> ItemOptions { get; private set; } = [];
-    public IReadOnlyList<PlanningLookupOption> LocationOptions { get; private set; } = [];
+    public IReadOnlyList<PlanningLookupOption> WarehouseOptions { get; private set; } = [];
     public bool ExpandFilterOptions => PlanningDate != DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime)
         || ModelState[nameof(PlanningDate)]?.Errors.Count > 0;
     public InventoryPlanningResult? Inventory { get; private set; }
@@ -31,9 +31,9 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
         public bool Selected { get; set; }
         public Guid CommandId { get; set; }
         public Guid ItemId { get; set; }
-        public Guid LocationId { get; set; }
+        public Guid WarehouseId { get; set; }
         public DateOnly PlanningDate { get; set; }
-        public ProposalRefresh Request() => new(CommandId,ItemId,LocationId,PlanningDate);
+        public ProposalRefresh Request() => new(CommandId,ItemId,WarehouseId,PlanningDate);
     }
     public virtual async Task OnGetAsync(CancellationToken ct)
     {
@@ -44,7 +44,7 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
         if (ModelState.IsValid) await TryWriteAsync(async () => await Load(ct));
         if (Inventory is not null)
             Selections = Inventory.Rows.Select(r => new RefreshSelection { CommandId=Guid.NewGuid(),ItemId=r.ItemId,
-                LocationId=r.LocationId,PlanningDate=PlanningDate.Value }).ToList();
+                WarehouseId=r.WarehouseId,PlanningDate=PlanningDate.Value }).ToList();
     }
     public async Task<IActionResult> OnGetLookupAsync(string kind, string? query, CancellationToken ct)
     {
@@ -55,7 +55,7 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
     private async Task LoadOptions(CancellationToken ct)
     {
         ItemOptions = ItemNumber?.Length > 200 ? [] : await workspace.Suggestions("items", ItemNumber, ct);
-        LocationOptions = LocationCode?.Length > 200 ? [] : await workspace.Suggestions("locations", LocationCode, ct);
+        WarehouseOptions = WarehouseCode?.Length > 200 ? [] : await workspace.Suggestions("warehouses", WarehouseCode, ct);
     }
     protected async Task Load(CancellationToken ct)
     {
@@ -64,7 +64,7 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
         {
             Inventory = await inquiry.Read(new(
                 string.IsNullOrWhiteSpace(ItemNumber) ? null : await workspace.Item(ItemNumber,ct),
-                string.IsNullOrWhiteSpace(LocationCode) ? null : await workspace.Location(LocationCode,ct),
+                string.IsNullOrWhiteSpace(WarehouseCode) ? null : await workspace.WarehouseFacility(WarehouseCode,ct),
                 PlanningDate ?? default,ExceptionsOnly,ShowAll,50,Offset,UnassignedOffset),ct);
         }
         catch (UnauthorizedAccessException)
@@ -100,8 +100,8 @@ public abstract class InventoryWorkspaceModel(PlanningWorkspace workspace, Inven
         if (!ct.IsCancellationRequested) await TryWriteAsync(async () => { await LoadOptions(ct); await Load(ct); });
         return Page();
     }
-    public string PageUrl(int offset, int unassignedOffset) => Url.Page(WorkspacePage,new { ItemNumber,LocationCode,
+    public string PageUrl(int offset, int unassignedOffset) => Url.Page(WorkspacePage,new { ItemNumber,WarehouseCode,
         PlanningDate=PlanningDate?.ToString("yyyy-MM-dd"),ExceptionsOnly,ShowAll,Offset=offset,UnassignedOffset=unassignedOffset })!;
-    public string PivotUrl(string? item, string? location) => Url.Page(WorkspacePage,new { ItemNumber=item,LocationCode=location,
+    public string PivotUrl(string? item, string? warehouse) => Url.Page(WorkspacePage,new { ItemNumber=item,WarehouseCode=warehouse,
         PlanningDate=PlanningDate?.ToString("yyyy-MM-dd"),ExceptionsOnly,ShowAll })!;
 }

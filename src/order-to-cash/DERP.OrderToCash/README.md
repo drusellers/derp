@@ -1,5 +1,11 @@
 # DERP.OrderToCash
 
+> Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
+> Focused document/editor/approval pages supplement the retained single-page process workspaces.
+> See [order documents and approval](../../../docs/order-approvals.md) for commands, concurrency and deployment notes.
+> Historical accepted orders and rejection receipts are not rewritten.
+
+
 ## Simulated outbound freight
 
 `FreightCatalog` owns editable demo carriers/service levels, active flags, fixed order-level USD charges
@@ -25,14 +31,14 @@ Order funding, invoice settlement and fulfillment remain independent. See
 [order workspace UI](../../../docs/ui-design.md#order-centered-department-actions).
 
 
-Order-to-cash integration: Sales → Stock / Receivables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. No generic workflow runtime or HTTP API is introduced.
+Order-to-cash integration: Sales → Stock / Receivables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. No generic workflow runtime is introduced. Explicit allocation/shipment HTTP commands call this coordinator; see [warehouse management](../../../docs/warehouse-management.md).
 
 `SalesAccounting` takes an injected `NpgsqlDataSource`, `AccountingAccounts` (AR, revenue, cash UUIDs), `TimeProvider`, `ICurrentActor` and a required host-supplied `IOperationAuthorizer`. Audit identity is not authorization. The host owns/disposes the data source. DERP.Web composes this boundary through `WebProcesses`; Razor handlers do not post documents through entity CRUD.
 
 ## Operations
 
 - `CreateOrder`, `AddOrderLine`, `ChangeOrderLine`, `RemoveOrderLine`: capture/edit draft intent with idempotent command receipts. Add/change-line graphs v2 resolve omitted/null unit price from Inventory's current standard price within the transaction; explicit zero/overrides are preserved. The line/evidence snapshot the resolved price, and retries retain the original result even if the master price changes. Clearing the price on change-line explicitly reapplies the current item standard price; leaving the populated price unchanged preserves the agreed price. Graph v1 and explicit-price request identity remain interpretable. Removing a line reprices the order and invalidates current tax; retained tax references block deletion rather than discarding evidence.
-- `SubmitOrder`: evaluate the versioned acceptance graph; accept or reject the draft with a retained trace.
+- `SubmitOrder`: validate and freeze the draft in PendingApproval with a retained submission snapshot. `ApproveOrder` rechecks policy and accepts; `ReturnOrder` requires a reason; `WithdrawOrder` returns to Draft.
 - `ReviseOrder`, `CancelOrder`, `CloseOrder`: explicit lifecycle commands; cancellation requires no active invoices or shipments; closing requires all quantities posted to invoices and shipped (not paid).
 - `CancelDraftInvoice`: retain a draft as cancelled, recording actor/time/reason and releasing its quantity reservation. Posted invoices are immutable.
 - `PrepareInvoice`: require an accepted order and snapshot the customer name, item names and agreed order prices into a Receivables invoice. Null quantities bills the remaining order; an explicit order-line-ID/quantity dictionary supports split invoices. Both drafts and posted invoices reserve quantities, preventing duplicate/overbilling. An existing order may be billed for an inactive customer; new-order eligibility is a separate Sales concern.
@@ -101,7 +107,7 @@ No document or allocation may be corrected by editing posted content. Linked cre
 
 Single company, one two-decimal functional currency, merchandise/service revenue earned at invoicing, plus explicit freight and tax. See [sales tax and shipping](../../../docs/sales-tax-and-shipping.md) for customer addresses, the pluggable stub provider, provenance, allocations, GL mappings and API/UI/CLI. The configured AR account is the single control account for the whole subledger: keep it consistent across workflow instances and existing transactions. AR/cash must be distinct active asset accounts; revenue must be a distinct active revenue account. Configuration is explicit, not automatically seeded or loaded from customer/item defaults.
 
-Manual GL postings to AR are not forbidden yet; reconciliation reports the resulting difference. Quantity-only fulfillment is implemented; no fiscal-period validation, quotes, inventory valuation/COGS, deferred revenue, fees, write-offs, credit memos, reversals or HTTP endpoints. Invoice preparation snapshots customer/item names plus selected order address snapshots and immutable tax provenance; it does not invent historical order descriptions. Closed is a durable order lifecycle state; billing and settlement progress remain derived, not order status combinations. Denied requests are not written to business history; failed accounting evaluations expose a trace through `OperationBlockedException` but are not persisted. Receipt creation/posting retains document metadata rather than separate decision receipts. There is no database-configurable graph registry. Address setup, delivery and tax now have API/UI/CLI entry points; see the tax/shipping guide.
+Manual GL postings to AR are not forbidden yet; reconciliation reports the resulting difference. Quantity-only fulfillment is implemented; no fiscal-period validation, quotes, inventory valuation/COGS, deferred revenue, fees, write-offs, credit memos, reversals. HTTP allocation/shipping adapters use the same owner boundary. Invoice preparation snapshots customer/item names plus selected order address snapshots and immutable tax provenance; it does not invent historical order descriptions. Closed is a durable order lifecycle state; billing and settlement progress remain derived, not order status combinations. Denied requests are not written to business history; failed accounting evaluations expose a trace through `OperationBlockedException` but are not persisted. Receipt creation/posting retains document metadata rather than separate decision receipts. There is no database-configurable graph registry. Address setup, delivery and tax now have API/UI/CLI entry points; see the tax/shipping guide.
 
 ## Physical fulfillment and planning inputs
 

@@ -17,7 +17,7 @@ public sealed partial class WebWriteTests
     private DerpWebApiTests.DerpWebApplicationFactory factory = null!;
     private HttpClient client = null!;
 
-    [OneTimeSetUp]
+    [SetUp]
     public async Task SetUp()
     {
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("DERP_WEB_TEST_POSTGRES_CONNECTION_STRING")
@@ -45,7 +45,7 @@ public sealed partial class WebWriteTests
         client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
     }
 
-    [OneTimeTearDown]
+    [TearDown]
     public async Task TearDown()
     {
         client?.Dispose();
@@ -229,7 +229,7 @@ public sealed partial class WebWriteTests
 
     [TestCase("customers")]
     [TestCase("vendors")]
-    [TestCase("locations")]
+    [TestCase("warehouses")]
     public async Task Shared_masters_support_auto_numbers_rename_deactivate_and_stale_edit_detection(string kind)
     {
         var path = await Master(kind, null, "Created " + kind);
@@ -306,7 +306,7 @@ public sealed partial class WebWriteTests
         await Master("vendors", "FLOW-V", "Flow vendor");
         await Master("items", "FLOW-I", "Flow item");
         await Supplier("FLOW-V", "FLOW-I", "10");
-        await Master("locations", "FLOW-L", "Flow location");
+        await Master("warehouses", "FLOW-L", "Flow warehouse");
         var purchase = await Create("/procure-to-pay/orders/new", new()
         {
             ["Input.PartnerNumber"] = "FLOW-V", ["Input.Date"] = "2026-01-15",
@@ -325,7 +325,7 @@ public sealed partial class WebWriteTests
             Assert.That(missingOrder.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         await OrderAction(purchase, "Schedule");
         var scheduledPurchase = await Get(purchase);
-        Assert.That(scheduledPurchase, Does.Match("href=\"/master-data/locations/[^\"]+\"[^>]*>FLOW-L"));
+        Assert.That(scheduledPurchase, Does.Match("href=\"/warehouse/warehouses/[^\"]+\"[^>]*>FLOW-L"));
         Assert.That(scheduledPurchase, Does.Match("href=\"/master-data/vendors/[^\"]+\"[^>]*>Flow vendor"));
         var payment = await Create("/procure-to-pay/payments/new", new()
         {
@@ -445,20 +445,18 @@ public sealed partial class WebWriteTests
     {
         await Master("customers", "BLOCK-C", "Blocked customer");
         await Master("items", "BLOCK-I", "Blocked item");
-        await Master("locations", "BLOCK-L", "Blocked location");
+        await Master("warehouses", "BLOCK-L", "Blocked warehouse");
         var sale = await Create("/order-to-cash/orders/new", new()
         {
             ["Input.PartnerNumber"] = "BLOCK-C", ["Input.Date"] = "2026-01-15",
         });
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "BLOCK-I", ["Input.Quantity"] = "1", ["Input.Price"] = "10" });
         await OrderAction(sale, "Submit");
-        using var blocked = await Post(sale, new()
-        {
-            ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "Ship", ["Input.Date"] = "2026-01-15",
-            ["Input.LineNumber"] = "1", ["Input.LocationCode"] = "BLOCK-L", ["Input.Quantity"] = "1",
-        });
+        var (page, fields) = await WarehouseForm(sale, "Ship", new()
+            { ["Input.WarehouseCode"] = "BLOCK-L", ["Input.Quantity"] = "1" });
+        using var blocked = await Post(page, fields);
         Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(await blocked.Content.ReadAsStringAsync(), Does.Contain("Blocked operation"));
+        Assert.That(await blocked.Content.ReadAsStringAsync(), Does.Contain("Shipment blocked").And.Contain("Decision details"));
         // A failed shipment leaves no downstream document that would prevent cancellation.
         await OrderAction(sale, "Cancel", new() { ["Input.Reason"] = "No stock available" });
         Assert.That(await Get(sale), Does.Contain("Cancelled"));
@@ -493,11 +491,11 @@ public sealed partial class WebWriteTests
     {
         var vendorPath = await Master("vendors", "PLAN-V", "Planning vendor");
         var itemPath = await Master("items", "PLAN-I", "Planning item");
-        var locationPath = await Master("locations", "PLAN-L", "Planning location");
+        var locationPath = await Master("warehouses", "PLAN-L", "Planning warehouse");
         Guid MasterId(string path) => Guid.Parse(Regex.Match(path, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value);
         var itemId = MasterId(itemPath);
         var vendorId = MasterId(vendorPath);
-        var locationId = MasterId(locationPath);
+        var warehouseId = MasterId(locationPath);
         const string setup = "/procure-to-pay/supplier-items";
         var setupHtml = await Get(setup);
         Assert.That(Regex.Matches(setupHtml, "<select\\b[^>]*name=\"ItemNumber\"").Count, Is.EqualTo(1));
@@ -536,18 +534,18 @@ public sealed partial class WebWriteTests
         });
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "PLAN-I", ["Input.Quantity"] = "8", ["Input.Price"] = "20" });
         await OrderAction(sale, "Submit");
-        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = "PLAN-L" });
-        var shortagePath = $"/api/planning/shortages?itemId={itemId}&locationId={locationId}&planningDate=2026-01-15";
+        await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = "PLAN-L" });
+        var shortagePath = $"/api/planning/shortages?itemId={itemId}&warehouseId={warehouseId}&planningDate=2026-01-15";
         using (var result = await client.GetFromJsonAsync<JsonDocument>(shortagePath))
             Assert.That(result!.RootElement.GetProperty("data").GetProperty("isComplete").GetBoolean(), Is.False);
-        Assert.That(await Get("/planning/shortages?ItemNumber=PLAN-I&LocationCode=PLAN-L&PlanningDate=2026-01-15"),
+        Assert.That(await Get("/planning/shortages?ItemNumber=PLAN-I&WarehouseCode=PLAN-L&PlanningDate=2026-01-15"),
             Does.Contain("UnscheduledSupply"));
 
         await using var db = new DERP.Purchasing.PurchasingDbContext(ModuleContexts.Options<DERP.Purchasing.PurchasingDbContext>("purchasing", connectionString));
         var orderId = Guid.Parse(purchase.Split('/').Last());
         var lineId = await db.PurchaseOrderLines.Where(l => l.PurchaseOrderId == orderId).Select(l => l.Id).SingleAsync();
         var schedulePath = $"/api/purchasing/orders/{orderId}/lines/{lineId}/schedule";
-        var request = new { commandId = Guid.NewGuid(), locationId, expectedDate = "2026-01-15" };
+        var request = new { commandId = Guid.NewGuid(), warehouseId, expectedDate = "2026-01-15" };
         // Unsafe requests require both the cookie and header token, even in local dev/test mode.
         using (var noToken = await client.PostAsJsonAsync(schedulePath, request))
             Assert.That(noToken.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -563,16 +561,16 @@ public sealed partial class WebWriteTests
             using (var browserPreview = await Post(purchase, new()
             {
                 ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "PreviewSchedule",
-                ["Input.LineNumber"] = "1", ["Input.LocationCode"] = "PLAN-L", ["Input.Date"] = "2026-01-15",
+                ["Input.LineNumber"] = "1", ["Input.WarehouseCode"] = "PLAN-L", ["Input.Date"] = "2026-01-15",
             }))
                 Assert.That(await browserPreview.Content.ReadAsStringAsync(), Does.Contain("Advisory only; no schedule changed"));
-            using (var blockedPreview = await client.PostAsJsonAsync(schedulePath + "/preview", new { locationId, expectedDate = "2026-01-14" }))
+            using (var blockedPreview = await client.PostAsJsonAsync(schedulePath + "/preview", new { warehouseId, expectedDate = "2026-01-14" }))
             {
                 Assert.That(blockedPreview.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 using var result = JsonDocument.Parse(await blockedPreview.Content.ReadAsStringAsync());
                 Assert.That(result.RootElement.GetProperty("data").GetProperty("evaluation").GetProperty("outcome").GetString(), Is.EqualTo("blocked"));
             }
-            using (var blocked = await client.PostAsJsonAsync(schedulePath, new { commandId = Guid.NewGuid(), locationId, expectedDate = "2026-01-14" }))
+            using (var blocked = await client.PostAsJsonAsync(schedulePath, new { commandId = Guid.NewGuid(), warehouseId, expectedDate = "2026-01-14" }))
             {
                 Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
                 Assert.That(blocked.Content.Headers.ContentType!.MediaType, Is.EqualTo("application/problem+json"));
@@ -587,8 +585,8 @@ public sealed partial class WebWriteTests
                 Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK), await saved.Content.ReadAsStringAsync());
             }
             Assert.That(await db.LineSchedules.CountAsync(l => l.Id == lineId), Is.EqualTo(1));
-            Assert.That(await Get(purchase), Does.Contain("Expected 2026-01-15"));
-            using (var changed = await client.PostAsJsonAsync(schedulePath, new { request.commandId, locationId, expectedDate = "2026-01-16" }))
+            Assert.That(await Get(purchase), Does.Contain("Expected date").And.Contain("2026-01-15"));
+            using (var changed = await client.PostAsJsonAsync(schedulePath, new { request.commandId, warehouseId, expectedDate = "2026-01-16" }))
                 Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
             using (var supplier = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = 5, unitPrice = 10, vendorItemNumber = "PLAN-SKU", isPreferred = false,
                 expectedVersion = await db.SupplierItems.AsNoTracking().Where(s => s.VendorId == vendorId && s.ItemId == itemId).Select(s => s.Version).SingleAsync() }))
@@ -605,10 +603,10 @@ public sealed partial class WebWriteTests
                 Assert.That(data.GetProperty("isComplete").GetBoolean(), Is.True);
                 Assert.That(data.GetProperty("calculation").GetProperty("totalShortage").GetDecimal(), Is.EqualTo(4));
             }
-            var planningHtml = await Get("/planning/shortages?ItemNumber=PLAN-I&LocationCode=PLAN-L&PlanningDate=2026-01-15");
+            var planningHtml = await Get("/planning/shortages?ItemNumber=PLAN-I&WarehouseCode=PLAN-L&PlanningDate=2026-01-15");
             Assert.That(planningHtml, Does.Contain("EXPEDITE required"));
             Assert.That(planningHtml, Does.Contain("PurchaseOrderLine"));
-            using (var missing = await client.GetAsync($"/api/planning/shortages?itemId={Guid.NewGuid()}&locationId={locationId}&planningDate=2026-01-15"))
+            using (var missing = await client.GetAsync($"/api/planning/shortages?itemId={Guid.NewGuid()}&warehouseId={warehouseId}&planningDate=2026-01-15"))
                 Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             using (var invalid = await client.GetAsync($"/api/purchasing/supplier-items?itemId={itemId}&limit=0"))
                 Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -616,7 +614,7 @@ public sealed partial class WebWriteTests
         finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
     }
 
-    private async Task<string> Master(string kind, string? number, string name) => await Create($"/master-data/{kind}/new", new()
+    private async Task<string> Master(string kind, string? number, string name) => await Create(kind == "warehouses" ? "/warehouse/warehouses/new" : $"/master-data/{kind}/new", new()
     {
         ["Input.Number"] = number ?? "", ["Input.Name"] = name, ["Input.IsActive"] = "true",
         ["Input.StockingUnit"] = "EA", ["Input.StandardPrice"] = "5",
@@ -637,11 +635,36 @@ public sealed partial class WebWriteTests
         var values = new Dictionary<string, string>
         {
             ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = action, ["Input.Date"] = "2026-01-15",
-            ["Input.DueDate"] = "2026-02-15", ["Input.LineNumber"] = "1", ["Input.LocationCode"] = "FLOW-L",
+            ["Input.DueDate"] = "2026-02-15", ["Input.LineNumber"] = "1", ["Input.WarehouseCode"] = "FLOW-L",
         };
         foreach (var pair in extras ?? []) values[pair.Key] = pair.Value;
+        if (action is "Ship" or "Receive")
+        {
+            var (page, fields) = await WarehouseForm(path, action, values);
+            using var executed = await Post(page, fields);
+            return await AssertRedirect(executed);
+        }
         using var response = await Post(path, values);
         var target = await AssertRedirect(response);
+        // Existing accounting/warehouse scenarios explicitly finish review as part of setup.
+        // Approval-specific tests POST Submit and review separately.
+        if (action == "Submit")
+        {
+            var pending = await Get(path);
+            var submission = Hidden(pending, "Input.SubmissionId", required: false);
+            if (submission.Length > 0)
+            {
+                var document = path.Replace("/order-to-cash/", "/sales/", StringComparison.Ordinal)
+                    .Replace("/procure-to-pay/", "/purchasing/", StringComparison.Ordinal);
+                using var approved = await Post(document + "?process=true", new()
+                {
+                    ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "Approve",
+                    ["Input.ExpectedVersion"] = Hidden(pending, "Input.ExpectedVersion"),
+                    ["Input.SubmissionId"] = submission
+                });
+                await AssertRedirect(approved);
+            }
+        }
         if (action != "PrepareInvoice") return target;
         Assert.That(target, Does.StartWith(path).And.Contain("finance=PostInvoice"));
         if (stayOnOrder) return target;
@@ -660,6 +683,46 @@ public sealed partial class WebWriteTests
         foreach (var pair in extras ?? []) values[pair.Key] = pair.Value;
         using var response = await Post(path, values);
         await AssertRedirect(response);
+    }
+
+    // Legacy workflow fixtures now execute the real warehouse workspace, including explicit scheduling.
+    private async Task<(string Page, Dictionary<string, string> Fields)> WarehouseForm(
+        string path, string action, Dictionary<string, string> values)
+    {
+        var id = Guid.Parse(path.Split('/').Last().Split('?')[0]);
+        var lineNumber = int.Parse(values.GetValueOrDefault("Input.LineNumber", "1"), System.Globalization.CultureInfo.InvariantCulture);
+        var warehouseCode = values.GetValueOrDefault("Input.WarehouseCode", "FLOW-L").Trim().ToUpperInvariant();
+        Guid lineId;
+        bool scheduled;
+        if (action == "Receive")
+        {
+            await using var db = new DERP.Purchasing.PurchasingDbContext(ModuleContexts.Options<DERP.Purchasing.PurchasingDbContext>("purchasing", connectionString));
+            lineId = await db.PurchaseOrderLines.Where(l => l.PurchaseOrderId == id && l.LineNumber == lineNumber).Select(l => l.Id).SingleAsync();
+            scheduled = await db.LineSchedules.AnyAsync(s => s.Id == lineId);
+        }
+        else
+        {
+            await using var db = new DERP.Sales.SalesDbContext(ModuleContexts.Options<DERP.Sales.SalesDbContext>("sales", connectionString));
+            lineId = await db.SalesOrderLines.Where(l => l.SalesOrderId == id && l.LineNumber == lineNumber).Select(l => l.Id).SingleAsync();
+            scheduled = await db.LineSchedules.AnyAsync(s => s.Id == lineId);
+        }
+        if (!scheduled) await OrderAction(path, "Schedule", new()
+        {
+            ["Input.LineNumber"] = lineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Input.WarehouseCode"] = warehouseCode, ["Input.Date"] = "2026-01-15"
+        });
+        await using var warehouses = new DERP.Warehouse.WarehouseDbContext(ModuleContexts.Options<DERP.Warehouse.WarehouseDbContext>("warehouses", connectionString));
+        var binId = await warehouses.Warehouses.Where(w => w.Code == warehouseCode).Select(w => w.DefaultBinId).SingleAsync();
+        return ($"/warehouse/{(action == "Receive" ? "purchase-orders" : "orders")}/{id}", new()
+        {
+            ["Input.CommandId"] = values.GetValueOrDefault("Input.CommandId", Guid.NewGuid().ToString()),
+            ["Input.Action"] = "AllocateAndShip",
+            ["Input.Date"] = values.GetValueOrDefault("Input.Date", "2026-01-15"),
+            ["Input.CarrierId"] = values.GetValueOrDefault("Input.FreightProvider", ""),
+            ["Input.Selections[0].LineId"] = lineId.ToString(),
+            ["Input.Selections[0].BinId"] = binId.ToString(),
+            ["Input.Selections[0].Quantity"] = values.GetValueOrDefault("Input.Quantity", "0")
+        });
     }
 
     private async Task PostFund(string path)

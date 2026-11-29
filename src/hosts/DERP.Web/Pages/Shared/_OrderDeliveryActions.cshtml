@@ -30,10 +30,10 @@
                 @foreach (var carrier in Model.Input.Carriers.Where(c => c.IsActive))
                 { <option value="@carrier.Id" selected="@(carrier.Id == Model.Input.CarrierId)">@carrier.Name</option> }
             </select></label>
-            <label>Origin <select name="@Model.Name("OriginLocationId")" autocomplete="off">
+            <label>Origin <select name="@Model.Name("OriginWarehouseId")" autocomplete="off">
                 <option value="">Choose an addressed origin</option>
                 @foreach (var origin in Model.Input.Origins)
-                { <option value="@origin.Id" selected="@(origin.Id == Model.Input.OriginLocationId)" disabled="@(!origin.Ready)">@origin.Code · @origin.Name @(!origin.Ready ? "(inactive or address missing)" : "")</option> }
+                { <option value="@origin.Id" selected="@(origin.Id == Model.Input.OriginWarehouseId)" disabled="@(!origin.Ready)">@origin.Code · @origin.Name @(!origin.Ready ? "(inactive or address missing)" : "")</option> }
             </select></label>
             <label>Service level <select name="@Model.Name("ServiceId")" data-freight-service required autocomplete="off">
                 <option value="">Choose a service level</option>
@@ -42,7 +42,7 @@
             </select></label>
             <label>Planned ship date <input name="@Model.Name("PlannedShipDate")" type="date" value="@Model.Input.PlannedShipDate.ToString("yyyy-MM-dd")" autocomplete="off" /></label>
             <p data-freight-charge role="status">Select a carrier and service level to see the charge. The saved charge is calculated by the server.</p>
-            <p><a asp-page="/Settings/Freight">Carriers, service levels and charges</a> · <a asp-page="/MasterData/Locations/Index">Location addresses</a>. Express estimates include weekends; First Class has no promised delivery date. These are demo carriers, not live FedEx or USPS services.</p>
+            <p><a asp-page="/Settings/Freight">Carriers, service levels and charges</a> · <a asp-page="/Warehouse/Warehouses/Index">Warehouse addresses</a>. Express estimates include weekends; First Class has no promised delivery date. These are demo carriers, not live FedEx or USPS services.</p>
         </div>
         <button type="submit">Save delivery and freight</button>
     </form>

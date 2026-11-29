@@ -64,8 +64,8 @@ public sealed partial class WebWriteTests
         Assert.That(await Contains("warehouse", "shipping"), Is.True);
         Assert.That(await Contains("planning", "demand-schedules"), Is.True);
         Assert.That(await Contains("receivables", "billing"), Is.True);
-        await Master("locations", "WORK-L", "Work location");
-        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = "WORK-L", ["Input.Date"] = "2099-01-15" });
+        await Master("warehouses", "WORK-L", "Work warehouse");
+        await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = "WORK-L", ["Input.Date"] = "2099-01-15" });
         Assert.That(await Contains("planning", "demand-schedules"), Is.False);
         var invoice = await OrderAction(sale, "PrepareInvoice");
         Assert.That(await Contains("receivables", "billing"), Is.False);

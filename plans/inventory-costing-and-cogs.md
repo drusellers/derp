@@ -4,7 +4,7 @@ Status: implementation started; only the pure arithmetic foundation is implement
 
 ## Confirmed direction
 
-- Perpetual moving average, pooled per item/location.
+- Perpetual moving average remains the direction. **Financial pool granularity needs review after the warehouse/bin split**: do not reinterpret the retired generic location as a per-bin financial pool. Facility-level pools are a proposal, not runtime behavior. Bin quantity tracking and physical allocations do not implement valuation.
 - Explicit reviewed opening valuation for existing quantity-only activity. Do not reconstruct invented receipt costs or rewrite history.
 - A fresh database loaded from V23 is an alternative demonstration path, not authorization to reset the current database.
 - Costing method belongs in the FDD when configurable. Initially only moving average is supported; do not offer executable FIFO or an editable method switch after activity.
@@ -34,19 +34,19 @@ Keep quantity ledger ownership in Stock. Introduce a dedicated inventory-costing
 
 Before integration, finalize the minimal dependency shape so every supported Stock writer participates without circular references between Stock, costing and process assemblies. One shared transaction-aware posting boundary must check activation and enforce quantity/value pairing; do not rely only on Web/CLI adapters. A cached pool balance, if used, is a rebuildable projection of immutable cost entries, never independent financial truth.
 
-Serialize costing using the same item locks as quantity posting. Deterministically order multi-item/location locks. Read predecessor balances after acquiring locks. Preserve command replay before resolving current costs/configuration, resource authorization on replay/retry, bounded whole-command retries and atomic retained evidence.
+Serialize costing using the same item locks as quantity posting. Deterministically order multi-item/financial-pool locks. Read predecessor balances after acquiring locks. Preserve command replay before resolving current costs/configuration, resource authorization on replay/retry, bounded whole-command retries and atomic retained evidence.
 
 ## Chronology and opening valuation
 
 Moving average is posting-sequence dependent. Initial proposed policy: after activation, reject accounting dates earlier than the latest costed date for each affected pool; same-day commands use retained posting sequence. Validate transfer dates against both pools. Document current physical-stock dates versus accounting dates; do not imply a retrospectively recomputed average or silently revalue prior shipments. Future-dated posting and as-of reporting need explicit consistent date validation before delivery.
 
-Opening workflow must fence all quantity writers during review/apply, fingerprint exact current item/location quantities and existing Inventory GL balance, authorize review/apply, reject stale facts and retain idempotent evidence. Require complete coverage of existing nonzero pools and explicit entered values (including reviewed zero). Opening entries seed valuation only: do not create duplicate physical receipts.
+Opening workflow must fence all quantity writers during review/apply, fingerprint exact current bin quantities and reviewed financial-pool rollups and existing Inventory GL balance, authorize review/apply, reject stale facts and retain idempotent evidence. Require complete coverage of existing nonzero pools and explicit entered values (including reviewed zero). Opening entries seed valuation only: do not create duplicate physical receipts.
 
 Reconcile the entered opening total to the existing Inventory control-account balance. Any difference requires an explicit reviewed opening adjustment and offset account; never debit the entire opening value when historical PO receipts already debited Inventory. Preserve old journals/movements unchanged. Activation is atomic with opening entries, any approved delta journal and activation evidence. New empty companies can activate with an explicitly reviewed zero opening. Decide a clear cutover treatment for old/future-dated movements before shipping.
 
 ## Setup, FDD and interfaces
 
-- Domain-owned setup: supported method, per-item/location pool scope, Inventory asset account, COGS expense account, adjustment/consumption and opening-offset accounts as applicable, activation/cutover state.
+- Domain-owned setup: supported method, reviewed item/financial-pool scope (warehouse versus bin is not inferred), Inventory asset account, COGS expense account, adjustment/consumption and opening-offset accounts as applicable, activation/cutover state.
 - Inventory account must agree with Purchasing's existing Inventory mapping. Validate active account types and distinct incompatible roles; prevent casual account/method changes once activity exists.
 - Purpose-built setup/opening screens plus versioned FDD coverage following `docs/prompts/functional-design-questionnaire.md`. FDD records/reviews decisions and checks supported prerequisites; questionnaire completion must not claim that an opening was posted.
 - Add Web and CLI valuation, cost-entry history, shipment cost links and as-of Inventory-to-GL reconciliation. HTTP business operations must use the same owner boundaries, not ledger CRUD.

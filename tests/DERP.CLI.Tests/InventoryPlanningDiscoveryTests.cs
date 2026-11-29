@@ -2,7 +2,7 @@ namespace DERP.CLI.Tests;
 
 public sealed class InventoryPlanningDiscoveryTests
 {
-    [TestCase(new[] { "planning", "inventory", "--help" }, "--location")]
+    [TestCase(new[] { "planning", "inventory", "--help" }, "--warehouse")]
     [TestCase(new[] { "planning", "proposals", "refresh-bulk", "--help" }, "--file")]
     [TestCase(new[] { "planning", "proposals", "preview-refresh-bulk", "--help" }, "--file")]
     public async Task Inventory_and_bulk_help_are_offline(string[] args, string expected)

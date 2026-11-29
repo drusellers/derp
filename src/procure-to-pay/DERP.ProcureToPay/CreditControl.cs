@@ -140,7 +140,7 @@ public sealed partial class PurchasingAccounting
         var available = !await s.Payables.OrderFunding.AnyAsync(f => f.PaymentId == payment.Id, ct)
             && !await s.Payables.Applications.AnyAsync(a => a.PaymentId == payment.Id
                 && s.Payables.Invoices.Any(i => i.Id == a.InvoiceId && i.PurchaseOrderId != orderId), ct);
-        var evaluation = Ready(Evaluate(verb, ("state", order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted),
+        var evaluation = Ready(Evaluate(verb, ("state", order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted or PurchaseOrderStatus.PendingApproval),
             ("payment", payment.Status == DocumentStatus.Posted && payment.VendorId == order.VendorId),
             ("available", available), ("values", !string.IsNullOrWhiteSpace(method) && method.Length <= 50)));
         s.Payables.Add(new OrderFunding(commandId, orderId, payment.Id, method));

@@ -45,7 +45,7 @@ public sealed partial class SalesAccountingTests
         Assert.That(history.Taxes.All(t => t.TaxableAmount == 0 && t.Amount == 0), Is.True);
         Assert.That(history.Taxes.Select(t => t.Rate).Distinct(), Is.EquivalentTo(new[] { .05m, .01m }));
         Assert.That(history.Calculations.Single().ResponseJson, Does.Contain("Resale simulation"));
-        Assert.That((await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId)).Outcome, Is.EqualTo("accepted"));
+        Assert.That((await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId)).Outcome, Is.EqualTo("submitted"));
     }
 
     [Test]
@@ -66,7 +66,7 @@ public sealed partial class SalesAccountingTests
         Assert.That(detail.Calculations.Single().RequestJson, Does.Contain("78701"));
         Assert.That(detail.Calculations.Single().ResponseJson, Does.Contain("State"));
         Assert.That(detail.Order.ShipToId, Is.EqualTo(setup.ShipToId));
-        Assert.That((await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId)).Outcome, Is.EqualTo("accepted"));
+        Assert.That((await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId)).Outcome, Is.EqualTo("submitted"));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await setup.Workflow.CalculateOrderTax(Guid.NewGuid(), setup.OrderId));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await setup.Workflow.SetOrderDelivery(Guid.NewGuid(), setup.OrderId, setup.ShipToId, null, 20));
     }
@@ -92,7 +92,7 @@ public sealed partial class SalesAccountingTests
     {
         var s = await TaxDraft();
         await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId);
-        await s.Workflow.SubmitOrder(Guid.NewGuid(), s.OrderId);
+        await s.Workflow.SubmitAndApproveOrder(Guid.NewGuid(), s.OrderId);
         var first = await s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30), new Dictionary<Guid, decimal> { [s.LineId] = 1 });
         var last = await s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30));
         Assert.That(first.ShippingAmount, Is.EqualTo(3.34m));
@@ -117,7 +117,7 @@ public sealed partial class SalesAccountingTests
     public async Task Cancelled_draft_invoice_releases_charge_allocations_but_keeps_original_provenance()
     {
         var s = await TaxDraft();
-        await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await s.Workflow.SubmitOrder(Guid.NewGuid(), s.OrderId);
+        await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await s.Workflow.SubmitAndApproveOrder(Guid.NewGuid(), s.OrderId);
         var cancelled = await s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30));
         await s.Workflow.CancelDraftInvoice(Guid.NewGuid(), cancelled.Id, "Replace draft");
         var replacement = await s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30));
@@ -178,7 +178,7 @@ public sealed partial class SalesAccountingTests
         var address = new CustomerShipTo(Guid.NewGuid(), other.Id, "OTHER", new("Other", "2 Main St", null, "Austin", "TX", "78701", "US"));
         customers.Add(address); await customers.SaveChangesAsync();
         Assert.ThrowsAsync<OperationBlockedException>(async () => await s.Workflow.SetOrderDelivery(Guid.NewGuid(), s.OrderId, address.Id, null, 0));
-        await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await s.Workflow.SubmitOrder(Guid.NewGuid(), s.OrderId);
+        await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await s.Workflow.SubmitAndApproveOrder(Guid.NewGuid(), s.OrderId);
         var invoice = await s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30));
         Assert.ThrowsAsync<OperationBlockedException>(async () => await workflow.PostInvoice(invoice.Id, Date));
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
@@ -228,7 +228,7 @@ public sealed partial class SalesAccountingTests
     public async Task Concurrent_invoice_preparation_cannot_allocate_more_tax_or_freight_than_the_order()
     {
         var s = await TaxDraft();
-        await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await s.Workflow.SubmitOrder(Guid.NewGuid(), s.OrderId);
+        await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await s.Workflow.SubmitAndApproveOrder(Guid.NewGuid(), s.OrderId);
         var invoices = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30), new Dictionary<Guid, decimal> { [s.LineId] = 1 })));
         var last = await s.Workflow.PrepareInvoice(Guid.NewGuid(), s.OrderId, Date, Date.AddDays(30));
         Assert.That(invoices.Sum(i => i.TaxAmount) + last.TaxAmount, Is.EqualTo(6.88m));
@@ -243,7 +243,7 @@ public sealed partial class SalesAccountingTests
         Assert.ThrowsAsync<TaxProviderException>(async () => await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId));
         Assert.That((await s.Workflow.TaxHistory(s.OrderId)).Calculations, Is.Empty);
         var valid = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new AllowOperations(), StubTaxProvider.FromJson(null));
-        await valid.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await valid.SubmitOrder(Guid.NewGuid(), s.OrderId);
+        await valid.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await valid.SubmitAndApproveOrder(Guid.NewGuid(), s.OrderId);
         var preview = await valid.ExplainPreparation(s.OrderId, new Dictionary<Guid, decimal> { [s.LineId] = 1 });
         Assert.That(preview.DefinitionVersion, Is.EqualTo(2));
         Assert.That(preview.Evaluation.Steps.Single(p => p.Id == "rounding").State, Is.EqualTo(DecisionState.Failed));

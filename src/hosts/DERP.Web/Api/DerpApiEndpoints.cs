@@ -95,13 +95,13 @@ public static class DerpApiEndpoints
                 [
                     new("functional-design", "/api/functional-design", "GET /definitions, /sessions, /sessions/{id}/markdown, /sessions/{id}/plan; POST sessions, answers, import and reviewed apply. See docs/functional-design.md."),
                     new("customer-addresses", "/api/customers/{customerId}/addresses", "GET addresses; PUT /ship-tos/{id} or /bill-tos/{id} with versioned address setup."),
-                    new("sales-order-freight", "/api/sales/orders/{orderId}/freight", "GET retained quotes; GET /api/sales/freight/services lists active carrier/service offerings. POST /quote with commandId, originLocationId, shipToId, billToId, serviceId, plannedShipDate, optional carrierId. Server-derived demo prices; /delivery also accepts external charges. Antiforgery required."),
+                    new("sales-order-freight", "/api/sales/orders/{orderId}/freight", "GET retained quotes; GET /api/sales/freight/services lists active carrier/service offerings. POST /quote with commandId, originWarehouseId, shipToId, billToId, serviceId, plannedShipDate, optional carrierId. Server-derived demo prices; /delivery also accepts external charges. Antiforgery required."),
                     new("sales-order-tax", "/api/sales/orders/{orderId}/tax", "GET history; POST /calculate with commandId. POST ../delivery with commandId, shipToId, billToId, shippingAmount. Antiforgery required."),
-                    new("purchase-proposals", "/api/planning/proposals", "GET itemId/locationId with bounded paging; GET /preview, /{id}, /graphs/{operation}; POST /refresh[/preview], /convert[/preview]. Antiforgery required. See docs/purchase-proposals.md."),
-                    new("inventory-planning", "/api/planning/inventory", "GET optional itemId/locationId, required planningDate, exceptionsOnly/showAll, limit 1–100, offsets 0–10000. POST /api/planning/proposals/refresh/bulk[/preview] with 1–100 ProposalRefresh requests; independent child transactions, antiforgery required."),
-                    new("shortages", "/api/planning/shortages", "GET itemId, locationId, planningDate. Current advisory snapshot, including isComplete/issues."),
+                    new("purchase-proposals", "/api/planning/proposals", "GET itemId/warehouseId with bounded paging; GET /preview, /{id}, /graphs/{operation}; POST /refresh[/preview], /convert[/preview]. Antiforgery required. See docs/purchase-proposals.md."),
+                    new("inventory-planning", "/api/planning/inventory", "GET optional itemId/warehouseId, required planningDate, exceptionsOnly/showAll, limit 1–100, offsets 0–10000. POST /api/planning/proposals/refresh/bulk[/preview] with 1–100 ProposalRefresh requests; independent child transactions, antiforgery required."),
+                    new("shortages", "/api/planning/shortages", "GET itemId, warehouseId, planningDate. Current advisory snapshot, including isComplete/issues."),
                     new("supplier-items", "/api/purchasing/supplier-items", "GET itemId, limit (1–1000, default 100), offset; PUT /{vendorId}/{itemId} with leadTimeDays."),
-                    new("purchase-line-schedule", "/api/purchasing/orders/{orderId}/lines/{lineId}/schedule", "POST commandId, locationId, expectedDate. POST /preview is advisory and needs no commandId. Retain commandId for retries.")
+                    new("purchase-line-schedule", "/api/purchasing/orders/{orderId}/lines/{lineId}/schedule", "POST commandId, warehouseId, expectedDate. POST /preview is advisory and needs no commandId. Retain commandId for retries.")
                 ]),
             new Dictionary<string, ApiLink>
             {

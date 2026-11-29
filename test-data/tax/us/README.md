@@ -1,7 +1,7 @@
 # US postal jurisdiction demo tax
 
-Run `mise run init`, then `mise run starter:tax`. Compose it with
-`mise run starter:v23 ::: starter:tax`; neither starter depends on the other.
+Run `mise run init`, then `mise run starter:tax` for tax alone.
+`mise run starter:v23` automatically runs this tax starter after company setup succeeds.
 
 [rates.json](rates.json) contains exactly 59 **fictional 3% base rates**:
 the 50 states, Washington DC, AS (American Samoa), GU (Guam), MP (Northern Mariana

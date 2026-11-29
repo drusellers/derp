@@ -5,14 +5,14 @@ Configure outbound sales freight for learning and testing. Prices are fixed USD 
 The built-in service default is three-day. Estimates add calendar days to an editable planned ship date
 (default today UTC), not actual shipping guarantees. No carrier purchase, label, tracking, payment or carrier bill is created.
 
-Maintain addresses at /master-data/locations and routine defaults at /settings/freight.
-The interview checks existing data; it never creates locations or addresses from answers.
+Maintain addresses at /warehouse/warehouses and routine defaults at /settings/freight.
+The interview checks existing data; it never creates warehouses or addresses from answers.
 Review the exact scoped changes before applying. Host overrides and polling still apply; database configuration
 is not runtime readiness. Existing orders/quotes are not changed: explicitly resave delivery and recalculate tax.
 Manual freight, including zero, remains an explicit alternative. Split invoices allocate freight once across the order.
 
 ```fdd-definition
-{"formatVersion":1,"id":"simulated-freight","version":1,"bindingVersion":1,"title":"Simulated freight and location addresses"}
+{"formatVersion":1,"id":"simulated-freight","version":1,"bindingVersion":1,"title":"Simulated freight and warehouse addresses"}
 ```
 
 ## freight-provider
@@ -26,16 +26,16 @@ they are not substituted or activated. No provider-selection key or credentials 
 ```
 
 ## freight-origin
-Which location is the default shipping origin?
+Which warehouse is the default shipping origin?
 
-**Mapping notes:** Enter the exact location code, e.g. MAIN. It must exist, be active, and have a complete postal address
+**Mapping notes:** Enter the exact warehouse code, e.g. MAIN. It must exist, be active, and have a complete postal address
 (name, line1, optional line2, city, region, postalCode, two-letter countryCode).
-Writes Freight:DefaultOriginLocationId using the resolved stable UUID. Orders may override the origin.
-Missing data blocks application with a maintenance link; changing the location stales a reviewed plan.
-No arbitrary location or address is created. Inventory-only locations may remain addressless.
+Writes Freight:DefaultOriginWarehouseId using the resolved stable UUID. Orders may override the origin.
+Missing data blocks application with a maintenance link; changing the warehouse stales a reviewed plan.
+No arbitrary warehouse or address is created. Inventory-only warehouses may remain addressless.
 
 ```fdd-question
-{"id":"freight-origin","kind":"reference","required":true,"binding":"freight-origin","reference":"location","when":[{"questionId":"freight-provider","equals":"simulated"}]}
+{"id":"freight-origin","kind":"reference","required":true,"binding":"freight-origin","reference":"warehouse","when":[{"questionId":"freight-provider","equals":"simulated"}]}
 ```
 
 ## freight-service

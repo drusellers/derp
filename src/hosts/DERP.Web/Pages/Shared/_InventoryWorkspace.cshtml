@@ -1,5 +1,5 @@
 @model DERP.Web.Pages.InventoryWorkspaceModel
-<p class="muted">Current stock, dated demand and buying need. Filter the table by item or location.</p>
+<p class="muted">Current stock, dated demand and buying need. Filter the table by item or warehouse.</p>
 <div asp-validation-summary="All" role="alert"></div>
 <form method="get" class="inventory-filters" aria-label="Inventory filters" autocomplete="off">
     <div class="inventory-filters__row">
@@ -10,12 +10,12 @@
         <datalist id="inventory-item-options">
             @foreach (var option in Model.ItemOptions) { <option value="@option.Value">@option.Label</option> }
         </datalist>
-        <label class="inventory-filters__picker">Location
-            <input asp-for="LocationCode" placeholder="All locations" list="inventory-location-options" autocomplete="off"
-                   title="Search by location code or name; clear for all locations." data-inventory-lookup="locations" data-lookup-url="@Url.Page(Model.WorkspacePage, "Lookup")" />
+        <label class="inventory-filters__picker">Warehouse
+            <input asp-for="WarehouseCode" placeholder="All warehouses" list="inventory-warehouse-options" autocomplete="off"
+                   title="Search by warehouse code or name; clear for all warehouses." data-inventory-lookup="warehouses" data-lookup-url="@Url.Page(Model.WorkspacePage, "Lookup")" />
         </label>
-        <datalist id="inventory-location-options">
-            @foreach (var option in Model.LocationOptions) { <option value="@option.Value">@option.Label</option> }
+        <datalist id="inventory-warehouse-options">
+            @foreach (var option in Model.WarehouseOptions) { <option value="@option.Value">@option.Label</option> }
         </datalist>
         <div class="inventory-filters__view">
             <label asp-for="ExceptionsOnly">View</label>
@@ -36,7 +36,7 @@
             }
         </div>
         <p class="muted">Defaults to today. This is a current snapshot, not historical inventory. All outstanding scheduled demand is included.</p>
-        <p class="muted">Physical shortage uses stock and eligible accepted purchase orders. Buying need also accounts for linked draft purchase intent: drafts are not incoming stock. Quantities never pool between locations. No reservations or automatic buying.</p>
+        <p class="muted">Physical shortage uses stock and eligible accepted purchase orders. Buying need also accounts for linked draft purchase intent: drafts are not incoming stock. Quantities never pool between warehouses. No reservations or automatic buying.</p>
     </details>
 </form>
 <p><a asp-page="/Inventory/Index">Inventory overview</a> · <a asp-page="/Planning/Shortages">Company exceptions</a> · <a asp-page="/Planning/Proposals/Index">Purchase proposals</a></p>
@@ -51,8 +51,8 @@
             <li><strong>@outcome.Outcome</strong> @outcome.Message
                 @if (outcome.Outcome != "denied" && outcome.Outcome != "not-found")
                 {
-                    var row = Model.Inventory?.Rows.FirstOrDefault(r => r.ItemId == outcome.Request.ItemId && r.LocationId == outcome.Request.LocationId);
-                    @if (row is not null) { <span>@row.ItemNumber · @row.LocationCode</span> }
+                    var row = Model.Inventory?.Rows.FirstOrDefault(r => r.ItemId == outcome.Request.ItemId && r.WarehouseId == outcome.Request.WarehouseId);
+                    @if (row is not null) { <span>@row.ItemNumber · @row.WarehouseCode</span> }
                     @if (outcome.Result is { } receipt)
                     {
                         @foreach (var id in receipt.ProposalIds) { <a asp-page="/Planning/Proposals/Details" asp-route-id="@id">Review recommendation</a> }
@@ -79,25 +79,25 @@
             <input type="hidden" name="Selections[@i].Selected" value="true" />
             <input type="hidden" asp-for="Selections[i].CommandId" />
             <input type="hidden" asp-for="Selections[i].ItemId" />
-            <input type="hidden" asp-for="Selections[i].LocationId" />
+            <input type="hidden" asp-for="Selections[i].WarehouseId" />
             <input type="hidden" asp-for="Selections[i].PlanningDate" />
         }
-        <p>Refresh replaces recommendations for each selected entire item/location scope. It does not create purchase orders.</p>
+        <p>Refresh replaces recommendations for each selected entire item/warehouse scope. It does not create purchase orders.</p>
         <button type="submit">@(Model.IsPreview ? "Confirm selected refreshes" : "Retry original manifest")</button>
         <a href="@Model.PageUrl(Model.Offset,Model.UnassignedOffset)">Load fresh inventory and start a new selection</a>
     </form>
 }
 @if (Model.Inventory is { } inventory)
 {
-    <p><strong>@inventory.Count item/location pairs</strong> · @inventory.UnassignedCount unassigned input issues · evaluated @inventory.EvaluatedAt.ToString("u"). Each pair drilldown is a fresh snapshot.</p>
+    <p><strong>@inventory.Count item/warehouse pairs</strong> · @inventory.UnassignedCount unassigned input issues · evaluated @inventory.EvaluatedAt.ToString("u"). Each pair drilldown is a fresh snapshot.</p>
     @if (inventory.Rows.Count == 0) { <p>No matching inventory pairs. Check unassigned inputs below before treating this as a complete plan.</p> }
     else
     {
         <form method="post" asp-page-handler="PreviewRefresh" autocomplete="off">
             <partial name="_InventoryFiltersHidden" model="Model" />
-            <div class="table-scroll" role="region" aria-label="Inventory by item and location" tabindex="0"><table>
+            <div class="table-scroll" role="region" aria-label="Inventory by item and warehouse" tabindex="0"><table>
                 <caption>Quantities in each item's stocking unit; totals across items are not meaningful</caption>
-                <thead><tr><th>Select</th><th>Item</th><th>Location</th><th>Unit</th><th>On hand</th><th>Demand</th><th>Eligible incoming</th><th>Physical shortage</th><th>Draft intent</th><th>Buying need</th><th>First shortage</th><th>Inputs / exceptions</th><th>Inspect</th></tr></thead>
+                <thead><tr><th>Select</th><th>Item</th><th>Warehouse</th><th>Unit</th><th>On hand</th><th>Demand</th><th>Eligible incoming</th><th>Physical shortage</th><th>Draft intent</th><th>Buying need</th><th>First shortage</th><th>Inputs / exceptions</th><th>Inspect</th></tr></thead>
                 <tbody>
                 @for (var i=0;i<inventory.Rows.Count;i++)
                 {
@@ -107,16 +107,16 @@
                             @if (!Model.HasManifest && row.CanRefresh)
                             {
                                 <input type="hidden" name="Selections.Index" value="@i" />
-                                <input type="checkbox" asp-for="Selections[i].Selected" autocomplete="off" aria-label="Select @row.ItemNumber at @row.LocationCode" />
+                                <input type="checkbox" asp-for="Selections[i].Selected" autocomplete="off" aria-label="Select @row.ItemNumber at @row.WarehouseCode" />
                                 <input type="hidden" asp-for="Selections[i].CommandId" />
                                 <input type="hidden" asp-for="Selections[i].ItemId" />
-                                <input type="hidden" asp-for="Selections[i].LocationId" />
+                                <input type="hidden" asp-for="Selections[i].WarehouseId" />
                                 <input type="hidden" asp-for="Selections[i].PlanningDate" />
                             }
-                            else if (!row.CanRefresh) { <span>@(!row.IsComplete ? "Resolve inputs" : "Inactive location")</span> }
+                            else if (!row.CanRefresh) { <span>@(!row.IsComplete ? "Resolve inputs" : "Inactive warehouse")</span> }
                         </td>
-                        <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a><br /><a href="@Model.PivotUrl(row.ItemNumber,null)">All locations</a></td>
-                        <td><a asp-page="/MasterData/Locations/Edit" asp-route-id="@row.LocationId">@row.LocationCode · @row.LocationName</a> @(!row.LocationActive ? "(inactive)" : "")<br /><a href="@Model.PivotUrl(null,row.LocationCode)">All items</a></td>
+                        <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a><br /><a href="@Model.PivotUrl(row.ItemNumber,null)">All warehouses</a></td>
+                        <td><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@row.WarehouseId">@row.WarehouseCode · @row.WarehouseName</a> @(!row.WarehouseActive ? "(inactive)" : "")<br /><a href="@Model.PivotUrl(null,row.WarehouseCode)">All items</a></td>
                         <td>@row.StockingUnit</td><td>@row.OnHand.ToString("0.####")</td><td>@row.Demand.ToString("0.####")</td><td>@row.Incoming.ToString("0.####")</td>
                         <td><strong>@row.PhysicalShortage.ToString("0.####")</strong></td><td>@row.DraftIntent.ToString("0.####")</td><td><strong>@row.BuyingNeed.ToString("0.####")</strong></td>
                         <td>@(row.EarliestShortageDate?.ToString("yyyy-MM-dd") ?? "—")</td>
@@ -124,8 +124,8 @@
                             @foreach (var issue in row.Issues) { <p>@DERP.Web.Pages.Planning.Proposals.IndexModel.IssueTitle(issue.Code): @issue.Explanation</p> }
                             @foreach (var issue in row.Exceptions) { <p>@DERP.Web.Pages.Planning.Proposals.IndexModel.IssueTitle(issue.Code): @issue.Explanation</p> }
                         </td>
-                        <td><a asp-page="/Planning/Shortages" asp-route-ItemNumber="@row.ItemNumber" asp-route-LocationCode="@row.LocationCode" asp-route-PlanningDate="@inventory.PlanningDate.ToString("yyyy-MM-dd")">Time-phased detail</a><br />
-                            <a asp-page="/Planning/Proposals/Index" asp-route-ItemNumber="@row.ItemNumber" asp-route-LocationCode="@row.LocationCode" asp-route-PlanningDate="@inventory.PlanningDate.ToString("yyyy-MM-dd")">Review buying</a></td>
+                        <td><a asp-page="/Planning/Shortages" asp-route-ItemNumber="@row.ItemNumber" asp-route-WarehouseCode="@row.WarehouseCode" asp-route-PlanningDate="@inventory.PlanningDate.ToString("yyyy-MM-dd")">Time-phased detail</a><br />
+                            <a asp-page="/Planning/Proposals/Index" asp-route-ItemNumber="@row.ItemNumber" asp-route-WarehouseCode="@row.WarehouseCode" asp-route-PlanningDate="@inventory.PlanningDate.ToString("yyyy-MM-dd")">Review buying</a></td>
                     </tr>
                 }
                 </tbody>
@@ -138,7 +138,7 @@
         @if (inventory.Offset+50<inventory.Count && inventory.Offset+50<=10000) { <a href="@Model.PageUrl(inventory.Offset+50,inventory.UnassignedOffset)">Next inventory</a> }
     </nav>
     <h2>Unassigned planning inputs</h2>
-    <p>Missing schedules have no known location. They may affect a selected location, but are not allocated to it or included in its demand/supply totals. Resolve the source schedule before buying.</p>
+    <p>Missing schedules have no known warehouse. They may affect a selected warehouse, but are not allocated to it or included in its demand/supply totals. Resolve the source schedule before buying.</p>
     @if (inventory.Unassigned.Count == 0) { <p>No unassigned inputs on this page.</p> }
     else
     {

@@ -127,7 +127,7 @@ for (const javaScriptEnabled of [true, false]) {
 async function seed(page: Page, purchasing: boolean) {
   const number = 'WS-' + crypto.randomUUID().slice(0, 8);
   const root = purchasing ? '/procure-to-pay' : '/order-to-cash';
-  for (const kind of [purchasing ? 'vendors' : 'customers', 'items', ...(purchasing ? ['locations'] : [])]) {
+  for (const kind of [purchasing ? 'vendors' : 'customers', 'items', ...(purchasing ? ['warehouses'] : [])]) {
     await post(page, `/master-data/${kind}/new`, {
       'Input.Number': number, 'Input.Name': 'Workspace ' + kind, 'Input.IsActive': 'true',
       'Input.StandardPrice': '5', 'Input.StockingUnit': 'EA',
@@ -220,7 +220,7 @@ async function exercise(page: Page, purchasing: boolean) {
   await expect(page.locator('[name="Input.Action"]').last()).toHaveValue(operation);
   if (purchasing) await post(page, order, {
     'Input.Action': 'Receive', 'Input.Date': '2026-01-15', 'Input.LineNumber': '1',
-    'Input.LocationCode': number, 'Input.Quantity': '2',
+    'Input.WarehouseCode': number, 'Input.Quantity': '2',
   });
   const termCode = 'NET12-' + crypto.randomUUID().slice(0, 8).toUpperCase();
   await page.goto('/settings/payment-terms');

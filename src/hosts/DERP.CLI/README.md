@@ -22,7 +22,7 @@ generate financial statements. No permanent or year-end closing is implemented.
 
 ## Simulated freight
 
-`location create|update --address-json '{"name":"Warehouse","line1":"100 Example Lane","city":"Austin","region":"TX","postalCode":"78701","countryCode":"US"}'`
+`warehouse create|update --address-json '{"name":"Warehouse","line1":"100 Example Lane","city":"Austin","region":"TX","postalCode":"78701","countryCode":"US"}'`
 stores a complete postal origin; JSON null clears it. Omitted input preserves the address on update.
 
 `sales order quote-freight ORDER_UUID --command-id COMMAND_UUID --ship-to MAIN [--bill-to HQ]
@@ -37,9 +37,9 @@ Existing `sales order delivery ... --shipping 0` remains the manual alternative.
 `fdd definition freight-carriers --version 1` covers the editable catalog/default. See [carrier configuration](../../../docs/freight-carriers.md).
 No FedEx/USPS/UPS shopping, labels or carrier purchase is implemented.
 
-Inventory workbench: `planning inventory --date yyyy-MM-dd [--item NUMBER] [--location CODE] [--exceptions-only] [--show-all] [--limit 50] [--offset 0] [--unassigned-offset 0] --json`. Bulk proposals: `planning proposals preview-refresh-bulk --file manifest.json --json`, then `refresh-bulk --file manifest.json --actor buyer --json`. Keep the exact child command UUIDs after ambiguous responses; mixed business results exit 2 and interrupted batches exit 1 with partial outcomes. See [planning interfaces](../../../docs/planning-interfaces.md).
+Inventory workbench: `planning inventory --date yyyy-MM-dd [--item NUMBER] [--warehouse CODE] [--exceptions-only] [--show-all] [--limit 50] [--offset 0] [--unassigned-offset 0] --json`. Bulk proposals: `planning proposals preview-refresh-bulk --file manifest.json --json`, then `refresh-bulk --file manifest.json --actor buyer --json`. Keep the exact child command UUIDs after ambiguous responses; mixed business results exit 2 and interrupted batches exit 1 with partial outcomes. See [planning interfaces](../../../docs/planning-interfaces.md).
 
-.NET 10 CLI using **System.CommandLine** for parsing/help and **Spectre.Console** for human-readable tables. Master data lives under `customer`, `vendor`, `item` and `location`; database configuration under `config`; purchase-to-pay under `purchasing` and `ap`; order-to-cash under `sales` and `ar`; inventory quantities under `stock`; General Ledger commands under `gl`; file-based X12 commands under `edi`.
+.NET 10 CLI using **System.CommandLine** for parsing/help and **Spectre.Console** for human-readable tables. Master data lives under `customer`, `vendor`, `item` and `warehouse`; database configuration under `config`; purchase-to-pay under `purchasing` and `ap`; order-to-cash under `sales` and `ar`; inventory quantities under `stock`; General Ledger commands under `gl`; file-based X12 commands under `edi`.
 
 ## LLM catalog
 
@@ -122,17 +122,17 @@ item create --name <name> [--number <number>] [--description <text>]
 item update <number> [--number <new-number>] [--name <name>]
             [--description <text>] [--standard-price <amount>]
 
-location list [--inactive] [--limit 100] [--offset 0]
-location show <code>
-location create --name <name> [--code <code>]
-location update <code> [--code <new-code>] [--name <name>]
-location activate <code>
-location deactivate <code>
+warehouse list [--inactive] [--limit 100] [--offset 0]
+warehouse show <code>
+warehouse create --name <name> [--code <code>]
+warehouse update <code> [--code <new-code>] [--name <name>]
+warehouse activate <code>
+warehouse deactivate <code>
 ```
 
 - Omit `--number`/`--code` on creation for a zero-padded sequence-generated key. Explicit keys and lookup arguments are trimmed and uppercased using each module's domain rules. UUIDs remain stable through renumbering; the old key is released without alias history.
 - Updates change **only supplied fields** and require at least one field. Pass `--email ''`, `--phone ''`, `--contact-name ''` or `--description ''` to clear optional text. Required names and keys cannot be cleared. A failed update saves none of its changes.
-- Lists sort by public key then UUID, with limit 1–1000 and nonnegative offset. Customer/vendor/location lists show active records by default; `--inactive` includes both statuses. Show can always inspect inactive records. Items have no active status or activation commands.
+- Lists sort by public key then UUID, with limit 1–1000 and nonnegative offset. Customer/vendor/warehouse lists show active records by default; `--inactive` includes both statuses. Show can always inspect inactive records. Items have no active status or activation commands.
 - Item price defaults to zero, accepts up to four decimal places without rounding, and is a selling-price default, **not inventory cost**. Stocking unit defaults to `EA` and is selectable only at creation. These commands do not change quantities, post GL, manage packaged measurements or delete records. Item show includes existing measurement profiles.
 - Show and mutation results include UUID, current public key, audit fields and concurrency version. Shared module registration provides audit/concurrency guards. Reads need no actor; all writes require one. Duplicate keys/constraint failures follow existing exit code 5. There are no automatic write retries; inspect stored records after an ambiguous failure before repeating a create.
 
@@ -142,7 +142,7 @@ Example setup (after configuring the connection and actor above):
 dotnet run --project src/hosts/DERP.CLI -- customer create --number ACME --name 'Acme Corporation'
 dotnet run --project src/hosts/DERP.CLI -- vendor create --number SUPPLY --name 'Widget Supply'
 dotnet run --project src/hosts/DERP.CLI -- item create --number WIDGET --name Widget --standard-price 12.3456 --stocking-unit EA
-dotnet run --project src/hosts/DERP.CLI -- location create --code MAIN --name 'Main stockroom'
+dotnet run --project src/hosts/DERP.CLI -- warehouse create --code MAIN --name 'Main stockroom'
 dotnet run --project src/hosts/DERP.CLI -- customer update acme --email billing@example.com
 dotnet run --project src/hosts/DERP.CLI -- item show widget --json
 ```
@@ -228,7 +228,7 @@ ap vendor statement <number> --as-of <date>
 ap reconcile --as-of <date>
 ```
 
-Receiving JSON: `[{"orderLineId":"<uuid>","location":"MAIN","quantity":6}]`.
+Receiving JSON: `[{"orderLineId":"<uuid>","warehouse":"MAIN","quantity":6}]`.
 Optional matching JSON: `[{"receiptLineId":"<uuid>","quantity":2}]`. Omitting the matching file selects remaining unreserved received quantities; an explicit empty array is invalid. Both formats reject unknown/missing fields. `-` reads stdin.
 
 Configure four active, distinct GL public account numbers with `config set Purchasing:Accounts:Inventory`, `Purchasing:Accounts:ReceivedNotInvoiced`, `Purchasing:Accounts:Payables` and `Purchasing:Accounts:Cash`. Posting/previews and reconciliations resolve them using optional `--environment` (global fallback); recursive flags `--inventory-account`, `--rni-account`, `--ap-account`, `--cash-account` override individual mappings. Inventory/Cash must be assets; RNI/AP liabilities. Keep control accounts consistent across operations. No mapping is needed for plain document inquiry, PO entry, preparation, payment drafts or applications.
@@ -249,8 +249,8 @@ sales order submit|revise|close <order-id> --command-id <uuid>
 sales order cancel <order-id> --command-id <uuid> --reason <text>
 sales order preview-ship <order-id> --date <date> --file <path|->
 sales order ship <order-id> --id <uuid> --date <date> --file <path|->
-sales order preview-schedule <order-id> --line <uuid> --location <code> --need-date <date>
-sales order schedule <order-id> --command-id <uuid> --line <uuid> --location <code> --need-date <date>
+sales order preview-schedule <order-id> --line <uuid> --warehouse <code> --need-date <date>
+sales order schedule <order-id> --command-id <uuid> --line <uuid> --warehouse <code> --need-date <date>
 sales shipment show <shipment-id>
 
 ar invoice list [--customer <number>] [--status <status>] [--limit 100] [--offset 0]
@@ -271,7 +271,7 @@ ar customer statement <number> --as-of <date>
 ar reconcile --as-of <date>
 ```
 
-Shipping JSON: `[{"orderLineId":"<uuid>","location":"MAIN","quantity":6}]`. Optional billing JSON: `[{"orderLineId":"<uuid>","quantity":6}]`. Inputs are strict nonempty arrays; unknown/missing fields, nulls and duplicate selections fail. Omitting the billing file means remaining unreserved **order** quantities, independently of shipments. `-` reads stdin. Shipping posts quantity-only Stock issues immediately; no GL/COGS effect. Scheduling is independent and reserves no stock. Closing requires full shipping and posted billing, not payment.
+Shipping JSON: `[{"orderLineId":"<uuid>","warehouse":"MAIN","quantity":6}]`. Optional billing JSON: `[{"orderLineId":"<uuid>","quantity":6}]`. Inputs are strict nonempty arrays; unknown/missing fields, nulls and duplicate selections fail. Omitting the billing file means remaining unreserved **order** quantities, independently of shipments. `-` reads stdin. Shipping posts quantity-only Stock issues immediately; no GL/COGS effect. Scheduling is independent and reserves no stock. Closing requires full shipping and posted billing, not payment.
 
 The CLI resolves three active, distinct GL public account numbers from `Sales:Accounts:Receivables`, `Sales:Accounts:Revenue`, `Sales:Accounts:Cash` (via `config set`). AR/Cash must be assets, Revenue a revenue account. Recursive flags `--ar-account`, `--revenue-account`, `--cash-account` override individual mappings; optional `--environment` selects active environment overrides with global fallback. This is host mapping into `AccountingAccounts`, not new domain setup tables. Keep control accounts consistent. Plain inquiry, order entry/shipping, preparation/cancellation, cash drafts and applications need no mapping.
 
@@ -331,20 +331,20 @@ block scoped calculations. No tax GL mappings, exemptions or existing orders are
 See the [Stock CLI walkthrough](../../../docs/cli-stock.md). Stock owns current posted quantities, not GL/costing. No account mapping is needed. Integrated PO receiving and SO shipping still belong to their process commands.
 
 ```text
-stock on-hand --item <number> --location <code>
-stock movement list [--item <number>] [--location <code>] [--kind Receipt|Issue|Adjustment|Transfer]
+stock on-hand --item <number> --warehouse <code>
+stock movement list [--item <number>] [--warehouse <code>] [--kind Receipt|Issue|Adjustment|Transfer]
                     [--from <date>] [--to <date>] [--limit 100] [--offset 0]
 stock movement show|evidence <movement-uuid>
-stock receive --id <uuid> --item <number> --location <code> --quantity <q> --date <date> --reason <text>
-stock issue --id <uuid> --item <number> --location <code> --quantity <q> --date <date> --reason <text>
-stock adjust --id <uuid> --item <number> --location <code> --delta <signed-q> --date <date> --reason <text>
+stock receive --id <uuid> --item <number> --warehouse <code> --quantity <q> --date <date> --reason <text>
+stock issue --id <uuid> --item <number> --warehouse <code> --quantity <q> --date <date> --reason <text>
+stock adjust --id <uuid> --item <number> --warehouse <code> --delta <signed-q> --date <date> --reason <text>
 stock transfer --id <uuid> --item <number> --from <code> --to <code> --quantity <q> --date <date> --reason <text>
 stock preview-receive|preview-issue|preview-adjust|preview-transfer <same business flags, no --id>
 ```
 
-Posting is immediate and immutable through `StockOperations`; there is no stock draft/update/delete/unpost. Retain the same caller UUID, canonical request and actor for replay. Transfers are one atomic movement. Adjustment is a signed delta, not a replacement count. Quantities fit numeric(19,4) without rounding; receipts/issues/transfers are positive. Incoming locations must be active; inactive locations can be drained. Writes require an actor; reads/previews do not. Previews reserve/write nothing but use the domain's short-lived item/location locks; blocked previews/posting return decisions on stdout with exit 2.
+Posting is immediate and immutable through `StockOperations`; there is no stock draft/update/delete/unpost. Retain the same caller UUID, canonical request and actor for replay. Transfers are one atomic movement. Adjustment is a signed delta, not a replacement count. Quantities fit numeric(19,4) without rounding; receipts/issues/transfers are positive. Incoming warehouses must be active; inactive warehouses can be drained. Writes require an actor; reads/previews do not. Previews reserve/write nothing but use the domain's short-lived item/warehouse locks; blocked previews/posting return decisions on stdout with exit 2.
 
-On-hand includes **all business dates**, with no `--as-of` or historical availability claim. List dates are inclusive document filters, ordered by movement date/UUID; location matches either transfer side. Show returns the stored movement/raw evidence; evidence renders the retained JSON without re-evaluation (original PascalCase evidence keys are preserved). Missing masters/movements exit 3. Neither standalone Stock nor quantity-only shipping posts costing/GL effects.
+On-hand includes **all business dates**, with no `--as-of` or historical availability claim. List dates are inclusive document filters, ordered by movement date/UUID; warehouse matches either transfer side. Show returns the stored movement/raw evidence; evidence renders the retained JSON without re-evaluation (original PascalCase evidence keys are preserved). Missing masters/movements exit 3. Neither standalone Stock nor quantity-only shipping posts costing/GL effects.
 
 ## Offline decision discovery and graph export
 

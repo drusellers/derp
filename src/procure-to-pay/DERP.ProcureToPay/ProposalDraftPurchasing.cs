@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace DERP.ProcureToPay;
 
-internal sealed record ProposalDraftLine(Guid ItemId, Guid LocationId, DateOnly NeedDate, decimal Quantity, decimal UnitCost);
+internal sealed record ProposalDraftLine(Guid ItemId, Guid WarehouseId, DateOnly NeedDate, decimal Quantity, decimal UnitCost);
 
 public sealed partial class PurchasingAccounting
 {
@@ -29,10 +29,10 @@ public sealed partial class PurchasingAccounting
         foreach (var selected in lines)
         {
             if (!await s.Inventory.Items.AnyAsync(i => i.Id == selected.ItemId, ct)
-                || !await s.Locations.Locations.AnyAsync(l => l.Id == selected.LocationId && l.IsActive, ct))
-                throw new InvalidOperationException("Item and active receiving location are required.");
+                || !await s.Warehouses.Warehouses.AnyAsync(l => l.Id == selected.WarehouseId && l.IsActive, ct))
+                throw new InvalidOperationException("Item and active receiving warehouse are required.");
             var line = order.AddLine(selected.ItemId, selected.Quantity, selected.UnitCost, suppliers[selected.ItemId].VendorItemNumber);
-            s.Purchasing.LineSchedules.Add(new PurchaseLineSchedule(line.Id, selected.LocationId, selected.NeedDate));
+            s.Purchasing.LineSchedules.Add(new PurchaseLineSchedule(line.Id, selected.WarehouseId, selected.NeedDate));
         }
         s.Purchasing.Add(order);
         await RecordPurchase(s, orderId, order, "CreatePurchaseOrder", Request(new { vendorId, date, ProposalCommand = orderId }),

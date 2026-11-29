@@ -55,23 +55,29 @@ public sealed partial class PurchasingAccounting
     }, ct);
 
     public Task<PurchaseOperation> SubmitPurchaseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) => Transition(commandId, orderId, "SubmitPurchaseOrder", "", ct);
+    public Task<PurchaseOperation> SubmitPurchaseOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default) => Transition(commandId, orderId, "SubmitPurchaseOrder", "", ct, expectedVersion);
     public Task<PurchaseOperation> RevisePurchaseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) => Transition(commandId, orderId, "RevisePurchaseOrder", "", ct);
+    public Task<PurchaseOperation> RevisePurchaseOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default) => Transition(commandId, orderId, "RevisePurchaseOrder", "", ct, expectedVersion);
     public Task<PurchaseOperation> CancelPurchaseOrder(Guid commandId, Guid orderId, string reason, CancellationToken ct = default) => Transition(commandId, orderId, "CancelPurchaseOrder", reason, ct);
+    public Task<PurchaseOperation> CancelPurchaseOrder(Guid commandId, Guid orderId, string reason, Guid expectedVersion, CancellationToken ct = default) => Transition(commandId, orderId, "CancelPurchaseOrder", reason, ct, expectedVersion);
     public Task<PurchaseOperation> ClosePurchaseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) => Transition(commandId, orderId, "ClosePurchaseOrder", "", ct);
 
-    private Task<PurchaseOperation> Transition(Guid commandId, Guid orderId, string verb, string reason, CancellationToken ct) => Run(async s =>
+    private Task<PurchaseOperation> Transition(Guid commandId, Guid orderId, string verb, string reason, CancellationToken ct, Guid? expectedVersion = null) => Run(async s =>
     {
         await Require(verb, orderId, ct);
         if (verb == "CancelPurchaseOrder" && (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000)) throw new ArgumentException("A cancellation reason up to 1000 characters is required.");
-        var request = Request(new { reason });
+        var request = expectedVersion is { } version ? Request(new { reason, expectedVersion = version }) : Request(new { reason });
         if (await PreviousPurchase(s, commandId, orderId, verb, request, ct) is { } previous) return previous;
         var order = await Order(s, orderId, ct);
+        if (expectedVersion is { } expected && (expected == Guid.Empty || order.Version != expected))
+            throw new DbUpdateConcurrencyException("This order changed. Reload before submitting.");
         if (verb == "SubmitPurchaseOrder" && order.Status == PurchaseOrderStatus.Draft)
         {
             await FenceCredit(s, order.VendorId, ct);
             await CaptureTerms(s, order, ct);
         }
         var evaluation = Ready(await EvaluateOrder(s, order, verb, ct));
+        var contentVersion = order.Version;
         var before = order.Status;
         switch (verb)
         {
@@ -83,7 +89,7 @@ public sealed partial class PurchasingAccounting
             case "ClosePurchaseOrder": order.Close(); break;
         }
         var vendor = await s.Vendors.Vendors.SingleAsync(v => v.Id == order.VendorId, ct);
-        return await RecordPurchase(s, commandId, order, verb, request, before, evaluation, new { reason, vendor.Name, vendor.Number, vendor.IsActive, Credit = verb == "SubmitPurchaseOrder" && evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.NotEvaluated
+        return await RecordPurchase(s, commandId, order, verb, request, before, evaluation, new { SubmissionContentVersion = contentVersion, reason, vendor.Name, vendor.Number, vendor.IsActive, Credit = verb == "SubmitPurchaseOrder" && evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.NotEvaluated
                 ? await Credit(s, order, ct) : null }, ct);
     }, ct);
 
@@ -102,7 +108,7 @@ public sealed partial class PurchasingAccounting
         var order = await InspectOrder(s, orderId, ct);
         var results = new List<OperationPreview>();
         // Receiving/matching require selections/dates/numbers; their dedicated previews supply those facts.
-        foreach (var verb in new[] { "SubmitPurchaseOrder", "RevisePurchaseOrder", "CancelPurchaseOrder", "ClosePurchaseOrder" })
+        foreach (var verb in new[] { "SubmitPurchaseOrder", "ApprovePurchaseOrder", "ReturnPurchaseOrder", "WithdrawPurchaseOrder", "RevisePurchaseOrder", "CancelPurchaseOrder", "ClosePurchaseOrder" })
             results.Add(Preview(orderId, order.Version, verb, await authorizer.IsAllowed(verb, orderId, ct)
                 ? await EvaluateOrder(s, order, verb, ct) : Denied(verb)));
         return results.AsReadOnly();
@@ -111,6 +117,7 @@ public sealed partial class PurchasingAccounting
     private static void ValidateOrderVerb(string verb)
     {
         if (verb is not ("SubmitPurchaseOrder" or "RevisePurchaseOrder" or "CancelPurchaseOrder" or "ClosePurchaseOrder"
+            or "ApprovePurchaseOrder" or "ReturnPurchaseOrder" or "WithdrawPurchaseOrder"
             or "AddPurchaseOrderLine" or "ChangePurchaseOrderLine"))
             throw new ArgumentException("Not a PO lifecycle verb.", nameof(verb));
     }

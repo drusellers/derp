@@ -1,0 +1,34 @@
+@page "/warehouse/warehouses/{id:guid}/bins"
+@model DERP.Web.Pages.Warehouse.Warehouses.BinsModel
+@{ ViewData["Title"] = $"Bins · {Model.Warehouse.Code}"; }
+<p><a asp-page="./Edit" asp-route-id="@Model.Warehouse.Id">@Model.Warehouse.Code · @Model.Warehouse.Name</a> · <a asp-page="/Warehouse/Stock" asp-route-WarehouseCode="@Model.Warehouse.Code">Bin stock</a></p>
+<h1>Bins · @Model.Warehouse.Code</h1>
+<p>Choose an active owned default bin. Changing the default does not move stock. Release allocations before moving their stock.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<table>
+    <caption>Bins in this warehouse (up to 1,000)</caption>
+    <thead><tr><th scope="col">Bin</th><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Default</th></tr></thead>
+    <tbody>
+    @foreach (var bin in Model.Bins)
+    {
+        <tr><th scope="row"><a asp-page="/Warehouse/Bins/Edit" asp-route-id="@bin.Id">@bin.Code</a></th>
+            <td>@bin.Name</td><td>@(bin.IsActive ? "Active" : "Inactive")</td>
+            <td>@if (bin.Id == Model.Warehouse.DefaultBinId) { <span>Default bin</span> }
+                else if (bin.IsActive)
+                {
+                    <form method="post" asp-page-handler="Default" asp-route-id="@Model.Warehouse.Id" autocomplete="off">
+                        <input type="hidden" name="Version" value="@Model.Version" />
+                        <input type="hidden" name="binId" value="@bin.Id" />
+                        <button type="submit">Make default</button>
+                    </form>
+                }</td></tr>
+    }
+    </tbody>
+</table>
+<h2>Add bin</h2>
+<form method="post" asp-page-handler="Add" asp-route-id="@Model.Warehouse.Id" autocomplete="off" class="editor">
+    <input asp-for="Version" type="hidden" />
+    <label>Code <input asp-for="Code" required autocomplete="off" /></label>
+    <label>Name <input asp-for="Name" required autocomplete="off" /></label>
+    <button type="submit">Add bin</button>
+</form>

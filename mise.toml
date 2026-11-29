@@ -27,8 +27,8 @@ raw = true
 run = "bash scripts/local-db.sh cli"
 
 [tasks."starter:v23"]
-description = "Load v23 setup and post 50 shirts per SKU at MAIN (repeatable; run init first)."
-run = "node test-data/test-companies/v23/starter.mjs"
+description = "Load v23 setup, post 50 shirts per SKU at MAIN, then load demo tax rates (repeatable; run init first)."
+run = ["node test-data/test-companies/v23/starter.mjs", "mise run starter:tax"]
 
 [tasks."starter:tax"]
 description = "Load destination-matched US demo tax rates (3%); preserves exemptions. Run init first."

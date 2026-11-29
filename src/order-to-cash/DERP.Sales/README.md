@@ -1,5 +1,11 @@
 # DERP.Sales
 
+> Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
+> Focused document/editor/approval pages supplement the retained single-page process workspaces.
+> See [order documents and approval](../../../docs/order-approvals.md) for commands, concurrency and deployment notes.
+> Historical accepted orders and rejection receipts are not rewritten.
+
+
 Basic sales-order persistence in PostgreSQL schema `sales`:
 
 - `sales_orders`: UUID, sequence-generated zero-padded unique order number, customer UUID, order date and optional `CustomerPurchaseOrderNumber` (50 characters, trimmed; blank becomes null). The customer PO reference is captured at creation, is not unique and does not link to our Purchasing documents. Existing orders retain null; no references are invented. The new-order web form and CLI `sales order create --customer-po-number` accept it; operation evidence retains it.
@@ -8,7 +14,7 @@ Basic sales-order persistence in PostgreSQL schema `sales`:
 - Both tables use shared audit columns and optimistic concurrency through `AddDerpSales`.
 - Orders have Draft/Accepted/Rejected/Cancelled/Closed lifecycle states. `order_operations` stores immutable command receipts with sequence, actor/time, before/after state, definition/order versions, request, trace and evidence snapshots.
 
-Real database foreign keys target `customers.customers(id)` and `inventory.items(id)`, never editable master numbers. Key-only reference mappings are excluded from Sales migrations; Sales does not own or modify master data. Apply Customers, Inventory, Locations and Stock migrations first (the standalone runner already does this). Referenced masters cannot be deleted. Deleting an unprocessed draft cascades to its lines; non-draft orders and operation history are retained, and receipts restrict order deletion.
+Real database foreign keys target `customers.customers(id)` and `inventory.items(id)`, never editable master numbers. Key-only reference mappings are excluded from Sales migrations; Sales does not own or modify master data. Apply Customers, Inventory, Warehouses and Stock migrations first (the standalone runner already does this). Referenced masters cannot be deleted. Deleting an unprocessed draft cascades to its lines; non-draft orders and operation history are retained, and receipts restrict order deletion.
 
 ```csharp
 services.AddDerpSales(options => options.ConnectionString = connectionString);
@@ -25,7 +31,7 @@ Empty drafts are allowed; submission checks authorization, draft state, active c
 
 ## Fulfillment and planning
 
-`SalesAccounting.ScheduleOrderLine` sets one current need date/location in `line_schedules`, separately from frozen agreed terms. `ShipOrder` atomically posts immutable `shipments`/`shipment_lines`, Stock issues and versioned evidence; `Fulfillment` derives remaining demand and lineage. No COGS, persistent reservations or returns. Deployment triggers retain shipments; raw INSERT is not a supported API. Legacy documents get no invented schedules or shipments. Close/Cancel use definition v2 with v1 retained. See [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
+`SalesAccounting.ScheduleOrderLine` sets one current need date/warehouse in `line_schedules`, separately from frozen agreed terms. `ShipOrder` atomically posts immutable `shipments`/`shipment_lines`, Stock issues and versioned evidence; `Fulfillment` derives remaining demand and lineage. No COGS, persistent reservations or returns. Deployment triggers retain shipments; raw INSERT is not a supported API. Legacy documents get no invented schedules or shipments. Close/Cancel use definition v2 with v1 retained. See [fulfillment and planning](../../../docs/fulfillment-and-planning.md).
 
 ## Future consideration: releases
 

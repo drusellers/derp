@@ -23,15 +23,15 @@ public sealed class DetailsModel(InventoryDbContext items, NpgsqlDataSource sour
     public decimal OnHand => Inventory.Sum(r => r.Quantity);
     public decimal OpenDemand { get; private set; }
     public long DemandCount { get; private set; }
-    public sealed record InventoryRow(Guid LocationId, string Code, string Label, bool IsActive, decimal Quantity);
+    public sealed record InventoryRow(Guid WarehouseId, string Code, string Label, bool IsActive, decimal Quantity);
     public sealed record DemandRow(Guid OrderId, string Number, int Line, decimal Remaining,
-        Guid? LocationId, string? Location, DateOnly? NeedDate);
+        Guid? WarehouseId, string? WarehouseFacility, DateOnly? NeedDate);
 
     private const string DemandSql = """
         SELECT o.id order_id, o.order_number, l.line_number, l.id line_id,
             l.quantity - COALESCE((SELECT sum(m.quantity) FROM sales.shipment_lines m
                 WHERE m.sales_order_line_id = l.id), 0) remaining,
-            s.location_id, s.need_date
+            s.warehouse_id, s.need_date
         FROM sales.sales_orders o JOIN sales.sales_order_lines l ON l.sales_order_id = o.id
         LEFT JOIN sales.line_schedules s ON s.sales_order_line_id = l.id
         WHERE l.item_id = @item AND o.status = 1
@@ -70,13 +70,13 @@ public sealed class DetailsModel(InventoryDbContext items, NpgsqlDataSource sour
             WITH demand AS ({DemandSql})
             SELECT 'ReadStock', @item
             UNION SELECT 'ReadPlanning', @item
-            UNION SELECT 'ReadStock', source_location_id FROM stock.movements WHERE item_id = @item AND source_location_id IS NOT NULL
-            UNION SELECT 'ReadStock', destination_location_id FROM stock.movements WHERE item_id = @item AND destination_location_id IS NOT NULL
+            UNION SELECT 'ReadStock', source_bin_id FROM stock.movements WHERE item_id = @item AND source_bin_id IS NOT NULL
+            UNION SELECT 'ReadStock', destination_bin_id FROM stock.movements WHERE item_id = @item AND destination_bin_id IS NOT NULL
             UNION SELECT 'ReadOrder', order_id FROM demand WHERE remaining > 0
-            UNION SELECT 'ReadPlanning', location_id FROM demand WHERE remaining > 0 AND location_id IS NOT NULL
+            UNION SELECT 'ReadPlanning', warehouse_id FROM demand WHERE remaining > 0 AND warehouse_id IS NOT NULL
             UNION SELECT 'ReadShipment', m.shipment_id FROM sales.shipment_lines m
                 JOIN demand d ON d.line_id = m.sales_order_line_id WHERE d.remaining > 0
-            UNION SELECT 'ReadStock', m.location_id FROM sales.shipment_lines m
+            UNION SELECT 'ReadStock', m.warehouse_id FROM sales.shipment_lines m
                 JOIN demand d ON d.line_id = m.sales_order_line_id WHERE d.remaining > 0
             """))
         await using (var reader = await command.ExecuteReaderAsync(ct))
@@ -86,14 +86,14 @@ public sealed class DetailsModel(InventoryDbContext items, NpgsqlDataSource sour
 
         await using (var command = Command("""
             WITH deltas AS (
-                SELECT source_location_id location_id, -quantity quantity FROM stock.movements
-                    WHERE item_id = @item AND source_location_id IS NOT NULL
+                SELECT b.warehouse_id, -m.quantity quantity FROM stock.movements m JOIN warehouse.bins b ON b.id=m.source_bin_id
+                    WHERE item_id = @item AND source_bin_id IS NOT NULL
                 UNION ALL
-                SELECT destination_location_id, quantity FROM stock.movements
-                    WHERE item_id = @item AND destination_location_id IS NOT NULL)
-            SELECT l.id, l.location_code, l.location_code || ' · ' || l.name, l.is_active, sum(d.quantity)
-            FROM deltas d JOIN locations.locations l ON l.id = d.location_id
-            GROUP BY l.id, l.location_code, l.name, l.is_active ORDER BY l.location_code, l.id
+                SELECT b.warehouse_id, m.quantity FROM stock.movements m JOIN warehouse.bins b ON b.id=m.destination_bin_id
+                    WHERE item_id = @item AND destination_bin_id IS NOT NULL)
+            SELECT l.id, l.warehouse_code, l.warehouse_code || ' · ' || l.name, l.is_active, sum(d.quantity)
+            FROM deltas d JOIN warehouse.warehouses l ON l.id = d.warehouse_id
+            GROUP BY l.id, l.warehouse_code, l.name, l.is_active ORDER BY l.warehouse_code, l.id
             """))
         await using (var reader = await command.ExecuteReaderAsync(ct))
             while (await reader.ReadAsync(ct))
@@ -107,9 +107,9 @@ public sealed class DetailsModel(InventoryDbContext items, NpgsqlDataSource sour
             OpenDemand = reader.GetDecimal(1);
         }
         await using (var command = Command($"""
-            SELECT d.order_id, d.order_number, d.line_number, d.remaining, d.location_id,
-                l.location_code || ' · ' || l.name, d.need_date
-            FROM ({DemandSql}) d LEFT JOIN locations.locations l ON l.id = d.location_id
+            SELECT d.order_id, d.order_number, d.line_number, d.remaining, d.warehouse_id,
+                l.warehouse_code || ' · ' || l.name, d.need_date
+            FROM ({DemandSql}) d LEFT JOIN warehouse.warehouses l ON l.id = d.warehouse_id
             WHERE d.remaining > 0 ORDER BY d.need_date NULLS FIRST, d.order_number, d.line_number, d.line_id
             LIMIT 50 OFFSET @offset
             """))

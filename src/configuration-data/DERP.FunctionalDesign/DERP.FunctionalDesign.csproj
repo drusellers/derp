@@ -14,7 +14,7 @@
     <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
     <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
     <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
+    <ProjectReference Include="../../supply-chain/DERP.Warehouse/DERP.Warehouse.csproj" />
     <EmbeddedResource Include="Definitions/*.md" />
   </ItemGroup>
 </Project>

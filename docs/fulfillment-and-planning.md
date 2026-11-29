@@ -3,11 +3,11 @@
 ## Implemented scope
 
 1. Quantity-only shipments against accepted SO lines, with atomic Stock issues.
-2. Explicit SO need dates/fulfillment locations, PO expected dates/receiving locations, and supplier-item calendar-day lead times.
-3. On-demand, read-only, time-phased shortage preview for one item/location.
+2. Explicit SO need dates/fulfillment warehouses, PO expected dates/receiving warehouses, and supplier-item calendar-day lead times.
+3. On-demand, read-only, time-phased shortage preview for one item/warehouse.
 
 Shared stock is pooled in previews, **not reserved**. No background engine, automatic PO generation, inventory costing/COGS, return/reversal workflow or order releases are included. Shortage inquiry, purchasing schedule/previews and
-supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md); shipping HTTP endpoints remain deferred. [Purchase proposals](purchase-proposals.md) add explicit persisted refresh and buyer-reviewed draft PO conversion across all three interfaces.
+supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md); allocation/shipment and split-bin receiving HTTP endpoints also share owner boundaries; see [warehouse management](warehouse-management.md). [Purchase proposals](purchase-proposals.md) add explicit persisted refresh and buyer-reviewed draft PO conversion across all three interfaces.
 
 ## Ownership
 
@@ -17,7 +17,7 @@ supplier-item setup have [CLI, HTTP and Web interfaces](planning-interfaces.md);
 - Accounting integrates shipment posting and existing commercial/accounting commands; shipping has no GL effect.
 - `DERP.Planning` owns a pure `ShortagePolicy` and a snapshot-reading `PlanningOperations` boundary. Its proposal workflow now owns retained recommendations, allocations, command evidence and concurrency scopes in schema `planning`; ordinary shortage preview remains read-only.
 
-A line has one current location/date schedule, not multiple quantity/date releases. Partial shipments and partial PO receipts are supported independently. Scheduling accepted orders never edits agreed quantities, prices or costs. Normal EF saves reject schedule changes outside the supported commands; use restricted credentials because SQL/bulk writes bypass application workflows.
+A line has one current warehouse/date schedule, not multiple quantity/date releases. Partial shipments and partial PO receipts are supported independently. Scheduling accepted orders never edits agreed quantities, prices or costs. Normal EF saves reject schedule changes outside the supported commands; use restricted credentials because SQL/bulk writes bypass application workflows.
 
 ## Operations
 
@@ -26,10 +26,13 @@ await sales.ScheduleOrderLine(scheduleCommandId, soId, soLineId, warehouseId, ne
 await purchasing.SchedulePurchaseOrderLine(deliveryCommandId, poId, poLineId, warehouseId, expectedDate);
 await purchasing.SetSupplierItem(vendorId, itemId, leadTimeDays: 3);
 
+// Reserve manually selected physical bin stock first; the bin must belong to the scheduled warehouse.
+await sales.AllocateOrderStock(allocationCommandId, soId,
+    [new ShippingSelection(soLineId, binId, 2m)]);
 var preview = await sales.ExplainShipment(soId, shipDate,
-    [new ShippingSelection(soLineId, warehouseId, 2m)]);
+    [new ShippingSelection(soLineId, binId, 2m)]);
 var shipment = await sales.ShipOrder(shipmentId, soId, shipDate,
-    [new ShippingSelection(soLineId, warehouseId, 2m)]);
+    [new ShippingSelection(soLineId, binId, 2m)]);
 var progress = await sales.Fulfillment(soId);
 
 var planning = new PlanningOperations(dataSource, timeProvider, authorizer);
@@ -45,9 +48,9 @@ Fulfillment reports ordered, shipped and remaining quantities, current schedules
 ## Shipment guarantees
 
 - Only accepted orders can ship. Positive quantities must fit numeric(19,4), belong to the order and not exceed remaining demand.
-- Selection may split a line over locations, but each line/location pair appears once. Availability checks aggregate selections sharing an item/location.
-- Actual Stock posting rechecks availability after acquiring its item lock. Shipping may drain an inactive location, just like a standalone Stock issue.
-- Posting uses one READ COMMITTED transaction, an SO row lock, deterministic item/location lock ordering and Stock's transaction-aware posting boundary.
+- Selection may split a line over warehouses, but each line/warehouse pair appears once. Availability checks aggregate selections sharing an item/warehouse.
+- Actual Stock posting rechecks availability after acquiring its item lock. Shipping may drain an inactive warehouse, just like a standalone Stock issue.
+- Posting uses one READ COMMITTED transaction, an SO row lock, deterministic item/warehouse lock ordering and Stock's transaction-aware posting boundary.
 - Shipment, all issues, updated aggregate token and versioned command evidence commit together. Whole-operation retries use fresh contexts.
 - Deployment triggers reject shipment/header line UPDATE, DELETE and TRUNCATE. Normal EF also rejects unsupported insertion/mutation. SQL INSERT is not a supported business API.
 - Cancellation is blocked after any shipment. Partial cancellation/returns need explicit future workflows; never delete shipment history.
@@ -63,10 +66,10 @@ Preview obtains one REPEATABLE READ, READ ONLY PostgreSQL snapshot across module
 - Draft/rejected/cancelled SOs do not create demand.
 - Legacy Closed SOs with remaining physical demand are retained in the calculation when scheduled and flagged for explicit review. They are not silently reopened.
 - Draft/rejected/cancelled POs are not committed supply.
-- A received quantity is removed from incoming PO supply; its Stock movement is already reflected in on-hand at its actual location. Do not count both.
-- Scheduled lines at other locations do not participate; there is no automatic inter-location transfer.
-- Missing SO/PO schedules produce visible issues and `IsComplete = false`. Unscheduled quantities are not given invented dates/locations and are not netted.
-- An overdue incoming PO is not assumed available today. It is flagged/excluded until actually received or explicitly rescheduled. Incoming supply to inactive locations is likewise excluded.
+- A received quantity is removed from incoming PO supply; its Stock movement is already reflected in on-hand at its actual warehouse. Do not count both.
+- Scheduled lines at other warehouses do not participate; there is no automatic inter-warehouse transfer.
+- Missing SO/PO schedules produce visible issues and `IsComplete = false`. Unscheduled quantities are not given invented dates/warehouses and are not netted.
+- An overdue incoming PO is not assumed available today. It is flagged/excluded until actually received or explicitly rescheduled. Incoming supply to inactive warehouses is likewise excluded.
 - Only active vendor/item links supply lead-time options. Missing eligible suppliers for a shortage are flagged. Explicit catalog prices, vendor item numbers and preferred-source markers are exposed to buyers; none are inferred. See [vendor/item pricing](vendor-item-pricing.md).
 
 The pure policy sorts demand by need date, then order/line UUID for stable ties. It consumes eligible stock/incoming supply once, in available-date order. Supply on the need date is eligible; later supply is not. Overdue demand is evaluated as needed on the planning date while retaining the original need date.
@@ -79,13 +82,13 @@ Output includes per-demand coverage sources, uncovered quantity, unused supply, 
 
 ## Authorization
 
-Planning requires ReadPlanning and ReadStock on item/location, ReadSupplierItems on the item, ReadOrder on relevant item SOs, ReadPurchaseOrder on relevant accepted item POs and ReadVendor on eligible supplier options. It fails closed if related documents are hidden rather than showing a misleading complete plan. This first item-wide authorization scope is deliberately conservative, including relevant orders scheduled to other locations.
+Planning requires ReadPlanning and ReadStock on item/warehouse, ReadSupplierItems on the item, ReadOrder on relevant item SOs, ReadPurchaseOrder on relevant accepted item POs and ReadVendor on eligible supplier options. It fails closed if related documents are hidden rather than showing a misleading complete plan. This first item-wide authorization scope is deliberately conservative, including relevant orders scheduled to other warehouses.
 
-Shipment execution requires ShipOrder on the SO plus Issue on each item/location. Schedule commands require their verb on both order/location. Previews require document read permission independently of command permission. Fulfillment links require ReadShipment and ReadStock for included posted details.
+Shipment execution requires ShipOrder on the SO plus Issue on each item/warehouse. Schedule commands require their verb on both order/warehouse. Previews require document read permission independently of command permission. Fulfillment links require ReadShipment and ReadStock for included posted details.
 
 ## Deployment and legacy data
 
-Apply SalesFulfillment and PurchasingSchedules through DERP.Migrations. Sales now depends on Locations and Stock as well as Customers/Inventory; runner order already satisfies this.
+Apply SalesFulfillment and PurchasingSchedules through DERP.Migrations. Sales now depends on Warehouses and Stock as well as Customers/Inventory; runner order already satisfies this.
 
 No schedules, supplier links, shipments or historical dates are backfilled. Review old closed orders, including service-only use cases, before treating them as physical demand. There is no service/stock-item classification yet; all order quantities in this slice use stocking units.
 
@@ -98,4 +101,4 @@ dotnet test tests/DERP.Migrations.Tests
 dotnet test
 ```
 
-Tests cover pure deterministic netting, multiple SOs, late receipts, partial supply, shipping concurrency, idempotency, posting rollback, authorization, immutable retention, schedule evidence, inactive suppliers, location isolation, missing inputs and full migration/script application.
+Tests cover pure deterministic netting, multiple SOs, late receipts, partial supply, shipping concurrency, idempotency, posting rollback, authorization, immutable retention, schedule evidence, inactive suppliers, warehouse isolation, missing inputs and full migration/script application.

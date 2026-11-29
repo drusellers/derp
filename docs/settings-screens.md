@@ -5,14 +5,14 @@
 `/settings/freight` maintains demo carriers, service levels, active flags, fixed per-order USD charges,
 optional calendar-day estimates, default origin and default service. `Freight:Carriers` holds the typed
 catalog; `Freight:DefaultService` is an active level ID (built-in three-day), and
-`Freight:DefaultOriginLocationId` is an active addressed Location UUID. Carrier/catalog edits and delivery
+`Freight:DefaultOriginWarehouseId` is an active addressed WarehouseFacility UUID. Carrier/catalog edits and delivery
 defaults have independent forms; catalog plus its default save atomically. The only installed provider is
 simulated. Demo Postal First Class has no promised date; Demo Express offers Next Day / Two Day / Three Day.
 `FreightSettingsOperations` owns authorized, audited, atomic scoped saves through `DerpConfigurationStore`.
 See [carrier configuration](freight-carriers.md) for the catalog shape, scope/override behavior and both API paths.
 
-Maintain addresses in Locations; select origin overrides on individual orders. Versioned snapshots include
-inherited/inactive/deleted settings and location address fingerprints. Stale saves must be reloaded; unrelated
+Maintain addresses in Warehouses; select origin overrides on individual orders. Versioned snapshots include
+inherited/inactive/deleted settings and warehouse address fingerprints. Stale saves must be reloaded; unrelated
 settings/scopes/metadata are preserved. The screen shows saved sources and loaded runtime values with override/
 polling caveats. FDD uses the same owner validation and reviewed apply semantics. Neither path reprices documents.
 

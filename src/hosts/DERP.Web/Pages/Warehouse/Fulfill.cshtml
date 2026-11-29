@@ -1,0 +1,76 @@
+@page "/warehouse/orders/{id:guid}"
+@model DERP.Web.Pages.Warehouse.FulfillModel
+@{ ViewData["Title"] = $"Warehouse work · {Model.Order.Number}"; }
+<p><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Order.Id">Sales order @Model.Order.Number</a> · <a asp-page="/Warehouse/Allocations">Outstanding allocations</a> · <a asp-page="/Warehouse/Stock">Bin stock</a></p>
+<h1>@ViewData["Title"]</h1>
+<p>Schedule each sales line to a warehouse first. Enter quantities against its bins. Allocation reserves physical stock without moving it; shipment consumes allocations and reduces stock. Every command checks availability and permissions again.</p>
+@if (Model.Confirmation is not null) { <p role="status">@Model.Confirmation</p> }
+<partial name="_WriteValidation" model="Model" />
+@if (Model.BlockedDecision is { } decision)
+{
+    <details open><summary>Decision details · @decision.Outcome</summary><ul>
+    @foreach (var step in decision.Steps) { <li>@step.State · @step.Explanation</li> }
+    </ul></details>
+}
+<table>
+    <caption>Commercial demand and allocation progress</caption>
+    <thead><tr><th scope="col">Line</th><th scope="col">Ordered</th><th scope="col">Shipped</th><th scope="col">Remaining</th><th scope="col">Allocated</th><th scope="col">Unallocated demand</th></tr></thead>
+    <tbody>
+    @foreach (var line in Model.Fulfillment.Lines)
+    {
+        <tr><th scope="row">Line @Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber</th>
+            <td>@line.Ordered.ToString("0.####")</td><td>@line.Shipped.ToString("0.####")</td><td>@line.Remaining.ToString("0.####")</td>
+            <td>@line.Allocated.ToString("0.####")</td><td>@line.UnallocatedRemaining.ToString("0.####")</td></tr>
+    }
+    </tbody>
+</table>
+<h2>Allocate or ship selected bin quantities</h2>
+<p>Zero leaves a row unchanged. Ship uses existing grants for that line/bin. Allocate &amp; ship creates and consumes new grants in one transaction. Inactive bins can drain existing grants but cannot receive new allocations. Up to 200 line/bin pairs are shown.</p>
+<form method="post" asp-route-id="@Model.Order.Id" autocomplete="off">
+    <input asp-for="Input.CommandId" type="hidden" />
+    <label>Shipment date <input asp-for="Input.Date" type="date" autocomplete="off" min="@Model.Order.OrderDate.ToString("yyyy-MM-dd")" aria-describedby="shipment-date-help" /></label>
+    <p id="shipment-date-help">Enter the actual date the goods ship, on or after the sales order date. This is not the requested delivery date.</p>
+    <label>Freight carrier (optional) <select asp-for="Input.CarrierId" autocomplete="off"><option value="">Not recorded</option>
+        @foreach (var carrier in Model.Carriers) { <option value="@carrier.Id">@carrier.Name</option> }
+    </select></label>
+    <table>
+        <caption>Manual bin selection; availability is advisory</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Warehouse / bin</th><th scope="col">On hand</th><th scope="col">Allocated</th><th scope="col">Unallocated stock</th><th scope="col">Selected quantity</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Input.Selections.Count; i++)
+        {
+            var selected = Model.Input.Selections[i];
+            var row = Model.Candidates.SingleOrDefault(c => c.LineId == selected.LineId && c.BinId == selected.BinId);
+            <tr><th scope="row">@(row?.Line ?? "Selection unavailable — reload this page")</th>
+                <td>@if (row is not null) { <a asp-page="/Warehouse/Bins/Edit" asp-route-id="@row.BinId">@row.Warehouse / @row.Bin</a> }</td>
+                <td>@row?.OnHand.ToString("0.####")</td><td>@row?.Allocated.ToString("0.####")</td><td>@((row?.OnHand - row?.Allocated)?.ToString("0.####"))</td>
+                <td><input asp-for="Input.Selections[i].LineId" type="hidden" /><input asp-for="Input.Selections[i].BinId" type="hidden" />
+                    <label><span class="sr-only">Quantity for @row?.Line at @row?.Bin</span><input asp-for="Input.Selections[i].Quantity" type="number" min="0" step="0.0001" autocomplete="off" /></label> @row?.Unit</td></tr>
+        }
+        </tbody>
+    </table>
+    <button type="submit" name="Input.Action" value="Allocate">Allocate</button>
+    <button type="submit" name="Input.Action" value="Ship">Ship allocations</button>
+    <button type="submit" name="Input.Action" value="AllocateAndShip">Allocate &amp; ship</button>
+</form>
+<h2>Release allocations</h2>
+<p>Release only the quantities no longer needed. Release all outstanding allocations before cancelling the order or changing its scheduled warehouse. Release never changes physical stock.</p>
+<form method="post" asp-route-id="@Model.Order.Id" autocomplete="off">
+    <input asp-for="Input.CommandId" type="hidden" />
+    <table>
+        <caption>Outstanding grants for this sales order</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Bin</th><th scope="col">Outstanding quantity</th><th scope="col">Release quantity</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Input.Releases.Count; i++)
+        {
+            var grant = Model.Grants.SingleOrDefault(g => g.Id == Model.Input.Releases[i].GrantId);
+            <tr><th scope="row">@(grant is null ? "Allocation no longer outstanding — reload" : "Line " + Model.Order.Lines.Single(l => l.Id == grant.OrderLineId).LineNumber)</th>
+                <td>@if (grant is not null) { <a asp-page="/Warehouse/Bins/Edit" asp-route-id="@grant.BinId">@Model.BinLabels[grant.BinId]</a> }</td>
+                <td>@grant?.Outstanding.ToString("0.####")</td>
+                <td><input asp-for="Input.Releases[i].GrantId" type="hidden" /><label><span class="sr-only">Release quantity</span><input asp-for="Input.Releases[i].Quantity" type="number" min="0" step="0.0001" autocomplete="off" /></label></td></tr>
+        }
+        </tbody>
+    </table>
+    <label>Release reason <input asp-for="Input.Reason" maxlength="1000" required autocomplete="off" /></label>
+    <button type="submit" name="Input.Action" value="Release">Release selected quantities</button>
+</form>

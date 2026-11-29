@@ -2,6 +2,7 @@ using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Sales;
 using DERP.Receivables;
+using DERP.Warehouse;
 using Microsoft.EntityFrameworkCore;
 
 namespace DERP.OrderToCash;
@@ -94,29 +95,39 @@ public sealed partial class SalesAccounting
 
     public Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
         OrderCommand(commandId, orderId, "SubmitOrder", "", ct);
+    public Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "SubmitOrder", JsonSerializer.Serialize(new { expectedVersion }), ct, expectedVersion);
     public Task<OrderOperation> ReviseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
         OrderCommand(commandId, orderId, "ReviseOrder", "", ct);
+    public Task<OrderOperation> ReviseOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "ReviseOrder", JsonSerializer.Serialize(new { expectedVersion }), ct, expectedVersion);
     public Task<OrderOperation> CancelOrder(Guid commandId, Guid orderId, string reason, CancellationToken ct = default) =>
         OrderCommand(commandId, orderId, "CancelOrder", Reason(reason), ct);
+    public Task<OrderOperation> CancelOrder(Guid commandId, Guid orderId, string reason, Guid expectedVersion, CancellationToken ct = default) =>
+        OrderCommand(commandId, orderId, "CancelOrder", JsonSerializer.Serialize(new { expectedVersion, reason = Reason(reason) }), ct, expectedVersion);
     public Task<OrderOperation> CloseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
         OrderCommand(commandId, orderId, "CloseOrder", "", ct);
 
     private Task<OrderOperation> OrderCommand(Guid commandId, Guid orderId, string operation, string request,
-        CancellationToken ct) => Run(async session =>
+        CancellationToken ct, Guid? expectedVersion = null) => Run(async session =>
     {
         // A retry must still be authorized. Denied attempts do not reveal documents or prior command receipts.
         await RequirePermission(operation, orderId, ct);
+        await FenceCommand(session, commandId, ct);
         var prior = await Previous(session, commandId, orderId, operation, request, ct);
         if (prior is not null) return prior;
-        var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
+        var order = await LockOrder(session, orderId, ct);
+        if (expectedVersion is { } expected && (expected == Guid.Empty || order.Version != expected))
+            throw new DbUpdateConcurrencyException("This order changed. Reload before submitting.");
         if (operation == "SubmitOrder" && order.Status == OrderStatus.Draft)
         {
             await FenceCredit(session, order.CustomerId, ct);
             await CaptureTerms(session, order, ct);
         }
+        var contentVersion = order.Version;
         var before = order.Status;
         var evaluation = await EvaluateOrder(session, order, operation, true, ct);
-        if (evaluation.Outcome is "accepted" or "rejected")
+        if (evaluation.Outcome == "submitted")
             order.Submit(evaluation.Steps.Single(s => s.Id == "customer_active").State == DecisionState.Passed, true,
                 evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.Failed);
         if (evaluation.Outcome == "revised") order.Revise();
@@ -128,7 +139,7 @@ public sealed partial class SalesAccounting
         await session.Sales.SaveChangesAsync(ct);
         return await Record(session, commandId, orderId, operation, request, before, order.Status, evaluation, ct,
             operation == "SubmitOrder" && evaluation.Steps.Single(s => s.Id == "credit").State != DecisionState.NotEvaluated
-                ? await Credit(session, order, ct) : null);
+                ? await Credit(session, order, ct) : null, operation == "SubmitOrder" ? contentVersion : null);
     }, ct);
 
     public Task<OperationPreview> ExplainOrder(Guid orderId, string operation, CancellationToken ct = default) => Run(async session =>
@@ -145,20 +156,24 @@ public sealed partial class SalesAccounting
     {
         if (operation == "PrepareInvoice")
             return (await EvaluatePreparation(session, order, null, permitted, ct)).Evaluation;
-        if (operation == "SubmitOrder")
+        if (operation is "SubmitOrder" or "ApproveOrder")
         {
+            var approval = operation == "ApproveOrder";
+            var expectedState = approval ? OrderStatus.PendingApproval : OrderStatus.Draft;
             // Do not read customer facts after an authorization/state gate has already failed.
-            var active = permitted && order.Status == OrderStatus.Draft
+            var active = permitted && order.Status == expectedState
                 && await session.Customers.Customers.Where(c => c.Id == order.CustomerId).Select(c => c.IsActive).SingleAsync(ct);
-            var credit = !permitted || order.Status != OrderStatus.Draft || !active || order.Lines.Count == 0
+            var credit = !permitted || order.Status != expectedState || !active || order.Lines.Count == 0
                 ? null : await Credit(session, order, ct);
-            return order.EvaluateSubmission(active, permitted, credit?.CreditAllowed ?? true);
+            return order.EvaluateSubmission(active, permitted, credit?.CreditAllowed ?? true, approval);
         }
+        if (operation is "ReturnOrder" or "WithdrawOrder")
+            return ReviewOperationGraph(operation).Evaluate(id => id == "permitted" ? permitted : order.Status == OrderStatus.PendingApproval);
         var graph = OrderGraph(operation);
         var stateValid = operation switch
         {
             "ReviseOrder" => order.Status == OrderStatus.Rejected,
-            "CancelOrder" => order.Status is OrderStatus.Draft or OrderStatus.Rejected or OrderStatus.Accepted,
+            "CancelOrder" => order.Status is OrderStatus.Draft or OrderStatus.Rejected or OrderStatus.Accepted or OrderStatus.PendingApproval,
             "CloseOrder" => order.Status == OrderStatus.Accepted,
             _ => false
         };
@@ -172,26 +187,29 @@ public sealed partial class SalesAccounting
         var shipped = await session.Sales.ShipmentLines.Where(l => session.Sales.Shipments
             .Any(s => s.Id == l.ShipmentId && s.SalesOrderId == order.Id)).ToListAsync(ct);
         var fullyShipped = order.Lines.Count > 0 && order.Lines.All(l => shipped.Where(s => s.SalesOrderLineId == l.Id).Sum(s => s.Quantity) == l.Quantity);
+        var outstandingAllocations = await session.Warehouses.OutstandingAllocations().AnyAsync(a => a.OrderId == order.Id, ct);
         return graph.Evaluate(id => id switch
         {
             "permitted" => permitted,
             "state" => stateValid,
             "downstream" => operation == "CancelOrder" ? activeInvoices.Count == 0 : allPosted,
             "fulfillment" => operation == "CancelOrder" ? shipped.Count == 0 : fullyShipped,
+            "allocations" => !outstandingAllocations,
             _ => throw new InvalidOperationException("Unknown order decision.")
         });
     }
 
     public static DecisionGraph OrderGraph(string operation, int? version = null)
     {
-        var currentVersion = operation == "SubmitOrder" ? 3 : operation is "CloseOrder" or "CancelOrder" ? 2 : 1;
+        if (operation is "ApproveOrder" or "ReturnOrder" or "WithdrawOrder") return ReviewOperationGraph(operation, version);
+        var currentVersion = operation is "SubmitOrder" or "CancelOrder" ? 4 : operation == "CloseOrder" ? 2 : 1;
         var selectedVersion = version ?? currentVersion;
         if (selectedVersion < 1 || selectedVersion > currentVersion) throw new ArgumentException("Unknown sales graph version.", nameof(version));
-        if (operation == "SubmitOrder") return selectedVersion switch { 1 => SalesOrder.LegacySubmissionGraph, 2 => SalesOrder.TaxSubmissionGraph, _ => SalesOrder.SubmissionGraph };
+        if (operation == "SubmitOrder") return selectedVersion switch { 1 => SalesOrder.LegacySubmissionGraph, 2 => SalesOrder.TaxSubmissionGraph, 3 => SalesOrder.CreditSubmissionGraph, _ => SalesOrder.SubmissionGraph };
         var (state, outcome, downstream) = operation switch
         {
             "ReviseOrder" => ("Order is rejected?", "revised", (string?)null),
-            "CancelOrder" => ("Order is draft, rejected or accepted?", "cancelled", "No draft or posted invoices?"),
+            "CancelOrder" => (selectedVersion >= 4 ? "Order is draft, pending approval, rejected or accepted?" : "Order is draft, rejected or accepted?", "cancelled", "No draft or posted invoices?"),
             "CloseOrder" => ("Order is accepted?", "closed", "All quantities posted and no draft invoices?"),
             _ => throw new ArgumentException("Unknown order operation.", nameof(operation))
         };
@@ -200,11 +218,13 @@ public sealed partial class SalesAccounting
             new("permitted", "Actor may perform this operation?", "state", "denied"),
             new("state", state, downstream is null ? outcome : "downstream", "blocked")
         };
-        var withFulfillment = selectedVersion == 2;
+        var withFulfillment = selectedVersion >= 2;
+        var withAllocations = operation == "CancelOrder" && selectedVersion >= 3;
         if (downstream is not null) nodes.Add(new("downstream", downstream, withFulfillment ? "fulfillment" : outcome, "blocked"));
         if (withFulfillment) nodes.Add(new("fulfillment",
             operation == "CancelOrder" ? "No posted shipments? Corrections require an explicit return workflow." : "All ordered quantities shipped?",
-            outcome, "blocked"));
+            withAllocations ? "allocations" : outcome, "blocked"));
+        if (withAllocations) nodes.Add(new("allocations", "Outstanding bin allocations explicitly released?", outcome, "blocked"));
         return new(operation, selectedVersion, "permitted", nodes.AsReadOnly(), Array.AsReadOnly(new DecisionOutcome[]
         {
             new(outcome, outcome), new("denied", "Permission denied; unchanged"), new("blocked", "Preconditions not satisfied; unchanged")
@@ -251,7 +271,7 @@ public sealed partial class SalesAccounting
     }
 
     private async Task<OrderOperation> Record(AccountingSession session, Guid id, Guid orderId, string operation,
-        string request, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, CancellationToken ct, DERP.PaymentTerms.CreditCheck? credit = null)
+        string request, OrderStatus before, OrderStatus after, DecisionEvaluation evaluation, CancellationToken ct, DERP.PaymentTerms.CreditCheck? credit = null, Guid? submissionContentVersion = null)
     {
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
         var lineIds = order.Lines.Select(l => l.Id).ToArray();
@@ -263,15 +283,18 @@ public sealed partial class SalesAccounting
             join r in session.Receivables.Receipts.AsNoTracking() on f.ReceiptId equals r.Id
             where f.OrderId == orderId
             select new { f.Id, f.ReceiptId, f.Method, r.Amount, r.AccountingDate }).ToListAsync(ct);
+        var allocations = await session.Warehouses.OutstandingAllocations().Where(a => a.OrderId == orderId).OrderBy(a => a.Id).ToListAsync(ct);
         var evidence = JsonSerializer.Serialize(new
         {
+            SubmissionContentVersion = submissionContentVersion,
+            Allocations = allocations,
             Credit = credit, Funding = funding,
             order.CustomerId, order.OrderDate, order.CustomerPurchaseOrderNumber, order.ShipToId, order.BillToId, order.ShipToSnapshotJson, order.BillToSnapshotJson,
             order.Subtotal, order.ShippingAmount, order.TaxAmount, order.Total, order.CurrentTaxCalculationId, order.CurrentFreightCalculationId,
             Lines = order.Lines.OrderBy(l => l.LineNumber).Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitPrice }),
-            Schedules = schedules.Select(s => new { s.SalesOrderLineId, s.LocationId, s.NeedDate, s.Version }),
+            Schedules = schedules.Select(s => new { s.SalesOrderLineId, s.WarehouseId, s.NeedDate, s.Version }),
             Shipments = shipments.Select(s => new { s.Id, s.ShipmentDate, Lines = s.Lines.Select(l =>
-                new { l.Id, l.SalesOrderLineId, l.ItemId, l.LocationId, l.Quantity, l.StockMovementId, l.Description, l.StockingUnit }) })
+                new { l.Id, l.SalesOrderLineId, l.ItemId, l.WarehouseId, l.BinId, l.Quantity, l.StockMovementId, l.Description, l.StockingUnit }) })
         });
         var record = new OrderOperation(id, orderId, operation, request, Actor(), timeProvider.GetUtcNow(), before, after,
             evaluation, order.Version, evidence);

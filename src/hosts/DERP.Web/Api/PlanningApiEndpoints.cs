@@ -10,7 +10,7 @@ namespace DERP.Web.Api;
 /// <summary>Explicit operation endpoints, never entity CRUD. Local dev/test authorization only.</summary>
 public static class PlanningApiEndpoints
 {
-    public sealed record ScheduleRequest(Guid CommandId, Guid LocationId, DateOnly ExpectedDate);
+    public sealed record ScheduleRequest(Guid CommandId, Guid WarehouseId, DateOnly ExpectedDate);
     public sealed record SupplierRequest(
         [property: System.Text.Json.Serialization.JsonRequired] int LeadTimeDays,
         [property: System.Text.Json.Serialization.JsonRequired] decimal UnitPrice,
@@ -28,14 +28,14 @@ public static class PlanningApiEndpoints
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(ApiDocument<object>.Create(new { tokens.RequestToken, headerName = "X-CSRF-TOKEN" }));
         });
-        api.MapGet("/planning/inventory", async (Guid? itemId, Guid? locationId, DateOnly planningDate,
+        api.MapGet("/planning/inventory", async (Guid? itemId, Guid? warehouseId, DateOnly planningDate,
             bool? exceptionsOnly, bool? showAll, int? limit, int? offset, int? unassignedOffset,
             InventoryPlanningInquiry inquiry, CancellationToken ct) =>
             Results.Ok(ApiDocument<InventoryPlanningResult>.Create(await inquiry.Read(
-                new(itemId, locationId, planningDate, exceptionsOnly ?? false, showAll ?? false, limit ?? 50, offset ?? 0, unassignedOffset ?? 0), ct))));
-        api.MapGet("/planning/shortages", async (Guid itemId, Guid locationId, DateOnly planningDate,
+                new(itemId, warehouseId, planningDate, exceptionsOnly ?? false, showAll ?? false, limit ?? 50, offset ?? 0, unassignedOffset ?? 0), ct))));
+        api.MapGet("/planning/shortages", async (Guid itemId, Guid warehouseId, DateOnly planningDate,
             PlanningOperations planning, CancellationToken ct) =>
-            Results.Ok(ApiDocument<ShortagePreview>.Create(await planning.PreviewShortages(itemId, locationId, planningDate, ct))));
+            Results.Ok(ApiDocument<ShortagePreview>.Create(await planning.PreviewShortages(itemId, warehouseId, planningDate, ct))));
         api.MapGet("/purchasing/supplier-items", async (Guid itemId, int? limit, int? offset, WebProcesses processes, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await processes.Purchasing(false, ct))
                 .SupplierItems(itemId, limit ?? 100, offset ?? 0, ct))));
@@ -53,14 +53,14 @@ public static class PlanningApiEndpoints
         {
             ValidateSchedule(orderId, lineId, request);
             return Results.Ok(ApiDocument<OperationPreview>.Create(await (await processes.Purchasing(false, ct))
-                .ExplainPurchaseOrderLineSchedule(orderId, lineId, request.LocationId, request.ExpectedDate, ct)));
+                .ExplainPurchaseOrderLineSchedule(orderId, lineId, request.WarehouseId, request.ExpectedDate, ct)));
         });
         api.MapPost("/purchasing/orders/{orderId:guid}/lines/{lineId:guid}/schedule",
             async (Guid orderId, Guid lineId, ScheduleRequest request, WebProcesses processes, CancellationToken ct) =>
         {
             ValidateSchedule(orderId, lineId, request); RequireId(request.CommandId);
             return Results.Ok(ApiDocument<object>.Create(await (await processes.Purchasing(false, ct))
-                .SchedulePurchaseOrderLine(request.CommandId, orderId, lineId, request.LocationId, request.ExpectedDate, ct)));
+                .SchedulePurchaseOrderLine(request.CommandId, orderId, lineId, request.WarehouseId, request.ExpectedDate, ct)));
         });
         return endpoints;
     }
@@ -71,7 +71,7 @@ public static class PlanningApiEndpoints
     }
     private static void ValidateSchedule(Guid order, Guid line, ScheduleRequest request)
     {
-        RequireId(order); RequireId(line); RequireId(request.LocationId);
+        RequireId(order); RequireId(line); RequireId(request.WarehouseId);
         if (request.ExpectedDate == default) throw new ArgumentException("An expected date is required.");
     }
 }
@@ -93,6 +93,11 @@ public sealed class OperationHttpFilter(IAntiforgery antiforgery) : IEndpointFil
         {
             return Results.Json(new { title = ex.Message, status = 500, partial = ex.Partial },
                 statusCode: 500, contentType: "application/problem+json");
+        }
+        catch (DERP.Stock.StockBlockedException ex)
+        {
+            return Results.Json(new { title = "Stock posting blocked.", status = 409, evaluation = ex.Evaluation },
+                statusCode: 409, contentType: "application/problem+json");
         }
         catch (OperationBlockedException ex)
         {

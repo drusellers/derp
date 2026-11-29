@@ -11,7 +11,7 @@ This area documents domain-owned setup and hosts [DERP.FunctionalDesign](DERP.Fu
 
 | Concept | Owner / implementation |
 | --- | --- |
-| Customer, vendor, item and location identities | [master-data](../master-data/): shared masters, not application settings |
+| Customer, vendor, item and warehouse identities | [master-data](../master-data/): shared masters, not application settings |
 | Shared payment terms | [DERP.PaymentTerms](DERP.PaymentTerms/README.md): immutable PREPAY/NetDays definitions |
 | Customer/vendor financial defaults and credit limits | Receivables/Payables typed financial settings; [payment terms and credit](../../docs/payment-terms-and-credit.md) |
 | Functional design questions, decisions, prerequisites and reviewed application | [DERP.FunctionalDesign](DERP.FunctionalDesign/README.md); source Markdown plus retained interviews/history |

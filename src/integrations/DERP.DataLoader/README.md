@@ -1,6 +1,6 @@
 # DERP.DataLoader
 
-Locations accept an optional `address` object (`name`, `line1`, optional `line2`, `city`, `region`, `postalCode`, two-letter `countryCode`). Omission preserves the address; explicit null clears it. Complete normalized addresses enable simulated freight; no address is invented for legacy locations. V23 MAIN has a fictional demonstration address.
+Warehouses accept an optional `address` object (`name`, `line1`, optional `line2`, `city`, `region`, `postalCode`, two-letter `countryCode`). Omission preserves the address; explicit null clears it. Complete normalized addresses enable simulated freight; no address is invented for legacy warehouses. V23 MAIN has a fictional demonstration address.
 
 See [vendor/item flat pricing](../../../docs/vendor-item-pricing.md) for required sourcing links, default/override semantics, preferred suppliers and demo-value review.
 
@@ -41,7 +41,7 @@ There is no recursive discovery. Loading v23 creates setup only: no stock, openi
 | insert-only | Insert | Skip unchanged, regardless of input differences |
 | update-only | Skip | Update supplied editable fields |
 
-The policy applies to customers, vendors, items, locations, accounts, supplier pairs and each of the
+The policy applies to customers, vendors, items, warehouses, accounts, supplier pairs and each of the
 seven required posting configuration keys plus any supplied optional sales or purchase charge roles. Skips have explicit reasons; identical eligible records are
 `Unchanged` and retain UUIDs, audit timestamps and concurrency versions. Records not in the input
 are never deleted or changed. Keys match exactly; the file contract requires canonical uppercase master
@@ -66,7 +66,7 @@ and domain constraints, not a network schema engine or Python dependency.
 
 Each database attempt resolves existing targets in **seven batched reads** at its beginning:
 configuration (including selected/global scopes and soft-deleted keys), customers, vendors, items,
-locations, accounts (including retained configured roles), and supplier links. The pure
+warehouses, accounts (including retained configured roles), and supplier links. The pure
 `RecordResolver<T>` indexes those results once; all public-key/reference planning uses those maps.
 No database lookups occur inside planner row loops. Domain writes perform bounded batch revalidation,
 not N+1 queries: configuration uses one batch lookup/save; supplier setup uses three batch reads/save.
@@ -105,7 +105,7 @@ mise run cli -- data-load run test-data/test-companies/v23/data --actor demo-loa
 
 Results contain company metadata, mode/scope, committed flag, per-record changes/skip reasons, per-type
 counts and resolved posting roles. A failed load never reports attempted changes as committed.
-Default validation output is a human-readable company/file/count report; failures group field/key diagnostics by file. Interactive terminals use green success, red errors, cyan headings and yellow diagnostic locations. Redirected output and `NO_COLOR` remain plain. `--json` retains machine-readable results and structured diagnostics on stderr; successes go to stdout. Expected validation
+Default validation output is a human-readable company/file/count report; failures group field/key diagnostics by file. Interactive terminals use green success, red errors, cyan headings and yellow diagnostic warehouses. Redirected output and `NO_COLOR` remain plain. `--json` retains machine-readable results and structured diagnostics on stderr; successes go to stdout. Expected validation
 errors exit 2; missing connection/actor and general error conventions match existing CLI commands.
 Unknown commit outcomes exit 5. Cancellation before commit exits 130.
 

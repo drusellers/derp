@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DERP.Customers;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Migrations;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +22,7 @@ public sealed partial class WebWriteTests
             customers.Add(new CustomerShipTo(shipId, customerId, "MAIN", new("Receiver", "1 Destination St", null, "Austin", "TX", "78701", "US")));
             await customers.SaveChangesAsync();
         }
-        var locationPath = await Master("locations", "FREIGHT", "Origin");
+        var locationPath = await Master("warehouses", "FREIGHT", "Origin");
         var locationId = Guid.Parse(global::System.Text.RegularExpressions.Regex.Match(locationPath, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value);
         var locationHtml = await Get(locationPath);
         using (var save = await Post(locationPath, new()
@@ -38,7 +38,7 @@ public sealed partial class WebWriteTests
         using (var saved = await Post("/settings/freight/defaults", new()
         {
             ["ExpectedVersion"] = Hidden(settingsHtml, "ExpectedVersion"),
-            ["OriginLocationId"] = locationId.ToString(), ["ServiceId"] = "three-day"
+            ["OriginWarehouseId"] = locationId.ToString(), ["ServiceId"] = "three-day"
         })) await AssertRedirect(saved);
         var sale = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = "FREIGHT-C", ["Input.Date"] = "2026-01-15" });
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "FREIGHT-I", ["Input.Quantity"] = "2", ["Input.Price"] = "20" });
@@ -47,7 +47,7 @@ public sealed partial class WebWriteTests
         using (var saved = await Post(sale + "?handler=Delivery", new()
         {
             ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"), ["Delivery.ShipToId"] = shipId.ToString(),
-            ["Delivery.CarrierId"] = "demo-express", ["Delivery.OriginLocationId"] = locationId.ToString(),
+            ["Delivery.CarrierId"] = "demo-express", ["Delivery.OriginWarehouseId"] = locationId.ToString(),
             ["Delivery.ServiceId"] = "three-day", ["Delivery.PlannedShipDate"] = "2026-10-23",
             ["Delivery.ShippingAmount"] = "0"
         })) await AssertRedirect(saved);
@@ -69,17 +69,17 @@ public sealed partial class WebWriteTests
         try
         {
             var commandId = Guid.NewGuid();
-            var request = new { commandId, originLocationId = locationId, shipToId = shipId, carrierId = "demo-express", serviceId = "one-day", plannedShipDate = "2026-10-23" };
+            var request = new { commandId, originWarehouseId = locationId, shipToId = shipId, carrierId = "demo-express", serviceId = "one-day", plannedShipDate = "2026-10-23" };
             for (var i = 0; i < 2; i++)
             {
                 using var result = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", request);
                 Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.OK), await result.Content.ReadAsStringAsync());
             }
             using (var wrongCarrier = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
-                new { commandId = Guid.NewGuid(), originLocationId = locationId, shipToId = shipId, carrierId = "demo-postal", serviceId = "one-day", plannedShipDate = "2026-10-23" }))
+                new { commandId = Guid.NewGuid(), originWarehouseId = locationId, shipToId = shipId, carrierId = "demo-postal", serviceId = "one-day", plannedShipDate = "2026-10-23" }))
                 Assert.That(wrongCarrier.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             using var forged = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
-                new { commandId = Guid.NewGuid(), originLocationId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23", shippingAmount = 0 });
+                new { commandId = Guid.NewGuid(), originWarehouseId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23", shippingAmount = 0 });
             Assert.That(forged.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             using var history = await client.GetFromJsonAsync<JsonDocument>($"/api/sales/orders/{orderId}/freight");
             Assert.That(history!.RootElement.GetProperty("data").GetProperty("calculations").GetArrayLength(), Is.EqualTo(2));

@@ -87,10 +87,10 @@ There is no login, personal assignment, notification, reservation or automatic b
 
 ### Shared masters
 
-`/master-data/customers`, `vendors`, `items` and `locations` provide searchable 50-row lists, `/new` forms,
+`/master-data/customers`, `vendors`, `items` and `warehouses` provide searchable 50-row lists, `/new` forms,
 and UUID record/edit forms at `/{id}`. Customers use the existing ranked pg_search query (including inactive
 records). Blank public keys on creation use database sequence defaults. Master edits carry concurrency
-versions. Customers/vendors/locations can be deactivated, never deleted. Item stocking units stay immutable;
+versions. Customers/vendors/warehouses can be deactivated, never deleted. Item stocking units stay immutable;
 item measurements are not yet exposed in this UI.
 
 ### Processes

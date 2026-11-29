@@ -18,12 +18,12 @@ The web host remains a **local dev/test workbench**, not authenticated productio
 
 `DERP.Planning.PurchaseProposalOperations` owns the workflow; `PlanningDbContext` owns schema `planning`:
 
-- `purchase_proposals`: one item/location/need-date recommendation, quantity, converted quantity, version,
+- `purchase_proposals`: one item/warehouse/need-date recommendation, quantity, converted quantity, version,
   original input evidence, policy version, eligible suppliers and explicit SO-order/line coverage.
 - `proposal_allocations`: immutable proposal → draft PO/line links, converted quantities and allocated SO demand.
 - `proposal_operations`: ordered immutable command receipts, actor, canonical request, evaluated graph/version,
   retained planning evidence and original result. Superseded recommendations retain both refresh links.
-- `proposal_scopes`: item/location concurrency fence for refresh/conversion, not a stock balance or reservation.
+- `proposal_scopes`: item/warehouse concurrency fence for refresh/conversion, not a stock balance or reservation.
 
 Refresh re-nets **current** stock, remaining SO demand and accepted incoming POs using the existing shortage
 policy. It supersedes prior recommendations, including partially converted remainders, rather than adding
@@ -49,13 +49,13 @@ and the normal Purchasing lifecycle resolve exceptions; no automatic change orde
 
 ### Conversion
 
-Conversion accepts 1–100 distinct versioned proposals from one item/location scope, one buyer-selected eligible
+Conversion accepts 1–100 distinct versioned proposals from one item/warehouse scope, one buyer-selected eligible
 vendor, an order date, selected quantities and **explicit agreed unit costs**. Costs are never taken from the
 item's standard selling price. Four decimal places are supported; explicit zero cost is allowed. Full or partial
 quantities may be selected. Compatible equal-need-date/equal-cost selections share a PO line; separate dates/costs
-remain separate lines in one draft PO. Multi-item/location/vendor consolidation is intentionally not implemented.
+remain separate lines in one draft PO. Multi-item/warehouse/vendor consolidation is intentionally not implemented.
 
-Within one SERIALIZABLE transaction, conversion rechecks completeness, active location, eligible supplier,
+Within one SERIALIZABLE transaction, conversion rechecks completeness, active warehouse, eligible supplier,
 proposal versions, remaining quantities, current SO-line shortages and need dates. It rejects stale/superseded
 recommendations, changed demand dates, excess coverage and need dates before the planning/order date.
 It creates a draft PO and schedules through an internal transaction-aware Purchasing boundary, then saves
@@ -73,7 +73,7 @@ Like other modules, direct SQL INSERT is not an authorized workflow API.
 
 Open `/planning/proposals` from navigation or the home workspace:
 
-1. Enter item number, location code and current planning date.
+1. Enter item number, warehouse code and current planning date.
 2. Inspect completeness, real shortage, uncovered quantity after draft intent and buyer exceptions.
 3. Preview refresh, then explicitly refresh recommendations.
 4. Select one or more displayed recommendations, quantities, vendor number, PO date and agreed unit costs.
@@ -82,7 +82,7 @@ Open `/planning/proposals` from navigation or the home workspace:
 Proposal details at `/planning/proposals/{id}` retain SO demand links, PO/line allocations, recorded decisions,
 actors, command UUIDs and input evidence. Preview uses current facts; history uses recorded evidence, not a
 re-evaluation. Forms preserve command UUIDs and submitted versions after validation errors or previews.
-Inquiry is paged (50 rows). Refresh affects the entire selected item/location scope, not just the displayed page.
+Inquiry is paged (50 rows). Refresh affects the entire selected item/warehouse scope, not just the displayed page.
 Browser writes retain antiforgery. Codes, dates and amounts disable saved-profile autocomplete.
 
 ## API
@@ -92,8 +92,8 @@ UUIDs identify domain resources; editable public keys are for UI/CLI lookup only
 
 | Method | Path | Inputs |
 | --- | --- | --- |
-| GET | `/` | `itemId`, `locationId`, optional `includeSuperseded=false`, `limit=100` (1–1000), `offset=0` |
-| GET | `/preview` | `itemId`, `locationId`, `planningDate` → snapshot, intent-aware calculation, exceptions |
+| GET | `/` | `itemId`, `warehouseId`, optional `includeSuperseded=false`, `limit=100` (1–1000), `offset=0` |
+| GET | `/preview` | `itemId`, `warehouseId`, `planningDate` → snapshot, intent-aware calculation, exceptions |
 | GET | `/{id}` | Retained proposal, allocations and related command history |
 | GET | `/graphs/{operation}` | `RefreshPurchaseProposals` or `ConvertPurchaseProposals`; optional `version=1` |
 | POST | `/refresh/preview` | Refresh JSON → advisory `OperationPreview`; command ID may be empty |
@@ -107,7 +107,7 @@ Refresh request:
 {
   "commandId": "CALLER_UUID",
   "itemId": "ITEM_UUID",
-  "locationId": "LOCATION_UUID",
+  "warehouseId": "WAREHOUSE_UUID",
   "planningDate": "2026-10-20"
 }
 ```
@@ -118,7 +118,7 @@ Conversion request (retain the same command ID for preview/execution/retry):
 {
   "commandId": "CALLER_UUID",
   "itemId": "ITEM_UUID",
-  "locationId": "LOCATION_UUID",
+  "warehouseId": "WAREHOUSE_UUID",
   "planningDate": "2026-10-20",
   "vendorId": "VENDOR_UUID",
   "orderDate": "2026-10-20",
@@ -133,7 +133,7 @@ and `X-CSRF-TOKEN` header from `GET /api/antiforgery`. Example with real UUIDs i
 
 ```bash
 base=http://localhost:5263
-# Use an appropriately private cookie-file location for your environment.
+# Use an appropriately private cookie-file warehouse for your environment.
 token=$(curl -fsS -c /tmp/derp-cookies "$base/api/antiforgery" | jq -r '.data.requestToken')
 curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: application/json' \
   -d @refresh.json "$base/api/planning/proposals/refresh"
@@ -152,15 +152,15 @@ Use `mise run cli -- …` against the migrated worktree database, or direct CLI 
 ```bash
 planning proposals operations --json
 planning proposals graph ConvertPurchaseProposals --version 1       # offline Mermaid; --json for definition
-planning proposals preview --item WIDGET --location MAIN --date 2026-10-20 --json
-planning proposals preview-refresh --item WIDGET --location MAIN --date 2026-10-20 --json
-planning proposals refresh --item WIDGET --location MAIN --date 2026-10-20 --command-id CALLER_UUID --actor buyer --json
-planning proposals list --item WIDGET --location MAIN --limit 100 --offset 0 --json
-planning proposals list --item WIDGET --location MAIN --include-superseded --json
+planning proposals preview --item WIDGET --warehouse MAIN --date 2026-10-20 --json
+planning proposals preview-refresh --item WIDGET --warehouse MAIN --date 2026-10-20 --json
+planning proposals refresh --item WIDGET --warehouse MAIN --date 2026-10-20 --command-id CALLER_UUID --actor buyer --json
+planning proposals list --item WIDGET --warehouse MAIN --limit 100 --offset 0 --json
+planning proposals list --item WIDGET --warehouse MAIN --include-superseded --json
 planning proposals show PROPOSAL_UUID --json
-planning proposals preview-convert --item WIDGET --location MAIN --date 2026-10-20 \
+planning proposals preview-convert --item WIDGET --warehouse MAIN --date 2026-10-20 \
   --vendor SUPPLY --order-date 2026-10-20 --command-id CALLER_UUID --file selections.json --json
-planning proposals convert --item WIDGET --location MAIN --date 2026-10-20 \
+planning proposals convert --item WIDGET --warehouse MAIN --date 2026-10-20 \
   --vendor SUPPLY --order-date 2026-10-20 --command-id CALLER_UUID --file selections.json --actor buyer --json
 ```
 
@@ -175,6 +175,6 @@ The [inventory workbench](planning-interfaces.md#multi-scope-inventory-and-propo
 
 No background engine, automatic buying, inferred purchase prices, MOQ/pack policy, stock reservation,
 release cutoff, automatic PO changes, multi-scope consolidation or durable buyer change-order workflow.
-Dates/locations are explicit; there is no invented historical logistics or accounting effect.
+Dates/warehouses are explicit; there is no invented historical logistics or accounting effect.
 Tests cover API/web/CLI round-trips, partial and pooled coverage, retries, stale dates/stock/versions, permissions,
 concurrent buyers/refresh, cancelled/rejected/revised/accepted intent, buyer exceptions, rollback and SQL retention.

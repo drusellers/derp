@@ -5,6 +5,8 @@
     <Description>ASP.NET Core host for the Razor Pages interface, JSON API and development MCP endpoint.</Description>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- SDK 10.0.400's Razor generator rejects existing inline markup; retain Razor compilation via the supported legacy pipeline. -->
+    <UseRazorSourceGenerator>false</UseRazorSourceGenerator>
     <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**;ClientApp/test-results/**;ClientApp/playwright-report/**</DefaultItemExcludes>
   </PropertyGroup>
 
@@ -34,7 +36,7 @@
     <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
     <ProjectReference Include="../../integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />
     <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
+    <ProjectReference Include="../../supply-chain/DERP.Warehouse/DERP.Warehouse.csproj" />
     <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />

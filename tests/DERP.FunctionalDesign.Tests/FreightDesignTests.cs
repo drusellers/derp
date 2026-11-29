@@ -19,7 +19,7 @@ public sealed class FreightDesignTests
         return session;
     }
     private static DesignFacts Facts(bool addressed = true, bool active = true) => new("test", [], [
-        new("location", "MAIN", Guid.NewGuid(), Guid.NewGuid(), active, AddressComplete: addressed),
+        new("warehouse", "MAIN", Guid.NewGuid(), Guid.NewGuid(), active, AddressComplete: addressed),
         new("customer", "C1", Guid.Empty, Guid.NewGuid(), true),
         new("ship-to", "MAIN", Guid.NewGuid(), Guid.NewGuid(), true, CustomerId: Guid.Empty),
         new("gl-account", "4100", Guid.NewGuid(), Guid.NewGuid(), true, AccountType.Revenue)
@@ -57,11 +57,11 @@ public sealed class FreightDesignTests
         Assert.That(plan.Changes.Select(c => c.Key), Does.Not.Contain(FreightOptions.OriginKey));
     }
     [Test]
-    public void Changed_location_versions_invalidate_review_and_old_definitions_remain_unchanged()
+    public void Changed_warehouse_versions_invalidate_review_and_old_definitions_remain_unchanged()
     {
         var facts = Facts(); var session = Interview();
         var first = DesignBindings.Plan(session, Definition, facts, DateTimeOffset.UtcNow);
-        var changed = facts with { References = facts.References.Select(r => r.Kind == "location" ? r with { Version = Guid.NewGuid() } : r).ToArray() };
+        var changed = facts with { References = facts.References.Select(r => r.Kind == "warehouse" ? r with { Version = Guid.NewGuid() } : r).ToArray() };
         Assert.That(DesignBindings.Plan(session, Definition, changed, DateTimeOffset.UtcNow).Fingerprint, Is.Not.EqualTo(first.Fingerprint));
         Assert.That(DesignCatalog.Get("sales-tax-and-posting", 1).Questions, Has.Count.EqualTo(13));
         Assert.That(DesignCatalog.Get("sales-tax-and-posting", 2).Questions, Has.Count.EqualTo(14));

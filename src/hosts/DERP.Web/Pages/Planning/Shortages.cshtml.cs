@@ -17,10 +17,10 @@ public sealed class ShortagesModel(PlanningWorkspace workspace, PlanningOperatio
     public override async Task OnGetAsync(CancellationToken ct)
     {
         await base.OnGetAsync(ct);
-        if (Inventory is not null && !string.IsNullOrWhiteSpace(ItemNumber) && !string.IsNullOrWhiteSpace(LocationCode))
+        if (Inventory is not null && !string.IsNullOrWhiteSpace(ItemNumber) && !string.IsNullOrWhiteSpace(WarehouseCode))
             await TryWriteAsync(async () =>
             {
-                Preview = await planning.PreviewShortages(await Workspace.Item(ItemNumber,ct),await Workspace.Location(LocationCode,ct),PlanningDate!.Value,ct);
+                Preview = await planning.PreviewShortages(await Workspace.Item(ItemNumber,ct),await Workspace.WarehouseFacility(WarehouseCode,ct),PlanningDate!.Value,ct);
                 await LoadReferences(ct);
             });
     }
@@ -28,7 +28,7 @@ public sealed class ShortagesModel(PlanningWorkspace workspace, PlanningOperatio
     {
         var preview = Preview!;
         references[preview.ItemId] = new("/MasterData/Items/Details",preview.ItemId,preview.ItemNumber);
-        references[preview.LocationId] = new("/MasterData/Locations/Edit",preview.LocationId,LocationCode!);
+        references[preview.WarehouseId] = new("/Warehouse/Warehouses/Edit",preview.WarehouseId,WarehouseCode!);
         var orders = preview.Calculation.Demand.Select(d => d.Demand.OrderId)
             .Concat(preview.Issues.Where(i => i.Code is "UnscheduledDemand" or "ClosedOrderHasDemand").Select(i => i.DocumentId)).Distinct().ToArray();
         foreach (var order in await sales.SalesOrders.AsNoTracking().Where(o => orders.Contains(o.Id))

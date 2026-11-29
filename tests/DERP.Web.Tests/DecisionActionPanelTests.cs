@@ -63,8 +63,8 @@ public sealed partial class WebWriteTests
     [TestCase("Close", "")]
     [TestCase("Cancel", "Reason")]
     [TestCase("ChangeLine", "LineNumber,Quantity,Price")]
-    [TestCase("Schedule", "LineNumber,LocationCode,Date")]
-    [TestCase("Ship", "LineNumber,Quantity,LocationCode,Date,FreightProvider")]
+    [TestCase("Schedule", "LineNumber,WarehouseCode,Date")]
+    [TestCase("Ship", "")]
     [TestCase("AssignPayment", "PaymentId,PaymentMethod")]
     [TestCase("PrepareInvoice", "Date,DueDate,PaymentTermCode")]
     public async Task Sales_operation_form_only_contains_fields_for_the_selected_action(string action, string fields)
@@ -78,12 +78,26 @@ public sealed partial class WebWriteTests
         var locationCode = "FOCUS-L-" + suffix.ToUpperInvariant();
         if (action is "Schedule" or "Ship")
         {
-            await Master("locations", locationCode, "Focused form location");
+            await Master("warehouses", locationCode, "Focused form warehouse");
             await Master("items", locationCode, "Focused form item");
             await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = locationCode, ["Input.Quantity"] = "1", ["Input.Price"] = "0" });
             await OrderAction(sale, "Submit");
         }
         var html = await Get(sale + "?operation=" + action);
+        if (action == "Ship")
+        {
+            Assert.That(html, Does.Contain("/warehouse/orders/" + sale.Split('/').Last()).And.Not.Contain("name=\"Input.WarehouseCode\""));
+            var (page, inputs) = await WarehouseForm(sale, action, new()
+                { ["Input.WarehouseCode"] = locationCode, ["Input.Quantity"] = "1" });
+            var workspace = await Get(page);
+            inputs["Input.CommandId"] = Hidden(workspace, "Input.CommandId");
+            inputs["Input.Selections[0].Quantity"] = "not-a-quantity";
+            using var invalid = await Post(page, inputs);
+            var retry = await invalid.Content.ReadAsStringAsync();
+            Assert.That(Hidden(retry, "Input.CommandId"), Is.EqualTo(inputs["Input.CommandId"]));
+            Assert.That(retry, Does.Contain("not-a-quantity").And.Contain(locationCode).And.Not.Contain("Input.Price").And.Not.Contain("Input.PaymentId"));
+            return;
+        }
         var form = Regex.Match(html, """<form\b[^>]*aria-labelledby="order-operation-title".*?</form>""", RegexOptions.Singleline).Value;
         var actual = Regex.Matches(form, "name=\"Input\\.([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();
         var expected = fields.Split(',', StringSplitOptions.RemoveEmptyEntries).Concat(["Action", "CommandId"]);
@@ -100,9 +114,9 @@ public sealed partial class WebWriteTests
 
         if (action is "Schedule" or "Ship")
         {
-            var select = Regex.Match(form, """<select\b[^>]*name="Input.LocationCode"[^>]*>.*?</select>""", RegexOptions.Singleline).Value;
-            Assert.That(select, Does.Contain("Select a location").And.Contain($"value=\"{locationCode}\"").And.Contain("Focused form location"));
-            Assert.That(form, Does.Not.Match("<input\\b[^>]*name=\"Input.LocationCode\""));
+            var select = Regex.Match(form, """<select\b[^>]*name="Input.WarehouseCode"[^>]*>.*?</select>""", RegexOptions.Singleline).Value;
+            Assert.That(select, Does.Contain("Select a warehouse").And.Contain($"value=\"{locationCode}\"").And.Contain("Focused form warehouse"));
+            Assert.That(form, Does.Not.Match("<input\\b[^>]*name=\"Input.WarehouseCode\""));
         }
 
         if (action == "Ship")
@@ -112,14 +126,14 @@ public sealed partial class WebWriteTests
             {
                 ["Input.CommandId"] = command, ["Input.Action"] = action,
                 ["Input.LineNumber"] = "1", ["Input.Quantity"] = "not-a-quantity",
-                ["Input.LocationCode"] = locationCode, ["Input.Date"] = "2026-01-15",
+                ["Input.WarehouseCode"] = locationCode, ["Input.Date"] = "2026-01-15",
             });
             var errorHtml = await invalid.Content.ReadAsStringAsync();
             var retryForm = Regex.Match(errorHtml, """<form\b[^>]*aria-labelledby="order-operation-title".*?</form>""", RegexOptions.Singleline).Value;
             Assert.That(Hidden(retryForm, "Input.Action"), Is.EqualTo(action));
             Assert.That(Hidden(retryForm, "Input.CommandId"), Is.EqualTo(command));
             Assert.That(retryForm, Does.Contain("not-a-quantity").And.Contain(locationCode));
-            var locationSelect = Regex.Match(retryForm, """<select\b[^>]*name="Input.LocationCode"[^>]*>.*?</select>""", RegexOptions.Singleline).Value;
+            var locationSelect = Regex.Match(retryForm, """<select\b[^>]*name="Input.WarehouseCode"[^>]*>.*?</select>""", RegexOptions.Singleline).Value;
             var selected = Regex.Match(locationSelect, """<option\b[^>]*selected[^>]*>.*?</option>""", RegexOptions.Singleline).Value;
             Assert.That(selected, Does.Contain(locationCode));
             Assert.That(retryForm, Does.Not.Contain("Input.Price").And.Not.Contain("Input.PaymentId"));

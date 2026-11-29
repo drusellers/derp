@@ -30,7 +30,7 @@ else
                 @Html.EditorFor(m => m.Input, "CustomerAddress")
             </fieldset>
             <div>
-                <label class="address-same"><input asp-for="SameAsBilling" x-model="sameAsBilling" aria-controls="shipping-address" x-bind:aria-expanded="!sameAsBilling" /> Ship to same as bill to</label>
+                <label class="address-same"><input asp-for="SameAsBilling" autocomplete="off" x-model="sameAsBilling" aria-controls="shipping-address" x-bind:aria-expanded="!sameAsBilling" /> Ship to same as bill to</label>
                 <p x-show="sameAsBilling">The billing address will also be saved as the shipping address.</p>
                 <fieldset id="shipping-address" class="address-block" x-show="!sameAsBilling">
                     <legend>Ship-to address</legend>

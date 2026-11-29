@@ -74,7 +74,8 @@ public sealed partial class SalesAccountingTests
         await Gl.SaveChangesAsync();
         accounts = new AccountingAccounts(ar.Id, revenue.Id, cash.Id);
         workflow = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new AllowOperations());
-        await workflow.SubmitOrder(Guid.NewGuid(), order.Id);
+        var submitted = await workflow.SubmitOrder(Guid.NewGuid(), order.Id);
+        await workflow.ApproveOrder(Guid.NewGuid(), order.Id, submitted.OrderVersion, submitted.Id);
     }
 
     [TearDown]

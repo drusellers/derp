@@ -5,7 +5,7 @@
    var payablesRole = DERP.Abstractions.ErpRoles.Get("payables");
    var purchasingRole = DERP.Abstractions.ErpRoles.Get("purchasing");
    var operationRole = OperationOwnership.ForPage("/ProcureToPay/Orders/Details", Model.SelectedOperation.Action)!; }
-<p><a asp-page="./Index">Purchase orders</a></p>
+<p><a asp-page="./Index">Purchase process workspaces</a> · <a asp-page="/Purchasing/Orders/Details" asp-route-id="@Model.Order.Id">Order document and maintenance</a></p>
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Purchase order status",
     new("Lifecycle", Model.Order.Status.ToString(), Badge: true),
@@ -54,6 +54,10 @@
         <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-VendorNumber="@Model.VendorNumber">Maintain this vendor’s items and prices</a></p>
         @if (Model.SupplierItems.Count == 0) { <p class="notice">Link an item to this vendor before adding a PO line.</p> }
     </section>
+}
+@if (Model.Order.Status == DERP.Purchasing.PurchaseOrderStatus.PendingApproval && Model.History.LastOrDefault(h => h.Outcome == "submitted") is { } submission)
+{
+    <partial name="_OrderReview" model="@(new OrderReviewPanel(Model.Order.Id, Model.Order.Version, submission.Id, "/Purchasing/Orders/Details", submission.Actor, submission.At, Model.Actions, true))" />
 }
 <section class="order-payments" aria-labelledby="payment-terms-title">
 <h2 id="payment-terms-title">Payment and terms</h2>
@@ -109,7 +113,7 @@ else
     </details>
 }
 </section>
-@if (Model.LogisticsReady || Model.Flow.Receipts.Count > 0)
+@if (Model.LogisticsReady || Model.Flow.Receipts.Count > 0 || Model.Schedules.Count > 0)
 {
 <section class="order-logistics" aria-labelledby="order-logistics-title">
 <h2 id="order-logistics-title">Logistics</h2>
@@ -123,8 +127,8 @@ else
         new("Reserved for invoice", line.ReservedForInvoice.ToString("0.####")),
         new("Invoiced", line.Invoiced.ToString("0.####")),
         new("Expected date", schedule?.ExpectedDate.ToString("yyyy-MM-dd") ?? "Not scheduled"),
-        new("Location", schedule is null ? "Not scheduled" : Model.LocationLabels[schedule.LocationId],
-            Href: schedule is null ? null : Url.Page("/MasterData/Locations/Edit", new { id = schedule.LocationId }))))' />
+        new("Warehouse", schedule is null ? "Not scheduled" : Model.WarehouseLabels[schedule.WarehouseId],
+            Href: schedule is null ? null : Url.Page("/Warehouse/Warehouses/Edit", new { id = schedule.WarehouseId }))))' />
 }
 </section>
 @if (Model.Flow.Receipts.Count > 0)
@@ -145,11 +149,16 @@ else
                 <td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td>
                 <td class="number">@line.Quantity.ToString("0.####")</td>
                 <td>
-                    @if (Model.ReadableMovements.Contains(line.StockMovementId))
+                    @foreach (var bin in line.Bins)
                     {
-                        <a asp-page="/Stock/Movements/Details" asp-route-id="@line.StockMovementId">Stock receipt · @receipt.Number</a>
+                        <div><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@bin.WarehouseId">@bin.WarehouseCode / @bin.BinCode</a> · @bin.Quantity.ToString("0.####")
+                        @if (Model.ReadableMovements.Contains(bin.StockMovementId))
+                        {
+                            <a asp-page="/Stock/Movements/Details" asp-route-id="@bin.StockMovementId">Stock receipt · @receipt.Number</a>
+                        }
+                        else { <span>Stock movement unavailable</span> }
+                        </div>
                     }
-                    else { <span>Stock movement unavailable</span> }
                 </td>
                 <td><a asp-page="/Finance/Journals/Details" asp-route-id="@receipt.JournalEntryId" aria-label="View receipt accrual journal for @receipt.Number">Receipt accrual journal</a></td>
             </tr>
@@ -198,12 +207,13 @@ else
         <p class="decision-action__eyebrow">Role handoff</p>
         <p class="role-action-header__owner">Next responsibility <a href="@Url.Page("/Setup/Roles")#@operationRole.Id"><partial name="_RoleBadge" model="operationRole" /></a></p>
     </div>
-    <p>@(Model.SelectedOperation.Action == "Schedule" ? "Purchasing and payment → Planning. Choose the expected date and receiving location for each outstanding line. Scheduling does not add stock or reserve goods." : "Planning → Warehouse. Record the goods actually received in the action below. Receiving adds stock and posts receipt accrual; the vendor invoice and settlement are separate.")</p>
+    <p>@(Model.SelectedOperation.Action == "Schedule" ? "Purchasing and payment → Planning. Choose the expected date and receiving warehouse for each outstanding line. Scheduling does not add stock or reserve goods." : "Planning → Warehouse. Record the goods actually received in the action below. Receiving adds stock and posts receipt accrual; the vendor invoice and settlement are separate.")</p>
     <div class="role-handoff__links"><a href="#order-operation-title">Continue below <span aria-hidden="true">↓</span></a></div>
 </section>
 }
 <section class="decision-action department-action order-operation" style="--role-color: @operationRole.Color" aria-labelledby="order-operation-title">
 <h2 id="order-operation-title" tabindex="-1">@Model.OperationTitle</h2>
+<p><a asp-page="/Warehouse/Receive" asp-route-id="@Model.Order.Id">Receive into one or more storage bins · @Model.Order.Number</a></p>
 @if (Model.SelectedOperation.Action == "PrepareInvoice")
 {
     <partial name="_AccountingStage" model='@(new AccountingStage(AccountingPhase.Prepare, "vendor invoice"))' />
@@ -217,6 +227,14 @@ else
 <details class="other-order-actions"><summary>Other available actions</summary>
 <partial name="_OperationSelector" model='@(new OperationSelector(Model.Order.Id, "order-operation-title", DERP.Web.Pages.ProcureToPay.Orders.DetailsModel.OperationForms, Model.SelectedOperation.Action, Model.ActionAvailability))' />
 </details>
+@if (Model.SelectedOperation.Action == "Receive")
+{
+    <partial name="_OperationLesson" model="Model.SelectedOperation" />
+    <p>Choose actual storage bins in Warehouse work. A receipt may split one PO line across bins while retaining one financial receipt line.</p>
+    <p><a asp-page="/Warehouse/Receive" asp-route-id="@Model.Order.Id">Open bin receiving · @Model.Order.Number</a></p>
+}
+else
+{
 <form method="post" asp-page="./Details" asp-route-id="@Model.Order.Id" class="decision-action__form" autocomplete="off" aria-labelledby="order-operation-title" aria-describedby="operation-form-guidance selected-action-availability">
     <input type="hidden" name="Input.CommandId" value="@(Model.Input.Action == "AddLine" ? Guid.NewGuid() : Model.Input.CommandId)" />
     <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
@@ -249,9 +267,9 @@ else
         }
         @if (Model.SelectedOperation.Action is "Schedule" or "PreviewSchedule" or "Receive")
         {
-            <label>Location
-                <select asp-for="Input.LocationCode" asp-items="Model.Locations" autocomplete="off" required>
-                    <option value="">Select a location</option>
+            <label>Warehouse
+                <select asp-for="Input.WarehouseCode" asp-items="Model.Warehouses" autocomplete="off" required>
+                    <option value="">Select a warehouse</option>
                 </select>
             </label>
         }
@@ -294,11 +312,13 @@ else
     }
     <button type="submit" disabled="@(!Model.SelectedAvailability.Available)" aria-describedby="selected-action-availability">@Model.SelectedOperation.Label <span aria-hidden="true">→</span></button>
 </form>
+}
 <partial name="_PurchaseOrderActionPreviews" model="Model" />
 @if (Model.SchedulePreview is { } preview)
 {
     <section class="order-operation__preview" aria-labelledby="schedule-preview-title">
         <h3 id="schedule-preview-title">Schedule preview</h3>
+        <p>Advisory only; no schedule changed. Execution checks the same rules again.</p>
         <partial name="_ActionPreview" model='@(new ActionPreview("purchasing", preview))' />
     </section>
 }

@@ -6,7 +6,7 @@
    var operationRole = Model.ShowOperationForm
        ? OperationOwnership.ForPage("/OrderToCash/Orders/Details", Model.SelectedOperation.Action)!
        : salesRole; }
-<p><a asp-page="./Index">Sales orders</a></p>
+<p><a asp-page="./Index">Sales process workspaces</a> · <a asp-page="/Sales/Orders/Details" asp-route-id="@Model.Order.Id">Order document and maintenance</a></p>
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Sales order status",
     new("Lifecycle", Model.Order.Status.ToString(), Badge: true),
@@ -127,7 +127,7 @@
             <p id="add-line-atp-help" class="decision-action__help">Available to promise (ATP) is stock left to offer after existing accepted orders. Expected receipt dates are not customer delivery dates. This preview reserves nothing.</p>
             <details class="charges-disclosure">
                 <summary>How ATP is calculated</summary>
-                <p class="decision-action__help">This conservative preview protects all outstanding accepted sales demand before offering stock at active locations. Totals span locations; a single shipment still needs enough stock at its chosen location. No transfers are assumed. On-hand includes inactive locations. On-order means unreceived accepted purchases; overdue, unscheduled and inactive-destination receipts are excluded from ATP. Unscheduled demand destinations make ATP unknown. Draft orders, including these draft lines, do not reserve or reduce ATP.</p>
+                <p class="decision-action__help">This conservative preview protects all outstanding accepted sales demand before offering stock at active warehouses. Totals span warehouses; a single shipment still needs enough stock at its chosen warehouse. No transfers are assumed. On-hand includes inactive warehouses. On-order means unreceived accepted purchases; overdue, unscheduled and inactive-destination receipts are excluded from ATP. Unscheduled demand destinations make ATP unknown. Draft orders, including these draft lines, do not reserve or reduce ATP.</p>
             </details>
             <p id="add-line-price-help" class="decision-action__help">Selecting an item fills its standard price. Enter an agreed price to override it; zero means free. Blank uses the item standard price. The selected price is saved on this line.</p>
         </form>
@@ -219,6 +219,10 @@ else if (Model.DeliveryAttempt is not null)
 {
     <partial name="_WriteValidation" model="Model" />
     <p>Add an order line before setting delivery, freight and tax.</p>
+}
+@if (Model.Order.Status == DERP.Sales.OrderStatus.PendingApproval && Model.History.LastOrDefault(h => h.Outcome == "submitted") is { } submission)
+{
+    <partial name="_OrderReview" model="@(new OrderReviewPanel(Model.Order.Id, Model.Order.Version, submission.Id, "/Sales/Orders/Details", submission.Actor, submission.At, Model.Actions, true))" />
 }
 <section class="order-payments" aria-labelledby="payment-terms-title">
     <div class="order-charges-summary__heading">
@@ -333,7 +337,7 @@ else
         }
         else
         {
-            <p>Sales and payment → Warehouse. Choose the line, quantity, stock location and shipment date in the action below. Shipping reduces stock; billing and settlement are separate.</p>
+            <p>Sales and payment → Warehouse. Choose the line, quantity, stock warehouse and shipment date in the action below. Shipping reduces stock; billing and settlement are separate.</p>
         }
         <div class="role-handoff__links">
             <a href="#order-operation-title">@(Model.SelectedOperation.Action == "Schedule" ? "Plan where and when to ship" : "Review what to ship") <span aria-hidden="true">↓</span></a>
@@ -359,6 +363,12 @@ else
 @if (!Model.ShowOperationForm)
 {
     <p role="note">@Model.LogisticsBlocker <a asp-page="./Details" asp-route-id="@Model.Order.Id" asp-fragment="@(editable ? "add-line-title" : "payment-terms-title")">@(editable ? "Review the draft" : "Review payment and terms")</a></p>
+}
+else if (Model.SelectedOperation.Action == "Ship")
+{
+    <partial name="_OperationLesson" model="Model.SelectedOperation" />
+    <p>Choose actual bins in Warehouse work. Allocate stock first, ship existing allocations, or allocate and ship in one step.</p>
+    <p><a asp-page="/Warehouse/Fulfill" asp-route-id="@Model.Order.Id">Open bin allocation and shipping · @Model.Order.Number</a></p>
 }
 else
 {
@@ -392,20 +402,20 @@ else
         }
         @if (Model.SelectedOperation.Action is "Schedule" or "Ship")
         {
-            <div class="stock-location" data-stock-location>
-                <label for="Input_LocationCode" id="stock-location-label">Location</label>
-                <select asp-for="Input.LocationCode" asp-items="Model.Locations" autocomplete="off" required>
-                    <option value="">Select a location</option>
+            <div class="stock-warehouse" data-stock-warehouse>
+                <label for="Input_WarehouseCode" id="stock-warehouse-label">Warehouse</label>
+                <select asp-for="Input.WarehouseCode" asp-items="Model.Warehouses" autocomplete="off" required>
+                    <option value="">Select a warehouse</option>
                 </select>
-                <div class="stock-location__control">
-                <button type="button" class="stock-location__trigger" role="combobox" aria-labelledby="stock-location-label stock-location-value"
-                        aria-controls="stock-location-options" aria-expanded="false" aria-haspopup="listbox" aria-describedby="stock-location-help" hidden>
-                    <span id="stock-location-value">Select a line first</span><span aria-hidden="true">⌄</span>
+                <div class="stock-warehouse__control">
+                <button type="button" class="stock-warehouse__trigger" role="combobox" aria-labelledby="stock-warehouse-label stock-warehouse-value"
+                        aria-controls="stock-warehouse-options" aria-expanded="false" aria-haspopup="listbox" aria-describedby="stock-warehouse-help" hidden>
+                    <span id="stock-warehouse-value">Select a line first</span><span aria-hidden="true">⌄</span>
                 </button>
-                <div id="stock-location-options" class="stock-location__options" role="listbox" aria-labelledby="stock-location-label" hidden></div>
+                <div id="stock-warehouse-options" class="stock-warehouse__options" role="listbox" aria-labelledby="stock-warehouse-label" hidden></div>
                 </div>
-                <p id="stock-location-help" class="decision-action__help" aria-live="polite">Select an order line to see on-hand inventory. Counts are not reservations.</p>
-                <script type="application/json" data-line-stock>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LineLocations))</script>
+                <p id="stock-warehouse-help" class="decision-action__help" aria-live="polite">Select an order line to see on-hand inventory. Counts are not reservations.</p>
+                <script type="application/json" data-line-stock>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.LineWarehouses))</script>
             </div>
         }
         @if (Model.SelectedOperation.Action is "Schedule" or "Ship" or "PrepareInvoice")
@@ -462,7 +472,7 @@ else
     <script src="~/js/operation-forms.js" asp-append-version="true" defer></script>
     <script src="~/js/sales-line-prices.js" asp-append-version="true"></script>
     <script src="~/js/sales-line-availability.js" asp-append-version="true"></script>
-    <script src="~/js/stock-location.js" asp-append-version="true"></script>
+    <script src="~/js/stock-warehouse.js" asp-append-version="true"></script>
 }
 <h2>Current action previews</h2>
 <p class="muted">Advisory evaluations of current facts. Commands always recheck.</p>

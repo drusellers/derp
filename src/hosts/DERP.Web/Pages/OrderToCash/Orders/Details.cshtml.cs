@@ -1,16 +1,17 @@
 using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Sales;
+using DERP.Stock;
 using DERP.OrderToCash;
 using DERP.Customers;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Orders;
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners, InventoryDbContext items,
-    LocationsDbContext locations, DERP.Stock.StockDbContext stock, WebProcesses processes, TimeProvider clock,
+    WarehouseDbContext warehouses, DERP.Stock.StockDbContext stock, WebProcesses processes, TimeProvider clock,
     CustomerAddressOperations addresses, DERP.PaymentTerms.PaymentTermOperations paymentTerms, OrderFreightForms freightForms,
     DERP.Planning.AvailableToPromiseInquiry availability) : WritePageModel
 {
@@ -33,7 +34,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public bool CanEditDelivery => Order.Status == OrderStatus.Draft && HasLines;
     public bool CanCalculateTax => CanEditDelivery && DeliverySaved && Order.TaxRequired;
     public bool LogisticsReady => Order.Status == OrderStatus.Accepted && Credit.ReleaseAllowed;
-    public bool ShowLogistics => LogisticsReady || Fulfillment.Shipments.Count > 0;
+    public bool ShowLogistics => LogisticsReady || Fulfillment.Shipments.Count > 0 || Fulfillment.Lines.Any(l => l.Allocated > 0);
     public bool BillingWorkspace => Finance.Action is "PostInvoice" or "CancelInvoice" or "ApplyCash"
         || (Finance.Action is null && Fulfillment.Progress == "FullyShipped");
     public bool ShowBillingHandoff => Order.Status == OrderStatus.Accepted
@@ -42,7 +43,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         && SelectedOperation.Action is ("Schedule" or "Ship")
         && Fulfillment.Lines.Any(line => line.Remaining > 0);
     public bool LogisticsOperationBlocked => Input.Action is ("Schedule" or "Ship") && !LogisticsReady;
-    public bool ShowOperationForm => !LogisticsOperationBlocked
+    public bool ShowOperationForm => Order.Status != OrderStatus.PendingApproval && !LogisticsOperationBlocked
         && !(Order.Status == OrderStatus.Accepted && !Credit.ReleaseAllowed && Input.Action == "Submit");
     public string LogisticsBlocker => Order.Status == OrderStatus.Accepted
         ? "Resolve the funding or credit hold before scheduling or shipping. Review Payment and terms above."
@@ -57,7 +58,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     [BindProperty] public OrderFinanceInput Finance { get; set; } = new();
     [TempData] public string? Confirmation { get; set; }
     public OrderWorkspace Workspace => new(Order.Id, Order.Number, PartnerName, false,
-        Order.Status is OrderStatus.Draft or OrderStatus.Accepted, Credit, FinanceSnapshot, Input.Action, Finance);
+        Order.Status is OrderStatus.Draft or OrderStatus.Accepted or OrderStatus.PendingApproval, Credit, FinanceSnapshot, Input.Action, Finance);
     public DERP.PaymentTerms.CreditCheck Credit { get; private set; } = null!;
     public sealed record ItemOption(Guid Id, string Number, string Name, decimal StandardPrice, string Unit)
     {
@@ -68,10 +69,10 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     }
     public IReadOnlyList<ItemOption> Items { get; private set; } = [];
     public IReadOnlyDictionary<Guid, string> ItemLabels { get; private set; } = new Dictionary<Guid, string>();
-    public IReadOnlyDictionary<Guid, string> LocationLabels { get; private set; } = new Dictionary<Guid, string>();
-    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Locations { get; private set; } = [];
-    public sealed record LocationStockOption(string Code, string Label, decimal OnHand, string Unit);
-    public IReadOnlyDictionary<int, LocationStockOption[]> LineLocations { get; private set; } = new Dictionary<int, LocationStockOption[]>();
+    public IReadOnlyDictionary<Guid, string> WarehouseLabels { get; private set; } = new Dictionary<Guid, string>();
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Warehouses { get; private set; } = [];
+    public sealed record WarehouseStockOption(string Code, string Label, decimal OnHand, string Unit);
+    public IReadOnlyDictionary<int, WarehouseStockOption[]> LineWarehouses { get; private set; } = new Dictionary<int, WarehouseStockOption[]>();
     public IReadOnlyList<OperationPreview> Actions { get; private set; } = [];
     public IReadOnlyList<OrderOperation> History { get; private set; } = [];
     public OrderFlow Flow { get; private set; } = null!;
@@ -79,13 +80,13 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     [BindProperty] public CommandInput Input { get; set; } = new();
     public static IReadOnlyList<OperationForm> OperationForms { get; } =
     [
-        new("Submit", "Submit order", "Check whether the draft can be accepted", "Check the customer, order lines and credit rules before accepting this draft order. Agreed terms are frozen when accepted.", "If accepted, fund PREPAY orders or review credit eligibility before releasing goods. Then plan fulfillment and billing. If rejected, read the decision trace, revise the draft and correct the cause."),
+        new("Submit", "Submit for approval", "Freeze the draft for explicit review", "Review agreed lines, delivery, terms and total. Submission checks current business rules and waits for a reviewer; it does not accept the order.", "Review the submitted order and approve it or return it for changes. Self-approval is allowed in this learning app."),
         new("ChangeLine", "Change draft line", "Replace agreed quantity and price", "Choose a draft line and enter its replacement quantity and price. Blank price uses the item standard price; zero means free. The selected price is saved on the line.", "Review the new order total. Recalculate required tax after line changes, then submit when the draft is ready."),
         new("Revise", "Revise rejected order", "Reopen a rejected order for corrections", "Return a rejected order to draft so its agreed lines can be edited.", "Correct the draft lines or customer setup, refresh required tax, and submit again. Revising is not acceptance."),
         new("Cancel", "Cancel order", "Withdraw the order, keeping its history", "Cancel this order without deleting its history. Existing invoices or shipments can block cancellation.", "The order is retained for audit, not fulfillment. If the sale is still needed, start a new draft rather than editing this cancelled order."),
         new("Close", "Close order", "Finish a fully shipped and billed order", "Close a fully shipped and billed order. The graph checks fulfillment and billing before closing.", "Order processing is complete. Unpaid invoices still need settlement; closing an order does not mean the customer has paid."),
-        new("Schedule", "Schedule line", "Plan where and when a line is needed", "Set the line’s location and need date. Scheduling changes logistics, not agreed terms, and does not reserve stock.", "For an accepted order, check funding and available stock before shipping. A schedule does not reserve stock or ship goods."),
-        new("Ship", "Ship line quantity", "Reduce stock and record goods shipped", "Ship the selected quantity from stock at one location. This records a quantity-only shipment and stock issue, without COGS.", "Review quantities still to ship and prepare any remaining billable quantities. Shipping does not create an invoice or record customer payment."),
+        new("Schedule", "Schedule line", "Plan where and when a line is needed", "Set the line’s warehouse and need date. Scheduling changes logistics, not agreed terms, and does not reserve stock.", "For an accepted order, check funding and available stock before shipping. A schedule does not reserve stock or ship goods."),
+        new("Ship", "Ship line quantity", "Reduce stock and record goods shipped", "Ship the selected quantity from stock at one warehouse. This records a quantity-only shipment and stock issue, without COGS.", "Review quantities still to ship and prepare any remaining billable quantities. Shipping does not create an invoice or record customer payment."),
         new("AssignPayment", "Assign posted payment to order", "Earmark posted customer cash for this order", "Assign an existing posted customer receipt to this order. This does not charge a card or create a new payment. Never enter card numbers or security codes.", "Recheck the order’s funding and release rules. Assigning cash is not invoice settlement; apply the receipt to a posted invoice separately."),
         new("PrepareInvoice", "Prepare remaining invoice", "Create a draft bill; do not post it yet", "Prepare a draft invoice for all remaining billable quantities. Leave overrides blank to use the customer’s payment terms. This does not post the invoice.", "Open the new invoice, review its quantities, dates, freight and tax, then post it to record what the customer owes.")
     ];
@@ -97,6 +98,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     {
         get
         {
+            if (Order.Status == OrderStatus.PendingApproval)
+                return new("Review the submitted order", "Approval is a separate decision. Review the agreed content above, then approve or return it for changes.", "./Details", Order.Id, Fragment: "order-approval");
             if (Order.Status == OrderStatus.Cancelled)
                 return new("This order is cancelled", "Keep it as history. Create a new draft if the sale is still needed; cancellation is not an undo of posted stock or accounting.");
             if (Order.Status == OrderStatus.Closed)
@@ -111,7 +114,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                     return new("Set delivery addresses and freight", "Choose the ship-to and optional bill-to, then enter the freight charged to the customer, including zero.", "./Details", Order.Id, Fragment: "order-delivery");
                 if (Order.TaxRequired && Order.CurrentTaxCalculationId is null)
                     return new("Review delivery and calculate required tax", "Submission needs current tax when tax is required. Set the delivery addresses and freight, then calculate tax after the last line change.", "./Details", Order.Id, Fragment: "order-delivery");
-                return new("Review the draft, then submit", "Review Payment and terms after finishing the lines, delivery charges and tax. Submission evaluates acceptance; it does not ship goods, create a bill or collect cash. Accepted commercial terms become frozen.", "./Details", Order.Id, "Submit");
+                return new("Review the draft, then submit", "Review Payment and terms after finishing the lines, delivery charges and tax. Submission freezes the agreed content for explicit approval; it does not ship goods, create a bill or collect cash.", "./Details", Order.Id, "Submit");
             }
             if (Fulfillment.Progress == "FullyShipped" && Flow.Billing == "FullyInvoiced")
                 return new("Consider closing the order", "All quantities are shipped and billed. Closing finishes order processing; customer payment is tracked separately on the invoices.", "./Details", Order.Id, "Close");
@@ -124,7 +127,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                 if (!Credit.ReleaseAllowed)
                     return new("Review the credit hold before shipping", "Current exposure exceeds the credit limit. Review customer credit and posted receipts; selecting Ship is not permission to bypass release rules.");
                 if (Fulfillment.Lines.Any(line => line.Remaining > 0 && line.Schedule is null))
-                    return new("Plan the remaining shipment", "Set a need date and location for each outstanding line. A schedule is planning information, not a stock reservation or shipment.", "./Details", Order.Id, "Schedule");
+                    return new("Plan the remaining shipment", "Set a need date and warehouse for each outstanding line. A schedule is planning information, not a stock reservation or shipment.", "./Details", Order.Id, "Schedule");
                 return new("Ship the remaining quantities when stock is available", "Shipping reduces stock. Billing is separate: quantities can also be invoiced while fulfillment continues, subject to the graph.", "./Details", Order.Id, "Ship");
             }
             if (Flow.Invoices.FirstOrDefault(invoice => invoice.Status == DERP.Receivables.DocumentStatus.Draft) is { } draft)
@@ -142,7 +145,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         public Guid? LineId { get; set; }
         public decimal Quantity { get; set; } = 1;
         public decimal? Price { get; set; }
-        [StringLength(50)] public string? LocationCode { get; set; }
+        [StringLength(50)] public string? WarehouseCode { get; set; }
         [StringLength(100)] public string? FreightProvider { get; set; }
         public DateOnly? Date { get; set; }
         public DateOnly? DueDate { get; set; }
@@ -171,14 +174,15 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     {
         if (!await Load(id, ct)) return NotFound();
         if (!ModelState.IsValid) return Page();
+        if (Input.Action == "Ship") return RedirectToPage("/Warehouse/Fulfill", new { id });
         Guid Line() => Input.LineId ?? Order.Lines.SingleOrDefault(l => l.LineNumber == Input.LineNumber)?.Id
             ?? throw new ArgumentException("Select an existing order line number.");
         DateOnly Date() => Input.Date is { } date && date != default ? date : throw new ArgumentException("An operation date is required.");
-        async Task<Guid> Location()
+        async Task<Guid> WarehouseFacility()
         {
-            var code = DERP.Locations.Location.NormalizeCode(Input.LocationCode ?? "");
-            return await locations.Locations.AsNoTracking().Where(l => l.Code == code).Select(l => (Guid?)l.Id).SingleOrDefaultAsync(ct)
-                ?? throw new ArgumentException("Location code was not found.");
+            var code = DERP.Warehouse.WarehouseFacility.NormalizeCode(Input.WarehouseCode ?? "");
+            return await warehouses.Warehouses.AsNoTracking().Where(l => l.Code == code).Select(l => (Guid?)l.Id).SingleOrDefaultAsync(ct)
+                ?? throw new ArgumentException("Warehouse code was not found.");
         }
         var saved = await TryWriteAsync(async () =>
         {
@@ -195,18 +199,15 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                     await workflow.ChangeOrderLine(Input.CommandId, id, Line(), Input.Quantity, Input.Price, ct); break;
                 case "RemoveLine":
                     await workflow.RemoveOrderLine(Input.CommandId, id, Line(), ct); break;
-                case "Submit": await workflow.SubmitOrder(Input.CommandId, id, ct); break;
+                case "Submit":
+                    var submitted = await workflow.SubmitOrder(Input.CommandId, id, ct);
+                    if (submitted.Outcome != "submitted") throw new DERP.Abstractions.OperationBlockedException("SubmitOrder", submitted.Evaluation());
+                    break;
                 case "Revise": await workflow.ReviseOrder(Input.CommandId, id, ct); break;
                 case "Cancel": await workflow.CancelOrder(Input.CommandId, id, Input.Reason ?? "", ct); break;
                 case "Close": await workflow.CloseOrder(Input.CommandId, id, ct); break;
                 case "Schedule":
-                    await workflow.ScheduleOrderLine(Input.CommandId, id, Line(), await Location(), Date(), ct); break;
-                case "Ship":
-                    var carrierName = string.IsNullOrWhiteSpace(Input.FreightProvider) ? null
-                        : Delivery.Carriers.SingleOrDefault(c => c.IsActive && c.Id == Input.FreightProvider)?.Name
-                            ?? throw new ArgumentException("Choose an active freight carrier from Freight settings.");
-                    await workflow.ShipOrder(Input.CommandId, id, Date(),
-                        [new ShippingSelection(Line(), await Location(), Input.Quantity)], ct, carrierName); break;
+                    await workflow.ScheduleOrderLine(Input.CommandId, id, Line(), await WarehouseFacility(), Date(), ct); break;
                 case "AssignPayment":
                     await workflow.AssignOrderPayment(Input.CommandId, id, Input.PaymentId ?? throw new ArgumentException("Select a posted payment."),
                         Input.PaymentMethod ?? "", ct); break;
@@ -360,29 +361,20 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         }
         var ids = Order.Lines.Select(l => l.ItemId).ToArray();
         ItemLabels = await items.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Number + " · " + i.Name, ct);
-        LocationLabels = await locations.Locations.AsNoTracking()
+        WarehouseLabels = await warehouses.Warehouses.AsNoTracking()
             .ToDictionaryAsync(l => l.Id, l => l.Code + " · " + l.Name, ct);
-        Locations = await locations.Locations.AsNoTracking().OrderBy(l => l.Code)
+        Warehouses = await warehouses.Warehouses.AsNoTracking().OrderBy(l => l.Code)
             .Select(l => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(
                 l.Code + " · " + l.Name + (l.IsActive ? "" : " (inactive)"), l.Code))
             .ToListAsync(ct);
-        // Aggregate posted stock in two batches, including both sides of transfers.
-        var received = await stock.Movements.AsNoTracking()
-            .Where(m => ids.Contains(m.ItemId) && m.DestinationLocationId != null)
-            .GroupBy(m => new { m.ItemId, LocationId = m.DestinationLocationId!.Value })
-            .Select(g => new { g.Key.ItemId, g.Key.LocationId, Quantity = g.Sum(m => m.Quantity) }).ToListAsync(ct);
-        var issued = await stock.Movements.AsNoTracking()
-            .Where(m => ids.Contains(m.ItemId) && m.SourceLocationId != null)
-            .GroupBy(m => new { m.ItemId, LocationId = m.SourceLocationId!.Value })
-            .Select(g => new { g.Key.ItemId, g.Key.LocationId, Quantity = -g.Sum(m => m.Quantity) }).ToListAsync(ct);
-        var balances = received.Concat(issued).GroupBy(m => (m.ItemId, m.LocationId))
-            .ToDictionary(g => g.Key, g => g.Sum(m => m.Quantity));
+        var balances = await stock.ByWarehouse().Where(q => ids.Contains(q.ItemId))
+            .ToDictionaryAsync(q => new ValueTuple<Guid, Guid>(q.ItemId, q.WarehouseId), q => q.Quantity, ct);
         var units = await items.Items.AsNoTracking().Where(i => ids.Contains(i.Id))
             .ToDictionaryAsync(i => i.Id, i => i.StockingUnit, ct);
-        var locationOptions = await locations.Locations.AsNoTracking().OrderBy(l => l.Code)
+        var locationOptions = await warehouses.Warehouses.AsNoTracking().OrderBy(l => l.Code)
             .Select(l => new { l.Id, l.Code, l.Name, l.IsActive }).ToListAsync(ct);
-        LineLocations = Order.Lines.ToDictionary(line => line.LineNumber, line => locationOptions
-            .Select(l => new LocationStockOption(l.Code, l.Code + " · " + l.Name + (l.IsActive ? "" : " (inactive)"),
+        LineWarehouses = Order.Lines.ToDictionary(line => line.LineNumber, line => locationOptions
+            .Select(l => new WarehouseStockOption(l.Code, l.Code + " · " + l.Name + (l.IsActive ? "" : " (inactive)"),
                 balances.GetValueOrDefault((line.ItemId, l.Id)), units[line.ItemId])).ToArray());
         var workflow = await processes.Sales(false, ct);
         CurrentTaxes = TaxCurrent

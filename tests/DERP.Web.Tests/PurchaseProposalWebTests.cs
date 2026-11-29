@@ -14,7 +14,7 @@ public sealed partial class WebWriteTests
     public async Task Purchase_proposal_workbench_and_API_share_versioned_retry_safe_buyer_workflow()
     {
         var itemPath = await Master("items", "PROP-I", "Proposal item");
-        var locationPath = await Master("locations", "PROP-L", "Proposal location");
+        var locationPath = await Master("warehouses", "PROP-L", "Proposal warehouse");
         var vendorPath = await Master("vendors", "PROP-V", "Proposal vendor");
         await Master("customers", "PROP-C", "Proposal customer");
         Guid Id(string path) => Guid.Parse(Regex.Match(path, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value);
@@ -26,9 +26,9 @@ public sealed partial class WebWriteTests
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "PROP-I", ["Input.Quantity"] = "8", ["Input.Price"] = "20" });
         await OrderAction(sale, "Submit");
         const string root = "/planning/proposals";
-        const string workspace = root + "?ItemNumber=PROP-I&LocationCode=PROP-L&PlanningDate=2026-01-15";
+        const string workspace = root + "?ItemNumber=PROP-I&WarehouseCode=PROP-L&PlanningDate=2026-01-15";
         var initial = await Get(root);
-        Assert.That(initial, Does.Contain("Select an item").And.Contain("Select a location").And.Contain("proposal-filters__fields"));
+        Assert.That(initial, Does.Contain("Select an item").And.Contain("Select a warehouse").And.Contain("proposal-filters__fields"));
         Assert.That(initial, Does.Not.Contain("validation-summary-errors"));
         var incomplete = await Get(workspace);
         Assert.That(incomplete, Does.Contain("Sales demand needs a schedule").And.Contain("This plan is incomplete"));
@@ -37,7 +37,7 @@ public sealed partial class WebWriteTests
         Assert.That(salesLink, Does.Not.Contain(Id(sale).ToString() + " <"));
         Assert.That(WebUtility.HtmlDecode(incomplete), Does.Contain($"href=\"{vendorPath}\"").And.Contain("PROP-V · Proposal vendor"));
         Assert.That(incomplete, Does.Not.Contain("Complete: False").And.Not.Contain("Eligible vendors (UUID"));
-        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = "PROP-L" });
+        await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = "PROP-L" });
         var html = await Get(workspace);
         Assert.That(html, Does.Contain("Uncovered after pending").And.Contain("No buyer exceptions found.")
             .And.Contain("No missing or unavailable inputs found."));
@@ -48,11 +48,11 @@ public sealed partial class WebWriteTests
             Assert.That(select, Does.Contain("selected=\"selected\""));
         }
         AssertOptions(html, "ItemNumber", "PROP-I", "Proposal item");
-        AssertOptions(html, "LocationCode", "PROP-L", "Proposal location");
-        var fields = new Dictionary<string, string> { ["ItemNumber"] = "PROP-I", ["LocationCode"] = "PROP-L",
+        AssertOptions(html, "WarehouseCode", "PROP-L", "Proposal warehouse");
+        var fields = new Dictionary<string, string> { ["ItemNumber"] = "PROP-I", ["WarehouseCode"] = "PROP-L",
             ["PlanningDate"] = "2026-01-15", ["RefreshCommandId"] = Hidden(html, "RefreshCommandId") };
         using (var preview = await Post(workspace + "&handler=PreviewRefresh", fields))
-            Assert.That(await preview.Content.ReadAsStringAsync(), Does.Contain("RefreshPurchaseProposals: refreshed"));
+            Assert.That(await preview.Content.ReadAsStringAsync(), Does.Contain("Refresh purchase proposals").And.Contain("Predicted: Refreshed"));
         using (var refreshed = await Post(workspace + "&handler=Refresh", fields)) await AssertRedirect(refreshed);
         html = await Get(workspace);
         AssertOptions(html, "VendorNumber", "PROP-V", "Proposal vendor");
@@ -61,7 +61,7 @@ public sealed partial class WebWriteTests
         var version = Guid.Parse(Hidden(html, "Rows[0].Version"));
         var proposalHtml = WebUtility.HtmlDecode(await Get(root + "/" + proposalId));
         Assert.That(proposalHtml, Does.Contain("Sales demand covered").And.Contain("PROP-I · Proposal item")
-            .And.Contain("PROP-L · Proposal location").And.Contain("Not converted")
+            .And.Contain("PROP-L · Proposal warehouse").And.Contain("Not converted")
             .And.Contain("No purchase orders created from this proposal yet.")
             .And.Contain("Operation history").And.Contain("Decision checks").And.Contain("version 1"));
         Assert.That(proposalHtml, Does.Not.Contain("v@result").And.Not.Contain("Superseded False"));
@@ -76,7 +76,7 @@ public sealed partial class WebWriteTests
         {
             using (var missingCost = await client.PostAsJsonAsync(api + "/convert", new
             {
-                request.CommandId, request.ItemId, request.LocationId, request.PlanningDate, request.VendorId, request.OrderDate,
+                request.CommandId, request.ItemId, request.WarehouseId, request.PlanningDate, request.VendorId, request.OrderDate,
                 Selections = new[] { new { ProposalId = proposalId, Version = version, Quantity = 3 } }
             })) Assert.That(missingCost.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             using (var preview = await client.PostAsJsonAsync(api + "/refresh/preview", new ProposalRefresh(Guid.Empty, itemId, locationId, new(2026, 1, 15))))
@@ -101,7 +101,7 @@ public sealed partial class WebWriteTests
         Assert.That(partialDetail, Does.Contain("Partly converted").And.Contain("Create draft purchase order")
             .And.Contain("Purchase order ").And.Contain("/procure-to-pay/orders/"));
         html = await Get(workspace);
-        var conversion = new Dictionary<string, string> { ["ItemNumber"] = "PROP-I", ["LocationCode"] = "PROP-L", ["PlanningDate"] = "2026-01-15",
+        var conversion = new Dictionary<string, string> { ["ItemNumber"] = "PROP-I", ["WarehouseCode"] = "PROP-L", ["PlanningDate"] = "2026-01-15",
             ["ConvertCommandId"] = Hidden(html, "ConvertCommandId"), ["VendorNumber"] = "PROP-V", ["OrderDate"] = "2026-01-15",
             ["Rows[0].Selected"] = "true", ["Rows[0].ProposalId"] = proposalId.ToString(), ["Rows[0].Version"] = Hidden(html, "Rows[0].Version"),
             ["Rows[0].Quantity"] = "5" };
@@ -110,13 +110,13 @@ public sealed partial class WebWriteTests
             var failed = await missingCost.Content.ReadAsStringAsync();
             Assert.That(failed, Does.Contain("Enter an agreed unit cost"));
             AssertOptions(failed, "ItemNumber", "PROP-I", "Proposal item");
-            AssertOptions(failed, "LocationCode", "PROP-L", "Proposal location");
+            AssertOptions(failed, "WarehouseCode", "PROP-L", "Proposal warehouse");
             AssertOptions(failed, "VendorNumber", "PROP-V", "Proposal vendor");
             Assert.That(Hidden(failed, "ConvertCommandId"), Is.EqualTo(conversion["ConvertCommandId"]));
         }
         conversion["Rows[0].UnitCost"] = "2";
         using (var preview = await Post(workspace + "&handler=PreviewConvert", conversion))
-            Assert.That(await preview.Content.ReadAsStringAsync(), Does.Contain("ConvertPurchaseProposals: converted"));
+            Assert.That(await preview.Content.ReadAsStringAsync(), Does.Contain("Convert purchase proposals").And.Contain("Predicted: Converted"));
         using (var saved = await Post(workspace + "&handler=Convert", conversion)) await AssertRedirect(saved);
         await using var db = new PlanningDbContext(ModuleContexts.Options<PlanningDbContext>("planning", connectionString));
         Assert.That(await db.Allocations.Where(a => a.ProposalId == proposalId).SumAsync(a => a.Quantity), Is.EqualTo(8));

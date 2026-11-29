@@ -42,16 +42,16 @@ public sealed class PurchaseOrder : Entity<Guid>
             .Append(new DecisionNode("credit", "PREPAY commitment or projected supplier exposure is within supplier credit limit?", "accepted", "rejected")).ToArray()),
         PermissionSubmissionGraph.Outcomes);
 
-    public static DecisionGraph SubmissionGraph { get; } = new("SubmitPurchaseOrder", 4, CreditSubmissionGraph.Start,
+    public static DecisionGraph SupplierSubmissionGraph { get; } = new("SubmitPurchaseOrder", 4, CreditSubmissionGraph.Start,
         Array.AsReadOnly(CreditSubmissionGraph.Nodes.Select(n => n.Id == "lines" ? n with { Yes = "supplier" } : n)
             .Append(new DecisionNode("supplier", "Every item is linked to this vendor?", "credit", "rejected")).ToArray()),
         CreditSubmissionGraph.Outcomes);
 
     public DecisionEvaluation EvaluateSubmission(bool vendorActive, bool permitted = true, bool creditAllowed = true,
-        bool supplierLinked = true) => SubmissionGraph.Evaluate(id => id switch
+        bool supplierLinked = true, bool approval = false) => (approval ? ApprovalGraph : SubmissionGraph).Evaluate(id => id switch
     {
         "permitted" => permitted,
-        "draft" => Status == PurchaseOrderStatus.Draft,
+        "draft" => Status == (approval ? PurchaseOrderStatus.PendingApproval : PurchaseOrderStatus.Draft),
         "vendor" => vendorActive,
         "lines" => lines.Count > 0,
         "credit" => creditAllowed,
@@ -62,8 +62,7 @@ public sealed class PurchaseOrder : Entity<Guid>
     public DecisionEvaluation Submit(bool vendorActive, bool permitted = true, bool creditAllowed = true, bool supplierLinked = true)
     {
         var result = EvaluateSubmission(vendorActive, permitted, creditAllowed, supplierLinked);
-        if (result.Outcome == "accepted") Status = PurchaseOrderStatus.Accepted;
-        if (result.Outcome == "rejected") Status = PurchaseOrderStatus.Rejected;
+        if (result.Outcome == "submitted") Status = PurchaseOrderStatus.PendingApproval;
         return result;
     }
 
@@ -71,7 +70,7 @@ public sealed class PurchaseOrder : Entity<Guid>
     public void Close() { Require(PurchaseOrderStatus.Accepted); Status = PurchaseOrderStatus.Closed; }
     public void Cancel()
     {
-        if (Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted or PurchaseOrderStatus.Rejected))
+        if (Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted or PurchaseOrderStatus.Rejected or PurchaseOrderStatus.PendingApproval))
             throw new InvalidOperationException("Purchase order cannot be cancelled in this state.");
         Status = PurchaseOrderStatus.Cancelled;
     }
@@ -80,10 +79,58 @@ public sealed class PurchaseOrder : Entity<Guid>
         Require(PurchaseOrderStatus.Draft);
         lines.Single(l => l.Id == lineId).Change(quantity, unitCost);
     }
+    public void RemoveLine(Guid lineId)
+    {
+        Require(PurchaseOrderStatus.Draft);
+        lines.Remove(lines.Single(l => l.Id == lineId));
+    }
+
     private void Require(PurchaseOrderStatus status)
     {
         if (Status != status) throw new InvalidOperationException($"Purchase order must be {status}.");
     }
+
+    // Historical submission definitions remain unchanged; new submissions wait for a reviewer.
+    public static DecisionGraph SubmissionGraph { get; } = ReviewGraph("SubmitPurchaseOrder", 5, SupplierSubmissionGraph, false);
+    public static DecisionGraph ApprovalGraph { get; } = ReviewGraph("ApprovePurchaseOrder", 1, SupplierSubmissionGraph, true);
+
+    private static DecisionGraph ReviewGraph(string verb, int version, DecisionGraph prior, bool approval) =>
+        new(verb, version, prior.Start, Array.AsReadOnly(prior.Nodes.Select(n => n with
+        {
+            Label = n.Id == "permitted" ? "Actor may perform this operation?" : n.Id == "draft" && approval ? "Order is pending approval?" : n.Label,
+            Yes = n.Yes == "accepted" ? approval ? "accepted" : "submitted" : n.Yes,
+            No = n.No == "rejected" ? "blocked" : n.No
+        }).ToArray()), Array.AsReadOnly(new DecisionOutcome[]
+        {
+            new(approval ? "accepted" : "submitted", approval ? "Approve order" : "Submitted; awaiting approval"),
+            new("blocked", "Correct the failed checks; unchanged"), new("denied", "Permission denied; unchanged")
+        }));
+
+    public void Approve()
+    {
+        Require(PurchaseOrderStatus.PendingApproval);
+        Status = PurchaseOrderStatus.Accepted;
+    }
+
+    public void ReturnForChanges()
+    {
+        Require(PurchaseOrderStatus.PendingApproval);
+        Status = PurchaseOrderStatus.Rejected;
+    }
+
+    public void WithdrawSubmission()
+    {
+        Require(PurchaseOrderStatus.PendingApproval);
+        Status = PurchaseOrderStatus.Draft;
+    }
+
+    public void ChangeHeader(DateOnly date)
+    {
+        Require(PurchaseOrderStatus.Draft);
+        if (date == default) throw new ArgumentException("An order date is required.");
+        OrderDate = date;
+    }
+
     public Guid VendorId { get; private set; }
     public DateOnly OrderDate { get; private set; }
     public IReadOnlyCollection<PurchaseOrderLine> Lines => lines.AsReadOnly();

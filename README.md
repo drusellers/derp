@@ -24,7 +24,7 @@ Browse the [ERP source map](src/README.md): shared masters, procure-to-pay, orde
 
 ## Test Companies
 
-[Composable demo data](test-data/README.md) supports `mise run starter:v23 ::: starter:tax` after `mise run init`. The tax layer supplies destination-matched 3% demo rates without changing customer exemptions. [Test companies](test-data/test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-data/test-companies/v23/README.md), an online t-shirt retailer. [DERP.DataLoader](src/integrations/DERP.DataLoader/README.md) validates and atomically loads their setup through `data-load` CLI commands, with batched public-key resolution and insert-only/update-only/upsert modes.
+[Composable demo data](test-data/README.md) supports `mise run starter:v23` after `mise run init`, automatically followed by `starter:tax`. The tax layer supplies destination-matched 3% demo rates without changing customer exemptions. [Test companies](test-data/test-companies/README.md) provide fictional business scenarios and a jq-friendly JSON setup-data convention, starting with [v23](test-data/test-companies/v23/README.md), an online t-shirt retailer. [DERP.DataLoader](src/integrations/DERP.DataLoader/README.md) validates and atomically loads their setup through `data-load` CLI commands, with batched public-key resolution and insert-only/update-only/upsert modes.
 
 ## Architecture Direction
 
@@ -115,13 +115,13 @@ See [DERP.Vendors](src/master-data/DERP.Vendors/README.md). Purchasing, physical
 
 See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
 
-## Locations
+## Warehouses
 
-`DERP.Locations` owns the flat inventory location master in `locations.locations`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; location hierarchies remain deferred. See [DERP.Locations](src/master-data/DERP.Locations/README.md).
+`DERP.Warehouse` owns the flat inventory warehouse master in `warehouse.warehouses`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; warehouse hierarchies remain deferred. See [DERP.Warehouse](src/supply-chain/DERP.Warehouse/README.md).
 
 ## Stock
 
-`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic location transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. Stock itself remains quantity-only; Accounting now integrates PO receiving and receipt accrual GL. Quantity-only sales fulfillment is implemented through SalesAccounting; full inventory costing/COGS remain deferred. See [DERP.Stock](src/supply-chain/DERP.Stock/README.md).
+`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic warehouse transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. Stock itself remains quantity-only; Accounting now integrates PO receiving and receipt accrual GL. Quantity-only sales fulfillment is implemented through SalesAccounting; full inventory costing/COGS remain deferred. See [DERP.Stock](src/supply-chain/DERP.Stock/README.md).
 
 ## Fulfillment and planning
 
@@ -262,7 +262,7 @@ Likely concepts:
 
 ## Database Migrations
 
-System bootstrap migrations enable vector and pg_search first. Migrations for Configuration, IAM, Customers, Vendors, Inventory, Locations, Stock, GL, Sales, Purchasing and Receivables are in `src/hosts/DERP.Migrations/`. Generate review SQL without changing a database:
+System bootstrap migrations enable vector and pg_search first. Migrations for Configuration, IAM, Customers, Vendors, Inventory, Warehouses, Stock, GL, Sales, Purchasing and Receivables are in `src/hosts/DERP.Migrations/`. Generate review SQL without changing a database:
 
 ```bash
 dotnet tool restore

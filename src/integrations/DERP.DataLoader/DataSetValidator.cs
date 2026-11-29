@@ -15,8 +15,15 @@ internal static class DataSetValidator
         Unique(data.Customers, r => r.Number, r => r.Source);
         Unique(data.Vendors, r => r.Number, r => r.Source);
         Unique(data.Items, r => r.Number, r => r.Source);
-        Unique(data.Locations, r => r.Code, r => r.Source);
-        foreach (var location in data.Locations.Where(r => r.AddressPresent)) location.Address?.Normalize();
+        Unique(data.Warehouses, r => r.Code, r => r.Source);
+        foreach (var warehouse in data.Warehouses)
+        {
+            if (warehouse.AddressPresent) warehouse.Address?.Normalize();
+            if (warehouse.Bins.IsDefault) continue;
+            Unique(warehouse.Bins, b => b.Code, b => b.Source);
+            if (warehouse.DefaultBinCode is { } code && warehouse.Bins.Any(b => b.Code == code && !b.IsActive))
+                Error(warehouse.Source, "default-bin", "The selected default bin must be active.", warehouse.Code + "/" + code);
+        }
         Unique(data.Accounts, r => r.Number, r => r.Source);
         Unique(data.SupplierItems, r => r.VendorNumber + "/" + r.ItemNumber, r => r.Source);
         foreach (var group in data.SupplierItems.Where(r => r.IsPreferred == true).GroupBy(r => r.ItemNumber).Where(g => g.Count() > 1))

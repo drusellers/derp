@@ -1,10 +1,10 @@
-using DERP.Locations;
+using DERP.Warehouse;
 
 namespace DERP.OrderToCash;
 
 public sealed record FreightService(string Id, string Name, int? CalendarDays, decimal Amount,
     string CarrierId = "demo-express", string CarrierName = "Demo Express");
-public sealed record FreightRequest(Guid CommandId, Guid OrderId, LocationAddressData Origin,
+public sealed record FreightRequest(Guid CommandId, Guid OrderId, WarehouseAddressData Origin,
     string DestinationJson, string ServiceId, DateOnly PlannedShipDate, FreightService? Selection = null);
 public sealed record FreightResult(string Provider, string ProviderVersion, bool Simulated,
     FreightService Service, string Currency, DateOnly? EstimatedDeliveryDate);
@@ -32,14 +32,14 @@ public sealed class SimulatedFreightProvider : IFreightProvider
 
 public static class FreightOptions
 {
-    public const string OriginKey = "Freight:DefaultOriginLocationId";
+    public const string OriginKey = "Freight:DefaultOriginWarehouseId";
     public const string ServiceKey = "Freight:DefaultService";
     public static IReadOnlyList<string> Keys { get; } = [OriginKey, ServiceKey, FreightCatalog.Key];
-    public static bool Ready(Location location) => location.IsActive && location.Address() is not null;
-    public static void Validate(Location location, string service, IReadOnlyList<FreightCarrier>? carriers = null)
+    public static bool Ready(WarehouseFacility warehouse) => warehouse.IsActive && warehouse.Address() is not null;
+    public static void Validate(WarehouseFacility warehouse, string service, IReadOnlyList<FreightCarrier>? carriers = null)
     {
         FreightCatalog.Service(carriers ?? FreightCatalog.Defaults, service);
-        if (!Ready(location)) throw new ArgumentException("Choose an active origin location with a complete postal address.");
-        location.Address()!.Normalize();
+        if (!Ready(warehouse)) throw new ArgumentException("Choose an active origin warehouse with a complete postal address.");
+        warehouse.Address()!.Normalize();
     }
 }

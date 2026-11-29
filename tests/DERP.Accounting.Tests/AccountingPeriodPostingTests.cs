@@ -38,22 +38,23 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Closed_period_rolls_back_physical_receiving_Stock_GL_and_receipts()
     {
+        await EnsureReceiptSchedule();
         var service = new GlPeriodOperations(source, new FixedTime(), new Actor("purchase-test"), new Allow());
         var month = (await service.List(Date.Year)).Single(p => p.Month == Date.Month);
         await service.Close(Guid.NewGuid(), month.Id, month.Version, "Month reviewed");
         var history = await Po.Operations.CountAsync();
         var command = Guid.NewGuid();
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.ReceivePurchaseOrder(command, order.Id, Date, [new(lineId, location.Id, 10)]));
+        Assert.ThrowsAsync<InvalidOperationException>(async () => await workflow.ReceivePurchaseOrder(command, order.Id, Date, [new(lineId, warehouse.DefaultBinId, 10)]));
         Assert.That(await Po.Receipts.CountAsync(), Is.Zero);
         Assert.That(await Stock.Movements.CountAsync(), Is.Zero);
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
         Assert.That(await Po.Operations.CountAsync(), Is.EqualTo(history));
         month = (await service.List(Date.Year)).Single(p => p.Month == Date.Month);
         await service.Reopen(Guid.NewGuid(), month.Id, month.Version, "Late receipt");
-        var receipt = await workflow.ReceivePurchaseOrder(command, order.Id, Date, [new(lineId, location.Id, 10)]);
+        var receipt = await workflow.ReceivePurchaseOrder(command, order.Id, Date, [new(lineId, warehouse.DefaultBinId, 10)]);
         month = (await service.List(Date.Year)).Single(p => p.Month == Date.Month);
         await service.Close(Guid.NewGuid(), month.Id, month.Version, "Receipt corrected");
-        Assert.That((await workflow.ReceivePurchaseOrder(command, order.Id, Date, [new(lineId, location.Id, 10)])).Id, Is.EqualTo(receipt.Id));
+        Assert.That((await workflow.ReceivePurchaseOrder(command, order.Id, Date, [new(lineId, warehouse.DefaultBinId, 10)])).Id, Is.EqualTo(receipt.Id));
         Assert.That(await Po.Receipts.CountAsync(), Is.EqualTo(1));
     }
 

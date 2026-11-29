@@ -180,9 +180,9 @@ public sealed partial class WebWriteTests
             ["Input.Overrides.TextOutput"] = "true", ["Input.Overrides.Reasoning"] = "true", ["ManualEfforts"] = "low,high"
         };
         using var saved = await Post(modelPath, values);
-        var location = await AssertRedirect(saved);
-        var modelId = Guid.Parse(location.Split('/').Last());
-        var detail = await Get(location);
+        var warehouse = await AssertRedirect(saved);
+        var modelId = Guid.Parse(warehouse.Split('/').Last());
+        var detail = await Get(warehouse);
         Assert.That(detail, Does.Contain("manual override").And.Contain("ui-" + suffix));
         const string newProfilePath = "/llm/profiles/edit";
         var profile = new Dictionary<string, string> {
@@ -196,9 +196,9 @@ public sealed partial class WebWriteTests
         profile["Input.Entries[2].Role"] = "systemtwo"; profile["Input.Entries[2].Alias"] = "high";
         profile["Input.Entries[2].ApprovedModelId"] = modelId.ToString(); profile["Input.Entries[2].Effort"] = "high";
         using var savedProfile = await Post(newProfilePath, profile);
-        var profileLocation = await AssertRedirect(savedProfile);
-        var profileId = Guid.Parse(profileLocation.Split('/').Last());
-        Assert.That(await Get(profileLocation), Does.Contain("Saved policy: Valid").And.Contain("Declared effort choices: low, high"));
+        var profileWarehouse = await AssertRedirect(savedProfile);
+        var profileId = Guid.Parse(profileWarehouse.Split('/').Last());
+        Assert.That(await Get(profileWarehouse), Does.Contain("Saved policy: Valid").And.Contain("Declared effort choices: low, high"));
         await using var source = NpgsqlDataSource.Create(connectionString);
         var profiles = new LlmProfileOperations(LlmStoreFor(source), EmptyLlmConfig);
         var before = await profiles.List("Development");

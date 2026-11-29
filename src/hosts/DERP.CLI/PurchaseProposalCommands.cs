@@ -15,7 +15,7 @@ public sealed partial class CliApp
         foreach (var verb in new[] { "list", "preview", "refresh", "preview-refresh", "convert", "preview-convert" })
         {
             var item = Required("--item", "Exact item number.");
-            var location = Required("--location", "Exact location code.");
+            var warehouse = Required("--warehouse", "Exact warehouse code.");
             var date = Required("--date", "Current planning date yyyy-MM-dd.");
             var commandId = CallerId("--command-id");
             var vendor = Required("--vendor", "Buyer-selected supplier number.");
@@ -24,7 +24,7 @@ public sealed partial class CliApp
             var limit = new Option<int>("--limit") { DefaultValueFactory = _ => 100 };
             var offset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };
             var history = new Option<bool>("--include-superseded");
-            var command = new Command(verb, "Use current facts; retain command UUID for retries.") { item, location };
+            var command = new Command(verb, "Use current facts; retain command UUID for retries.") { item, warehouse };
             if (verb == "list") { command.Options.Add(limit); command.Options.Add(offset); command.Options.Add(history); }
             else command.Options.Add(date);
             if (verb is "refresh" or "convert" or "preview-convert") command.Options.Add(commandId);
@@ -32,16 +32,16 @@ public sealed partial class CliApp
             BindPurchasing(command, options, verb is "refresh" or "convert", async (s, p, ct) =>
             {
                 var itemId = await s.Item(p.GetValue(item)!, ct);
-                var locationId = await s.Location(p.GetValue(location)!, ct);
-                if (verb == "list") return new(await s.Proposals.List(itemId, locationId, p.GetValue(history), p.GetValue(limit), p.GetValue(offset), ct));
+                var warehouseId = await s.WarehouseFacility(p.GetValue(warehouse)!, ct);
+                if (verb == "list") return new(await s.Proposals.List(itemId, warehouseId, p.GetValue(history), p.GetValue(limit), p.GetValue(offset), ct));
                 var planningDate = Date(p.GetValue(date)!);
-                if (verb == "preview") return new(await s.Proposals.Preview(itemId, locationId, planningDate, ct));
+                if (verb == "preview") return new(await s.Proposals.Preview(itemId, warehouseId, planningDate, ct));
                 if (verb is "refresh" or "preview-refresh")
                 {
-                    var request = new ProposalRefresh(verb == "refresh" ? Nonempty(p.GetValue(commandId)) : Guid.Empty, itemId, locationId, planningDate);
+                    var request = new ProposalRefresh(verb == "refresh" ? Nonempty(p.GetValue(commandId)) : Guid.Empty, itemId, warehouseId, planningDate);
                     return verb == "refresh" ? new(await s.Proposals.Refresh(request, ct)) : PreviewResult(await s.Proposals.ExplainRefresh(request, ct));
                 }
-                var conversion = new ProposalConversion(Nonempty(p.GetValue(commandId)), itemId, locationId, planningDate,
+                var conversion = new ProposalConversion(Nonempty(p.GetValue(commandId)), itemId, warehouseId, planningDate,
                     await s.Vendor(p.GetValue(vendor)!, ct), Date(p.GetValue(orderDate)!), await SelectionInput<ProposalSelection>(p.GetValue(file)!, ct));
                 return verb == "convert" ? new(await s.Proposals.Convert(conversion, ct)) : PreviewResult(await s.Proposals.ExplainConversion(conversion, ct));
             });

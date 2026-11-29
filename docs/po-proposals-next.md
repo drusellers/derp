@@ -17,9 +17,9 @@ Convert selected proposal quantities into draft PO lines
 
 ## Acceptance checklist
 
-The implementation covers the following scope; consolidation is limited to one item/location/vendor per conversion.
+The implementation covers the following scope; consolidation is limited to one item/warehouse/vendor per conversion.
 
-- [x] Planning owns proposal documents, with item/location, quantities, need dates, supplier candidates, policy version and retained input evidence.
+- [x] Planning owns proposal documents, with item/warehouse, quantities, need dates, supplier candidates, policy version and retained input evidence.
 - [x] Refresh updates/supersedes uncommitted recommendations rather than appending duplicate buying intent on every run.
 - [x] Source links retain how quantities cover one or several SO lines; one PO may cover several proposals.
 - [x] Missing schedules/incomplete previews require explicit resolution before committing buying recommendations.

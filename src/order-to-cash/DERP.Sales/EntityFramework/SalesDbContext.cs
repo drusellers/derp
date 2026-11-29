@@ -23,7 +23,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     {
         foreach (var (type, schema, table) in new[]
         {
-            (typeof(LocationReference), "locations", "locations"), (typeof(MovementReference), "stock", "movements")
+            (typeof(WarehouseReference), "warehouse", "warehouses"), (typeof(MovementReference), "stock", "movements")
         })
         {
             var b = modelBuilder.Entity(type);
@@ -135,7 +135,8 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
             if (order.TaxAmount != taxTotal) throw new InvalidOperationException("Current tax detail must match the order tax amount.");
             var validTransition = stored.Status == order.Status || (stored.Status, order.Status) switch
             {
-                (OrderStatus.Draft, OrderStatus.Accepted or OrderStatus.Rejected or OrderStatus.Cancelled) => true,
+                (OrderStatus.Draft, OrderStatus.PendingApproval or OrderStatus.Cancelled) => true,
+                (OrderStatus.PendingApproval, OrderStatus.Accepted or OrderStatus.Rejected or OrderStatus.Draft or OrderStatus.Cancelled) => true,
                 (OrderStatus.Rejected, OrderStatus.Draft or OrderStatus.Cancelled) => true,
                 (OrderStatus.Accepted, OrderStatus.Closed or OrderStatus.Cancelled) => true,
                 _ => false

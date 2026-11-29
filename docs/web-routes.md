@@ -1,11 +1,20 @@
-# Web routes and rollout
+# Web routes
+
+> Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
+> Focused document/editor/approval pages supplement the retained single-page process workspaces.
+> See [order documents and approval](order-approvals.md) for commands, concurrency and deployment notes.
+> Historical accepted orders and rejection receipts are not rewritten.
+
+
+Warehouse navigation owns `/warehouse/warehouses`, `/warehouse/warehouses/{id}/bins`, `/warehouse/bins/{id}`, `/warehouse/stock`, `/warehouse/allocations`, `/warehouse/orders/{salesOrderId}` and `/warehouse/purchase-orders/{purchaseOrderId}`. Sales/PO pages and Warehouse Open Work link to physical workspaces. Business APIs under `/api` share owner boundaries; see [warehouse management](warehouse-management.md). The former generic location project/routes are retired; no compatibility aliases.
+ and rollout
 
 ## Company onboarding
 
 `/onboarding`, `/onboarding/{id}`, `/onboarding/{id}/items/{itemId}` are Razor Pages under Setup. `/onboarding/learn` is the shared read-only workflow guide; contextual links preserve unsaved forms. JSON commands and bounded reads live at `/api/companies/{companyId}/onboarding`; every route enforces company/resource access. Native forms and API mutations retain antiforgery, command UUIDs and aggregate concurrency. Missing `DERP_ONBOARDING_COMPANY_ID` disables onboarding rather than inventing company ownership. See [onboarding](onboarding.md).
 
 
-Freight setup: `/settings/freight` maintains carriers, service levels, active flags, charges and default origin/service; Locations maintenance captures origin
+Freight setup: `/settings/freight` maintains carriers, service levels, active flags, charges and default origin/service; Warehouses maintenance captures origin
 postal addresses. Sales order details and `/order-to-cash/orders/{id}/charges` share carrier/service-level selection
 and readable freight receipts. JSON `GET /api/sales/orders/{id}/freight` reads history;
 `POST /api/sales/orders/{id}/freight/quote` saves configured service delivery with antiforgery. `GET /api/sales/freight/services` lists active offerings; the separate `/delivery` API still accepts external freight amounts.
@@ -30,7 +39,7 @@ navigation and read-only rendering.
 
 ## Inventory and shortages
 
-- `/inventory`: combined physical quantities, dated demand/incoming supply, physical shortage and buying need; optional item/location filters and independent unassigned-input paging.
+- `/inventory`: combined physical quantities, dated demand/incoming supply, physical shortage and buying need; optional item/warehouse filters and independent unassigned-input paging.
 - `/planning/shortages`: company-wide exceptions by default; same filters and exact-pair time-phased detail.
 - Both workbenches offer current-page selection → refresh preview → explicit confirmation. Each scope commits independently. No automatic buying or cross-scope PO conversion.
 - `/api/planning/inventory` and `/api/planning/proposals/refresh/bulk[/preview]`: additive explicit operations; existing pair APIs remain unchanged. See [planning interfaces](planning-interfaces.md).
@@ -72,7 +81,7 @@ same date returns the existing journal, different date is rejected, and authoriz
 rechecked. There is no decorative caller command-ID field on that form. Vendor payment posting
 retains its separate command UUID/request/actor receipt contract. Both screens explain posting,
 on-account cash, order funding and invoice application separately and render actionable failures.
-Purchase receipt history links to the actual Stock movement UUID only when history/item/location
+Purchase receipt history links to the actual Stock movement UUID only when history/item/warehouse
 reads are allowed; denied movement links are labeled unavailable.
 
 ## Local dev/test mode
@@ -122,12 +131,12 @@ Account ledgers/trial balances show complete selected report results using exist
 
 ## Shared masters
 
-`/master-data/customers`, `/master-data/vendors`, `/master-data/items`, `/master-data/locations`:
+`/master-data/customers`, `/master-data/vendors`, `/master-data/items`, `/warehouse/warehouses`:
 
 - Collection page: search and 50-row pagination.
 - `/new`: creation, with optional public number/code (blank uses database default numbering).
 - `/{id}`: combined record/edit form with optimistic version checking.
-- Customer/vendor contact maintenance; customer/vendor/location activation/deactivation.
+- Customer/vendor contact maintenance; customer/vendor/warehouse activation/deactivation.
 - Item descriptions/standard prices; stocking unit selected at creation and immutable afterward.
 - No delete handlers. Packaged measurement-profile maintenance remains deferred.
 
@@ -146,7 +155,7 @@ master-key lookups in process forms remain separate. UI fields cannot mutate bal
 | `/procure-to-pay/payments` | List, /new, UUID detail; recording, posting, unapplied balance and applications |
 
 Every write calls the owning process coordinator. No direct Stock, Sales, Purchasing, Receivables or
-Payables entity CRUD is exposed. Receiving/shipping selects one existing line/quantity/location per command;
+Payables entity CRUD is exposed. Receiving/shipping selects one existing line/quantity/warehouse per command;
 repeat for more lines/partial quantities. Invoice preparation currently selects all remaining eligible
 quantities, rather than exposing the full split-invoice selection API. Supplier/item/unit eligibility,
 no-negative-stock checks, exact receipt matching, rounding, immutable evidence, accounting transactions,
@@ -165,7 +174,7 @@ process constructor inputs, not new business setup tables.
 
 ## Planning and purchasing setup
 
-- `/planning/shortages`: current snapshot inquiry by item/location/planning date, completeness warnings,
+- `/planning/shortages`: current snapshot inquiry by item/warehouse/planning date, completeness warnings,
   time-phased coverage/shortages, supplier timing and evidence.
 - `/procure-to-pay/supplier-items`: paged supplier-link inquiry and calendar-day lead-time maintenance.
 - PO details include a read-only schedule preview alongside schedule execution and current logistics.

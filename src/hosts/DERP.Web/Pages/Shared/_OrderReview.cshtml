@@ -1,0 +1,29 @@
+@model OrderReviewPanel
+<section id="order-approval" aria-labelledby="order-approval-title" class="decision-action">
+    <h2 id="order-approval-title">Review order approval</h2>
+    <p>Submitted by @Model.SubmittedBy at @Model.SubmittedAt?.ToString("u"). Commercial content is frozen while awaiting review.</p>
+    <p>Review the party, quantities, agreed prices and total. Approval rechecks current business rules; it does not move stock or post accounting.</p>
+    <p class="muted">Self-approval is allowed. The development actor does not prove a separate reviewer.</p>
+    @foreach (var check in Model.Checks.Where(c => c.Operation.StartsWith("Approve", StringComparison.Ordinal)))
+    {
+        <details><summary>Current approval checks · @check.Evaluation.Outcome</summary>
+        <p>Advisory preview at @check.EvaluatedAt.ToString("u"). Execution checks again.</p>
+        @foreach (var step in check.Evaluation.Steps) { <p>@step.Id · @step.State · @step.Explanation</p> }
+        </details>
+    }
+    @foreach (var action in new[] { ("Approve", "Approve order"), ("Return", "Return for changes"), ("Withdraw", "Withdraw submission") })
+    {
+        var attempt = Model.Attempt?.Action == action.Item1 ? Model.Attempt : null;
+        <form method="post" asp-page="@Model.DocumentPage" asp-route-id="@Model.Id" asp-route-process="@Model.ProcessView">
+            <input type="hidden" name="Input.CommandId" value="@(attempt?.CommandId ?? Guid.NewGuid())" />
+            <input type="hidden" name="Input.ExpectedVersion" value="@(attempt?.ExpectedVersion ?? Model.Version)" />
+            <input type="hidden" name="Input.SubmissionId" value="@(attempt?.SubmissionId ?? Model.SubmissionId)" />
+            <input type="hidden" name="Input.Action" value="@action.Item1" />
+            @if (action.Item1 == "Return")
+            {
+                <label>Reason for returning this order <textarea name="Input.Reason" maxlength="1000" required>@attempt?.Reason</textarea></label>
+            }
+            <button type="submit">@action.Item2</button>
+        </form>
+    }
+</section>

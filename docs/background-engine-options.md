@@ -79,7 +79,7 @@ A direct work-table insert can provide the needed atomic handoff without a separ
 - **Exclusive claims:** short `FOR UPDATE SKIP LOCKED` claim transactions; persist lease/attempt ownership before releasing locks. Expired leases allow recovery. Completion must check current lease ownership. Long tasks need renewal or a bounded duration.
 - **Idempotent effects:** stable command IDs for retries; unique domain source/coverage links. Lease expiry can produce overlapping execution, so leases alone cannot prevent duplicate POs.
 - **Completion boundary:** when supported, business effects and work completion share a transaction. If calling an existing command that commits separately, use its durable idempotency receipt so a crash before completion can safely retry. A multi-command PO build needs durable progress or an atomic module-owned operation, not a partially assembled PO treated as success.
-- **Concurrency:** serialize/recheck planning for the same item/location (and company when supported). Different SOs can compete for the same supply. Do not rely on global notification order.
+- **Concurrency:** serialize/recheck planning for the same item/warehouse (and company when supported). Different SOs can compete for the same supply. Do not rely on global notification order.
 - **Retries:** bounded backoff for transient infrastructure failures; business blocks become visible outcomes requiring changed facts or intervention, not infinite retries.
 - **Failure visibility:** attempts, next attempt, last error, dead-letter/manual retry, queue age and oldest-ready-work alerts.
 - **Audit:** initiating actor, engine actor/permission scope, correlation/causation IDs, source versions, policy version, decision evidence and output document links.

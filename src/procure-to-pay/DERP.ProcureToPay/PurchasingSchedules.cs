@@ -11,35 +11,35 @@ public sealed record SupplierItemInfo(Guid VendorId, Guid ItemId, string VendorN
 public sealed partial class PurchasingAccounting
 {
     private static DecisionGraph ScheduleGraph => new("SchedulePurchaseOrderLine", 1, "permitted",
-        [new("permitted", "Actor may schedule this order and location?", "state", "denied"),
+        [new("permitted", "Actor may schedule this order and warehouse?", "state", "denied"),
          new("state", "Purchase order is draft or accepted?", "line", "blocked"),
          new("line", "Line belongs to this purchase order?", "schedule", "blocked"),
-         new("schedule", "Receiving location is active and expected date is on or after order date?", "scheduled", "blocked")],
+         new("schedule", "Receiving warehouse is active and expected date is on or after order date?", "scheduled", "blocked")],
         [new("scheduled", "Schedule delivery"), new("blocked", "Scheduling blocked"), new("denied", "Scheduling denied")]);
 
-    public Task<PurchaseOperation> SchedulePurchaseOrderLine(Guid commandId, Guid orderId, Guid lineId, Guid locationId,
+    public Task<PurchaseOperation> SchedulePurchaseOrderLine(Guid commandId, Guid orderId, Guid lineId, Guid warehouseId,
         DateOnly expectedDate, CancellationToken ct = default) => Run(async s =>
     {
         const string verb = "SchedulePurchaseOrderLine";
         await Require(verb, orderId, ct);
-        await Require(verb, locationId, ct);
+        await Require(verb, warehouseId, ct);
         var order = await Order(s, orderId, ct);
-        var request = Request(new { lineId, locationId, expectedDate });
+        var request = Request(new { lineId, warehouseId, expectedDate });
         if (await PreviousPurchase(s, commandId, orderId, verb, request, ct) is { } prior) return prior;
-        var evaluation = Ready(await EvaluatePurchaseSchedule(s, order, lineId, locationId, expectedDate, true, ct));
+        var evaluation = Ready(await EvaluatePurchaseSchedule(s, order, lineId, warehouseId, expectedDate, true, ct));
         var schedule = await s.Purchasing.LineSchedules.SingleOrDefaultAsync(l => l.Id == lineId, ct);
-        if (schedule is null) s.Purchasing.Add(new PurchaseLineSchedule(lineId, locationId, expectedDate));
-        else schedule.Reschedule(locationId, expectedDate);
+        if (schedule is null) s.Purchasing.Add(new PurchaseLineSchedule(lineId, warehouseId, expectedDate));
+        else schedule.Reschedule(warehouseId, expectedDate);
         return await RecordPurchase(s, commandId, order, verb, request, order.Status, evaluation,
-            new { lineId, locationId, expectedDate }, ct);
+            new { lineId, warehouseId, expectedDate }, ct);
     }, ct);
 
     private static async Task<DecisionEvaluation> EvaluatePurchaseSchedule(PurchasingSession s, PurchaseOrder order,
-        Guid lineId, Guid locationId, DateOnly expectedDate, bool permitted, CancellationToken ct)
+        Guid lineId, Guid warehouseId, DateOnly expectedDate, bool permitted, CancellationToken ct)
     {
         if (!permitted) return ScheduleGraph.Evaluate(_ => false);
         var valid = expectedDate != default && expectedDate >= order.OrderDate
-            && await s.Locations.Locations.AnyAsync(l => l.Id == locationId && l.IsActive, ct);
+            && await s.Warehouses.Warehouses.AnyAsync(l => l.Id == warehouseId && l.IsActive, ct);
         return ScheduleGraph.Evaluate(id => id switch
         {
             "permitted" => permitted, "state" => order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted,
@@ -48,15 +48,15 @@ public sealed partial class PurchasingAccounting
         });
     }
 
-    public Task<OperationPreview> ExplainPurchaseOrderLineSchedule(Guid orderId, Guid lineId, Guid locationId,
+    public Task<OperationPreview> ExplainPurchaseOrderLineSchedule(Guid orderId, Guid lineId, Guid warehouseId,
         DateOnly expectedDate, CancellationToken ct = default) => Run(async s =>
     {
         await Require("ReadPurchaseOrder", orderId, ct);
         var order = await InspectOrder(s, orderId, ct);
         var permitted = await authorizer.IsAllowed("SchedulePurchaseOrderLine", orderId, ct)
-            && await authorizer.IsAllowed("SchedulePurchaseOrderLine", locationId, ct);
+            && await authorizer.IsAllowed("SchedulePurchaseOrderLine", warehouseId, ct);
         return Preview(orderId, order.Version, "SchedulePurchaseOrderLine",
-            await EvaluatePurchaseSchedule(s, order, lineId, locationId, expectedDate, permitted, ct));
+            await EvaluatePurchaseSchedule(s, order, lineId, warehouseId, expectedDate, permitted, ct));
     }, ct);
 
     public Task<IReadOnlyList<SupplierItemInfo>> SupplierItems(Guid itemId, int limit = 100, int offset = 0,

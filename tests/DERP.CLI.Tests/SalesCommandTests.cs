@@ -63,7 +63,7 @@ public sealed partial class SalesCommandPostgresTests
         await DERP.Testing.AccountingPeriodTestSetup.CreateYear(connectionString);
         await Ok("customer", "create", "--number", "ACME", "--name", "Acme [one]");
         await Ok("item", "create", "--number", "WIDGET", "--name", "Widget", "--standard-price", "999");
-        await Ok("location", "create", "--code", "MAIN", "--name", "Main stockroom");
+        await Ok("warehouse", "create", "--code", "MAIN", "--name", "Main stockroom");
         await Ok("terms", "create", "--code", "NET30", "--description", "Net 30", "--kind", "NetDays", "--days", "30");
         var financial = await Ok("sales", "financial-settings", "ACME");
         await Ok("sales", "set-financial-settings", "ACME", "--term", "NET30", "--credit-limit", "1000000",
@@ -73,7 +73,7 @@ public sealed partial class SalesCommandPostgresTests
             await Ok("gl", "account", "create", account.Item1, "--name", account.Item2, "--type", account.Item3);
             await Ok("config", "set", "Sales:Accounts:" + account.Item2, "--value", account.Item1);
         }
-        await Ok("stock", "receive", "--id", Id(), "--item", "WIDGET", "--location", "MAIN", "--quantity", "10", "--date", Date, "--reason", "Opening quantity for CLI test");
+        await Ok("stock", "receive", "--id", Id(), "--item", "WIDGET", "--warehouse", "MAIN", "--quantity", "10", "--date", Date, "--reason", "Opening quantity for CLI test");
     }
     [TearDown]
     public async Task TearDown()
@@ -94,9 +94,9 @@ public sealed partial class SalesCommandPostgresTests
     public async Task Complete_split_shipping_invoicing_and_cash_loop_through_cli()
     {
         var (order, line) = await Order();
-        Assert.That((await Ok("sales", "order", "actions", order)).GetArrayLength(), Is.EqualTo(5));
+        Assert.That((await Ok("sales", "order", "actions", order)).GetArrayLength(), Is.EqualTo(8));
         await Ok("sales", "order", "submit", order, "--command-id", Id());
-        await Ok("sales", "order", "schedule", order, "--line", line, "--location", "main", "--need-date", Date, "--command-id", Id());
+        await Ok("sales", "order", "schedule", order, "--line", line, "--warehouse", "main", "--need-date", Date, "--command-id", Id());
         var shipment = await Ship(order, line, 6);
         Assert.That(shipment.GetProperty("createdBy").GetString(), Is.EqualTo("cli-sales-test"));
         var shipmentId = shipment.GetProperty("id").GetString()!;
@@ -152,7 +152,7 @@ public sealed partial class SalesCommandPostgresTests
         var shipmentId = Id();
         await Ship(order, line, 10, shipmentId);
         await Ship(order, line, 10, shipmentId);
-        Assert.That((await Run(["sales", "order", "ship", order, "--id", shipmentId, "--date", Date, "--file", "-"], Shipping(line, 9))).Code, Is.EqualTo(2));
+        Assert.That((await Run(["sales", "order", "allocate-and-ship", order, "--id", shipmentId, "--date", Date, "--file", "-"], Shipping(line, 9))).Code, Is.EqualTo(2));
         var invoice = Id();
         await Prepare(order, id: invoice);
         await Prepare(order, id: invoice);
@@ -177,24 +177,24 @@ public sealed partial class SalesCommandPostgresTests
     public async Task Previews_do_not_reserve_or_write_and_insufficient_stock_and_overbilling_are_blocked()
     {
         var (order, line) = await Order();
-        var args = new[] { "sales", "order", "preview-ship", order, "--date", Date, "--file", "-", "--actor", "" };
+        var args = new[] { "sales", "order", "preview-allocate-and-ship", order, "--date", Date, "--file", "-", "--actor", "" };
         var draftPreview = await Run(args, Shipping(line, 1));
         Assert.That(draftPreview.Code, Is.EqualTo(2));
         await Ok("sales", "order", "submit", order, "--command-id", Id());
         var before = await Ok("sales", "order", "show", order);
         Assert.That((await Run(args, Shipping(line, 6))).Code, Is.Zero);
         await Ok("ar", "invoice", "preview-prepare", "--order", order, "--actor", "");
-        await Ok("sales", "order", "preview-schedule", order, "--line", line, "--location", "MAIN", "--need-date", Date);
+        await Ok("sales", "order", "preview-schedule", order, "--line", line, "--warehouse", "MAIN", "--need-date", Date);
         Assert.That((await Ok("sales", "order", "show", order)).GetProperty("version").GetString(), Is.EqualTo(before.GetProperty("version").GetString()));
         Assert.That(await Stock.Movements.CountAsync(m => m.Kind == StockMovementKind.Issue), Is.Zero);
         Assert.That((await Ok("ar", "invoice", "list")).GetArrayLength(), Is.Zero);
-        var blocked = await Run(["sales", "order", "ship", order, "--id", Id(), "--date", Date, "--file", "-"], Shipping(line, 11));
+        var blocked = await Run(["sales", "order", "allocate-and-ship", order, "--id", Id(), "--date", Date, "--file", "-"], Shipping(line, 11));
         Assert.That(blocked.Code, Is.EqualTo(2));
         Assert.That(JsonDocument.Parse(blocked.Output).RootElement.GetProperty("evaluation").GetProperty("outcome").GetString(), Is.EqualTo("blocked"));
         var (other, otherLine) = await Order();
         await Ok("sales", "order", "submit", other, "--command-id", Id());
         await Ship(order, line, 10);
-        Assert.That((await Run(["sales", "order", "ship", other, "--id", Id(), "--date", Date, "--file", "-"], Shipping(otherLine, 1))).Code, Is.EqualTo(2));
+        Assert.That((await Run(["sales", "order", "allocate-and-ship", other, "--id", Id(), "--date", Date, "--file", "-"], Shipping(otherLine, 1))).Code, Is.EqualTo(2));
         await Prepare(order);
         Assert.That((await Run(["ar", "invoice", "prepare", "--id", Id(), "--order", order, "--date", Date, "--due", "2026-11-20"])).Code, Is.EqualTo(2));
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
@@ -252,11 +252,11 @@ public sealed partial class SalesCommandPostgresTests
         Assert.That((await Run(["ar", "reconcile", "--as-of", Date, "--ar-account", "1000"])).Code, Is.EqualTo(2));
         var (order, line) = await Order();
         await Ok("sales", "order", "submit", order, "--command-id", Id());
-        foreach (var invalid in new[] { "[]", "null", "[null]", "[{}]", "[{\"orderLineId\":\"" + line + "\",\"location\":\"MAIN\",\"quantity\":1,\"typo\":1}]" })
-            Assert.That((await Run(["sales", "order", "ship", order, "--id", Id(), "--date", Date, "--file", "-"], invalid)).Code, Is.EqualTo(2));
+        foreach (var invalid in new[] { "[]", "null", "[null]", "[{}]", "[{\"orderLineId\":\"" + line + "\",\"warehouse\":\"MAIN\",\"quantity\":1,\"typo\":1}]" })
+            Assert.That((await Run(["sales", "order", "allocate-and-ship", order, "--id", Id(), "--date", Date, "--file", "-"], invalid)).Code, Is.EqualTo(2));
         Assert.That((await Run(["ar", "invoice", "prepare", "--id", Id(), "--order", order, "--date", Date, "--due", "2026-11-20", "--file", "-"], "[]")).Code, Is.EqualTo(2));
-        var duplicate = JsonSerializer.Serialize(new[] { new { orderLineId = line, location = "MAIN", quantity = 1m }, new { orderLineId = line, location = "main", quantity = 1m } });
-        Assert.That((await Run(["sales", "order", "ship", order, "--id", Id(), "--date", Date, "--file", "-"], duplicate)).Code, Is.EqualTo(2));
+        var duplicate = JsonSerializer.Serialize(new[] { new { orderLineId = line, warehouse = "MAIN", quantity = 1m }, new { orderLineId = line, warehouse = "main", quantity = 1m } });
+        Assert.That((await Run(["sales", "order", "allocate-and-ship", order, "--id", Id(), "--date", Date, "--file", "-"], duplicate)).Code, Is.EqualTo(2));
         Assert.That(await Stock.Movements.CountAsync(m => m.Kind == StockMovementKind.Issue), Is.Zero);
     }
 
@@ -266,7 +266,14 @@ public sealed partial class SalesCommandPostgresTests
         var id = Id();
         await Ok("sales", "order", "create", "--id", id, "--command-id", Id(), "--customer", "ACME", "--date", Date);
         Assert.That((await Run(["sales", "order", "submit", id, "--command-id", Id()])).Code, Is.EqualTo(2));
-        Assert.That((await Ok("sales", "order", "show", id)).GetProperty("status").GetString(), Is.EqualTo("Rejected"));
+        Assert.That((await Ok("sales", "order", "show", id)).GetProperty("status").GetString(), Is.EqualTo("Draft"));
+        await Ok("sales", "order", "add-line", id, "--command-id", Id(), "--item", "WIDGET", "--quantity", "1", "--unit-price", "5");
+        var pending = await Run(["sales", "order", "submit", id, "--command-id", Id()]);
+        Assert.That(pending.Code, Is.Zero);
+        var submission = JsonDocument.Parse(pending.Output).RootElement;
+        Assert.That((await Ok("sales", "order", "show", id)).GetProperty("status").GetString(), Is.EqualTo("PendingApproval"));
+        await Ok("sales", "order", "return", id, "--command-id", Id(), "--version", submission.GetProperty("orderVersion").GetString()!,
+            "--submission", submission.GetProperty("id").GetString()!, "--reason", "Correct draft");
         await Ok("sales", "order", "revise", id, "--command-id", Id());
         await Ok("sales", "order", "cancel", id, "--command-id", Id(), "--reason", "No longer needed");
         Assert.That((await Ok("sales", "order", "list", "--status", "Cancelled", "--limit", "1")).GetArrayLength(), Is.EqualTo(1));
@@ -289,12 +296,14 @@ public sealed partial class SalesCommandPostgresTests
         var id = Id();
         await Ok("sales", "order", "create", "--id", id, "--command-id", Id(), "--customer", "acme", "--date", Date);
         await Ok("sales", "order", "add-line", id, "--command-id", Id(), "--item", "widget", "--quantity", "10", "--unit-price", "10");
-        return (id, (await Ok("sales", "order", "show", id)).GetProperty("lines")[0].GetProperty("id").GetString()!);
+        var line = (await Ok("sales", "order", "show", id)).GetProperty("lines")[0].GetProperty("id").GetString()!;
+        await Ok("sales", "order", "schedule", id, "--line", line, "--warehouse", "MAIN", "--need-date", Date, "--command-id", Id());
+        return (id, line);
     }
-    private static string Shipping(string line, decimal quantity) => JsonSerializer.Serialize(new[] { new { orderLineId = line, location = "main", quantity } });
-    private async Task<JsonElement> Ship(string order, string line, decimal quantity, string? id = null)
+    private static string Shipping(string line, decimal quantity) => JsonSerializer.Serialize(new[] { new { orderLineId = line, warehouse = "main", quantity } });
+    private async Task<JsonElement> Ship(string order, string line, decimal quantity, string? id = null, bool allocate = true)
     {
-        var result = await Run(["sales", "order", "ship", order, "--id", id ?? Id(), "--date", Date, "--file", "-"], Shipping(line, quantity));
+        var result = await Run(["sales", "order", allocate ? "allocate-and-ship" : "ship", order, "--id", id ?? Id(), "--date", Date, "--file", "-"], Shipping(line, quantity));
         Assert.That(result.Code, Is.Zero, result.Output + result.Error);
         return JsonDocument.Parse(result.Output).RootElement.Clone();
     }
@@ -316,7 +325,17 @@ public sealed partial class SalesCommandPostgresTests
         var result = await Run(args);
         Assert.That(result.Code, Is.Zero, result.Output + result.Error);
         Assert.That(result.Error, Is.Empty);
-        return JsonDocument.Parse(result.Output).RootElement.Clone();
+        var document = JsonDocument.Parse(result.Output).RootElement.Clone();
+        // Existing posting scenarios complete both steps; direct Run calls test submission itself.
+        if (args.Length >= 4 && args[1] == "order" && args[2] == "submit")
+        {
+            var shown = await Ok(args[0], "order", "show", args[3]);
+            if (shown.GetProperty("status").GetString() == "PendingApproval")
+                await Ok(args[0], "order", "approve", args[3], "--command-id", Id(),
+                    "--version", shown.GetProperty("version").GetString()!,
+                    "--submission", document.GetProperty("id").GetString()!);
+        }
+        return document;
     }
     private async Task<(int Code, string Output, string Error)> Run(string[] args, string stdin = "")
     {

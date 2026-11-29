@@ -6,7 +6,7 @@ using DERP.Inventory;
 using DERP.Receivables;
 using DERP.Sales;
 using DERP.Stock;
-using DERP.Locations;
+using DERP.Warehouse;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ParadeDB.EntityFrameworkCore.Extensions;
@@ -32,11 +32,11 @@ internal sealed class AccountingSession : IAsyncDisposable
         Receivables = new(Options<ReceivablesDbContext>());
         Gl = new(Options<GlDbContext>());
         Stock = new(Options<StockDbContext>());
-        Locations = new(Options<LocationsDbContext>());
+        Warehouses = new(Options<WarehouseDbContext>());
         Receivables.FundingWorkflow = true;
         Sales.Fulfillment = true;
         Sales.Charges = true;
-        contexts = [Customers, Inventory, Locations, Stock, Sales, Receivables, Gl];
+        contexts = [Customers, Inventory, Warehouses, Stock, Sales, Receivables, Gl];
     }
 
     internal CustomersDbContext Customers { get; }
@@ -45,7 +45,7 @@ internal sealed class AccountingSession : IAsyncDisposable
     internal ReceivablesDbContext Receivables { get; }
     internal GlDbContext Gl { get; }
     internal StockDbContext Stock { get; }
-    internal LocationsDbContext Locations { get; }
+    internal WarehouseDbContext Warehouses { get; }
 
     internal static async Task<AccountingSession> Open(NpgsqlDataSource source, AuditingSaveChangesInterceptor audit, CancellationToken ct, bool shipping = false)
     {

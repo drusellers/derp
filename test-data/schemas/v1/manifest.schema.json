@@ -42,7 +42,7 @@
               "customers",
               "vendors",
               "items",
-              "locations",
+              "warehouses",
               "accounts",
               "postingAccounts",
               "supplierItems"
@@ -124,7 +124,7 @@
             ],
             "properties": {
               "type": {
-                "const": "locations"
+                "const": "warehouses"
               }
             }
           },

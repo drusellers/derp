@@ -62,7 +62,7 @@ public sealed partial class CliApp
             var ship = Required("--ship-to", "Ship-to code belonging to the order customer.");
             var bill = new Option<string?>("--bill-to");
             var freight = new Option<decimal>("--shipping") { Required = true };
-            var origin = new Option<string?>("--origin") { Description = "Location code; omitted uses freight setup." };
+            var origin = new Option<string?>("--origin") { Description = "Warehouse code; omitted uses freight setup." };
             var service = new Option<string?>("--service");
             var carrier = new Option<string?>("--carrier") { Description = "Optional carrier ID; must own the selected service level." };
             var shipDate = new Option<DateOnly?>("--ship-date");
@@ -95,8 +95,8 @@ public sealed partial class CliApp
                 if (verb == "quote-freight")
                 {
                     var prior = (await s.Workflow.FreightHistory(orderId, ct)).Calculations.SingleOrDefault(f => f.Id == p.GetValue(commandId));
-                    var originId = p.GetValue(origin) is { } codeValue ? await s.Location(codeValue, ct)
-                        : prior?.OriginLocationId ?? (Guid.TryParse(await s.Setting(DERP.OrderToCash.FreightOptions.OriginKey, options, p, ct), out var configured)
+                    var originId = p.GetValue(origin) is { } codeValue ? await s.WarehouseFacility(codeValue, ct)
+                        : prior?.OriginWarehouseId ?? (Guid.TryParse(await s.Setting(DERP.OrderToCash.FreightOptions.OriginKey, options, p, ct), out var configured)
                             ? configured : throw new ArgumentException("Configure a default origin or supply --origin."));
                     var serviceId = p.GetValue(service) ?? prior?.ServiceId ?? await s.Setting(DERP.OrderToCash.FreightOptions.ServiceKey, options, p, ct)
                         ?? DERP.OrderToCash.SimulatedFreightProvider.DefaultService;

@@ -3,7 +3,7 @@
 Configure directly selected demo carriers, their service levels and fixed USD charges
 per sales order. No ship-via abstraction, real FedEx/USPS adapter, label, tracking,
 carrier bill or rate shopping is installed. Maintain these values at /settings/freight.
-The existing simulated-freight v1 interview remains available for origin/location and
+The existing simulated-freight v1 interview remains available for origin/warehouse and
 posting prerequisites. This supplemental interview does not create origin addresses
 or posting accounts. Existing orders and immutable quotes are never repriced.
 
@@ -29,7 +29,7 @@ hyphens (max 50), names fit 100 characters, and service IDs are unique across ca
 Amounts are nonnegative numeric(19,2); days are 1–365 or null. At least one active
 carrier/level must remain. Keep IDs stable when changing names. Deactivation blocks
 new choices; old receipts retain the original carrier/service name, charge and dates.
-No customer, location, receipt, shipment, payment or GL document is created.
+No customer, warehouse, receipt, shipment, payment or GL document is created.
 
 ```fdd-question
 {"id":"freight-catalog","kind":"json","required":true,"binding":"freight-catalog"}

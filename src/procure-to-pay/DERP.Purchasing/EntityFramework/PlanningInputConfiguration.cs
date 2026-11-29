@@ -11,7 +11,7 @@ internal sealed class PurchaseLineScheduleConfiguration : IEntityTypeConfigurati
         ReceivingColumns.Configure(b);
         b.HasIndex(e => e.PurchaseOrderLineId).IsUnique();
         b.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(e => e.PurchaseOrderLineId).OnDelete(DeleteBehavior.Cascade);
-        b.HasOne<LocationReference>().WithMany().HasForeignKey(e => e.LocationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<WarehouseReference>().WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 internal sealed class SupplierItemConfiguration : IEntityTypeConfiguration<SupplierItem>

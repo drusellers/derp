@@ -21,10 +21,10 @@ public sealed class BulkProposalRefresh(PurchaseProposalOperations proposals)
     public static void Validate(IReadOnlyList<ProposalRefresh>? requests)
     {
         if (requests is null || requests.Count is < 1 or > 100 || requests.Any(r => r is null || r.CommandId == Guid.Empty
-            || r.ItemId == Guid.Empty || r.LocationId == Guid.Empty || r.PlanningDate == default)
-            || requests.Select(r => (r.ItemId,r.LocationId)).Distinct().Count() != requests.Count
+            || r.ItemId == Guid.Empty || r.WarehouseId == Guid.Empty || r.PlanningDate == default)
+            || requests.Select(r => (r.ItemId,r.WarehouseId)).Distinct().Count() != requests.Count
             || requests.Select(r => r.CommandId).Distinct().Count() != requests.Count)
-            throw new ArgumentException("Select 1–100 unique item/location scopes with valid dates and distinct stable command UUIDs.");
+            throw new ArgumentException("Select 1–100 unique item/warehouse scopes with valid dates and distinct stable command UUIDs.");
     }
     public async Task<BulkRefreshResult> Run(IReadOnlyList<ProposalRefresh> requests, bool preview, CancellationToken ct = default)
     {
@@ -43,7 +43,7 @@ public sealed class BulkProposalRefresh(PurchaseProposalOperations proposals)
                 else rows.Add(new(request,"refreshed",await proposals.Refresh(request, ct)));
             }
             catch (UnauthorizedAccessException) { rows.Add(new(request,"denied",Message: "Access denied.")); }
-            catch (OperationBlockedException) { rows.Add(new(request,"blocked",Message: "Planning inputs changed, are incomplete, or the receiving location is inactive.")); }
+            catch (OperationBlockedException) { rows.Add(new(request,"blocked",Message: "Planning inputs changed, are incomplete, or the receiving warehouse is inactive.")); }
             catch (KeyNotFoundException) { rows.Add(new(request,"not-found",Message: "Scope was not found.")); }
             catch (DbUpdateConcurrencyException) { rows.Add(new(request,"conflict",Message: "Scope changed; reload before a new refresh.")); }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" or "23503" or "23514" or "40001" or "40P01" })

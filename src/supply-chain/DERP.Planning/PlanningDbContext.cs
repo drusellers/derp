@@ -23,7 +23,7 @@ public sealed class PlanningDbContext(DbContextOptions<PlanningDbContext> option
             "quantity > 0 AND quantity <> 'NaN'::numeric AND converted_quantity >= 0 AND converted_quantity <= quantity"));
         p.Property(e => e.Quantity).HasPrecision(19, 4);
         p.Property(e => e.ConvertedQuantity).HasPrecision(19, 4);
-        p.HasIndex(e => new { e.ItemId, e.LocationId, e.Superseded });
+        p.HasIndex(e => new { e.ItemId, e.WarehouseId, e.Superseded });
         p.Property(e => e.CoverageJson).HasColumnType("jsonb");
         p.Property(e => e.EvidenceJson).HasColumnType("jsonb");
         p.HasOne<ProposalOperation>().WithMany().HasForeignKey(e => e.RefreshId).OnDelete(DeleteBehavior.Restrict);
@@ -39,24 +39,24 @@ public sealed class PlanningDbContext(DbContextOptions<PlanningDbContext> option
         o.ToTable("proposal_operations");
         o.Property(e => e.Sequence).HasDefaultValueSql("nextval('planning.operation_seq')");
         o.HasIndex(e => e.Sequence).IsUnique();
-        o.HasIndex(e => new { e.ItemId, e.LocationId, e.Sequence });
+        o.HasIndex(e => new { e.ItemId, e.WarehouseId, e.Sequence });
         o.Property(e => e.Actor).HasMaxLength(200);
         o.Property(e => e.Operation).HasMaxLength(80);
         o.Property(e => e.ResultJson).HasColumnType("jsonb");
         o.Property(e => e.EvidenceJson).HasColumnType("jsonb");
         var s = model.Entity<ProposalScope>();
         s.ToTable("proposal_scopes");
-        s.HasIndex(e => new { e.ItemId, e.LocationId }).IsUnique();
+        s.HasIndex(e => new { e.ItemId, e.WarehouseId }).IsUnique();
         Reference<ItemReference>(model, "inventory", "items");
-        Reference<LocationReference>(model, "locations", "locations");
+        Reference<WarehouseReference>(model, "warehouses", "warehouses");
         Reference<OrderReference>(model, "purchasing", "purchase_orders");
         Reference<LineReference>(model, "purchasing", "purchase_order_lines");
         p.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId).OnDelete(DeleteBehavior.Restrict);
-        p.HasOne<LocationReference>().WithMany().HasForeignKey(e => e.LocationId).OnDelete(DeleteBehavior.Restrict);
+        p.HasOne<WarehouseReference>().WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
         o.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId).OnDelete(DeleteBehavior.Restrict);
-        o.HasOne<LocationReference>().WithMany().HasForeignKey(e => e.LocationId).OnDelete(DeleteBehavior.Restrict);
+        o.HasOne<WarehouseReference>().WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
         s.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId).OnDelete(DeleteBehavior.Restrict);
-        s.HasOne<LocationReference>().WithMany().HasForeignKey(e => e.LocationId).OnDelete(DeleteBehavior.Restrict);
+        s.HasOne<WarehouseReference>().WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
         a.HasOne<OrderReference>().WithMany().HasForeignKey(e => e.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
         a.HasOne<LineReference>().WithMany().HasForeignKey(e => e.PurchaseOrderLineId).OnDelete(DeleteBehavior.Restrict);
         foreach (var type in model.Model.GetEntityTypes())
@@ -81,7 +81,7 @@ public sealed class PlanningDbContext(DbContextOptions<PlanningDbContext> option
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
     private sealed class ItemReference { public Guid Id { get; set; } }
-    private sealed class LocationReference { public Guid Id { get; set; } }
+    private sealed class WarehouseReference { public Guid Id { get; set; } }
     private sealed class OrderReference { public Guid Id { get; set; } }
     private sealed class LineReference { public Guid Id { get; set; } }
 }

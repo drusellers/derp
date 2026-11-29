@@ -1,0 +1,23 @@
+@page "/purchasing/orders/new"
+@model DERP.Web.Pages.Purchasing.Orders.NewModel
+@{ ViewData["Title"] = "New purchase order"; }
+<h1>@ViewData["Title"]</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<section class="decision-action" aria-labelledby="create-operation-title">
+    <partial name="_DecisionActionHeader" />
+    <h2 id="create-operation-title">Create draft order</h2>
+    <p id="create-operation-guidance" class="decision-action__description">Checks the active vendor and order date through the decision graph before creating a draft. Creating the draft does not accept or post it.</p>
+<form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="create-operation-title" aria-describedby="create-operation-guidance">
+    <input asp-for="Input.Id" type="hidden" />
+    <input asp-for="Input.CommandId" type="hidden" />
+    <div class="decision-action__fields">
+    <label>Vendor
+        <select asp-for="Input.PartnerNumber" asp-items="Model.Vendors" autocomplete="off" required>
+            <option value="">Select a vendor</option>
+        </select>
+    </label>
+    <label>Order date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
+    </div>
+    <button type="submit">Create draft order</button>
+</form>
+</section>

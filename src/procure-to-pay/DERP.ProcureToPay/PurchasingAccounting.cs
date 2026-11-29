@@ -12,7 +12,7 @@ namespace DERP.ProcureToPay;
 
 public sealed record PurchasingAccounts(Guid Inventory, Guid ReceivedNotInvoiced, Guid Payables, Guid Cash,
     Guid FreightExpense = default, Guid PurchaseTaxExpense = default);
-public sealed record ReceivingSelection(Guid OrderLineId, Guid LocationId, decimal Quantity);
+public sealed record ReceivingSelection(Guid OrderLineId, Guid BinId, decimal Quantity);
 
 /// <summary>Single-company/currency, receipt-accrual purchase-to-pay integration. No price variances or valued issues.</summary>
 public sealed partial class PurchasingAccounting(NpgsqlDataSource dataSource, PurchasingAccounts accounts,
@@ -85,7 +85,7 @@ public sealed partial class PurchasingAccounting(NpgsqlDataSource dataSource, Pu
             where f.OrderId == order.Id
             select new { f.Id, f.PaymentId, f.Method, p.Amount, p.AccountingDate }).ToListAsync(ct);
         var record = new PurchaseOperation(id, order.Id, verb, request, Actor(), timeProvider.GetUtcNow(), before, order.Status,
-            evaluation, order.Version, Request(new { Order = new { order.Id, order.Number, order.VendorId, order.Status,
+            evaluation, order.Version, Request(new { Order = new { order.Id, order.Number, order.VendorId, order.OrderDate, order.Status,
                 Lines = order.Lines.Select(l => new { l.Id, l.ItemId, l.Quantity, l.UnitCost, l.VendorItemNumber }).ToArray() }, Funding = funding, Evidence = evidence }));
         s.Purchasing.Add(record); await s.Purchasing.SaveChangesAsync(ct); return record;
     }

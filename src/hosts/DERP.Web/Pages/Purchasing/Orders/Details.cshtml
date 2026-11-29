@@ -1,0 +1,5 @@
+@page "/purchasing/orders/{id:guid}"
+@model DERP.Web.Pages.Purchasing.Orders.DetailsModel
+@{ ViewData["Title"] = "Purchase order " + Model.Document.Number; }
+<partial name="_OrderDocumentValidation" model="Model" />
+<partial name="_OrderDocument" model="Model.Document" />

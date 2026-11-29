@@ -59,7 +59,7 @@ public sealed partial class PurchasingAccountingTests
         vendor.Deactivate(); await vendors.SaveChangesAsync();
         var catalog = await workflow.SupplierItems(item.Id);
         Assert.That(catalog.Single(r => r.IsPreferred).VendorIsActive, Is.False);
-        var eligible = (await Planner().PreviewShortages(item.Id, location.Id, Date)).Suppliers;
+        var eligible = (await Planner().PreviewShortages(item.Id, warehouse.Id, Date)).Suppliers;
         Assert.That(eligible.Single().VendorId, Is.EqualTo(other.Id));
         Assert.That(eligible.Single().IsPreferred, Is.False);
     }

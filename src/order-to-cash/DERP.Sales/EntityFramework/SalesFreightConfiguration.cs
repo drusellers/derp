@@ -13,7 +13,7 @@ internal sealed class SalesFreightConfiguration : IEntityTypeConfiguration<Sales
         b.Property(x => x.Id).ValueGeneratedNever();
         b.HasAlternateKey(x => new { x.Id, x.SalesOrderId });
         b.HasOne<SalesOrder>().WithMany().HasForeignKey(x => x.SalesOrderId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<LocationReference>().WithMany().HasForeignKey(x => x.OriginLocationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<WarehouseReference>().WithMany().HasForeignKey(x => x.OriginWarehouseId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.Amount).HasPrecision(19, 2);
         foreach (var name in new[] { "OriginAddressJson", "DestinationAddressJson", "RequestJson", "ResponseJson" })
             b.Property<string>(name).HasColumnType("jsonb");

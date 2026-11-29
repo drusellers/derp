@@ -7,7 +7,7 @@ using DERP.Customers;
 using DERP.GL;
 using DERP.IAM;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Stock;
 using DERP.Sales;
 using DERP.Receivables;
@@ -45,7 +45,7 @@ public static class ModuleContexts
         new VendorsDbContext(Options<VendorsDbContext>(VendorsDbContext.Schema, connectionString)),
         new EdiDbContext(Options<EdiDbContext>(EdiDbContext.Schema, connectionString)),
         new InventoryDbContext(Options<InventoryDbContext>(InventoryDbContext.Schema, connectionString)),
-        new LocationsDbContext(Options<LocationsDbContext>(LocationsDbContext.Schema, connectionString)),
+        new WarehouseDbContext(Options<WarehouseDbContext>(WarehouseDbContext.Schema, connectionString)),
         new StockDbContext(Options<StockDbContext>(StockDbContext.Schema, connectionString)),
         new GlDbContext(Options<GlDbContext>(GlDbContext.Schema, connectionString)),
         new SalesDbContext(Options<SalesDbContext>(SalesDbContext.Schema, connectionString)),
@@ -120,10 +120,10 @@ public sealed class InventoryContextFactory : IDesignTimeDbContextFactory<Invent
         new(ModuleContexts.Options<InventoryDbContext>(InventoryDbContext.Schema));
 }
 
-public sealed class LocationsContextFactory : IDesignTimeDbContextFactory<LocationsDbContext>
+public sealed class WarehousesContextFactory : IDesignTimeDbContextFactory<WarehouseDbContext>
 {
-    public LocationsDbContext CreateDbContext(string[] args) =>
-        new(ModuleContexts.Options<LocationsDbContext>(LocationsDbContext.Schema));
+    public WarehouseDbContext CreateDbContext(string[] args) =>
+        new(ModuleContexts.Options<WarehouseDbContext>(WarehouseDbContext.Schema));
 }
 
 public sealed class StockContextFactory : IDesignTimeDbContextFactory<StockDbContext>

@@ -109,7 +109,7 @@ shopping, shipping intent or shipment/Stock operations are introduced.
 
 Future Sales order lines should reference Item.Id and snapshot the agreed name/description/unit price. StandardPrice is a default selling price, not inventory cost or a live link that rewrites existing orders.
 
-This master stores no quantities. Stock owns receipts/issues/adjustments/transfers; Locations owns flat location identities. Warehouses/hierarchies, unit conversions, reservations, valuation, GL distributions, currencies, pricing rules, active status and item-specific HTTP APIs remain deferred. No item deactivation workflow is implemented yet. Sales, Purchasing and Stock foreign keys restrict deletion of referenced items.
+This master stores no quantities. Stock owns bin receipts/issues/adjustments/transfers; Warehouse owns facilities, bins and physical allocations. Order schedules and Planning use warehouses, while physical execution uses bins. Unit conversions, valuation, GL distributions, currencies, pricing rules, item active status and item-specific HTTP APIs remain deferred. No item deactivation workflow is implemented yet. Sales, Purchasing and Stock foreign keys restrict deletion of referenced items.
 
 Initial deployment migrations live in `DERP.Migrations`; see [database migrations](../../../docs/database-migrations.md) to review SQL and apply all module schemas together. Do not apply initial migrations over existing EnsureCreated tables without a baseline plan. Web startup does not apply migrations automatically. Raw SQL/bulk operations bypass domain validation and audit/concurrency interception; PostgreSQL still enforces uniqueness, format, length and nonnegative finite prices (numeric scale may round raw inputs).
 

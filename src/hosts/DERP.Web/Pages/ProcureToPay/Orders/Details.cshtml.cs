@@ -4,13 +4,13 @@ using DERP.Purchasing;
 using DERP.ProcureToPay;
 using DERP.Vendors;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Orders;
 public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partners, InventoryDbContext items,
-    LocationsDbContext locations, WebProcesses processes, TimeProvider clock,
+    WarehouseDbContext warehouses, WebProcesses processes, TimeProvider clock,
     DERP.PaymentTerms.PaymentTermOperations paymentTerms, DERP.EdiIntegration.PartnerOperations edi,
     IOperationAuthorizer authorizer) : WritePageModel
 {
@@ -40,10 +40,10 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     [TempData] public string? Confirmation { get; set; }
     [TempData] public string? LineConfirmation { get; set; }
     public OrderWorkspace Workspace => new(Order.Id, Order.Number, PartnerName, true,
-        Order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted, Credit, FinanceSnapshot, Input.Action, Finance);
+        Order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted or PurchaseOrderStatus.PendingApproval, Credit, FinanceSnapshot, Input.Action, Finance);
     public DERP.PaymentTerms.CreditCheck Credit { get; private set; } = null!;
-    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Locations { get; private set; } = [];
-    public IReadOnlyDictionary<Guid, string> LocationLabels { get; private set; } = new Dictionary<Guid, string>();
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Warehouses { get; private set; } = [];
+    public IReadOnlyDictionary<Guid, string> WarehouseLabels { get; private set; } = new Dictionary<Guid, string>();
     public IReadOnlyDictionary<Guid, string> ItemLabels { get; private set; } = new Dictionary<Guid, string>();
     public IReadOnlyList<SupplierItemInfo> SupplierItems { get; private set; } = [];
     public IReadOnlyList<OperationPreview> Actions { get; private set; } = [];
@@ -55,13 +55,13 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     [BindProperty] public CommandInput Input { get; set; } = new();
     public static IReadOnlyList<OperationForm> OperationForms { get; } =
     [
-        new("Submit", "Submit purchase order", "Check whether the draft can be accepted", "Check the vendor, order lines and credit rules before accepting this draft. Accepted commercial terms are frozen.", "If accepted, plan receipt dates and locations. If rejected, inspect the decision trace, revise and correct the draft."),
+        new("Submit", "Submit for approval", "Freeze the draft for explicit review", "Review agreed lines, delivery, terms and total. Submission checks current business rules and waits for a reviewer; it does not accept the order.", "Review the submitted order and approve it or return it for changes. Self-approval is allowed in this learning app."),
         new("ChangeLine", "Change draft line", "Replace agreed quantity and purchase cost", "Choose a draft line; its current agreed quantity and cost are prefilled. Keep the cost to preserve it, or clear it to use the current supplier price. Zero means free; item selling price is never used.", "Review the new total and resubmit when ready. Purchase cost is independent of the item’s selling price."),
         new("Revise", "Revise rejected order", "Reopen a rejected purchase order", "Return a rejected purchase order to draft so its agreed lines can be edited.", "Correct the draft lines or vendor setup and submit again. Revising does not accept the order."),
         new("Cancel", "Cancel purchase order", "Withdraw the commitment, keeping its history", "Cancel this order without deleting its history. Existing receipts or invoices can block cancellation.", "This order remains for audit. Create a new draft if the purchase is still needed; cancellation does not reverse posted receipts or invoices."),
         new("Close", "Close purchase order", "Finish a fully received and invoiced order", "Close a fully received and invoiced order. The graph rechecks receiving and billing.", "Purchasing is complete for this order. Vendor invoices may still need payment application; closing is not settlement."),
-        new("PreviewSchedule", "Preview line schedule", "Check a proposed schedule without saving", "Evaluate the proposed location and expected date without changing the schedule. This is advisory; scheduling rechecks the rules.", "Read the checks, adjust the inputs if needed, then choose Schedule line to save. A preview is not a reservation or approval."),
-        new("Schedule", "Schedule line", "Plan where and when goods are expected", "Set the receiving location and expected date. Scheduling changes logistics, not agreed terms.", "For an accepted order, check funding and record physical receipt when goods arrive. Scheduling neither adds stock nor posts a journal."),
+        new("PreviewSchedule", "Preview line schedule", "Check a proposed schedule without saving", "Evaluate the proposed warehouse and expected date without changing the schedule. This is advisory; scheduling rechecks the rules.", "Read the checks, adjust the inputs if needed, then choose Schedule line to save. A preview is not a reservation or approval."),
+        new("Schedule", "Schedule line", "Plan where and when goods are expected", "Set the receiving warehouse and expected date. Scheduling changes logistics, not agreed terms.", "For an accepted order, check funding and record physical receipt when goods arrive. Scheduling neither adds stock nor posts a journal."),
         new("Receive", "Receive line quantity", "Add stock and record receipt accrual", "Receive the selected quantity into stock and post the receipt-accrual GL journal atomically.", "Match the vendor’s invoice to received quantities using Prepare remaining invoice. Receipt accrual records goods received before the vendor bill is posted."),
         new("AssignPayment", "Assign posted payment to order", "Earmark a posted vendor payment", "Assign an existing posted vendor payment to this order. This does not charge a card or create a payment.", "Recheck funding before receiving. Assignment is not invoice settlement; apply the posted payment to the vendor invoice separately."),
         new("PrepareInvoice", "Receive vendor invoice", "Capture the vendor’s bill for received goods", "Match all remaining received quantities at their retained cost. Enter the vendor’s invoice number, actual freight and nonrecoverable tax from this bill. Explicit zero means no charge; dates otherwise use payment terms.", "Review the vendor invoice and post it to move receipt accrual into accounts payable. Apply a posted vendor payment separately.")
@@ -91,6 +91,8 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     {
         get
         {
+            if (Order.Status == PurchaseOrderStatus.PendingApproval)
+                return new("Review the submitted order", "Approval is a separate decision. Review the agreed content above, then approve or return it for changes.", "./Details", Order.Id, Fragment: "order-approval");
             if (Order.Status == PurchaseOrderStatus.Cancelled)
                 return new("This purchase order is cancelled", "Keep it as history. Create a new draft if the purchase is still needed; cancellation cannot reverse posted receipts or invoices.");
             if (Order.Status == PurchaseOrderStatus.Closed)
@@ -112,7 +114,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                 if (!Credit.ReleaseAllowed)
                     return new("Review the credit hold before receiving", "Current exposure exceeds the vendor credit limit. Review the financial setup and posted payments; a suggested action cannot bypass release rules.");
                 if (Flow.Lines.Any(line => line.Received < line.Ordered && !Schedules.Any(schedule => schedule.PurchaseOrderLineId == line.OrderLineId)))
-                    return new("Plan the remaining receipt", "Set the expected date and location for outstanding lines. A schedule neither adds stock nor posts a receipt-accrual journal.", "./Details", Order.Id, "Schedule");
+                    return new("Plan the remaining receipt", "Set the expected date and warehouse for outstanding lines. A schedule neither adds stock nor posts a receipt-accrual journal.", "./Details", Order.Id, "Schedule");
                 return new("Receive goods when they arrive", "Receiving adds stock and receipt accrual. Already received quantities can be invoiced while other quantities are still due.", "./Details", Order.Id, "Receive");
             }
             if (Flow.Invoices.FirstOrDefault(link => link.Invoice.Status == DERP.Payables.DocumentStatus.Draft) is { } draft)
@@ -129,7 +131,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         public int LineNumber { get; set; }
         public decimal Quantity { get; set; } = 1;
         public decimal? Price { get; set; }
-        [StringLength(50)] public string? LocationCode { get; set; }
+        [StringLength(50)] public string? WarehouseCode { get; set; }
         public DateOnly? Date { get; set; }
         public DateOnly? DueDate { get; set; }
         public decimal FreightAmount { get; set; }
@@ -165,14 +167,15 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     {
         if (!await Load(id, ct)) return NotFound();
         if (!ModelState.IsValid) return Page();
+        if (Input.Action == "Receive") return RedirectToPage("/Warehouse/Receive", new { id });
         Guid Line() => Order.Lines.SingleOrDefault(l => l.LineNumber == Input.LineNumber)?.Id
             ?? throw new ArgumentException("Select an existing order line number.");
         DateOnly Date() => Input.Date is { } date && date != default ? date : throw new ArgumentException("An operation date is required.");
-        async Task<Guid> Location()
+        async Task<Guid> WarehouseFacility()
         {
-            var code = DERP.Locations.Location.NormalizeCode(Input.LocationCode ?? "");
-            return await locations.Locations.AsNoTracking().Where(l => l.Code == code).Select(l => (Guid?)l.Id).SingleOrDefaultAsync(ct)
-                ?? throw new ArgumentException("Location code was not found.");
+            var code = DERP.Warehouse.WarehouseFacility.NormalizeCode(Input.WarehouseCode ?? "");
+            return await warehouses.Warehouses.AsNoTracking().Where(l => l.Code == code).Select(l => (Guid?)l.Id).SingleOrDefaultAsync(ct)
+                ?? throw new ArgumentException("Warehouse code was not found.");
         }
         var saved = await TryWriteAsync(async () =>
         {
@@ -187,17 +190,17 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                     await workflow.AddPurchaseOrderLine(Input.CommandId, id, itemId, Input.Quantity, Input.Price, ct); break;
                 case "ChangeLine":
                     await workflow.ChangePurchaseOrderLine(Input.CommandId, id, Line(), Input.Quantity, Input.Price, ct); break;
-                case "Submit": await workflow.SubmitPurchaseOrder(Input.CommandId, id, ct); break;
+                case "Submit":
+                    var submitted = await workflow.SubmitPurchaseOrder(Input.CommandId, id, ct);
+                    if (submitted.Outcome != "submitted") throw new DERP.Abstractions.OperationBlockedException("SubmitPurchaseOrder", submitted.Evaluation());
+                    break;
                 case "Revise": await workflow.RevisePurchaseOrder(Input.CommandId, id, ct); break;
                 case "Cancel": await workflow.CancelPurchaseOrder(Input.CommandId, id, Input.Reason ?? "", ct); break;
                 case "Close": await workflow.ClosePurchaseOrder(Input.CommandId, id, ct); break;
                 case "PreviewSchedule":
-                    SchedulePreview = await workflow.ExplainPurchaseOrderLineSchedule(id, Line(), await Location(), Date(), ct); break;
+                    SchedulePreview = await workflow.ExplainPurchaseOrderLineSchedule(id, Line(), await WarehouseFacility(), Date(), ct); break;
                 case "Schedule":
-                    await workflow.SchedulePurchaseOrderLine(Input.CommandId, id, Line(), await Location(), Date(), ct); break;
-                case "Receive":
-                    await workflow.ReceivePurchaseOrder(Input.CommandId, id, Date(),
-                        [new ReceivingSelection(Line(), await Location(), Input.Quantity)], ct); break;
+                    await workflow.SchedulePurchaseOrderLine(Input.CommandId, id, Line(), await WarehouseFacility(), Date(), ct); break;
                 case "AssignPayment":
                     await workflow.AssignOrderPayment(Input.CommandId, id, Input.PaymentId ?? throw new ArgumentException("Select a posted payment."),
                         Input.PaymentMethod ?? "", ct); break;
@@ -325,17 +328,19 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         Flow = await workflow.OrderLineage(id, ct);
         ReadableMovements.Clear();
         foreach (var line in Flow.Receipts.SelectMany(r => r.Lines))
-            if (await authorizer.IsAllowed("ReadStockHistory", line.StockMovementId, ct)
+        foreach (var bin in line.Bins)
+            if (await authorizer.IsAllowed("ReadStockHistory", bin.StockMovementId, ct)
                 && await authorizer.IsAllowed("ReadStock", line.ItemId, ct)
-                && await authorizer.IsAllowed("ReadStock", line.LocationId, ct))
-                ReadableMovements.Add(line.StockMovementId);
+                && await authorizer.IsAllowed("ReadStock", bin.BinId, ct)
+                && await authorizer.IsAllowed("ReadStock", line.WarehouseId, ct))
+                ReadableMovements.Add(bin.StockMovementId);
         var lineIds = Order.Lines.Select(l => l.Id).ToArray();
         Schedules = await db.LineSchedules.AsNoTracking().Where(s => lineIds.Contains(s.PurchaseOrderLineId)).ToListAsync(ct);
-        Locations = await locations.Locations.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Code)
+        Warehouses = await warehouses.Warehouses.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Code)
             .Select(l => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(l.Code + " · " + l.Name, l.Code))
             .ToListAsync(ct);
-        var locationIds = Schedules.Select(s => s.LocationId).ToArray();
-        LocationLabels = await locations.Locations.AsNoTracking().Where(l => locationIds.Contains(l.Id))
+        var warehouseIds = Schedules.Select(s => s.WarehouseId).ToArray();
+        WarehouseLabels = await warehouses.Warehouses.AsNoTracking().Where(l => warehouseIds.Contains(l.Id))
             .ToDictionaryAsync(l => l.Id, l => l.Code + " · " + l.Name, ct);
         ActionAvailability = OperationForms.ToDictionary(form => form.Action, form =>
             PurchaseOrderActions.Describe(form.Action, Order.Status, Order.Lines.Count > 0,

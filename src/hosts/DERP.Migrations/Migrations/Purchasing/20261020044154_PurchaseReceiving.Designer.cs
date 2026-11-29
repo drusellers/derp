@@ -60,7 +60,7 @@ namespace DERP.Migrations.Migrations.Purchasing
                         });
                 });
 
-            modelBuilder.Entity("DERP.Purchasing.LocationReference", b =>
+            modelBuilder.Entity("DERP.Purchasing.WarehouseReference", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -68,7 +68,7 @@ namespace DERP.Migrations.Migrations.Purchasing
 
                     b.HasKey("Id");
 
-                    b.ToTable("locations", "locations", t =>
+                    b.ToTable("warehouses", "warehouse", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -421,9 +421,9 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
-                        .HasColumnName("location_id");
+                        .HasColumnName("warehouse_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -471,14 +471,14 @@ namespace DERP.Migrations.Migrations.Purchasing
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("PurchaseOrderLineId");
 
                     b.HasIndex("StockMovementId")
                         .IsUnique();
 
-                    b.HasIndex("PurchaseReceiptId", "PurchaseOrderLineId", "LocationId")
+                    b.HasIndex("PurchaseReceiptId", "PurchaseOrderLineId", "WarehouseId")
                         .IsUnique();
 
                     b.ToTable("purchase_receipt_lines", "purchasing", t =>
@@ -557,9 +557,9 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Purchasing.LocationReference", null)
+                    b.HasOne("DERP.Purchasing.WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

@@ -1,5 +1,5 @@
 using DERP.Abstractions;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.OrderToCash;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -8,11 +8,11 @@ namespace DERP.Accounting.Tests;
 
 public sealed partial class SalesAccountingTests
 {
-    private async Task<Location> FreightOrigin()
+    private async Task<WarehouseFacility> FreightOrigin()
     {
-        var origin = new Location("MAIN", "Fictional shipping origin");
+        var origin = new WarehouseFacility("MAIN", "Fictional shipping origin");
         origin.SetAddress(new("Warehouse", "100 Example Lane", null, "Austin", "TX", "78701", "US"));
-        var db = contexts.OfType<LocationsDbContext>().Single();
+        var db = contexts.OfType<WarehouseDbContext>().Single();
         db.Add(origin); await db.SaveChangesAsync();
         return origin;
     }
@@ -29,7 +29,7 @@ public sealed partial class SalesAccountingTests
         await setup.Workflow.CalculateOrderTax(Guid.NewGuid(), setup.OrderId);
         var result = await setup.Workflow.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, service, Date);
         Assert.That((await setup.Workflow.TaxHistory(setup.OrderId)).Order.CurrentTaxCalculationId, Is.Null);
-        var locationDb = contexts.OfType<LocationsDbContext>().Single();
+        var locationDb = contexts.OfType<WarehouseDbContext>().Single();
         origin.SetAddress(new("Changed origin", "99 Changed St", null, "Dallas", "TX", "75001", "US"));
         await locationDb.SaveChangesAsync();
         Assert.That((await setup.Workflow.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, service, Date)).Id, Is.EqualTo(result.Id));
@@ -39,7 +39,7 @@ public sealed partial class SalesAccountingTests
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
         Assert.ThrowsAsync<InvalidOperationException>(() => setup.Workflow.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "two-day", Date.AddDays(1)));
         await setup.Workflow.CalculateOrderTax(Guid.NewGuid(), setup.OrderId);
-        await setup.Workflow.SubmitOrder(Guid.NewGuid(), setup.OrderId);
+        await setup.Workflow.SubmitAndApproveOrder(Guid.NewGuid(), setup.OrderId);
         var first = await setup.Workflow.PrepareInvoice(Guid.NewGuid(), setup.OrderId, Date, Date.AddDays(30),
             new Dictionary<Guid, decimal> { [setup.LineId] = 1 });
         var last = await setup.Workflow.PrepareInvoice(Guid.NewGuid(), setup.OrderId, Date, Date.AddDays(30));
@@ -70,7 +70,7 @@ public sealed partial class SalesAccountingTests
         Assert.That(history.CurrentId, Is.Null);
         Assert.That(history.Calculations, Has.Count.EqualTo(2));
         Assert.That((await setup.Workflow.TaxHistory(setup.OrderId)).Order.ShippingAmount, Is.Zero);
-        origin.SetAddress(null); await contexts.OfType<LocationsDbContext>().Single().SaveChangesAsync();
+        origin.SetAddress(null); await contexts.OfType<WarehouseDbContext>().Single().SaveChangesAsync();
         Assert.ThrowsAsync<OperationBlockedException>(() => setup.Workflow.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId, origin.Id, setup.ShipToId, null, "three-day", Date));
         Assert.That((await setup.Workflow.FreightHistory(setup.OrderId)).Calculations, Has.Count.EqualTo(2));
     }
@@ -119,7 +119,7 @@ public sealed partial class SalesAccountingTests
             freightProvider: new CallbackFreight(_ => throw new InvalidOperationException("Test provider failure")));
         Assert.ThrowsAsync<InvalidOperationException>(() => failing.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
             origin.Id, setup.ShipToId, null, "three-day", Date));
-        foreach (var permission in new[] { "QuoteOrderFreight", "ReadLocation", "ReadCustomerAddress" })
+        foreach (var permission in new[] { "QuoteOrderFreight", "ReadWarehouse", "ReadCustomerAddress" })
         {
             var denied = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new DenyFreight(permission));
             Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
@@ -139,7 +139,7 @@ public sealed partial class SalesAccountingTests
         var setup = await TaxDraft(); var origin = await FreightOrigin();
         var provider = new CallbackFreight(async request =>
         {
-            origin.Deactivate(); await contexts.OfType<LocationsDbContext>().Single().SaveChangesAsync();
+            origin.Deactivate(); await contexts.OfType<WarehouseDbContext>().Single().SaveChangesAsync();
             return await new SimulatedFreightProvider().Quote(request);
         });
         var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(), freightProvider: provider);

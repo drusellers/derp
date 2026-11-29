@@ -5,7 +5,7 @@ using DERP.Configuration;
 using DERP.Customers;
 using DERP.Data;
 using DERP.GL;
-using DERP.Locations;
+using DERP.Warehouse;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using ParadeDB.EntityFrameworkCore.Extensions;
@@ -216,16 +216,33 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
             if (shipTo is not null)
             { await Require("ReadCustomerAddress", shipTo.Id, ct); facts.Add(new("ship-to", shipTo.Code, shipTo.Id, shipTo.Version, shipTo.IsActive, CustomerId: customer.Id)); }
         }
-        var locationCodes = references.Where(q => q.Reference == "location").Select(q => answers[q.Id].Value.GetString()!).Distinct().ToArray();
-        var locations = locationCodes.Length == 0 ? [] : command
-            ? await s.Locations.Locations.FromSqlInterpolated($"SELECT * FROM locations.locations WHERE location_code = ANY({locationCodes}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
-            : await s.Locations.Locations.AsNoTracking().Where(l => locationCodes.Contains(l.Code)).ToListAsync(ct);
-        foreach (var location in locations)
+        var binReferences = references.Where(q => q.Reference == "warehouse-bin").Select(q => answers[q.Id].Value.GetString()!).ToArray();
+        var locationCodes = references.Where(q => q.Reference == "warehouse").Select(q => answers[q.Id].Value.GetString()!)
+            .Concat(binReferences.Select(r => r.Split('/')[0])).Distinct().ToArray();
+        var warehouses = locationCodes.Length == 0 ? [] : command
+            ? await s.Warehouses.Warehouses.FromSqlInterpolated($"SELECT * FROM warehouse.warehouses WHERE warehouse_code = ANY({locationCodes}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
+            : await s.Warehouses.Warehouses.AsNoTracking().Where(l => locationCodes.Contains(l.Code)).ToListAsync(ct);
+        foreach (var warehouse in warehouses)
         {
-            await Require("ReadLocation", location.Id, ct);
-            facts.Add(new("location", location.Code, location.Id, location.Version, location.IsActive,
-                AddressComplete: DERP.OrderToCash.FreightOptions.Ready(location),
-                AddressFingerprint: DesignDocuments.Hash(location.AddressJson ?? "")));
+            await Require("ReadWarehouse", warehouse.Id, ct);
+            facts.Add(new("warehouse", warehouse.Code, warehouse.Id, warehouse.Version, warehouse.IsActive,
+                AddressComplete: DERP.OrderToCash.FreightOptions.Ready(warehouse),
+                AddressFingerprint: DesignDocuments.Hash(warehouse.AddressJson ?? ""), DefaultBinId: warehouse.DefaultBinId));
+        }
+        if (definition.Header.Id == "warehouse-setup")
+        {
+            var warehouseIds = warehouses.Select(w => w.Id).ToArray();
+            var defaults = warehouses.Select(w => w.DefaultBinId).ToArray();
+            var codes = binReferences.Select(r => r.Split('/')[1]).ToArray();
+            var bins = command
+                ? await s.Warehouses.Bins.FromSqlInterpolated($"SELECT * FROM warehouse.bins WHERE warehouse_id=ANY({warehouseIds}) AND (id=ANY({defaults}) OR bin_code=ANY({codes})) ORDER BY warehouse_id,id FOR SHARE").AsNoTracking().ToListAsync(ct)
+                : await s.Warehouses.Bins.AsNoTracking().Where(b => warehouseIds.Contains(b.WarehouseId) && (defaults.Contains(b.Id) || codes.Contains(b.Code))).ToListAsync(ct);
+            foreach (var bin in bins)
+            {
+                await Require("ReadWarehouse", bin.Id, ct);
+                facts.Add(new("warehouse-bin", warehouses.Single(w => w.Id == bin.WarehouseId).Code + "/" + bin.Code,
+                    bin.Id, bin.Version, bin.IsActive, WarehouseId: bin.WarehouseId));
+            }
         }
         var retainedAr = config.Where(c => c.NormalizedKey == ConfigurationKeys.NormalizeKey("Sales:Accounts:Receivables")).Select(c => c.Value.Trim()).ToArray();
         var arIds = accounts.Where(a => retainedAr.Contains(a.Number)).Select(a => a.Id).ToArray();
@@ -307,15 +324,15 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         internal required ConfigurationDbContext Configuration { get; init; }
         internal required GlDbContext Gl { get; init; }
         internal required CustomersDbContext Customers { get; init; }
-        internal required LocationsDbContext Locations { get; init; }
+        internal required WarehouseDbContext Warehouses { get; init; }
         internal static async Task<Session> Open(NpgsqlConnection connection, NpgsqlTransaction transaction, AuditingSaveChangesInterceptor audit, bool write, CancellationToken ct)
         {
             DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>().UseNpgsql(connection, pg => pg.UseParadeDb()).AddInterceptors(audit).Options;
             var s = new Session { Connection = connection, Design = new(Options<FunctionalDesignDbContext>()) { Workflow = write },
-                Configuration = new(Options<ConfigurationDbContext>()), Gl = new(Options<GlDbContext>()), Customers = new(Options<CustomersDbContext>()), Locations = new(Options<LocationsDbContext>()) };
-            try { foreach (var context in new DbContext[] { s.Design, s.Configuration, s.Gl, s.Customers, s.Locations }) await context.Database.UseTransactionAsync(transaction, ct); return s; }
+                Configuration = new(Options<ConfigurationDbContext>()), Gl = new(Options<GlDbContext>()), Customers = new(Options<CustomersDbContext>()), Warehouses = new(Options<WarehouseDbContext>()) };
+            try { foreach (var context in new DbContext[] { s.Design, s.Configuration, s.Gl, s.Customers, s.Warehouses }) await context.Database.UseTransactionAsync(transaction, ct); return s; }
             catch { await s.DisposeAsync(); throw; }
         }
-        public async ValueTask DisposeAsync() { await Design.DisposeAsync(); await Configuration.DisposeAsync(); await Gl.DisposeAsync(); await Customers.DisposeAsync(); await Locations.DisposeAsync(); }
+        public async ValueTask DisposeAsync() { await Design.DisposeAsync(); await Configuration.DisposeAsync(); await Gl.DisposeAsync(); await Customers.DisposeAsync(); await Warehouses.DisposeAsync(); }
     }
 }

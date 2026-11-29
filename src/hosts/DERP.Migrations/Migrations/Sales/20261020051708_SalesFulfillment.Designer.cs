@@ -58,7 +58,7 @@ namespace DERP.Migrations.Migrations.Sales
                         });
                 });
 
-            modelBuilder.Entity("DERP.Sales.LocationReference", b =>
+            modelBuilder.Entity("DERP.Sales.WarehouseReference", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -66,7 +66,7 @@ namespace DERP.Migrations.Migrations.Sales
 
                     b.HasKey("Id");
 
-                    b.ToTable("locations", "locations", t =>
+                    b.ToTable("warehouses", "warehouse", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -202,9 +202,9 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("character varying(200)")
                         .HasColumnName("created_by");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
-                        .HasColumnName("location_id");
+                        .HasColumnName("warehouse_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -230,7 +230,7 @@ namespace DERP.Migrations.Migrations.Sales
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("SalesOrderLineId")
                         .IsUnique();
@@ -442,9 +442,9 @@ namespace DERP.Migrations.Migrations.Sales
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
-                        .HasColumnName("location_id");
+                        .HasColumnName("warehouse_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -487,14 +487,14 @@ namespace DERP.Migrations.Migrations.Sales
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("SalesOrderLineId");
 
                     b.HasIndex("StockMovementId")
                         .IsUnique();
 
-                    b.HasIndex("ShipmentId", "SalesOrderLineId", "LocationId")
+                    b.HasIndex("ShipmentId", "SalesOrderLineId", "WarehouseId")
                         .IsUnique();
 
                     b.ToTable("shipment_lines", "sales", t =>
@@ -514,9 +514,9 @@ namespace DERP.Migrations.Migrations.Sales
 
             modelBuilder.Entity("DERP.Sales.SalesLineSchedule", b =>
                 {
-                    b.HasOne("DERP.Sales.LocationReference", null)
+                    b.HasOne("DERP.Sales.WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -568,9 +568,9 @@ namespace DERP.Migrations.Migrations.Sales
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Sales.LocationReference", null)
+                    b.HasOne("DERP.Sales.WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

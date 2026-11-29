@@ -10,11 +10,11 @@ public sealed class OrderDeliveryInput
     public Guid? BillToId { get; set; }
     public string FreightMode { get; set; } = "simulated";
     public string? CarrierId { get; set; }
-    public Guid OriginLocationId { get; set; }
+    public Guid OriginWarehouseId { get; set; }
     public string ServiceId { get; set; } = DERP.OrderToCash.SimulatedFreightProvider.DefaultService;
     public DateOnly PlannedShipDate { get; set; }
     public IReadOnlyList<DERP.OrderToCash.FreightCarrier> Carriers { get; set; } = DERP.OrderToCash.FreightCatalog.Defaults;
-    public IReadOnlyList<DERP.OrderToCash.FreightLocationChoice> Origins { get; set; } = [];
+    public IReadOnlyList<DERP.OrderToCash.FreightWarehouseChoice> Origins { get; set; } = [];
 }
 
 public sealed record OrderDeliveryForm(Guid OrderId, string PageName, string Prefix,

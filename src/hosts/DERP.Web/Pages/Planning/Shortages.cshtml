@@ -53,7 +53,7 @@
         </tbody>
     </table></div>
     <details><summary>Snapshot evidence and versions</summary>
-        <p>Item @preview.ItemId / @preview.ItemVersion · location @preview.LocationId / @preview.LocationVersion</p>
+        <p>Item @preview.ItemId / @preview.ItemVersion · warehouse @preview.WarehouseId / @preview.WarehouseVersion</p>
         @foreach (var movement in preview.StockEvidence) { <p>Stock movement @movement.MovementId · @movement.Version</p> }
         @foreach (var supplier in preview.Suppliers) { <p>Supplier @supplier.VendorId · @supplier.CalendarDays calendar days · link @supplier.Version · vendor @supplier.VendorVersion</p> }
     </details>

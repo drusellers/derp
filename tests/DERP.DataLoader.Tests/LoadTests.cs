@@ -4,7 +4,7 @@ using DERP.Configuration;
 using DERP.Customers;
 using DERP.GL;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Migrations;
 using DERP.Purchasing;
 using DERP.Vendors;
@@ -15,7 +15,7 @@ using Npgsql;
 namespace DERP.DataLoader.Tests;
 
 [NonParallelizable]
-public sealed class LoadTests
+public sealed partial class LoadTests
 {
     private string connection = null!;
     private DbContext[] contexts = [];
@@ -24,7 +24,7 @@ public sealed class LoadTests
     private CustomersDbContext Customers => contexts.OfType<CustomersDbContext>().Single();
     private VendorsDbContext Vendors => contexts.OfType<VendorsDbContext>().Single();
     private InventoryDbContext Items => contexts.OfType<InventoryDbContext>().Single();
-    private LocationsDbContext Locations => contexts.OfType<LocationsDbContext>().Single();
+    private WarehouseDbContext Warehouses => contexts.OfType<WarehouseDbContext>().Single();
     private GlDbContext Gl => contexts.OfType<GlDbContext>().Single();
     private ConfigurationDbContext Configuration => contexts.OfType<ConfigurationDbContext>().Single();
     private PurchasingDbContext Purchasing => contexts.OfType<PurchasingDbContext>().Single();
@@ -73,7 +73,7 @@ public sealed class LoadTests
         Assert.That(await Customers.Customers.CountAsync(), Is.EqualTo(3));
         Assert.That(await Vendors.Vendors.CountAsync(), Is.EqualTo(2));
         Assert.That(await Items.Items.CountAsync(), Is.EqualTo(12));
-        Assert.That(await Locations.Locations.CountAsync(), Is.EqualTo(2));
+        Assert.That(await Warehouses.Warehouses.CountAsync(), Is.EqualTo(2));
         Assert.That(await Gl.Accounts.CountAsync(), Is.EqualTo(13));
         foreach (var (prefix, role, number, type) in new[] { ("Sales", "ShippingRevenue", "4000-10", AccountType.Revenue), ("Sales", "TaxPayable", "2000-10", AccountType.Liability), ("Purchasing", "FreightExpense", "6100", AccountType.Expense), ("Purchasing", "PurchaseTaxExpense", "6200", AccountType.Expense) })
         {

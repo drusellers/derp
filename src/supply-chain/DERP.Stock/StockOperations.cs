@@ -2,7 +2,7 @@ using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Data;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -17,31 +17,34 @@ public sealed record StockPreview(DecisionEvaluation Evaluation, DateTimeOffset 
     Guid? ItemVersion, decimal SourceOnHand, decimal DestinationOnHand);
 
 /// <summary>Quantity-only posting boundary. Hosts must supply resource-aware authorization.</summary>
-public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor currentActor,
+public sealed partial class StockOperations(NpgsqlDataSource dataSource, ICurrentActor currentActor,
     TimeProvider timeProvider, IOperationAuthorizer authorizer)
 {
-    public static DecisionGraph PostingGraph { get; } = new("StockPosting", 1, "item",
-        Array.AsReadOnly(new[]
+    public static DecisionGraph PostingGraph { get; } = Graph(2);
+    public static DecisionGraph Graph(int version)
+    {
+        if (version is not (1 or 2)) throw new ArgumentException("Unknown stock graph version.");
+        return new("StockPosting", version, "item", Array.AsReadOnly(new[]
         {
-            new DecisionNode("item", "Does the item exist?", "locations", "blocked"),
-            new DecisionNode("locations", "Do the required locations exist?", "destination", "blocked"),
-            new DecisionNode("destination", "Is an incoming location active?", "availability", "blocked"),
-            new DecisionNode("availability", "Is there enough stock for any reduction?", "posted", "blocked")
-        }),
-        Array.AsReadOnly(new[] { new DecisionOutcome("posted", "Post movement"), new DecisionOutcome("blocked", "Posting blocked") }));
+            new DecisionNode("item", "Does the item exist?", "warehouses", "blocked"),
+            new DecisionNode("warehouses", version == 1 ? "Do the required warehouses exist?" : "Do the required bins and warehouses exist?", "destination", "blocked"),
+            new DecisionNode("destination", version == 1 ? "Is an incoming warehouse active?" : "Are the receiving bin and warehouse active?", "availability", "blocked"),
+            new DecisionNode("availability", version == 1 ? "Is there enough stock for any reduction?" : "Does unallocated bin stock cover this withdrawal?", "posted", "blocked")
+        }), Array.AsReadOnly(new[] { new DecisionOutcome("posted", "Post movement"), new DecisionOutcome("blocked", "Posting blocked") }));
+    }
 
-    public Task<StockMovement> Receive(Guid commandId, Guid itemId, Guid locationId, decimal quantity,
+    public Task<StockMovement> Receive(Guid commandId, Guid itemId, Guid binId, decimal quantity,
         DateOnly date, string reason, CancellationToken ct = default) =>
-        Post(new(commandId, StockMovementKind.Receipt, itemId, null, locationId, quantity, date, reason), ct);
+        Post(new(commandId, StockMovementKind.Receipt, itemId, null, binId, quantity, date, reason), ct);
 
-    public Task<StockMovement> Issue(Guid commandId, Guid itemId, Guid locationId, decimal quantity,
+    public Task<StockMovement> Issue(Guid commandId, Guid itemId, Guid binId, decimal quantity,
         DateOnly date, string reason, CancellationToken ct = default) =>
-        Post(new(commandId, StockMovementKind.Issue, itemId, locationId, null, quantity, date, reason), ct);
+        Post(new(commandId, StockMovementKind.Issue, itemId, binId, null, quantity, date, reason), ct);
 
     /// <summary>Signed delta, not a replacement count.</summary>
-    public Task<StockMovement> Adjust(Guid commandId, Guid itemId, Guid locationId, decimal delta,
+    public Task<StockMovement> Adjust(Guid commandId, Guid itemId, Guid binId, decimal delta,
         DateOnly date, string reason, CancellationToken ct = default) =>
-        Post(new(commandId, StockMovementKind.Adjustment, itemId, null, locationId, delta, date, reason), ct);
+        Post(new(commandId, StockMovementKind.Adjustment, itemId, null, binId, delta, date, reason), ct);
 
     public Task<StockMovement> Transfer(Guid commandId, Guid itemId, Guid sourceId, Guid destinationId, decimal quantity,
         DateOnly date, string reason, CancellationToken ct = default) =>
@@ -51,13 +54,13 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
     {
         request = request.Canonical();
         await Authorize(request, ct);
-        return await Run(session => PostInTransaction(request, session.Inventory, session.Locations, session.Stock, ct), ct);
+        return await Run(session => PostInTransaction(request, session.Inventory, session.Warehouses, session.Stock, ct), ct);
     }
 
     // Trusted integration enlists the same posting rules in its existing transaction.
     // Caller owns whole-transaction commit/retry; authorization and locks remain here.
     internal async Task<StockMovement> PostInTransaction(StockRequest request, InventoryDbContext inventory,
-        LocationsDbContext locations, StockDbContext stock, CancellationToken ct)
+        WarehouseDbContext warehouses, StockDbContext stock, CancellationToken ct)
     {
         request = request.Canonical();
         await Authorize(request, ct);
@@ -73,7 +76,7 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
             return existing;
         }
 
-        var facts = await LoadFacts(inventory, locations, stock, request, ct);
+        var facts = await LoadFacts(inventory, warehouses, stock, request, ct);
         var evaluation = Evaluate(request, facts);
         if (evaluation.Outcome != "posted") throw new StockBlockedException(evaluation);
         var evidence = JsonSerializer.Serialize(new
@@ -82,8 +85,10 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
             ItemNumber = facts.Item!.Number, ItemName = facts.Item.Name, ItemVersion = facts.Item.Version,
             StockingUnit = facts.Item.StockingUnit,
             SourceCode = facts.Source?.Code, SourceName = facts.Source?.Name,
+            SourceWarehouseCode = facts.SourceWarehouse?.Code, SourceWarehouseName = facts.SourceWarehouse?.Name,
             DestinationCode = facts.Destination?.Code, DestinationName = facts.Destination?.Name,
-            facts.SourceOnHand, facts.DestinationOnHand
+            DestinationWarehouseCode = facts.DestinationWarehouse?.Code, DestinationWarehouseName = facts.DestinationWarehouse?.Name,
+            facts.SourceOnHand, facts.DestinationOnHand, facts.SourceAllocated, facts.DestinationAllocated
         });
         var movement = new StockMovement(request, facts.Item.StockingUnit, evidence) { CreatedBy = actor };
         stock.Posting = true;
@@ -100,18 +105,29 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
         return await Run(async session =>
         {
             // Same locks as posting keep the availability preview coherent, but write nothing.
-            var facts = await LoadFacts(session.Inventory, session.Locations, session.Stock, request, ct);
+            var facts = await LoadFacts(session.Inventory, session.Warehouses, session.Stock, request, ct);
             return new StockPreview(Evaluate(request, facts), timeProvider.GetUtcNow(),
                 facts.Item?.Version, facts.SourceOnHand, facts.DestinationOnHand);
         }, ct);
     }
 
-    /// <summary>Current posted on-hand, including all business dates. Inactive locations remain readable.</summary>
-    public async Task<decimal> OnHand(Guid itemId, Guid locationId, CancellationToken ct = default)
+    /// <summary>Current posted on-hand, including all business dates. Inactive warehouses remain readable.</summary>
+    public async Task<decimal> OnHand(Guid itemId, Guid binId, CancellationToken ct = default)
     {
         await Require("ReadStock", itemId, ct);
-        await Require("ReadStock", locationId, ct);
-        return await Run(session => Balance(session.Stock, itemId, locationId, ct), ct);
+        await Require("ReadStock", binId, ct);
+        return await Run(session => Balance(session.Stock, itemId, binId, ct), ct);
+    }
+
+    public async Task<BinStockPosition> Availability(Guid itemId, Guid binId, CancellationToken ct = default)
+    {
+        await Require("ReadStock", itemId, ct);
+        await Require("ReadStock", binId, ct);
+        return await Run(async session =>
+        {
+            await StockAvailability.LockItems(session.Inventory, [itemId], ct);
+            return await StockAvailability.Read(session.Stock, session.Warehouses, itemId, binId, ct);
+        }, ct);
     }
 
     public async Task<StockMovement?> History(Guid commandId, CancellationToken ct = default)
@@ -123,57 +139,70 @@ public sealed class StockOperations(NpgsqlDataSource dataSource, ICurrentActor c
             if (movement is not null)
             {
                 await Require("ReadStock", movement.ItemId, ct);
-                if (movement.SourceLocationId is { } source) await Require("ReadStock", source, ct);
-                if (movement.DestinationLocationId is { } destination) await Require("ReadStock", destination, ct);
+                if (movement.SourceBinId is { } source) await Require("ReadStock", source, ct);
+                if (movement.DestinationBinId is { } destination) await Require("ReadStock", destination, ct);
             }
             return movement;
         }, ct);
     }
 
-    private sealed record Facts(Item? Item, Location? Source, Location? Destination, decimal SourceOnHand, decimal DestinationOnHand);
+    private sealed record Facts(Item? Item, Bin? Source, Bin? Destination,
+        WarehouseFacility? SourceWarehouse, WarehouseFacility? DestinationWarehouse,
+        decimal SourceOnHand, decimal DestinationOnHand, decimal SourceAllocated, decimal DestinationAllocated);
 
-    private static async Task<Facts> LoadFacts(InventoryDbContext inventory, LocationsDbContext locationContext, StockDbContext stock, StockRequest request, CancellationToken ct)
+    private static async Task<Facts> LoadFacts(InventoryDbContext inventory, WarehouseDbContext locationContext, StockDbContext stock, StockRequest request, CancellationToken ct)
     {
         var items = await inventory.Items.FromSqlInterpolated(
             $"SELECT * FROM inventory.items WHERE id = {request.ItemId} FOR UPDATE").ToListAsync(ct);
-        var locations = await locationContext.Locations.FromSqlInterpolated($"""
-            SELECT * FROM locations.locations
-            WHERE id = {request.SourceLocationId} OR id = {request.DestinationLocationId}
+        var warehouseIds = await locationContext.Bins
+            .Where(b => b.Id == request.SourceBinId || b.Id == request.DestinationBinId)
+            .Select(b => b.WarehouseId).Distinct().ToArrayAsync(ct);
+        var warehouses = await locationContext.Warehouses.FromSqlInterpolated($"""
+            SELECT * FROM warehouse.warehouses WHERE id = ANY({warehouseIds}) ORDER BY id FOR SHARE
+            """).ToListAsync(ct);
+        var bins = await locationContext.Bins.FromSqlInterpolated($"""
+            SELECT * FROM warehouse.bins WHERE id = {request.SourceBinId} OR id = {request.DestinationBinId}
             ORDER BY id FOR SHARE
             """).ToListAsync(ct);
-        var from = request.SourceLocationId is { } source ? await Balance(stock, request.ItemId, source, ct) : 0;
-        var to = request.DestinationLocationId is { } destination ? await Balance(stock, request.ItemId, destination, ct) : 0;
-        return new(items.SingleOrDefault(), locations.SingleOrDefault(l => l.Id == request.SourceLocationId),
-            locations.SingleOrDefault(l => l.Id == request.DestinationLocationId), from, to);
+        var from = request.SourceBinId is { } source
+            ? await StockAvailability.Read(stock, locationContext, request.ItemId, source, ct) : new BinStockPosition(0, 0);
+        var to = request.DestinationBinId is { } destination
+            ? await StockAvailability.Read(stock, locationContext, request.ItemId, destination, ct) : new BinStockPosition(0, 0);
+        var sourceBin = bins.SingleOrDefault(b => b.Id == request.SourceBinId);
+        var destinationBin = bins.SingleOrDefault(b => b.Id == request.DestinationBinId);
+        return new(items.SingleOrDefault(), sourceBin, destinationBin,
+            warehouses.SingleOrDefault(w => w.Id == sourceBin?.WarehouseId),
+            warehouses.SingleOrDefault(w => w.Id == destinationBin?.WarehouseId), from.OnHand, to.OnHand, from.Allocated, to.Allocated);
     }
 
     private static DecisionEvaluation Evaluate(StockRequest request, Facts facts) => PostingGraph.Evaluate(id => id switch
     {
         "item" => facts.Item is not null,
-        "locations" => (request.SourceLocationId is null || facts.Source is not null)
-            && (request.DestinationLocationId is null || facts.Destination is not null),
-        // Permit draining inactive locations; never add stock to them.
-        "destination" => request.DestinationLocationId is null || request.Quantity < 0 || facts.Destination!.IsActive,
+        "warehouses" => (request.SourceBinId is null || facts.Source is not null)
+            && (request.DestinationBinId is null || facts.Destination is not null),
+        // Permit draining inactive warehouses; never add stock to them.
+        "destination" => request.DestinationBinId is null || request.Quantity < 0
+            || (facts.Destination!.IsActive && facts.DestinationWarehouse!.IsActive),
         "availability" => request.Kind switch
         {
-            StockMovementKind.Issue or StockMovementKind.Transfer => facts.SourceOnHand >= request.Quantity,
-            StockMovementKind.Adjustment when request.Quantity < 0 => facts.DestinationOnHand >= -request.Quantity,
+            StockMovementKind.Issue or StockMovementKind.Transfer => facts.SourceOnHand - facts.SourceAllocated >= request.Quantity,
+            StockMovementKind.Adjustment when request.Quantity < 0 => facts.DestinationOnHand - facts.DestinationAllocated >= -request.Quantity,
             _ => true
         },
         _ => throw new InvalidOperationException("Unknown stock decision.")
     });
 
-    private static Task<decimal> Balance(StockDbContext db, Guid item, Guid location, CancellationToken ct) =>
-        db.Movements.Where(m => m.ItemId == item && (m.SourceLocationId == location || m.DestinationLocationId == location))
-            .SumAsync(m => (m.DestinationLocationId == location ? m.Quantity : 0m)
-                - (m.SourceLocationId == location ? m.Quantity : 0m), ct);
+    private static Task<decimal> Balance(StockDbContext db, Guid item, Guid warehouse, CancellationToken ct) =>
+        db.Movements.Where(m => m.ItemId == item && (m.SourceBinId == warehouse || m.DestinationBinId == warehouse))
+            .SumAsync(m => (m.DestinationBinId == warehouse ? m.Quantity : 0m)
+                - (m.SourceBinId == warehouse ? m.Quantity : 0m), ct);
 
     private async Task Authorize(StockRequest request, CancellationToken ct)
     {
         var operation = request.Kind.ToString();
         await Require(operation, request.ItemId, ct);
-        if (request.SourceLocationId is { } source) await Require(operation, source, ct);
-        if (request.DestinationLocationId is { } destination) await Require(operation, destination, ct);
+        if (request.SourceBinId is { } source) await Require(operation, source, ct);
+        if (request.DestinationBinId is { } destination) await Require(operation, destination, ct);
     }
 
     private async Task Require(string operation, Guid resource, CancellationToken ct)

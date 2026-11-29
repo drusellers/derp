@@ -18,10 +18,28 @@ namespace DERP.Migrations.Migrations.Stock
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("stock")
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("DERP.Stock.StockBinReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("bins", "warehouse", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
 
             modelBuilder.Entity("DERP.Stock.StockItemReference", b =>
                 {
@@ -32,20 +50,6 @@ namespace DERP.Migrations.Migrations.Stock
                     b.HasKey("Id");
 
                     b.ToTable("items", "inventory", t =>
-                        {
-                            t.ExcludeFromMigrations();
-                        });
-                });
-
-            modelBuilder.Entity("DERP.Stock.StockLocationReference", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("locations", "locations", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -70,9 +74,9 @@ namespace DERP.Migrations.Migrations.Stock
                         .HasColumnType("integer")
                         .HasColumnName("definition_version");
 
-                    b.Property<Guid?>("DestinationLocationId")
+                    b.Property<Guid?>("DestinationBinId")
                         .HasColumnType("uuid")
-                        .HasColumnName("destination_location_id");
+                        .HasColumnName("destination_bin_id");
 
                     b.Property<string>("Evidence")
                         .IsRequired()
@@ -111,9 +115,9 @@ namespace DERP.Migrations.Migrations.Stock
                         .HasColumnType("character varying(200)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid?>("SourceLocationId")
+                    b.Property<Guid?>("SourceBinId")
                         .HasColumnType("uuid")
-                        .HasColumnName("source_location_id");
+                        .HasColumnName("source_bin_id");
 
                     b.Property<string>("StockingUnit")
                         .IsRequired()
@@ -128,23 +132,23 @@ namespace DERP.Migrations.Migrations.Stock
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DestinationLocationId");
+                    b.HasIndex("DestinationBinId");
 
-                    b.HasIndex("SourceLocationId");
+                    b.HasIndex("SourceBinId");
 
-                    b.HasIndex("ItemId", "DestinationLocationId");
+                    b.HasIndex("ItemId", "DestinationBinId");
 
-                    b.HasIndex("ItemId", "SourceLocationId");
+                    b.HasIndex("ItemId", "SourceBinId");
 
                     b.ToTable("movements", "stock", t =>
                         {
-                            t.HasCheckConstraint("ck_stock_definition", "definition_version = 1");
+                            t.HasCheckConstraint("ck_stock_definition", "definition_version IN (1,2)");
 
                             t.HasCheckConstraint("ck_stock_quantity", "quantity <> 0 AND quantity <> 'NaN'::numeric AND (kind = 2 OR quantity > 0)");
 
                             t.HasCheckConstraint("ck_stock_reason", "btrim(reason) <> ''");
 
-                            t.HasCheckConstraint("ck_stock_shape", "(kind IN (0, 2) AND source_location_id IS NULL AND destination_location_id IS NOT NULL)\nOR (kind = 1 AND source_location_id IS NOT NULL AND destination_location_id IS NULL)\nOR (kind = 3 AND source_location_id IS NOT NULL AND destination_location_id IS NOT NULL AND source_location_id <> destination_location_id)");
+                            t.HasCheckConstraint("ck_stock_shape", "(kind IN (0, 2) AND source_bin_id IS NULL AND destination_bin_id IS NOT NULL)\nOR (kind = 1 AND source_bin_id IS NOT NULL AND destination_bin_id IS NULL)\nOR (kind = 3 AND source_bin_id IS NOT NULL AND destination_bin_id IS NOT NULL AND source_bin_id <> destination_bin_id)");
 
                             t.HasCheckConstraint("ck_stock_unit", "stocking_unit ~ '^[A-Z0-9][A-Z0-9._-]{0,9}$'");
                         });
@@ -152,9 +156,9 @@ namespace DERP.Migrations.Migrations.Stock
 
             modelBuilder.Entity("DERP.Stock.StockMovement", b =>
                 {
-                    b.HasOne("DERP.Stock.StockLocationReference", null)
+                    b.HasOne("DERP.Stock.StockBinReference", null)
                         .WithMany()
-                        .HasForeignKey("DestinationLocationId")
+                        .HasForeignKey("DestinationBinId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DERP.Stock.StockItemReference", null)
@@ -163,9 +167,9 @@ namespace DERP.Migrations.Migrations.Stock
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Stock.StockLocationReference", null)
+                    b.HasOne("DERP.Stock.StockBinReference", null)
                         .WithMany()
-                        .HasForeignKey("SourceLocationId")
+                        .HasForeignKey("SourceBinId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618

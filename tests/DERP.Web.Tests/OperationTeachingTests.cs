@@ -32,13 +32,18 @@ public sealed partial class WebWriteTests
         var html = await Get(path);
         var hint = System.Text.RegularExpressions.Regex.Match(html, """<aside class="workflow-hint".*?</aside>""",
             System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        if (hint.Length == 0 && selected is null)
+        {
+            Assert.That(html, Does.Contain(title).And.Contain("recorded-history"));
+            return;
+        }
         Assert.Multiple(() =>
         {
             Assert.That(hint, Does.Contain(title));
             if (hint.Contains("aria-label=", StringComparison.Ordinal))
                 Assert.That(hint, Does.Not.Contain("<h3").And.Not.Contain("Where to go next").And.Not.Contain("A learning suggestion"));
             else Assert.That(hint, Does.Contain("not an approval").And.Contain("commands always recheck"));
-            if (html.Contains("id=\"order-operation-title\"", StringComparison.Ordinal) || html.Contains("id=\"invoice-operation-title\"", StringComparison.Ordinal))
+            if (OperationFormHtml(html, "order-operation-title").Length > 0 || OperationFormHtml(html, "invoice-operation-title").Length > 0)
             {
                 Assert.That(html, Does.Contain("What this does").And.Contain("After this action succeeds"));
                 Assert.That(html, Does.Contain("Learn what each action means"));
@@ -48,7 +53,9 @@ public sealed partial class WebWriteTests
         if (selected is not null)
         {
             var heading = path.Contains("/invoices/", StringComparison.Ordinal) ? "invoice-operation-title" : "order-operation-title";
-            Assert.That(Hidden(OperationFormHtml(html, heading), "Input.Action"), Is.EqualTo(selected));
+            if (selected is "Ship" or "Receive")
+                Assert.That(html, Does.Contain("/warehouse/" + (selected == "Ship" ? "orders/" : "purchase-orders/") + path.Split('/').Last()));
+            else Assert.That(Hidden(OperationFormHtml(html, heading), "Input.Action"), Is.EqualTo(selected));
             var pipeline = path.StartsWith("/procure-to-pay/", StringComparison.Ordinal) ? "ProcureToPay" : "OrderToCash";
             var document = path.Contains("/invoices/", StringComparison.Ordinal) ? "Invoices" : "Orders";
             AssertProcessDrawer(html, ProcessMap.ResolveAction($"/{pipeline}/{document}/Details", Hidden(html, "Finance.Action", required: false) is { Length: > 0 } finance ? finance : selected)!.CurrentLabel);

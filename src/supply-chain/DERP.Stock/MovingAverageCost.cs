@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace DERP.Stock;
 
-/// <summary>A single item/location's quantity and retained monetary value, not a rounded unit cost.</summary>
+/// <summary>A single item/warehouse's quantity and retained monetary value, not a rounded unit cost.</summary>
 public sealed record CostPoolBalance(decimal Quantity, decimal Value);
 public sealed record CostIssue(CostPoolBalance Remaining, decimal Value);
 public sealed record CostTransfer(CostPoolBalance Source, CostPoolBalance Destination, decimal Value);

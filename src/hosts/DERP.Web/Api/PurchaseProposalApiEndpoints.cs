@@ -8,12 +8,12 @@ public static class PurchaseProposalApiEndpoints
     {
         var api = endpoints.MapGroup("/api/planning/proposals").WithTags("Purchase proposals");
         api.AddEndpointFilter<OperationHttpFilter>();
-        api.MapGet("/", async (Guid itemId, Guid locationId, bool? includeSuperseded, int? limit, int? offset,
+        api.MapGet("/", async (Guid itemId, Guid warehouseId, bool? includeSuperseded, int? limit, int? offset,
             PurchaseProposalOperations proposals, CancellationToken ct) =>
-            Results.Ok(ApiDocument<object>.Create(await proposals.List(itemId, locationId, includeSuperseded ?? false, limit ?? 100, offset ?? 0, ct))));
-        api.MapGet("/preview", async (Guid itemId, Guid locationId, DateOnly planningDate,
+            Results.Ok(ApiDocument<object>.Create(await proposals.List(itemId, warehouseId, includeSuperseded ?? false, limit ?? 100, offset ?? 0, ct))));
+        api.MapGet("/preview", async (Guid itemId, Guid warehouseId, DateOnly planningDate,
             PurchaseProposalOperations proposals, CancellationToken ct) =>
-            Results.Ok(ApiDocument<object>.Create(await proposals.Preview(itemId, locationId, planningDate, ct))));
+            Results.Ok(ApiDocument<object>.Create(await proposals.Preview(itemId, warehouseId, planningDate, ct))));
         api.MapGet("/{id:guid}", async (Guid id, PurchaseProposalOperations proposals, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await proposals.Detail(id, ct))));
         api.MapGet("/graphs/{operation}", (string operation, int? version) =>

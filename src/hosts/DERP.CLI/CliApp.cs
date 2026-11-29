@@ -35,7 +35,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(Customers());
         root.Subcommands.Add(Vendors());
         root.Subcommands.Add(Items());
-        root.Subcommands.Add(Locations());
+        root.Subcommands.Add(Warehouses());
         root.Subcommands.Add(Configuration());
         root.Subcommands.Add(Llm());
         root.Subcommands.Add(Purchasing());

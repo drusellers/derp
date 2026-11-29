@@ -29,7 +29,7 @@ public sealed partial class PurchasingAccountingTests
         line = await Po.PurchaseOrderLines.AsNoTracking().SingleAsync(l => l.Id == line.Id);
         Assert.That(line.UnitCost, Is.EqualTo(99));
         Assert.That(line.VendorItemNumber, Is.EqualTo("ORIGINAL"));
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(), draft.Id);
+        await workflow.SubmitAndApprovePurchaseOrder(Guid.NewGuid(), draft.Id);
         Assert.ThrowsAsync<OperationBlockedException>(async () =>
             await workflow.ChangePurchaseOrderLine(Guid.NewGuid(), draft.Id, line.Id, 4, 1));
         Assert.That(PurchasingAccounting.OperationGraph("AddPurchaseOrderLine", 2).Version, Is.EqualTo(2));
@@ -50,8 +50,8 @@ public sealed partial class PurchasingAccountingTests
         // Simulate a pre-feature draft that has never had a sourcing relationship.
         var legacy = await Po.PurchaseOrders.Include(o => o.Lines).SingleAsync(o => o.Id == draft.Id);
         legacy.AddLine(unlisted.Id, 1, 7); await Po.SaveChangesAsync();
-        var submission = await workflow.SubmitPurchaseOrder(Guid.NewGuid(), draft.Id);
-        Assert.That(submission.Outcome, Is.EqualTo("rejected"));
-        Assert.That(submission.Evaluation().Steps.Single(s => s.Id == "supplier").State, Is.EqualTo(DecisionState.Failed));
+        var submission = Assert.ThrowsAsync<OperationBlockedException>(() => workflow.SubmitPurchaseOrder(Guid.NewGuid(), draft.Id))!;
+        Assert.That(submission.Evaluation.Steps.Single(s => s.Id == "supplier").State, Is.EqualTo(DecisionState.Failed));
+        Assert.That((await Po.PurchaseOrders.AsNoTracking().SingleAsync(o => o.Id == draft.Id)).Status, Is.EqualTo(PurchaseOrderStatus.Draft));
     }
 }

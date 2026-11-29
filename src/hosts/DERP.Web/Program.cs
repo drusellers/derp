@@ -13,7 +13,7 @@ using LocalCompanyBinding = DERP.Web.Onboarding.LocalCompanyBinding;
 using DERP.Customers;
 using DERP.Vendors;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Stock;
 using DERP.Sales;
 using DERP.Receivables;
@@ -137,7 +137,12 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AddPageRoute("/MasterData/Customers/Edit", "/master-data/customers/new");
     options.Conventions.AddPageRoute("/MasterData/Vendors/Edit", "/master-data/vendors/new");
     options.Conventions.AddPageRoute("/MasterData/Items/Edit", "/master-data/items/new");
-    options.Conventions.AddPageRoute("/MasterData/Locations/Edit", "/master-data/locations/new");
+    options.Conventions.AddPageRoute("/Warehouse/Warehouses/Edit", "/warehouse/warehouses/new");
+    options.Conventions.AddPageRouteModelConvention("/Warehouse/Warehouses/Edit", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/new", StringComparison.Ordinal) == true))
+            selector.AttributeRouteModel!.Order = 1; // Prefer the ID route for existing facilities, not /new?id=… .
+    });
 });
 // Deliberate local dev/test identity. No login or production authorization is implied.
 builder.Services.AddScoped<ICurrentActor, DevWebActor>();
@@ -165,7 +170,7 @@ builder.Services.AddDerpVendors(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpInventory(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpLocations(options =>
+builder.Services.AddDerpWarehouse(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpStock(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
@@ -252,6 +257,8 @@ app.UseStaticFiles();
 app.MapRazorPages();
 app.MapDerpApi();
 app.MapPlanningApi();
+app.MapWarehouseApi();
+app.MapOrderApprovalApi();
 app.MapSalesTaxApi();
 app.MapFunctionalDesignApi();
 app.MapOnboardingApi();

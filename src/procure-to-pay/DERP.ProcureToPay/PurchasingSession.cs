@@ -3,7 +3,7 @@ using DERP.Vendors;
 using DERP.Data;
 using DERP.GL;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Stock;
 using DERP.Payables;
 using DERP.Purchasing;
@@ -31,12 +31,12 @@ internal sealed class PurchasingSession : IAsyncDisposable
         Purchasing = new(Options<PurchasingDbContext>());
         Payables = new(Options<PayablesDbContext>());
         Gl = new(Options<GlDbContext>());
-        Locations = new(Options<LocationsDbContext>());
+        Warehouses = new(Options<WarehouseDbContext>());
         Stock = new(Options<StockDbContext>());
         Payables.Workflow = true;
         Purchasing.Receiving = true;
         Purchasing.Planning = true;
-        contexts = [Vendors, Inventory, Locations, Stock, Purchasing, Payables, Gl];
+        contexts = [Vendors, Inventory, Warehouses, Stock, Purchasing, Payables, Gl];
     }
 
     internal VendorsDbContext Vendors { get; }
@@ -44,7 +44,7 @@ internal sealed class PurchasingSession : IAsyncDisposable
     internal PurchasingDbContext Purchasing { get; }
     internal PayablesDbContext Payables { get; }
     internal GlDbContext Gl { get; }
-    internal LocationsDbContext Locations { get; }
+    internal WarehouseDbContext Warehouses { get; }
     internal StockDbContext Stock { get; }
 
     internal static async Task<PurchasingSession> Open(NpgsqlDataSource source, AuditingSaveChangesInterceptor audit, CancellationToken ct, bool receiving = false)

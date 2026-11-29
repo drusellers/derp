@@ -6,7 +6,7 @@ using DERP.Customers;
 using DERP.Data;
 using DERP.GL;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.OrderToCash;
 using DERP.Receivables;
 using DERP.Sales;
@@ -41,7 +41,7 @@ public sealed partial class CliApp
             services.AddDerpConfiguration(Configure);
             services.AddDerpGl(Configure);
             services.AddDerpInventory(Configure);
-            services.AddDerpLocations(Configure);
+            services.AddDerpWarehouse(Configure);
             services.AddDerpCustomers(Configure);
             services.AddDerpSales(Configure);
             services.AddDerpReceivables(Configure);
@@ -89,11 +89,13 @@ public sealed partial class CliApp
             return (await services.GetRequiredService<InventoryDbContext>().Items.AsNoTracking().SingleOrDefaultAsync(i => i.Number == key, ct))?.Id
                 ?? throw new KeyNotFoundException("Item was not found.");
         }
-        public async Task<Guid> Location(string code, CancellationToken ct)
+        public async Task<Guid> Bin(string warehouse, string? bin, CancellationToken ct) =>
+            await BinAsync(services.GetRequiredService<WarehouseDbContext>(), await WarehouseFacility(warehouse, ct), bin, ct);
+        public async Task<Guid> WarehouseFacility(string code, CancellationToken ct)
         {
-            var key = DERP.Locations.Location.NormalizeCode(code);
-            return (await services.GetRequiredService<LocationsDbContext>().Locations.AsNoTracking().SingleOrDefaultAsync(l => l.Code == key, ct))?.Id
-                ?? throw new KeyNotFoundException("Location was not found.");
+            var key = DERP.Warehouse.WarehouseFacility.NormalizeCode(code);
+            return (await services.GetRequiredService<WarehouseDbContext>().Warehouses.AsNoTracking().SingleOrDefaultAsync(l => l.Code == key, ct))?.Id
+                ?? throw new KeyNotFoundException("Warehouse was not found.");
         }
         public async Task<string?> Setting(string name, SalesCliOptions options, ParseResult p, CancellationToken ct)
         {
@@ -138,7 +140,13 @@ public sealed partial class CliApp
     private sealed record ShippingInput
     {
         public required Guid OrderLineId { get; init; }
-        public required string Location { get; init; }
+        public required string Warehouse { get; init; }
+        private string? bin;
+        public string? Bin
+        {
+            get => bin;
+            init { ArgumentException.ThrowIfNullOrWhiteSpace(value); bin = value; }
+        }
         public required decimal Quantity { get; init; }
     }
     private sealed record BillingInput
@@ -151,7 +159,7 @@ public sealed partial class CliApp
         var rows = await SelectionInput<ShippingInput>(path, ct);
         var selected = new List<ShippingSelection>();
         foreach (var row in rows)
-            selected.Add(new(Nonempty(row.OrderLineId), await s.Location(row.Location, ct), row.Quantity));
+            selected.Add(new(Nonempty(row.OrderLineId), await s.Bin(row.Warehouse, row.Bin, ct), row.Quantity));
         return selected.ToArray();
     }
     private async Task<IReadOnlyDictionary<Guid, decimal>?> BillingLines(string? path, CancellationToken ct)

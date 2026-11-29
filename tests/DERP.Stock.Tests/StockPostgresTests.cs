@@ -1,7 +1,7 @@
 using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -17,13 +17,13 @@ public sealed class StockPostgresTests
     private string adminConnection = null!;
     private NpgsqlDataSource source = null!;
     private InventoryDbContext inventory = null!;
-    private LocationsDbContext locations = null!;
+    private WarehouseDbContext warehouses = null!;
     private StockDbContext stock = null!;
     private StockOperations operations = null!;
     private readonly Permission permission = new();
     private Item item = null!;
-    private Location main = null!;
-    private Location other = null!;
+    private WarehouseFacility main = null!;
+    private WarehouseFacility other = null!;
     private static readonly DateOnly Date = new(2026, 10, 20);
 
     private sealed class Permission : IOperationAuthorizer
@@ -51,27 +51,27 @@ public sealed class StockPostgresTests
         settings.Database = databaseName;
         source = NpgsqlDataSource.Create(settings.ConnectionString);
         inventory = new(ModuleContexts.Options<InventoryDbContext>(InventoryDbContext.Schema, settings.ConnectionString));
-        locations = new(ModuleContexts.Options<LocationsDbContext>(LocationsDbContext.Schema, settings.ConnectionString));
+        warehouses = new(ModuleContexts.Options<WarehouseDbContext>(WarehouseDbContext.Schema, settings.ConnectionString));
         stock = new(ModuleContexts.Options<StockDbContext>(StockDbContext.Schema, settings.ConnectionString));
         await inventory.Database.MigrateAsync();
-        await locations.Database.MigrateAsync();
+        await warehouses.Database.MigrateAsync();
         await stock.Database.MigrateAsync();
         permission.DeniedResource = null;
         operations = new(source, new Actor("stock-clerk"), TimeProvider.System, permission);
         item = new Item("WIDGET", "Widget", stockingUnit: " kg ");
-        main = new Location("MAIN", "Main stockroom");
-        other = new Location("OTHER", "Other stockroom");
+        main = new WarehouseFacility("MAIN", "Main stockroom");
+        other = new WarehouseFacility("OTHER", "Other stockroom");
         inventory.Add(item);
-        locations.AddRange(main, other);
+        warehouses.AddRange(main, other);
         await inventory.SaveChangesAsync();
-        await locations.SaveChangesAsync();
+        await warehouses.SaveChangesAsync();
     }
 
     [TearDown]
     public async Task TearDown()
     {
         if (stock is not null) await stock.DisposeAsync();
-        if (locations is not null) await locations.DisposeAsync();
+        if (warehouses is not null) await warehouses.DisposeAsync();
         if (inventory is not null) await inventory.DisposeAsync();
         if (source is not null) await source.DisposeAsync();
         await using var admin = new NpgsqlConnection(adminConnection);
@@ -81,16 +81,16 @@ public sealed class StockPostgresTests
     }
 
     private Task<StockMovement> Receive(decimal quantity = 10) =>
-        operations.Receive(Guid.NewGuid(), item.Id, main.Id, quantity, Date, "Opening receipt");
+        operations.Receive(Guid.NewGuid(), item.Id, main.DefaultBinId, quantity, Date, "Opening receipt");
 
     [Test]
     public async Task Receive_ten_issue_three_and_report_seven_with_posting_evidence()
     {
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.Zero);
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.Zero);
         var receipt = await Receive();
-        await operations.Issue(Guid.NewGuid(), item.Id, main.Id, 3, Date, "Consumed");
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(7));
-        Assert.That(await operations.OnHand(item.Id, other.Id), Is.Zero);
+        await operations.Issue(Guid.NewGuid(), item.Id, main.DefaultBinId, 3, Date, "Consumed");
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(7));
+        Assert.That(await operations.OnHand(item.Id, other.DefaultBinId), Is.Zero);
         var history = await operations.History(receipt.Id);
         Assert.Multiple(() =>
         {
@@ -98,22 +98,22 @@ public sealed class StockPostgresTests
             Assert.That(history.CreatedBy, Is.EqualTo("stock-clerk"));
             Assert.That(history.CreatedAt, Is.Not.EqualTo(default(DateTimeOffset)));
             Assert.That(history.Version, Is.Not.EqualTo(Guid.Empty));
-            Assert.That(history.DefinitionVersion, Is.EqualTo(1));
+            Assert.That(history.DefinitionVersion, Is.EqualTo(2));
             Assert.That(history.MovementDate, Is.EqualTo(Date));
         });
         using var evidence = JsonDocument.Parse(history!.Evidence);
         Assert.That(evidence.RootElement.GetProperty("Evaluation").GetProperty("Outcome").GetString(), Is.EqualTo("posted"));
-        Assert.That(evidence.RootElement.GetProperty("DestinationCode").GetString(), Is.EqualTo("MAIN"));
+        Assert.That(evidence.RootElement.GetProperty("DestinationWarehouseCode").GetString(), Is.EqualTo("MAIN"));
     }
 
     [Test]
     public async Task Signed_adjustments_and_fractional_quantities_use_exact_stocking_units()
     {
         await Receive(10.1234m);
-        await operations.Adjust(Guid.NewGuid(), item.Id, main.Id, -0.1234m, Date, "Count correction");
-        await operations.Adjust(Guid.NewGuid(), item.Id, main.Id, 0.5m, Date, "Count correction");
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(10.5m));
-        Assert.ThrowsAsync<StockBlockedException>(() => operations.Adjust(Guid.NewGuid(), item.Id, main.Id, -11, Date, "Too much"));
+        await operations.Adjust(Guid.NewGuid(), item.Id, main.DefaultBinId, -0.1234m, Date, "Count correction");
+        await operations.Adjust(Guid.NewGuid(), item.Id, main.DefaultBinId, 0.5m, Date, "Count correction");
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(10.5m));
+        Assert.ThrowsAsync<StockBlockedException>(() => operations.Adjust(Guid.NewGuid(), item.Id, main.DefaultBinId, -11, Date, "Too much"));
         Assert.That(await stock.Movements.CountAsync(), Is.EqualTo(3));
     }
 
@@ -121,31 +121,31 @@ public sealed class StockPostgresTests
     public async Task Transfer_is_one_balanced_document_and_does_not_change_total_stock()
     {
         await Receive();
-        var transfer = await operations.Transfer(Guid.NewGuid(), item.Id, main.Id, other.Id, 4.25m, Date, "Move stock");
+        var transfer = await operations.Transfer(Guid.NewGuid(), item.Id, main.DefaultBinId, other.DefaultBinId, 4.25m, Date, "Move stock");
         Assert.Multiple(() =>
         {
             Assert.That(transfer.Kind, Is.EqualTo(StockMovementKind.Transfer));
-            Assert.That(transfer.SourceLocationId, Is.EqualTo(main.Id));
-            Assert.That(transfer.DestinationLocationId, Is.EqualTo(other.Id));
+            Assert.That(transfer.SourceBinId, Is.EqualTo(main.DefaultBinId));
+            Assert.That(transfer.DestinationBinId, Is.EqualTo(other.DefaultBinId));
             Assert.That(transfer.Quantity, Is.EqualTo(4.25m));
         });
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(5.75m));
-        Assert.That(await operations.OnHand(item.Id, other.Id), Is.EqualTo(4.25m));
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(5.75m));
+        Assert.That(await operations.OnHand(item.Id, other.DefaultBinId), Is.EqualTo(4.25m));
         Assert.That(await stock.Movements.CountAsync(), Is.EqualTo(2));
     }
 
     [Test]
-    public async Task Retried_transfer_returns_original_document_even_after_location_is_deactivated()
+    public async Task Retried_transfer_returns_original_document_even_after_warehouse_is_deactivated()
     {
         await Receive();
         var id = Guid.NewGuid();
-        var first = await operations.Transfer(id, item.Id, main.Id, other.Id, 4, Date, "Move");
+        var first = await operations.Transfer(id, item.Id, main.DefaultBinId, other.DefaultBinId, 4, Date, "Move");
         other.Deactivate();
-        await locations.SaveChangesAsync();
-        var repeated = await operations.Transfer(id, item.Id, main.Id, other.Id, 4, Date, "Move");
+        await warehouses.SaveChangesAsync();
+        var repeated = await operations.Transfer(id, item.Id, main.DefaultBinId, other.DefaultBinId, 4, Date, "Move");
         Assert.That(repeated.CreatedAt, Is.EqualTo(first.CreatedAt));
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(6));
-        Assert.That(await operations.OnHand(item.Id, other.Id), Is.EqualTo(4));
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(6));
+        Assert.That(await operations.OnHand(item.Id, other.DefaultBinId), Is.EqualTo(4));
         Assert.That(await stock.Movements.CountAsync(), Is.EqualTo(2));
     }
 
@@ -156,8 +156,8 @@ public sealed class StockPostgresTests
         inventory.Add(another);
         await inventory.SaveChangesAsync();
         await Receive();
-        Assert.That(await operations.OnHand(another.Id, main.Id), Is.Zero);
-        Assert.ThrowsAsync<StockBlockedException>(() => operations.Issue(Guid.NewGuid(), another.Id, main.Id, 1, Date, "Wrong item"));
+        Assert.That(await operations.OnHand(another.Id, main.DefaultBinId), Is.Zero);
+        Assert.ThrowsAsync<StockBlockedException>(() => operations.Issue(Guid.NewGuid(), another.Id, main.DefaultBinId, 1, Date, "Wrong item"));
     }
 
     [Test]
@@ -174,7 +174,7 @@ public sealed class StockPostgresTests
             await using var connection = await source.OpenConnectionAsync();
             await using var command = new NpgsqlCommand($"""
                 INSERT INTO stock.movements
-                    (id, kind, item_id, source_location_id, destination_location_id, quantity, movement_date,
+                    (id, kind, item_id, source_bin_id, destination_bin_id, quantity, movement_date,
                      reason, stocking_unit, definition_version, evidence, created_at, version)
                 SELECT @id, v.kind, @item, v.source::uuid, v.destination::uuid, v.quantity::numeric, '2026-10-20'::date,
                     'Direct insert', 'KG', 1, jsonb_build_object(), now(), @version
@@ -182,7 +182,7 @@ public sealed class StockPostgresTests
                 """, connection);
             command.Parameters.AddWithValue("id", Guid.NewGuid());
             command.Parameters.AddWithValue("item", item.Id);
-            command.Parameters.AddWithValue("main", main.Id);
+            command.Parameters.AddWithValue("main", main.DefaultBinId);
             command.Parameters.AddWithValue("version", Guid.NewGuid());
             var failure = Assert.ThrowsAsync<PostgresException>(() => command.ExecuteNonQueryAsync());
             Assert.That(failure!.SqlState, Is.EqualTo(PostgresErrorCodes.CheckViolation));
@@ -202,9 +202,9 @@ public sealed class StockPostgresTests
             END; $$;
             CREATE TRIGGER fail_transfer BEFORE INSERT ON stock.movements FOR EACH ROW EXECUTE FUNCTION stock.fail_transfer();
             """);
-        Assert.ThrowsAsync<DbUpdateException>(() => operations.Transfer(Guid.NewGuid(), item.Id, main.Id, other.Id, 4, Date, "Move"));
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(10));
-        Assert.That(await operations.OnHand(item.Id, other.Id), Is.Zero);
+        Assert.ThrowsAsync<DbUpdateException>(() => operations.Transfer(Guid.NewGuid(), item.Id, main.DefaultBinId, other.DefaultBinId, 4, Date, "Move"));
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(10));
+        Assert.That(await operations.OnHand(item.Id, other.DefaultBinId), Is.Zero);
         Assert.That(await stock.Movements.CountAsync(), Is.EqualTo(1));
     }
 
@@ -217,16 +217,16 @@ public sealed class StockPostgresTests
         {
             try
             {
-                if (transfer) await operations.Transfer(Guid.NewGuid(), item.Id, main.Id, other.Id, 7, Date, "Move");
-                else await operations.Issue(Guid.NewGuid(), item.Id, main.Id, 7, Date, "Consume");
+                if (transfer) await operations.Transfer(Guid.NewGuid(), item.Id, main.DefaultBinId, other.DefaultBinId, 7, Date, "Move");
+                else await operations.Issue(Guid.NewGuid(), item.Id, main.DefaultBinId, 7, Date, "Consume");
                 return true;
             }
             catch (StockBlockedException) { return false; }
         }
         var results = await Task.WhenAll(Reduce(), Reduce());
         Assert.That(results.Count(r => r), Is.EqualTo(1));
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(3));
-        Assert.That(await operations.OnHand(item.Id, other.Id), Is.EqualTo(transfer ? 7 : 0));
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(3));
+        Assert.That(await operations.OnHand(item.Id, other.DefaultBinId), Is.EqualTo(transfer ? 7 : 0));
     }
 
     [Test]
@@ -234,15 +234,15 @@ public sealed class StockPostgresTests
     {
         var id = Guid.NewGuid();
         var results = await Task.WhenAll(Enumerable.Range(0, 6)
-            .Select(_ => operations.Receive(id, item.Id, main.Id, 10, Date, " Receipt ")));
+            .Select(_ => operations.Receive(id, item.Id, main.DefaultBinId, 10, Date, " Receipt ")));
         Assert.That(results.Select(r => r.Id).Distinct().Count(), Is.EqualTo(1));
         Assert.That(await stock.Movements.CountAsync(), Is.EqualTo(1));
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(10));
-        var request = new StockRequest(id, StockMovementKind.Receipt, item.Id, null, main.Id, 10, Date, "Receipt");
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(10));
+        var request = new StockRequest(id, StockMovementKind.Receipt, item.Id, null, main.DefaultBinId, 10, Date, "Receipt");
         foreach (var changed in new[]
         {
             request with { Quantity = 11 }, request with { MovementDate = Date.AddDays(1) },
-            request with { Reason = "Different" }, request with { DestinationLocationId = other.Id },
+            request with { Reason = "Different" }, request with { DestinationBinId = other.DefaultBinId },
             request with { Kind = StockMovementKind.Adjustment }, request with { ItemId = Guid.NewGuid() }
         })
             Assert.ThrowsAsync<InvalidOperationException>(() => operations.Post(changed));
@@ -253,7 +253,7 @@ public sealed class StockPostgresTests
     [Test]
     public async Task Preview_matches_blocking_branch_and_writes_nothing()
     {
-        var request = new StockRequest(Guid.NewGuid(), StockMovementKind.Transfer, item.Id, main.Id, other.Id, 1, Date, "Move");
+        var request = new StockRequest(Guid.NewGuid(), StockMovementKind.Transfer, item.Id, main.DefaultBinId, other.DefaultBinId, 1, Date, "Move");
         var preview = await operations.Explain(request);
         Assert.That(preview.Evaluation.Steps.Single(s => s.Id == "availability").State, Is.EqualTo(DecisionState.Failed));
         Assert.That(await stock.Movements.CountAsync(), Is.Zero);
@@ -267,29 +267,29 @@ public sealed class StockPostgresTests
     [Test]
     public async Task Missing_masters_and_inactive_destinations_are_blocked_but_inactive_stock_can_be_drained()
     {
-        Assert.ThrowsAsync<StockBlockedException>(() => operations.Receive(Guid.NewGuid(), Guid.NewGuid(), main.Id, 1, Date, "Missing item"));
-        Assert.ThrowsAsync<StockBlockedException>(() => operations.Receive(Guid.NewGuid(), item.Id, Guid.NewGuid(), 1, Date, "Missing location"));
+        Assert.ThrowsAsync<StockBlockedException>(() => operations.Receive(Guid.NewGuid(), Guid.NewGuid(), main.DefaultBinId, 1, Date, "Missing item"));
+        Assert.ThrowsAsync<StockBlockedException>(() => operations.Receive(Guid.NewGuid(), item.Id, Guid.NewGuid(), 1, Date, "Missing warehouse"));
         await Receive();
         main.Deactivate();
-        await locations.SaveChangesAsync();
+        await warehouses.SaveChangesAsync();
         Assert.ThrowsAsync<StockBlockedException>(() => Receive());
-        Assert.ThrowsAsync<StockBlockedException>(() => operations.Adjust(Guid.NewGuid(), item.Id, main.Id, 1, Date, "Add"));
-        await operations.Transfer(Guid.NewGuid(), item.Id, main.Id, other.Id, 3, Date, "Drain inactive stockroom");
-        await operations.Issue(Guid.NewGuid(), item.Id, main.Id, 1, Date, "Drain");
-        await operations.Adjust(Guid.NewGuid(), item.Id, main.Id, -1, Date, "Count");
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(5));
+        Assert.ThrowsAsync<StockBlockedException>(() => operations.Adjust(Guid.NewGuid(), item.Id, main.DefaultBinId, 1, Date, "Add"));
+        await operations.Transfer(Guid.NewGuid(), item.Id, main.DefaultBinId, other.DefaultBinId, 3, Date, "Drain inactive stockroom");
+        await operations.Issue(Guid.NewGuid(), item.Id, main.DefaultBinId, 1, Date, "Drain");
+        await operations.Adjust(Guid.NewGuid(), item.Id, main.DefaultBinId, -1, Date, "Count");
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(5));
     }
 
     [Test]
-    public async Task Authorization_applies_to_both_locations_and_idempotent_retries_and_reads()
+    public async Task Authorization_applies_to_both_warehouses_and_idempotent_retries_and_reads()
     {
         var receipt = await Receive();
-        permission.DeniedResource = main.Id;
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.Receive(receipt.Id, item.Id, main.Id, 10, Date, "Opening receipt"));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.OnHand(item.Id, main.Id));
+        permission.DeniedResource = main.DefaultBinId;
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.Receive(receipt.Id, item.Id, main.DefaultBinId, 10, Date, "Opening receipt"));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.OnHand(item.Id, main.DefaultBinId));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.History(receipt.Id));
-        permission.DeniedResource = other.Id;
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.Transfer(Guid.NewGuid(), item.Id, main.Id, other.Id, 1, Date, "Move"));
+        permission.DeniedResource = other.DefaultBinId;
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => operations.Transfer(Guid.NewGuid(), item.Id, main.DefaultBinId, other.DefaultBinId, 1, Date, "Move"));
         Assert.That(await stock.Movements.CountAsync(), Is.EqualTo(1));
     }
 
@@ -314,7 +314,7 @@ public sealed class StockPostgresTests
         inventory.ChangeTracker.Clear();
         Assert.ThrowsAsync<PostgresException>(() => inventory.Database.ExecuteSqlRawAsync("UPDATE inventory.items SET stocking_unit = 'EA'"));
         Assert.ThrowsAsync<PostgresException>(() => inventory.Database.ExecuteSqlRawAsync("DELETE FROM inventory.items"));
-        Assert.ThrowsAsync<PostgresException>(() => locations.Database.ExecuteSqlRawAsync("DELETE FROM locations.locations WHERE location_code = 'MAIN'"));
+        Assert.ThrowsAsync<PostgresException>(() => warehouses.Database.ExecuteSqlRawAsync("DELETE FROM warehouse.warehouses WHERE warehouse_code = 'MAIN'"));
     }
 
     [Test]
@@ -324,18 +324,18 @@ public sealed class StockPostgresTests
         item.ChangeNumber("RENAMED");
         main.ChangeCode("RENAMED");
         await inventory.SaveChangesAsync();
-        await locations.SaveChangesAsync();
+        await warehouses.SaveChangesAsync();
         var history = await operations.History(receipt.Id);
         Assert.That(history!.Evidence, Does.Contain("WIDGET").And.Contain("MAIN"));
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(10));
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(10));
     }
 
     [Test]
     public async Task Backdated_movements_affect_current_on_hand_and_are_not_an_as_of_valuation_report()
     {
-        await operations.Receive(Guid.NewGuid(), item.Id, main.Id, 10, Date.AddDays(5), "Later receipt");
-        await operations.Issue(Guid.NewGuid(), item.Id, main.Id, 3, Date, "Earlier business date");
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(7));
+        await operations.Receive(Guid.NewGuid(), item.Id, main.DefaultBinId, 10, Date.AddDays(5), "Later receipt");
+        await operations.Issue(Guid.NewGuid(), item.Id, main.DefaultBinId, 3, Date, "Earlier business date");
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(7));
     }
 
     [Test]
@@ -349,6 +349,6 @@ public sealed class StockPostgresTests
         Assert.That((await inventory.Items.SingleAsync()).StockingUnit, Is.EqualTo("EA"));
         await stock.Database.MigrateAsync();
         await Receive();
-        Assert.That(await operations.OnHand(item.Id, main.Id), Is.EqualTo(10));
+        Assert.That(await operations.OnHand(item.Id, main.DefaultBinId), Is.EqualTo(10));
     }
 }

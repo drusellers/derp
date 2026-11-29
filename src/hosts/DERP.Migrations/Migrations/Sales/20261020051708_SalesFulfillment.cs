@@ -18,7 +18,7 @@ namespace DERP.Migrations.Migrations.Sales
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     sales_order_line_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
                     need_date = table.Column<DateOnly>(type: "date", nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     created_by = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
@@ -31,10 +31,10 @@ namespace DERP.Migrations.Migrations.Sales
                     table.PrimaryKey("PK_line_schedules", x => x.id);
                     table.CheckConstraint("ck_sales_schedule_identity", "id = sales_order_line_id");
                     table.ForeignKey(
-                        name: "FK_line_schedules_locations_location_id",
-                        column: x => x.location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_line_schedules_warehouses_warehouse_id",
+                        column: x => x.warehouse_id,
+                        principalSchema: "warehouse",
+                        principalTable: "warehouses",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
@@ -81,7 +81,8 @@ namespace DERP.Migrations.Migrations.Sales
                     shipment_id = table.Column<Guid>(type: "uuid", nullable: false),
                     sales_order_line_id = table.Column<Guid>(type: "uuid", nullable: false),
                     item_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    bin_id = table.Column<Guid>(type: "uuid", nullable: false),
                     stock_movement_id = table.Column<Guid>(type: "uuid", nullable: false),
                     quantity = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
                     description = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
@@ -95,6 +96,13 @@ namespace DERP.Migrations.Migrations.Sales
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_shipment_lines", x => x.id);
+                    table.ForeignKey(
+                        name: "FK_shipment_lines_bins_bin_id",
+                        column: x => x.bin_id,
+                        principalSchema: "warehouse",
+                        principalTable: "bins",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
                     table.CheckConstraint("ck_shipment_quantity", "quantity > 0 AND quantity <> 'NaN'::numeric");
                     table.ForeignKey(
                         name: "FK_shipment_lines_items_item_id",
@@ -104,10 +112,10 @@ namespace DERP.Migrations.Migrations.Sales
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_shipment_lines_locations_location_id",
-                        column: x => x.location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_shipment_lines_warehouses_warehouse_id",
+                        column: x => x.warehouse_id,
+                        principalSchema: "warehouse",
+                        principalTable: "warehouses",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
@@ -134,10 +142,10 @@ namespace DERP.Migrations.Migrations.Sales
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_line_schedules_location_id",
+                name: "IX_line_schedules_warehouse_id",
                 schema: "sales",
                 table: "line_schedules",
-                column: "location_id");
+                column: "warehouse_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_line_schedules_sales_order_line_id",
@@ -146,6 +154,8 @@ namespace DERP.Migrations.Migrations.Sales
                 column: "sales_order_line_id",
                 unique: true);
 
+            migrationBuilder.CreateIndex(name: "IX_shipment_lines_bin_id", schema: "sales", table: "shipment_lines", column: "bin_id");
+
             migrationBuilder.CreateIndex(
                 name: "IX_shipment_lines_item_id",
                 schema: "sales",
@@ -153,10 +163,10 @@ namespace DERP.Migrations.Migrations.Sales
                 column: "item_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_shipment_lines_location_id",
+                name: "IX_shipment_lines_warehouse_id",
                 schema: "sales",
                 table: "shipment_lines",
-                column: "location_id");
+                column: "warehouse_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_shipment_lines_sales_order_line_id",
@@ -165,10 +175,10 @@ namespace DERP.Migrations.Migrations.Sales
                 column: "sales_order_line_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_shipment_lines_shipment_id_sales_order_line_id_location_id",
+                name: "IX_shipment_lines_shipment_id_sales_order_line_id_bin_id",
                 schema: "sales",
                 table: "shipment_lines",
-                columns: new[] { "shipment_id", "sales_order_line_id", "location_id" },
+                columns: new[] { "shipment_id", "sales_order_line_id", "bin_id" },
                 unique: true);
 
             migrationBuilder.CreateIndex(

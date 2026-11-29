@@ -15,7 +15,7 @@ export function starterCommands(items) {
         const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
         commands.push([
             'stock', 'receive', '--id', id, '--item', item.number,
-            '--location', 'MAIN', '--quantity', '50', '--date', '2026-01-01',
+            '--warehouse', 'MAIN', '--quantity', '50', '--date', '2026-01-01',
             '--reason', 'V23 starter pack opening stock (quantity only)', '--actor', 'v23-starter',
         ]);
     }

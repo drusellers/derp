@@ -10,7 +10,7 @@ public static class ErpRoles
         new("sales", "Sales", "fa-handshake", "#2563eb", "Own customer commitments, agreed prices and sales orders; hand accepted orders to fulfillment and billing."),
         new("purchasing", "Purchasing", "fa-cart-shopping", "#7c3aed", "Own supplier commitments, agreed costs and purchase orders; coordinate delivery with suppliers."),
         new("planning", "Planning", "fa-calendar-days", "#0e7490", "Review shortages, maintain schedules and prepare purchase proposals for buyer review."),
-        new("warehouse", "Warehouse", "fa-warehouse", "#b45309", "Receive, ship and move physical stock; verify quantities and locations."),
+        new("warehouse", "Warehouse", "fa-warehouse", "#b45309", "Receive, ship and move physical stock; verify quantities and warehouses."),
         new("receivables", "Accounts receivable", "fa-file-invoice-dollar", "#047857", "Bill customers, record incoming payments and apply receipts to invoices."),
         new("payables", "Accounts payable", "fa-money-check-dollar", "#be185d", "Match supplier invoices to receipts, record outgoing payments and settle invoices."),
         new("accounting", "Accounting", "fa-book-open", "#475569", "Maintain the chart and posting accounts, review journals and reconcile the ledger."),

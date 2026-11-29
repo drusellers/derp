@@ -27,7 +27,7 @@ public sealed class DecisionGraphsModel : PageModel
     // Orientation only, independent of authorization and historical graph semantics.
     public ErpRole ResponsibleRole => ErpRoles.Get((Selected.Process, Graph.Id) switch
     {
-        ("sales", "ShipOrder") or ("purchasing", "ReceivePurchaseOrder") or ("stock", _) => "warehouse",
+        ("sales", "ShipOrder" or "AllocateStock" or "ReleaseAllocation" or "AllocateAndShip") or ("purchasing", "ReceivePurchaseOrder") or ("stock", _) => "warehouse",
         ("sales", "ScheduleOrderLine") or ("purchasing", "SchedulePurchaseOrderLine") or ("planning", _) => "planning",
         ("sales", "PrepareInvoice" or "CancelDraftInvoice" or "PostInvoice" or "RecordReceipt" or "PostReceipt" or "ApplyReceipt" or "AssignOrderPayment") => "receivables",
         ("purchasing", "PrepareVendorInvoice" or "CancelDraftVendorInvoice" or "PostVendorInvoice" or "RecordVendorPayment" or "PostVendorPayment" or "ApplyVendorPayment" or "AssignOrderPayment") => "payables",
@@ -51,7 +51,7 @@ public sealed class DecisionGraphsModel : PageModel
                 "purchasing" => PurchasingAccounting.OperationGraph(operation, version),
                 "planning" => PurchaseProposalOperations.Graph(operation, version ?? 1),
                 "setup" => DesignGraphs.Get(operation, version ?? 1),
-                _ when version is null or 1 => Selected.Graph,
+                "stock" => StockOperations.Graph(version ?? StockOperations.PostingGraph.Version),
                 _ => throw new ArgumentException("Unknown graph version.")
             };
             Graph.ToMermaid(); // Validate the same definition used for execution and export.

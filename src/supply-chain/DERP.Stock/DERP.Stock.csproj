@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Locations/DERP.Locations.csproj" />
+    <ProjectReference Include="../../supply-chain/DERP.Warehouse/DERP.Warehouse.csproj" />
   </ItemGroup>
 </Project>

@@ -50,10 +50,10 @@ public sealed partial class WebWriteTests
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var vendor = "LINK-V-" + suffix;
         var item = "LINK-I-" + suffix;
-        var location = "LINK-L-" + suffix;
+        var warehouse = "LINK-L-" + suffix;
         await Master("vendors", vendor, "Movement link vendor");
         await Master("items", item, "Movement link item");
-        await Master("locations", location, "Movement link location");
+        await Master("warehouses", warehouse, "Movement link warehouse");
         await Supplier(vendor, item, "10");
         var order = await Create("/procure-to-pay/orders/new", new()
         { ["Input.PartnerNumber"] = vendor, ["Input.Date"] = "2026-01-15" });
@@ -64,11 +64,12 @@ public sealed partial class WebWriteTests
         using (var posted = await Post(payment, new() { ["CommandId"] = Guid.NewGuid().ToString(), ["Date"] = "2026-01-15" }))
             await AssertRedirect(posted);
         await OrderAction(order, "AssignPayment", new() { ["Input.PaymentId"] = payment.Split('/').Last(), ["Input.PaymentMethod"] = "BankTransfer" });
-        await OrderAction(order, "Receive", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        await OrderAction(order, "Receive", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1" });
         await using var purchasing = new PurchasingDbContext(ModuleContexts.Options<PurchasingDbContext>("purchasing", connectionString));
         var orderId = Guid.Parse(order.Split('/').Last());
-        var receipt = await purchasing.Receipts.Include(r => r.Lines).SingleAsync(r => r.PurchaseOrderId == orderId);
-        var line = receipt.Lines.Single();
+        var receipt = await purchasing.Receipts.Include(r => r.Lines).ThenInclude(l => l.Bins).SingleAsync(r => r.PurchaseOrderId == orderId);
+        var receiptLine = receipt.Lines.Single();
+        var line = receiptLine.Bins.Single();
         var html = await Get(order);
         Assert.That(html, Does.Contain("href=\"/stock/movements/" + line.StockMovementId + "\"").And.Contain("Stock receipt").And.Contain(receipt.Number));
         Assert.That(html, Does.Not.Contain("href=\"/stock/movements/" + line.Id + "\""));

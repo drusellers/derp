@@ -25,7 +25,7 @@ namespace DERP.Migrations.Migrations.Sales
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     sales_order_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    origin_location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    origin_warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
                     destination_id = table.Column<Guid>(type: "uuid", nullable: false),
                     provider = table.Column<string>(type: "text", nullable: false),
                     provider_version = table.Column<string>(type: "text", nullable: false),
@@ -55,10 +55,10 @@ namespace DERP.Migrations.Migrations.Sales
                     table.UniqueConstraint("AK_sales_order_freight_calculations_id_sales_order_id", x => new { x.id, x.sales_order_id });
                     table.CheckConstraint("ck_freight_values", "amount >= 0 AND amount <> 'NaN'::numeric AND calendar_days > 0 AND simulated AND currency = 'USD' AND estimated_delivery_date = planned_ship_date + calendar_days");
                     table.ForeignKey(
-                        name: "FK_sales_order_freight_calculations_locations_origin_location_~",
-                        column: x => x.origin_location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_sales_order_freight_calculations_warehouses_origin_warehouse_~",
+                        column: x => x.origin_warehouse_id,
+                        principalSchema: "warehouse",
+                        principalTable: "warehouses",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
@@ -77,10 +77,10 @@ namespace DERP.Migrations.Migrations.Sales
                 columns: new[] { "current_freight_calculation_id", "id" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_sales_order_freight_calculations_origin_location_id",
+                name: "IX_sales_order_freight_calculations_origin_warehouse_id",
                 schema: "sales",
                 table: "sales_order_freight_calculations",
-                column: "origin_location_id");
+                column: "origin_warehouse_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_sales_order_freight_calculations_sales_order_id",

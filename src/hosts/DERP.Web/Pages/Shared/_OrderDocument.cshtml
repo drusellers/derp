@@ -1,0 +1,73 @@
+@model OrderDocument
+<p><a asp-page="./Index">Order register</a> · <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Continue the full process →</a></p>
+<h1>@ViewData["Title"]</h1>
+<dl>
+    <dt>Party</dt><dd><a asp-page="@Model.PartnerPage" asp-route-id="@Model.PartnerId">@Model.Partner</a></dd>
+    <dt>Date</dt><dd>@Model.Date.ToString("yyyy-MM-dd")</dd>
+    <dt>Lifecycle</dt><dd>@Model.LifecycleLabel</dd>
+    @if (Model.CustomerReference is not null) { <dt>Customer PO reference</dt><dd>@Model.CustomerReference</dd> }
+    <dt>Total</dt><dd>@Model.Total.ToString("N2")</dd>
+</dl>
+@if (Model.Status == "Draft") { <p><a asp-page="./Edit" asp-route-id="@Model.Id">Edit draft header and lines</a></p> }
+<div class="table-scroll"><table>
+    <caption>Agreed order lines</caption>
+    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Agreed price / cost</th></tr></thead>
+    <tbody>
+    @foreach (var line in Model.Lines)
+    {
+        <tr><td>@line.Number</td><td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@line.Item</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.Price.ToString("N4")</td></tr>
+    }
+    </tbody>
+</table></div>
+@foreach (var fact in Model.CommercialDetails ?? []) { <p>@fact</p> }
+@if (Model.Status == "PendingApproval" && Model.SubmissionId is { } submissionId)
+{
+    <partial name="_OrderReview" model="@(new OrderReviewPanel(Model.Id, Model.Version, submissionId, Model.DocumentPage, Model.SubmittedBy, Model.SubmittedAt, Model.Checks, Attempt: Model.Attempt))" />
+}
+else if (Model.Status == "Draft")
+{
+    <p>Save changes before submitting. Submission freezes this content for explicit approval; it does not accept the order.</p>
+    <form method="post">
+        <input type="hidden" name="Input.CommandId" value="@Model.CommandIdFor("Submit")" />
+        <input type="hidden" name="Input.ExpectedVersion" value="@Model.CommandVersionFor("Submit")" />
+        <input type="hidden" name="Input.Action" value="Submit" />
+        <button type="submit">Submit for approval</button>
+    </form>
+}
+@if (Model.Status == "Rejected")
+{
+    <p>Review the recorded decision, then revise to make changes. Historical rejections may be automatic policy decisions.</p>
+    <form method="post">
+        <input type="hidden" name="Input.CommandId" value="@Model.CommandIdFor("Revise")" />
+        <input type="hidden" name="Input.ExpectedVersion" value="@Model.CommandVersionFor("Revise")" />
+        <input type="hidden" name="Input.Action" value="Revise" />
+        <button type="submit">Revise to draft</button>
+    </form>
+}
+@if (Model.Status is "Draft" or "PendingApproval" or "Rejected" or "Accepted")
+{
+    <details><summary>Cancel order</summary>
+    <p>Cancellation retains the order and its history. Existing downstream documents or stock activity may block cancellation.</p>
+    <form method="post">
+        <input type="hidden" name="Input.CommandId" value="@Model.CommandIdFor("Cancel")" />
+        <input type="hidden" name="Input.ExpectedVersion" value="@Model.CommandVersionFor("Cancel")" />
+        <input type="hidden" name="Input.Action" value="Cancel" />
+        <label>Cancellation reason <textarea name="Input.Reason" maxlength="1000" required>@(Model.Attempt?.Action == "Cancel" ? Model.Attempt.Reason : null)</textarea></label>
+        <button type="submit">Confirm cancellation</button>
+    </form>
+    </details>
+}
+@if (Model.Related is { Count: > 0 })
+{
+    <h2>Related documents</h2>
+    @foreach (var link in Model.Related) { <p><a asp-page="@link.Page" asp-route-id="@link.Id">@link.Label</a></p> }
+}
+<h2>Recorded decisions</h2>
+<p>These are retained actions, not evaluations against today's master data. Approval and posting are different actions.</p>
+<div class="table-scroll"><table>
+    <caption>Order operation history</caption><thead><tr><th>When</th><th>Action</th><th>Outcome</th><th>Actor</th><th>Reason</th></tr></thead>
+    <tbody>
+    @foreach (var entry in Model.History)
+    { <tr><td>@entry.At.ToString("u")</td><td>@entry.Operation</td><td>@entry.Outcome</td><td>@entry.Actor</td><td>@entry.Reason</td></tr> }
+    </tbody>
+</table></div>

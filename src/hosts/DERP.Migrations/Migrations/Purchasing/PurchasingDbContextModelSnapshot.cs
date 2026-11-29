@@ -18,7 +18,7 @@ namespace DERP.Migrations.Migrations.Purchasing
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("purchasing")
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -28,6 +28,24 @@ namespace DERP.Migrations.Migrations.Purchasing
             modelBuilder.HasSequence("purchase_order_number_seq", "purchasing");
 
             modelBuilder.HasSequence("purchase_receipt_number_seq", "purchasing");
+
+            modelBuilder.Entity("DERP.Purchasing.BinReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("bins", "warehouse", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
 
             modelBuilder.Entity("DERP.Purchasing.ItemReference", b =>
                 {
@@ -52,20 +70,6 @@ namespace DERP.Migrations.Migrations.Purchasing
                     b.HasKey("Id");
 
                     b.ToTable("journal_entries", "gl", t =>
-                        {
-                            t.ExcludeFromMigrations();
-                        });
-                });
-
-            modelBuilder.Entity("DERP.Purchasing.LocationReference", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("locations", "locations", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -104,10 +108,6 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("date")
                         .HasColumnName("expected_date");
 
-                    b.Property<Guid>("LocationId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("location_id");
-
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at");
@@ -126,12 +126,16 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("uuid")
                         .HasColumnName("version");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
 
-                    b.HasIndex("LocationId");
+                    b.HasKey("Id");
 
                     b.HasIndex("PurchaseOrderLineId")
                         .IsUnique();
+
+                    b.HasIndex("WarehouseId");
 
                     b.ToTable("line_schedules", "purchasing", t =>
                         {
@@ -300,7 +304,7 @@ namespace DERP.Migrations.Migrations.Purchasing
                         {
                             t.HasCheckConstraint("ck_purchase_orders_number", "btrim(order_number) <> ''");
 
-                            t.HasCheckConstraint("ck_purchase_orders_status", "status IN (0,1,2,3,4)");
+                            t.HasCheckConstraint("ck_purchase_orders_status", "status IN (0,1,2,3,4,5)");
                         });
                 });
 
@@ -447,6 +451,92 @@ namespace DERP.Migrations.Migrations.Purchasing
                         });
                 });
 
+            modelBuilder.Entity("DERP.Purchasing.PurchaseReceiptBin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BinCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("bin_code");
+
+                    b.Property<Guid>("BinId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bin_id");
+
+                    b.Property<string>("BinName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("bin_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("PurchaseReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_receipt_line_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("StockMovementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stock_movement_id");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.Property<string>("WarehouseCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("warehouse_code");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockMovementId")
+                        .IsUnique();
+
+                    b.HasIndex("PurchaseReceiptLineId", "BinId")
+                        .IsUnique();
+
+                    b.HasIndex("PurchaseReceiptLineId", "WarehouseId");
+
+                    b.HasIndex("WarehouseId", "BinId");
+
+                    b.ToTable("purchase_receipt_bins", "purchasing", t =>
+                        {
+                            t.HasCheckConstraint("ck_receipt_bin_quantity", "quantity > 0 AND quantity <> 'NaN'::numeric");
+                        });
+                });
+
             modelBuilder.Entity("DERP.Purchasing.PurchaseReceiptLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -477,10 +567,6 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("LocationId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("location_id");
-
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at");
@@ -503,10 +589,6 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("numeric(19,4)")
                         .HasColumnName("quantity");
 
-                    b.Property<Guid>("StockMovementId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("stock_movement_id");
-
                     b.Property<string>("StockingUnit")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -523,18 +605,19 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .HasColumnType("uuid")
                         .HasColumnName("version");
 
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("LocationId");
-
                     b.HasIndex("PurchaseOrderLineId");
 
-                    b.HasIndex("StockMovementId")
-                        .IsUnique();
+                    b.HasIndex("WarehouseId");
 
-                    b.HasIndex("PurchaseReceiptId", "PurchaseOrderLineId", "LocationId")
+                    b.HasIndex("PurchaseReceiptId", "PurchaseOrderLineId")
                         .IsUnique();
 
                     b.ToTable("purchase_receipt_lines", "purchasing", t =>
@@ -632,18 +715,32 @@ namespace DERP.Migrations.Migrations.Purchasing
                         });
                 });
 
+            modelBuilder.Entity("DERP.Purchasing.WarehouseReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("warehouses", "warehouse", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("DERP.Purchasing.PurchaseLineSchedule", b =>
                 {
-                    b.HasOne("DERP.Purchasing.LocationReference", null)
-                        .WithMany()
-                        .HasForeignKey("LocationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("DERP.Purchasing.PurchaseOrderLine", null)
                         .WithMany()
                         .HasForeignKey("PurchaseOrderLineId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Purchasing.WarehouseReference", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -695,17 +792,34 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DERP.Purchasing.PurchaseReceiptBin", b =>
+                {
+                    b.HasOne("DERP.Purchasing.MovementReference", null)
+                        .WithMany()
+                        .HasForeignKey("StockMovementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Purchasing.PurchaseReceiptLine", null)
+                        .WithMany("Bins")
+                        .HasForeignKey("PurchaseReceiptLineId", "WarehouseId")
+                        .HasPrincipalKey("Id", "WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Purchasing.BinReference", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId", "BinId")
+                        .HasPrincipalKey("WarehouseId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DERP.Purchasing.PurchaseReceiptLine", b =>
                 {
                     b.HasOne("DERP.Purchasing.ItemReference", null)
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("DERP.Purchasing.LocationReference", null)
-                        .WithMany()
-                        .HasForeignKey("LocationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -721,9 +835,9 @@ namespace DERP.Migrations.Migrations.Purchasing
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Purchasing.MovementReference", null)
+                    b.HasOne("DERP.Purchasing.WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("StockMovementId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -751,6 +865,11 @@ namespace DERP.Migrations.Migrations.Purchasing
             modelBuilder.Entity("DERP.Purchasing.PurchaseReceipt", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("DERP.Purchasing.PurchaseReceiptLine", b =>
+                {
+                    b.Navigation("Bins");
                 });
 #pragma warning restore 612, 618
         }

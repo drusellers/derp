@@ -81,6 +81,33 @@ public sealed partial class CliApp
             orders.Subcommands.Add(command);
         }
 
+
+        foreach (var verb in new[] { "approve", "return", "withdraw" })
+        {
+            var id = new Argument<Guid>("order-id");
+            var commandId = CallerId("--command-id");
+            var version = CallerId("--version");
+            var submission = CallerId("--submission");
+            var reason = Required("--reason", "Reason for returning the submitted order, up to 1000 characters.");
+            var command = new Command(verb, "Review an exact pending submission. Self-approval is allowed.") { id, commandId, version, submission };
+            if (verb == "return") command.Options.Add(reason);
+            BindSales(command, options, true, async (s, p, ct) =>
+            {
+                var order = await s.Order(p.GetValue(id), ct);
+                var caller = Nonempty(p.GetValue(commandId));
+                var expected = Nonempty(p.GetValue(version));
+                var pending = Nonempty(p.GetValue(submission));
+                var result = verb switch
+                {
+                    "approve" => await s.Workflow.ApproveOrder(caller, order.Id, expected, pending, ct),
+                    "return" => await s.Workflow.ReturnOrder(caller, order.Id, expected, pending, p.GetValue(reason)!, ct),
+                    _ => await s.Workflow.WithdrawOrder(caller, order.Id, expected, pending, ct)
+                };
+                return new(result);
+            });
+            orders.Subcommands.Add(command);
+        }
+
         foreach (var verb in new[] { "submit", "revise", "cancel", "close" })
         {
             var id = new Argument<Guid>("order-id");
@@ -129,18 +156,18 @@ public sealed partial class CliApp
             var id = new Argument<Guid>("order-id");
             var commandId = CallerId("--command-id");
             var line = CallerId("--line");
-            var location = Required("--location", "Location public code.");
+            var warehouse = Required("--warehouse", "Warehouse public code.");
             var need = Required("--need-date", "Need date, yyyy-MM-dd.");
-            var command = new Command(preview ? "preview-schedule" : "schedule", "Maintain logistics separately from frozen commercial terms; does not reserve stock.") { id, line, location, need };
+            var command = new Command(preview ? "preview-schedule" : "schedule", "Maintain logistics separately from frozen commercial terms; does not reserve stock.") { id, line, warehouse, need };
             if (!preview) command.Options.Add(commandId);
             BindSales(command, options, !preview, async (s, p, ct) =>
             {
                 var order = await s.Order(p.GetValue(id), ct);
                 var lineId = Nonempty(p.GetValue(line));
-                var locationId = await s.Location(p.GetValue(location)!, ct);
+                var warehouseId = await s.WarehouseFacility(p.GetValue(warehouse)!, ct);
                 var needDate = Date(p.GetValue(need)!);
-                return preview ? PreviewResult(await s.Workflow.ExplainOrderLineSchedule(order.Id, lineId, locationId, needDate, ct))
-                    : new(await s.Workflow.ScheduleOrderLine(Nonempty(p.GetValue(commandId)), order.Id, lineId, locationId, needDate, ct));
+                return preview ? PreviewResult(await s.Workflow.ExplainOrderLineSchedule(order.Id, lineId, warehouseId, needDate, ct))
+                    : new(await s.Workflow.ScheduleOrderLine(Nonempty(p.GetValue(commandId)), order.Id, lineId, warehouseId, needDate, ct));
             });
             orders.Subcommands.Add(command);
         }
@@ -153,6 +180,7 @@ public sealed partial class CliApp
         shipments.Subcommands.Add(showShipment);
         group.Subcommands.Add(shipments);
         AddSalesTaxCommands(group, orders, options);
+        AddAllocationCommands(orders, options);
         return group;
     }
 }

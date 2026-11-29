@@ -10,7 +10,7 @@ namespace DERP.DataLoader;
 /// <summary>Reads the v1 data/manifest contract documented in test-data/test-companies/README.md. Never fetches schemas.</summary>
 public sealed class DataDirectoryReader
 {
-    private static readonly string[] Types = ["company", "customers", "vendors", "items", "locations", "accounts", "postingAccounts", "supplierItems"];
+    private static readonly string[] Types = ["company", "customers", "vendors", "items", "warehouses", "accounts", "postingAccounts", "supplierItems"];
 
     public async Task<DataSet> ReadAsync(string directory = "data", CancellationToken ct = default)
     {
@@ -61,23 +61,30 @@ public sealed class DataDirectoryReader
             return new ItemInput(Key(e, "number", f, p), Name(e, f, p), unit, Money(e.GetProperty("standardPrice"), f, p + ".standardPrice"),
                 Optional(e, "description", f, p), new(f, p));
         });
-        var locations = Rows(documents["locations"], (e, f, p) =>
+        var warehouses = Rows(documents["warehouses"], (e, f, p) =>
         {
-            Shape(e, f, p, ["code", "name", "isActive"], ["address"], false);
+            Shape(e, f, p, ["code", "name", "isActive"], ["address", "bins", "defaultBin"], false);
             var present = e.TryGetProperty("address", out var raw);
-            DERP.Locations.LocationAddressData? address = null;
+            DERP.Warehouse.WarehouseAddressData? address = null;
             if (present && raw.ValueKind != JsonValueKind.Null)
             {
                 Shape(raw, f, p + ".address", ["name", "line1", "city", "region", "postalCode", "countryCode"], ["line2"], false);
                 try
                 {
-                    address = new DERP.Locations.LocationAddressData(Text(raw, "name", f, p), Text(raw, "line1", f, p),
+                    address = new DERP.Warehouse.WarehouseAddressData(Text(raw, "name", f, p), Text(raw, "line1", f, p),
                         Optional(raw, "line2", f, p, 200).Value, Text(raw, "city", f, p), Text(raw, "region", f, p),
                         Text(raw, "postalCode", f, p), Text(raw, "countryCode", f, p)).Normalize();
                 }
                 catch (ArgumentException ex) { Fail(f, p + ".address", "address", ex.Message); }
             }
-            return new LocationInput(Key(e, "code", f, p), Name(e, f, p), Boolean(e, "isActive", f, p), new(f, p), present, address);
+            var bins = e.TryGetProperty("bins", out _) ? Array(e, "bins", f, p).EnumerateArray().Select((b, i) =>
+            {
+                var path = p + ".bins[" + i + "]";
+                Shape(b, f, path, ["code", "name", "isActive"], [], false);
+                return new BinInput(Key(b, "code", f, path), Name(b, f, path), Boolean(b, "isActive", f, path), new(f, path));
+            }).ToImmutableArray() : default;
+            var defaultBin = e.TryGetProperty("defaultBin", out _) ? Key(e, "defaultBin", f, p) : null;
+            return new WarehouseInput(Key(e, "code", f, p), Name(e, f, p), Boolean(e, "isActive", f, p), new(f, p), present, address, bins, defaultBin);
         });
         var accounts = Rows(documents["accounts"], (e, f, p) =>
         {
@@ -99,7 +106,7 @@ public sealed class DataDirectoryReader
                 e.TryGetProperty("isPreferred", out _) ? Boolean(e, "isPreferred", f, p) : null);
         });
         var postings = Posting(documents["postingAccounts"]);
-        var result = new DataSet(profile, entries.ToImmutable(), customers, vendors, items, locations, accounts, postings, suppliers);
+        var result = new DataSet(profile, entries.ToImmutable(), customers, vendors, items, warehouses, accounts, postings, suppliers);
         DataSetValidator.Validate(result);
         return result;
     }

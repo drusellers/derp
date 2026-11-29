@@ -11,6 +11,7 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<PurchaseReceipt> Receipts => Set<PurchaseReceipt>();
     public DbSet<PurchaseReceiptLine> ReceiptLines => Set<PurchaseReceiptLine>();
+    public DbSet<PurchaseReceiptBin> ReceiptBins => Set<PurchaseReceiptBin>();
     public DbSet<PurchaseOperation> Operations => Set<PurchaseOperation>();
     internal bool Receiving { get; set; }
     internal bool Planning { get; set; }
@@ -23,7 +24,7 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
         modelBuilder.HasSequence<long>("purchase_receipt_number_seq", Schema);
         modelBuilder.HasSequence<long>("purchase_operation_seq", Schema);
         Reference<JournalReference>(modelBuilder, "gl", "journal_entries");
-        Reference<LocationReference>(modelBuilder, "locations", "locations");
+        Reference<WarehouseReference>(modelBuilder, "warehouse", "warehouses");
         Reference<MovementReference>(modelBuilder, "stock", "movements");
 
         // Key-only mappings establish real cross-schema FKs without owning master tables
@@ -59,13 +60,14 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
             throw new InvalidOperationException("Change planning inputs through PurchasingAccounting.");
         if (ChangeTracker.Entries<PurchaseOperation>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Operation history is immutable.");
-        if (!Receiving && ChangeTracker.Entries().Any(e => e.Entity is PurchaseReceipt or PurchaseReceiptLine && e.State == EntityState.Added))
+        if (!Receiving && ChangeTracker.Entries().Any(e => e.Entity is PurchaseReceipt or PurchaseReceiptLine or PurchaseReceiptBin && e.State == EntityState.Added))
             throw new InvalidOperationException("Receive through PurchasingAccounting.");
-        if (ChangeTracker.Entries().Any(e => e.Entity is PurchaseReceipt or PurchaseReceiptLine
+        if (ChangeTracker.Entries().Any(e => e.Entity is PurchaseReceipt or PurchaseReceiptLine or PurchaseReceiptBin
             && (e.State is EntityState.Modified or EntityState.Deleted)))
             throw new InvalidOperationException("Posted purchase receipts are immutable.");
         foreach (var receipt in ChangeTracker.Entries<PurchaseReceipt>().Where(e => e.State == EntityState.Added).Select(e => e.Entity))
-            if (receipt.Lines.Count == 0 || receipt.Total <= 0 || receipt.Lines.Sum(l => l.Amount) != receipt.Total)
+            if (receipt.Lines.Count == 0 || receipt.Total <= 0 || receipt.Lines.Sum(l => l.Amount) != receipt.Total
+                || receipt.Lines.Any(l => l.Bins.Count == 0 || l.Bins.Sum(b => b.Quantity) != l.Quantity))
                 throw new InvalidOperationException("Receipt must contain complete lines and a positive total.");
         var changed = ChangeTracker.Entries().Where(e => e.Entity is PurchaseOrder or PurchaseOrderLine
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
@@ -85,7 +87,8 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
             var entry = Entry(order);
             var validTransition = stored.Status == order.Status || (stored.Status, order.Status) switch
             {
-                (PurchaseOrderStatus.Draft, PurchaseOrderStatus.Accepted or PurchaseOrderStatus.Rejected or PurchaseOrderStatus.Cancelled) => true,
+                (PurchaseOrderStatus.Draft, PurchaseOrderStatus.PendingApproval or PurchaseOrderStatus.Cancelled) => true,
+                (PurchaseOrderStatus.PendingApproval, PurchaseOrderStatus.Accepted or PurchaseOrderStatus.Rejected or PurchaseOrderStatus.Draft or PurchaseOrderStatus.Cancelled) => true,
                 (PurchaseOrderStatus.Rejected, PurchaseOrderStatus.Draft or PurchaseOrderStatus.Cancelled) => true,
                 (PurchaseOrderStatus.Accepted, PurchaseOrderStatus.Closed or PurchaseOrderStatus.Cancelled) => true,
                 _ => false

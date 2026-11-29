@@ -53,7 +53,7 @@ namespace DERP.Migrations.Migrations.Planning
                         });
                 });
 
-            modelBuilder.Entity("DERP.Planning.PlanningDbContext+LocationReference", b =>
+            modelBuilder.Entity("DERP.Planning.PlanningDbContext+WarehouseReference", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -61,7 +61,7 @@ namespace DERP.Migrations.Migrations.Planning
 
                     b.HasKey("Id");
 
-                    b.ToTable("locations", "locations", t =>
+                    b.ToTable("warehouses", "warehouse", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -183,9 +183,9 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
-                        .HasColumnName("location_id");
+                        .HasColumnName("warehouse_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -225,12 +225,12 @@ namespace DERP.Migrations.Migrations.Planning
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("Sequence")
                         .IsUnique();
 
-                    b.HasIndex("ItemId", "LocationId", "Sequence");
+                    b.HasIndex("ItemId", "WarehouseId", "Sequence");
 
                     b.ToTable("proposal_operations", "planning");
                 });
@@ -254,9 +254,9 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
-                        .HasColumnName("location_id");
+                        .HasColumnName("warehouse_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -274,9 +274,9 @@ namespace DERP.Migrations.Migrations.Planning
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("WarehouseId");
 
-                    b.HasIndex("ItemId", "LocationId")
+                    b.HasIndex("ItemId", "WarehouseId")
                         .IsUnique();
 
                     b.ToTable("proposal_scopes", "planning");
@@ -316,9 +316,9 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
-                        .HasColumnName("location_id");
+                        .HasColumnName("warehouse_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -357,13 +357,13 @@ namespace DERP.Migrations.Migrations.Planning
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("RefreshId");
 
                     b.HasIndex("SupersededById");
 
-                    b.HasIndex("ItemId", "LocationId", "Superseded");
+                    b.HasIndex("ItemId", "WarehouseId", "Superseded");
 
                     b.ToTable("purchase_proposals", "planning", t =>
                         {
@@ -406,9 +406,9 @@ namespace DERP.Migrations.Migrations.Planning
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Planning.PlanningDbContext+LocationReference", null)
+                    b.HasOne("DERP.Planning.PlanningDbContext+WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -421,9 +421,9 @@ namespace DERP.Migrations.Migrations.Planning
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Planning.PlanningDbContext+LocationReference", null)
+                    b.HasOne("DERP.Planning.PlanningDbContext+WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -436,9 +436,9 @@ namespace DERP.Migrations.Migrations.Planning
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Planning.PlanningDbContext+LocationReference", null)
+                    b.HasOne("DERP.Planning.PlanningDbContext+WarehouseReference", null)
                         .WithMany()
-                        .HasForeignKey("LocationId")
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

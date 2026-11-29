@@ -56,12 +56,12 @@
     <h2>Delivery defaults</h2>
     <form method="post" class="editor" autocomplete="off">
         <input asp-for="ExpectedVersion" type="hidden" />
-        <label>Default origin <select asp-for="OriginLocationId" required autocomplete="off">
-            <option value="">Choose an addressed location</option>
-            @foreach (var location in current.Locations)
-            { <option value="@location.Id" disabled="@(!location.Ready)">@location.Code · @location.Name @(!location.Ready ? "(inactive or address missing)" : "")</option> }
+        <label>Default origin <select asp-for="OriginWarehouseId" required autocomplete="off">
+            <option value="">Choose an addressed warehouse</option>
+            @foreach (var warehouse in current.Warehouses)
+            { <option value="@warehouse.Id" disabled="@(!warehouse.Ready)">@warehouse.Code · @warehouse.Name @(!warehouse.Ready ? "(inactive or address missing)" : "")</option> }
         </select></label>
-        <p><a asp-page="/MasterData/Locations/Index">Maintain location addresses</a>. Orders can override this default.</p>
+        <p><a asp-page="/Warehouse/Warehouses/Index">Maintain warehouse addresses</a>. Orders can override this default.</p>
         <label>Default carrier and service level <select asp-for="ServiceId" autocomplete="off">
             @foreach (var service in FreightCatalog.Services(current.Carriers))
             { <option value="@service.Id">@service.CarrierName · @service.Name · $@service.Amount.ToString("N2")</option> }

@@ -1,0 +1,29 @@
+@page "/warehouse/stock"
+@model DERP.Web.Pages.Warehouse.StockModel
+@{ ViewData["Title"] = "Bin stock"; }
+<h1>Bin stock</h1>
+<p>Compare physical on-hand, allocated and unallocated quantities. These current facts are advisory; every allocation and withdrawal checks availability again. Bins with movement history remain visible, including zero balances.</p>
+<p><a asp-page="/Warehouse/Allocations">Outstanding allocations</a> · <a asp-page="/Warehouse/Warehouses/Index">Warehouses</a> · <a asp-page="/OpenWork" asp-route-role="warehouse">Shipping and receiving work</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="get" autocomplete="off">
+    <label>Warehouse code <input asp-for="WarehouseCode" autocomplete="off" /></label>
+    <label>Item number <input asp-for="ItemNumber" autocomplete="off" /></label>
+    <button type="submit">Filter stock</button>
+</form>
+<table>
+    <caption>Current posted quantities by item and bin</caption>
+    <thead><tr><th scope="col">Item</th><th scope="col">Warehouse</th><th scope="col">Bin</th><th scope="col">On hand</th><th scope="col">Allocated</th><th scope="col">Unallocated</th><th scope="col">Unit</th></tr></thead>
+    <tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr><th scope="row"><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.Item</a></th>
+            <td><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@row.WarehouseId">@row.Warehouse</a></td>
+            <td><a asp-page="/Warehouse/Bins/Edit" asp-route-id="@row.BinId">@row.Bin</a></td>
+            <td>@row.OnHand.ToString("0.####")</td><td>@row.Allocated.ToString("0.####")</td><td>@row.Unallocated.ToString("0.####")</td><td>@row.Unit</td></tr>
+    }
+    </tbody>
+</table>
+<nav aria-label="Bin stock pages">
+    @if (Model.PageNumber > 1) { <a asp-route-WarehouseCode="@Model.WarehouseCode" asp-route-ItemNumber="@Model.ItemNumber" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+    @if (Model.HasNext) { <a asp-route-WarehouseCode="@Model.WarehouseCode" asp-route-ItemNumber="@Model.ItemNumber" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+</nav>

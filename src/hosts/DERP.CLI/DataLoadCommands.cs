@@ -31,7 +31,7 @@ public sealed partial class CliApp
                         {
                             valid = true, formatVersion = 1, data.Company,
                             counts = new { customers = data.Customers.Length, vendors = data.Vendors.Length, items = data.Items.Length,
-                                locations = data.Locations.Length, accounts = data.Accounts.Length,
+                                warehouses = data.Warehouses.Length, accounts = data.Accounts.Length,
                                 postingAccounts = data.PostingAccounts.Length, supplierItems = data.SupplierItems.Length }
                         }, true);
                         else new DataLoadOutput(output).Validation(data, p.GetValue(directory)!);

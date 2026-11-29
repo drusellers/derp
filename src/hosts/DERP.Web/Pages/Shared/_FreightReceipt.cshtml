@@ -1,6 +1,6 @@
 @model DERP.OrderToCash.OrderFreightHistory
 @using System.Text.Json
-@using DERP.Locations
+@using DERP.Warehouse
 @if (Model is not null && Model.Calculations.Count > 0)
 {
     <section aria-label="Simulated freight receipts">
@@ -8,7 +8,7 @@
         <p>Use your browser's Print command for a copy. These quotes are not purchased carrier services or payment receipts.</p>
         @foreach (var receipt in Model.Calculations)
         {
-            var origin = JsonSerializer.Deserialize<LocationAddressData>(receipt.OriginAddressJson)!;
+            var origin = JsonSerializer.Deserialize<WarehouseAddressData>(receipt.OriginAddressJson)!;
             var destination = JsonSerializer.Deserialize<DERP.Customers.CustomerAddressData>(receipt.DestinationAddressJson)!;
             <article id="freight-@receipt.Id">
                 <h3>@(receipt.CarrierName is { } carrier ? carrier + " · " : "")@receipt.ServiceName · @receipt.Amount.ToString("N2") @receipt.Currency — @(receipt.Id == Model.CurrentId ? "Current" : "Historical")</h3>

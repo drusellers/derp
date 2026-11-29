@@ -42,6 +42,10 @@ public sealed class DataLoader(NpgsqlDataSource source, TimeProvider clock, ICur
                     .Where(e => e.State is EntityState.Added or EntityState.Modified))
                     if (!await authorizer.IsAllowed("SetVendorFinancialSettings", entry.Entity.Id, ct))
                         throw new UnauthorizedAccessException("Vendor financial setup denied.");
+                foreach (var entry in session.Warehouses.ChangeTracker.Entries()
+                    .Where(e => e.Entity is DERP.Warehouse.WarehouseFacility or DERP.Warehouse.Bin && e.State is EntityState.Added or EntityState.Modified))
+                    if (!await authorizer.IsAllowed("MaintainWarehouse", ((DERP.Data.Entity<Guid>)entry.Entity).Id, ct))
+                        throw new UnauthorizedAccessException("Warehouse setup denied.");
                 foreach (var file in data.Files)
                     switch (file.Type)
                     {
@@ -52,7 +56,7 @@ public sealed class DataLoader(NpgsqlDataSource source, TimeProvider clock, ICur
                             await session.Vendors.SaveChangesAsync(ct);
                             await session.SaveVendorSettings(ct); break;
                         case "items": await session.Items.SaveChangesAsync(ct); break;
-                        case "locations": await session.Locations.SaveChangesAsync(ct); break;
+                        case "warehouses": await session.Warehouses.SaveChangesAsync(ct); break;
                         case "accounts": await session.Gl.SaveChangesAsync(ct); break;
                         case "postingAccounts":
                             await new DerpConfigurationStore(session.Configuration).SetManyAsync(planner.ConfigurationWrites, ct); break;

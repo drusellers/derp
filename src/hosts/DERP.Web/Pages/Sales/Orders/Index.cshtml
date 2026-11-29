@@ -1,0 +1,29 @@
+@page "/sales/orders"
+@model DERP.Web.Pages.Sales.Orders.IndexModel
+@{ ViewData["Title"] = Model.Approvals ? "Sales order approvals" : "Sales orders"; }
+<h1>@ViewData["Title"]</h1>
+<p><a asp-page="./New">New draft</a> · <a asp-page="./Index">All orders</a> · <a asp-page="./Approvals">Awaiting approval</a> · <a asp-page="/OrderToCash/Orders/Index">Full process workspaces</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="get">
+    <label>Document or party <input asp-for="Search" /></label>
+    @if (!Model.Approvals) {
+        <label>Lifecycle <select asp-for="Status" asp-items="Html.GetEnumSelectList<DERP.Sales.OrderStatus>()"><option value="">All statuses</option></select></label>
+    }
+    <label>From <input asp-for="From" type="date" /></label>
+    <label>Through <input asp-for="To" type="date" /></label>
+    <button type="submit">Search</button>
+</form>
+@if (Model.Approvals) { <p>Review the submitted content before deciding. Self-approval is allowed; the development actor is shared.</p> }
+<div class="table-scroll"><table>
+    <caption>@ViewData["Title"]</caption>
+    <thead><tr><th>Number</th><th>Party</th><th>Date</th><th>Lifecycle</th><th class="number">Total</th><th>Submitted</th></tr></thead>
+    <tbody>@foreach (var row in Model.Rows) {
+        <tr><td><a asp-page="./Details" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Partner</td><td>@row.Date.ToString("yyyy-MM-dd")</td><td>@((DERP.Sales.OrderStatus)row.Status)</td><td class="number">@row.Total.ToString("N2")</td><td>@row.SubmittedAt?.ToString("u")</td></tr>
+    }</tbody>
+</table></div>
+@if (Model.Rows.Count == 0) { <p>No matching orders.</p> }
+<nav class="pagination" aria-label="Order pages">
+    @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-Status="@Model.Status" asp-route-From="@Model.From?.ToString("yyyy-MM-dd")" asp-route-To="@Model.To?.ToString("yyyy-MM-dd")" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+    <span>Page @Model.PageNumber</span>
+    @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-Status="@Model.Status" asp-route-From="@Model.From?.ToString("yyyy-MM-dd")" asp-route-To="@Model.To?.ToString("yyyy-MM-dd")" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+</nav>

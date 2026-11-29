@@ -66,9 +66,9 @@ public static class PurchaseOrderFailure
                 "quantity" => Reason(code, operation == "PrepareVendorInvoice"
                     ? "Select received quantities that are not already reserved for an invoice."
                     : "Enter a positive quantity within the remaining ordered quantity."),
-                "locations" => Reason(code, "Choose an active receiving location.", new RecoveryAction("Review locations", "/MasterData/Locations/Index")),
-                "schedule" => Reason(code, "Choose an active receiving location and an expected date on or after the order date.",
-                    new RecoveryAction("Review locations", "/MasterData/Locations/Index")),
+                "warehouses" => Reason(code, "Choose an active receiving warehouse.", new RecoveryAction("Review warehouses", "/Warehouse/Warehouses/Index")),
+                "schedule" => Reason(code, "Choose an active receiving warehouse and an expected date on or after the order date.",
+                    new RecoveryAction("Review warehouses", "/Warehouse/Warehouses/Index")),
                 "date" => Reason(code, "Enter valid dates on or after the order date. The due date cannot precede the invoice date."),
                 "number" => Reason(code, "Enter a vendor invoice number that is not already in use."),
                 "charges" => Reason(code, "Enter nonnegative vendor freight and nonrecoverable tax with no more than two decimal places."),

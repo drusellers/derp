@@ -1,5 +1,5 @@
 using DERP.OrderToCash;
-using DERP.Locations;
+using DERP.Warehouse;
 
 namespace DERP.Accounting.Tests;
 
@@ -34,15 +34,15 @@ public sealed class FreightProviderTests
     public void Invalid_services_and_incomplete_origins_are_not_zero_cost_quotes()
     {
         Assert.Throws<ArgumentException>(() => SimulatedFreightProvider.Service("fedex"));
-        var location = new Location("Origin");
-        Assert.That(FreightOptions.Ready(location), Is.False);
-        Assert.Throws<ArgumentException>(() => location.SetAddress(new("Origin", "", null, "City", "Region", "123", "US")));
-        location.SetAddress(new(" Origin ", " 1 Example St ", null, "City", "Region", "123", "us"));
-        Assert.That(location.Address()!.CountryCode, Is.EqualTo("US"));
-        Assert.That(location.Address()!.Line1, Is.EqualTo("1 Example St"));
-        location.Deactivate();
-        Assert.Throws<ArgumentException>(() => FreightOptions.Validate(location, "three-day"));
-        location.SetAddress(null);
-        Assert.That(location.Address(), Is.Null);
+        var warehouse = new WarehouseFacility("Origin");
+        Assert.That(FreightOptions.Ready(warehouse), Is.False);
+        Assert.Throws<ArgumentException>(() => warehouse.SetAddress(new("Origin", "", null, "City", "Region", "123", "US")));
+        warehouse.SetAddress(new(" Origin ", " 1 Example St ", null, "City", "Region", "123", "us"));
+        Assert.That(warehouse.Address()!.CountryCode, Is.EqualTo("US"));
+        Assert.That(warehouse.Address()!.Line1, Is.EqualTo("1 Example St"));
+        warehouse.Deactivate();
+        Assert.Throws<ArgumentException>(() => FreightOptions.Validate(warehouse, "three-day"));
+        warehouse.SetAddress(null);
+        Assert.That(warehouse.Address(), Is.Null);
     }
 }

@@ -6,17 +6,17 @@ namespace DERP.Sales;
 public sealed class SalesLineSchedule : Entity<Guid>
 {
     private SalesLineSchedule() { }
-    internal SalesLineSchedule(Guid lineId, Guid locationId, DateOnly needDate)
+    internal SalesLineSchedule(Guid lineId, Guid warehouseId, DateOnly needDate)
     {
-        Id = lineId; SalesOrderLineId = lineId; Reschedule(locationId, needDate);
+        Id = lineId; SalesOrderLineId = lineId; Reschedule(warehouseId, needDate);
     }
     public Guid SalesOrderLineId { get; private set; }
-    public Guid LocationId { get; private set; }
+    public Guid WarehouseId { get; private set; }
     public DateOnly NeedDate { get; private set; }
-    internal void Reschedule(Guid locationId, DateOnly needDate)
+    internal void Reschedule(Guid warehouseId, DateOnly needDate)
     {
-        if (locationId == Guid.Empty || needDate == default) throw new ArgumentException("Location and need date are required.");
-        LocationId = locationId; NeedDate = needDate;
+        if (warehouseId == Guid.Empty || needDate == default) throw new ArgumentException("Warehouse and need date are required.");
+        WarehouseId = warehouseId; NeedDate = needDate;
     }
 }
 
@@ -36,28 +36,29 @@ public sealed class Shipment : Entity<Guid>
     public DateOnly ShipmentDate { get; private set; }
     public string? FreightProvider { get; private set; }
     public IReadOnlyCollection<ShipmentLine> Lines => lines.AsReadOnly();
-    internal void AddLine(Guid lineId, Guid itemId, Guid locationId, Guid movementId, decimal quantity, string description, string unit)
-        => lines.Add(new ShipmentLine(Id, lineId, itemId, locationId, movementId, quantity, description, unit));
+    internal void AddLine(Guid lineId, Guid itemId, Guid warehouseId, Guid binId, Guid movementId, decimal quantity, string description, string unit)
+        => lines.Add(new ShipmentLine(Id, lineId, itemId, warehouseId, binId, movementId, quantity, description, unit));
 }
 
 public sealed class ShipmentLine : Entity<Guid>
 {
     private ShipmentLine() { }
-    internal ShipmentLine(Guid shipmentId, Guid lineId, Guid itemId, Guid locationId, Guid movementId, decimal quantity, string description, string unit)
+    internal ShipmentLine(Guid shipmentId, Guid lineId, Guid itemId, Guid warehouseId, Guid binId, Guid movementId, decimal quantity, string description, string unit)
     {
-        if (new[] { shipmentId, lineId, itemId, locationId, movementId }.Contains(Guid.Empty)
+        if (new[] { shipmentId, lineId, itemId, warehouseId, binId, movementId }.Contains(Guid.Empty)
             || quantity <= 0 || quantity > 999999999999999.9999m || decimal.Round(quantity, 4) != quantity
             || string.IsNullOrWhiteSpace(description) || description.Length > 200
             || string.IsNullOrWhiteSpace(unit) || unit.Length > 20)
             throw new ArgumentException("Invalid shipment line or snapshots.");
         Id = Guid.NewGuid(); ShipmentId = shipmentId; SalesOrderLineId = lineId;
-        ItemId = itemId; LocationId = locationId; StockMovementId = movementId;
+        ItemId = itemId; WarehouseId = warehouseId; BinId = binId; StockMovementId = movementId;
         Quantity = quantity; Description = description; StockingUnit = unit;
     }
     public Guid ShipmentId { get; private set; }
     public Guid SalesOrderLineId { get; private set; }
     public Guid ItemId { get; private set; }
-    public Guid LocationId { get; private set; }
+    public Guid WarehouseId { get; private set; }
+    public Guid BinId { get; private set; }
     public Guid StockMovementId { get; private set; }
     public decimal Quantity { get; private set; }
     public string Description { get; private set; } = "";

@@ -36,7 +36,7 @@ public sealed partial class WebWriteTests
         {
             ["Delivery.DeliveryCommandId"] = Hidden(html, "Delivery.DeliveryCommandId"),
             ["Delivery.ShipToId"] = shipId, ["Delivery.CarrierId"] = "demo-postal", ["Delivery.ServiceId"] = "first-class",
-            ["Delivery.OriginLocationId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
+            ["Delivery.OriginWarehouseId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         })) Assert.That(await AssertRedirect(saved), Does.StartWith(path).And.EndWith("#order-delivery"));
         html = await Get(path);
         Assert.That(html, Does.Contain("Delivery and freight saved."));
@@ -73,7 +73,7 @@ public sealed partial class WebWriteTests
         {
             ["Delivery.DeliveryCommandId"] = deliveryCommand, ["Delivery.ShipToId"] = shipId,
             ["Delivery.CarrierId"] = "demo-express", ["Delivery.ServiceId"] = "first-class",
-            ["Delivery.OriginLocationId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
+            ["Delivery.OriginWarehouseId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         }))
         {
             var retry = await malformed.Content.ReadAsStringAsync();
@@ -96,7 +96,7 @@ public sealed partial class WebWriteTests
         {
             ["Delivery.DeliveryCommandId"] = Guid.NewGuid().ToString(), ["Delivery.ShipToId"] = shipId,
             ["Delivery.CarrierId"] = "demo-postal", ["Delivery.ServiceId"] = "first-class",
-            ["Delivery.OriginLocationId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
+            ["Delivery.OriginWarehouseId"] = originId, ["Delivery.PlannedShipDate"] = "2026-01-15"
         })) await AssertRedirect(saved);
         html = await Get(path);
         AssertChargeDisclosure(html, "Change delivery and freight", false);
@@ -192,9 +192,9 @@ public sealed partial class WebWriteTests
             Assert.That(Hidden(retry, "Finance.CommandId"), Is.EqualTo(commandId));
             Assert.That(Hidden(retry, "Finance.DocumentId"), Is.EqualTo(documentId));
             if (purchasing)
-                Assert.That(Hidden(OperationFormHtml(retry, "order-operation-title"), "Input.Action"), Is.EqualTo(operation));
+                Assert.That(retry, Does.Contain("/warehouse/purchase-orders/" + path.Split('/').Last()));
             else
-                Assert.That(retry, Does.Contain("Resolve the funding or credit hold").And.Not.Contain("name=\"Input.LocationCode\""));
+                Assert.That(retry, Does.Contain("Resolve the funding or credit hold").And.Not.Contain("name=\"Input.WarehouseCode\""));
         }
         var secondId = Guid.NewGuid().ToString();
         foreach (var (id, amount) in new[] { (documentId, "4"), (secondId, "6") })
@@ -259,7 +259,7 @@ public sealed partial class WebWriteTests
         {
             Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"order-workspace\"").Count, Is.EqualTo(1));
             Assert.That(html.IndexOf("id=\"order-workspace\"", StringComparison.Ordinal), Is.GreaterThan(html.IndexOf("id=\"payment-terms-title\"", StringComparison.Ordinal)));
-            Assert.That(html, Does.Not.Contain("id=\"logistics-title\"").And.Not.Contain("name=\"Input.LocationCode\""));
+            Assert.That(html, Does.Not.Contain("id=\"logistics-title\"").And.Not.Contain("name=\"Input.WarehouseCode\""));
             Assert.That(html, Does.Contain("class=\"payment-state\"").And.Contain("Prepayment required"));
             Assert.That(html, Does.Not.Contain("id=\"fulfillment-handoff-title\""));
             AssertChargeDisclosure(html, "Terms, credit and payment definitions", false);
@@ -337,17 +337,17 @@ public sealed partial class WebWriteTests
             Assert.That(html.IndexOf("id=\"order-cash-records-title\"", StringComparison.Ordinal), Is.LessThan(html.IndexOf("id=\"logistics-title\"", StringComparison.Ordinal)));
             Assert.That(html, Does.Contain("Customer receipts for this order").And.Contain("/order-to-cash/learn/customer-payments#customer-receipt"));
         }
-        Assert.That(Hidden(OperationFormHtml(html, "order-operation-title"), "Input.Action"), Is.EqualTo(operation));
+        Assert.That(html, Does.Contain("/warehouse/" + (purchasing ? "purchase-orders/" : "orders/") + path.Split('/').Last()));
         if (purchasing)
         {
             Assert.That(WebUtility.HtmlDecode(html), Does.Contain("Now put on your Warehouse hat").And.Contain("Planning → Warehouse"));
             Assert.That(WebUtility.HtmlDecode(await Get(path + "?operation=Schedule")),
                 Does.Contain("Now put on your Planning hat").And.Contain("Purchasing and payment → Planning"));
             Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "id=\"order-workspace\"").Count, Is.EqualTo(1));
-            var location = "INLINE-L-" + suffix;
-            await Master("locations", location, "Inline receiving");
-            var receivedTarget = await OrderAction(path, "Receive", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "2" });
-            Assert.That(receivedTarget, Does.EndWith("#billing-handoff"));
+            var warehouse = "INLINE-L-" + suffix;
+            await Master("warehouses", warehouse, "Inline receiving");
+            var receivedTarget = await OrderAction(path, "Receive", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "2" });
+            Assert.That(receivedTarget, Does.StartWith("/warehouse/purchase-orders/"));
             Assert.That(await Get(path), Does.Contain("Now put on your Accounts payable hat").And.Contain("Warehouse → Accounts payable"));
             var invoiceAction = await Get(path + "?operation=PrepareInvoice");
             var title = System.Text.RegularExpressions.Regex.Match(invoiceAction, "<h2 id=\"order-operation-title\"[^>]*>([^<]+)</h2>").Groups[1].Value;

@@ -8,7 +8,7 @@ When a UI references an existing business record, link to its canonical page ins
 
 Purchase proposals separate current totals, input problems, buyer exceptions and eligible vendor lead times. Incomplete inputs remain explicit even when netted shortage is zero. Sales/purchase issues link to their orders, excess line-level supply links to its owning PO, vendor options link to vendor maintenance, and proposal selections link to proposal detail. These are read-only navigation links, not implicit commands.
 
-Sales-order Logistics shows the freight provider retained on each shipment (or “Not recorded”) and links each stock movement to `/stock/movements/{id}`. The read-only movement page uses Stock's authorized history boundary and displays quantity, item/location links and retained evidence. The optional provider is captured when shipping; it does not change historical shipments or book a carrier.
+Sales-order Logistics shows the freight provider retained on each shipment (or “Not recorded”) and links each stock movement to `/stock/movements/{id}`. The read-only movement page uses Stock's authorized history boundary and displays quantity, item/warehouse links and retained evidence. The optional provider is captured when shipping; it does not change historical shipments or book a carrier.
 
 ## Sales-order progression
 
@@ -55,7 +55,7 @@ keyboard/deep-link navigation, no accidental POSTs, unique IDs and no horizontal
 ## Item overview
 
 `/master-data/items/{id}` is a read-only overview: vendor links and commercial terms,
-posted on-hand by location (including inactive locations and zero balances with movement history),
+posted on-hand by warehouse (including inactive warehouses and zero balances with movement history),
 and open demand from accepted sales-order lines less posted shipments. Missing schedules are explicit.
 Quantities use the item's stocking unit; on-hand is not reserved stock or available-to-promise.
 Vendor and demand lists are paged independently; demand totals cover all matching lines.
@@ -66,7 +66,7 @@ successful creation or editing returns to the overview.
 ## First pass
 
 - `Pages/Shared/_Layout.cshtml` owns the workspace shell, dev/test notice and skip target.
-- `Pages/Shared/_Navigation.cshtml` owns grouped destinations. Exact destinations use `aria-current="page"`; descendant forms/details use `aria-current="location"` on their parent list. Query parameters do not change navigation selection. Ledger overview is exact-only, so it does not compete with Accounts or Journals.
+- `Pages/Shared/_Navigation.cshtml` owns grouped destinations. Exact destinations use `aria-current="page"`; descendant forms/details use `aria-current="warehouse"` on their parent list. Query parameters do not change navigation selection. Ledger overview is exact-only, so it does not compete with Accounts or Journals.
 - Desktop navigation is independently scrollable and sticky; narrow viewports use a native disclosure. Both render the same partial, with only the appropriate copy displayed and exposed to accessibility APIs.
 - The home page groups tasks by business purpose instead of presenting every destination as an equally weighted card. This is navigation, not a dashboard: no invented metrics or activity.
 - `wwwroot/css/tokens.css` defines a small primitive → semantic → contextual token contract. `site.css` consumes roles for surfaces, text, actions, fields, feedback, fonts and density. Extend the contract rather than hardcoding component colors.
@@ -266,8 +266,8 @@ Draft sales-order item options show total posted on-hand, conservative available
 unreceived accepted purchase quantities and expected receipt dates. Ineligible receipts remain visible
 but are marked excluded from ATP. The selected-item summary uses the entered quantity to show current
 coverage or the earliest eligible receipt date covering it; changing quantity does not change agreed price.
-Expected receipts are not customer delivery promises. Totals span locations, and a single shipment still
-requires sufficient stock at its chosen location. Missing demand destinations show unknown ATP rather
+Expected receipts are not customer delivery promises. Totals span warehouses, and a single shipment still
+requires sufficient stock at its chosen warehouse. Missing demand destinations show unknown ATP rather
 than zero. The calculation explanation is a native disclosure; option facts remain available without JS.
 
 The picker is a native customizable HTML select (`button` / `selectedcontent`, `appearance: base-select`
@@ -497,6 +497,6 @@ The app-wide pass browser-checked the invoice’s three forms, all nine sales-or
 
 Theme tests cover early restoration, system changes before choosing, invalid saved values and unavailable storage. Browser checks additionally verify keyboard operation, actual color changes, reload/navigation persistence, the 320px header and the no-JavaScript fallback.
 
-`WorkspaceLayoutTests` covers current-location output, landing-page grouping, CSS inclusion and the skip target without database setup. The broader web suite exercises existing business operations against disposable PostgreSQL databases.
+`WorkspaceLayoutTests` covers current-warehouse output, landing-page grouping, CSS inclusion and the skip target without database setup. The broader web suite exercises existing business operations against disposable PostgreSQL databases.
 
 Browser smoke checks for the first pass covered Home, General Ledger and New journal at 320, 390, 768, 1024 and 1440 CSS pixels in light and dark modes: no page-level horizontal overflow; mobile disclosure, current destination, skip-link focus, antiforgery and hidden command ID checked. Data-heavy detail screens still warrant individual visual passes; this is a shared foundation, not a claim that every workflow has been redesigned.

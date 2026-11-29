@@ -52,9 +52,9 @@ public sealed class StatusBarTests
     [TestCase("OrderToCash", "Credit and funding", "Terms", "Credit limit", "Exposure", "Headroom", "Order funded")]
     [TestCase("OrderToCash", "Order totals", "Subtotal", "Freight", "Tax", "Total")]
     [TestCase("OrderToCash", "Sales order status", "Customer PO number")]
-    [TestCase("OrderToCash", "Logistics for line {lineNumber}", "Line", "Shipped", "Remaining", "Need date", "Location")]
+    [TestCase("OrderToCash", "Logistics for line {lineNumber}", "Line", "Shipped", "Remaining", "Need date", "Warehouse")]
     [TestCase("ProcureToPay", "Credit and funding", "Terms", "Credit limit", "Exposure", "Headroom", "Order funded")]
-    [TestCase("ProcureToPay", "Logistics for line {lineNumber}", "Line", "Received", "Reserved for invoice", "Invoiced", "Expected date", "Location")]
+    [TestCase("ProcureToPay", "Logistics for line {lineNumber}", "Line", "Received", "Reserved for invoice", "Invoiced", "Expected date", "Warehouse")]
     public void Order_fact_groups_use_labeled_shared_bars(string process, string label, params string[] facts)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

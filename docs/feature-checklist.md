@@ -162,7 +162,7 @@ This is consistency work for the existing authorizer seam, **not** a claim that 
 
 #### F11 · Deferred: setup import has no first-class browser onboarding
 
-- [ ] Implement explicit UI import initiation, designated source-copy location, validation, preview/review and authorized apply through DataLoader's existing boundary.
+- [ ] Implement explicit UI import initiation, designated source-copy warehouse, validation, preview/review and authorized apply through DataLoader's existing boundary.
 - [ ] Teach public-key matching, omitted versus null values, atomicity and retry behavior before applying.
 - [ ] Keep sample-company loading explicit; never seed/migrate as a side effect of visiting setup.
 

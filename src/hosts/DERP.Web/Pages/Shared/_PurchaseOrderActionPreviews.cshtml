@@ -1,7 +1,7 @@
 @model DERP.Web.Pages.ProcureToPay.Orders.DetailsModel
 <details class="order-operation__previews">
     <summary>Action availability and current previews</summary>
-    <p class="decision-action__help">Current facts, not approval. Input-dependent actions still need line, location, date or payment checks. Execution always rechecks.</p>
+    <p class="decision-action__help">Current facts, not approval. Input-dependent actions still need line, warehouse, date or payment checks. Execution always rechecks.</p>
     <ul class="action-availability-list">
     @foreach (var form in DERP.Web.Pages.ProcureToPay.Orders.DetailsModel.OperationForms)
     {

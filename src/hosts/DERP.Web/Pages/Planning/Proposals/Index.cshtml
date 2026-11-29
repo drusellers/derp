@@ -15,13 +15,13 @@
 <form method="get" class="proposal-filters" autocomplete="off" aria-label="Review purchase plan">
     <div class="proposal-filters__fields">
         <label>Item
-            <select asp-for="ItemNumber" asp-items="Model.Items" required>
+            <select autocomplete="off" asp-for="ItemNumber" asp-items="Model.Items" required>
                 <option value="">Select an item</option>
             </select>
         </label>
-        <label>Location
-            <select asp-for="LocationCode" asp-items="Model.Locations" required>
-                <option value="">Select a location</option>
+        <label>Warehouse
+            <select autocomplete="off" asp-for="WarehouseCode" asp-items="Model.Warehouses" required>
+                <option value="">Select a warehouse</option>
             </select>
         </label>
         <label>Planning date <input asp-for="PlanningDate" type="date" required autocomplete="off" /></label>
@@ -32,10 +32,10 @@
     </div>
     <p class="proposal-help">Review is read-only. Recommendations change only when you explicitly refresh them.</p>
 </form>
-@if (Model.Items.Count == 0 || Model.Locations.Count == 0)
+@if (Model.Items.Count == 0 || Model.Warehouses.Count == 0)
 {
-    <p class="notice">Planning needs an item and a location. Set them up in
-        <a asp-page="/MasterData/Items/Index">Items</a> and <a asp-page="/MasterData/Locations/Index">Locations</a> first.</p>
+    <p class="notice">Planning needs an item and a warehouse. Set them up in
+        <a asp-page="/MasterData/Items/Index">Items</a> and <a asp-page="/Warehouse/Warehouses/Index">Warehouses</a> first.</p>
 }
 @if (Model.OperationPreview is { } preview)
 {
@@ -138,7 +138,7 @@
         <h2 id="refresh-action-title">Refresh recommendations</h2>
         <p id="refresh-action-guidance" class="decision-action__help">Refresh supersedes uncommitted remainders, retaining old evidence and all PO links. Resolve incomplete inputs first. Preview is advisory and makes no changes; execution rechecks the graph.</p>
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="refresh-action-title" aria-describedby="refresh-action-guidance">
-            <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
+            <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="WarehouseCode" /><input type="hidden" asp-for="PlanningDate" />
             <input type="hidden" asp-for="RefreshCommandId" />
             <div class="decision-action__buttons">
                 <button asp-page-handler="PreviewRefresh">Preview refresh</button>
@@ -154,8 +154,8 @@
         <tr><td><a asp-page="Details" asp-route-id="@proposal.Id">@proposal.Id</a></td><td>@proposal.NeedDate</td><td>@proposal.Quantity</td><td>@proposal.ConvertedQuantity</td><td>@proposal.Remaining</td><td>@proposal.Superseded</td></tr>
     }
     </tbody></table></div>
-    @if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Math.Max(0, Model.Offset - 50))">Previous</a> }
-    @if (Model.Documents.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
+    @if (Model.Offset > 0) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-WarehouseCode="@Model.WarehouseCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Math.Max(0, Model.Offset - 50))">Previous</a> }
+    @if (Model.Documents.Count == 50) { <a asp-route-ItemNumber="@Model.ItemNumber" asp-route-WarehouseCode="@Model.WarehouseCode" asp-route-PlanningDate="@Model.PlanningDate.ToString("yyyy-MM-dd")" asp-route-IncludeSuperseded="@Model.IncludeSuperseded" asp-route-Offset="@(Model.Offset + 50)">Next</a> }
     @if (Model.Rows.Count > 0)
     {
         <section class="decision-action" aria-labelledby="convert-action-title">
@@ -163,11 +163,11 @@
         <h2 id="convert-action-title">Convert buyer selections</h2>
         <p id="convert-action-guidance" class="decision-action__help">Select compatible recommendations for one vendor. Supplier prices prefill agreed costs; buyer overrides are allowed. Item selling price is never used. Quantities may be partial.</p>
         <form method="post" class="decision-action__form" autocomplete="off" aria-labelledby="convert-action-title" aria-describedby="convert-action-guidance">
-            <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="LocationCode" /><input type="hidden" asp-for="PlanningDate" />
+            <input type="hidden" asp-for="ItemNumber" /><input type="hidden" asp-for="WarehouseCode" /><input type="hidden" asp-for="PlanningDate" />
             <input type="hidden" asp-for="ConvertCommandId" /><input type="hidden" asp-for="Offset" />
             <div class="decision-action__fields">
             <label>Vendor
-                <select asp-for="VendorNumber" asp-items="Model.Vendors" data-supplier-price-selector>
+                <select autocomplete="off" asp-for="VendorNumber" asp-items="Model.Vendors" data-supplier-price-selector>
                     <option value="">Select a vendor</option>
                 </select>
             </label>

@@ -19,8 +19,8 @@ public sealed class InventoryPlanningRowTests
     {
         Assert.That(Row().CanRefresh,Is.True);
         Assert.That((Row() with { IsComplete=false }).CanRefresh,Is.False);
-        Assert.That((Row() with { LocationActive=false,Demand=2 }).HasException,Is.True);
-        Assert.That((Row() with { LocationActive=false }).CanRefresh,Is.False);
+        Assert.That((Row() with { WarehouseActive=false,Demand=2 }).HasException,Is.True);
+        Assert.That((Row() with { WarehouseActive=false }).CanRefresh,Is.False);
         Assert.That((Row() with { Exceptions=[new("ExcessBuyingIntent",Guid.NewGuid(),2,"Review intent")] }).HasException,Is.True);
     }
     [Test]
@@ -30,7 +30,7 @@ public sealed class InventoryPlanningRowTests
         Assert.Throws<ArgumentException>(()=>BulkProposalRefresh.Validate([]));
         Assert.Throws<ArgumentException>(()=>BulkProposalRefresh.Validate([first,first with { CommandId=Guid.NewGuid() }]));
         Assert.Throws<ArgumentException>(()=>BulkProposalRefresh.Validate([first,first with { ItemId=Guid.NewGuid() }]));
-        Assert.Throws<ArgumentException>(()=>BulkProposalRefresh.Validate([first with { LocationId=Guid.Empty }]));
+        Assert.Throws<ArgumentException>(()=>BulkProposalRefresh.Validate([first with { WarehouseId=Guid.Empty }]));
         Assert.Throws<ArgumentException>(()=>BulkProposalRefresh.Validate(Enumerable.Range(0,101).Select(_=>first with { CommandId=Guid.NewGuid(),ItemId=Guid.NewGuid() }).ToArray()));
     }
 }

@@ -16,8 +16,8 @@
         @if (Model.ItemLabel is { } item) { <a asp-page="/MasterData/Items/Details" asp-route-id="@p.ItemId">@item</a> }
         else { <span>Item unavailable</span> }
         <span> at </span>
-        @if (Model.LocationLabel is { } location) { <a asp-page="/MasterData/Locations/Edit" asp-route-id="@p.LocationId">@location</a> }
-        else { <span>Location unavailable</span> }
+        @if (Model.WarehouseLabel is { } warehouse) { <a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@p.WarehouseId">@warehouse</a> }
+        else { <span>Warehouse unavailable</span> }
     </p>
     <partial name="_StatusBar" model='new StatusBar("Proposal facts",
         new("Recommendation", status, true), new("Need date", p.NeedDate.ToString("dd MMM yyyy")),
@@ -37,7 +37,7 @@
         {
             <p>Review current demand in the workspace, then select a vendor, quantity and agreed cost to create a draft purchase order. Conversion rechecks current facts; this recommendation is not approval to buy.</p>
         }
-        <a asp-page="Index" asp-route-ItemNumber="@Model.ItemNumber" asp-route-LocationCode="@Model.LocationCode">Review purchase planning workspace →</a>
+        <a asp-page="Index" asp-route-ItemNumber="@Model.ItemNumber" asp-route-WarehouseCode="@Model.WarehouseCode">Review purchase planning workspace →</a>
     </section>
     <div class="planning-review">
         <section class="planning-section" aria-labelledby="proposal-demand">
@@ -106,7 +106,7 @@
     </section>
     <details class="proposal-diagnostics"><summary>Proposal identifiers and original planning evidence</summary>
         <dl><dt>Proposal ID</dt><dd><code>@p.Id</code></dd><dt>Item ID</dt><dd><code>@p.ItemId</code></dd>
-            <dt>Location ID</dt><dd><code>@p.LocationId</code></dd><dt>Version</dt><dd><code>@p.Version</code></dd></dl>
+            <dt>Warehouse ID</dt><dd><code>@p.WarehouseId</code></dd><dt>Version</dt><dd><code>@p.Version</code></dd></dl>
         <p class="proposal-help">Original planning evidence is retained unchanged, even after later refreshes.</p>
         <pre>@p.EvidenceJson</pre>
     </details>

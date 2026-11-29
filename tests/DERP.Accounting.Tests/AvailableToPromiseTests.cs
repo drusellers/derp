@@ -13,7 +13,7 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Atp_nets_unreceived_purchases_and_unshipped_demand_without_reserving_stock()
     {
-        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, location.Id, Date.AddDays(2));
+        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, warehouse.Id, Date.AddDays(2));
         await Receive(4);
         var demand = await Demand(3);
         var count = await Po.Operations.CountAsync();
@@ -28,7 +28,7 @@ public sealed partial class PurchasingAccountingTests
             Assert.That(result.Dates.Last().Quantity, Is.EqualTo(7));
         });
         Assert.That(await Po.Operations.CountAsync(), Is.EqualTo(count));
-        await demand.Workflow.ShipOrder(Guid.NewGuid(), demand.OrderId, Date, [new(demand.LineId, location.Id, 2)]);
+        await demand.Workflow.AllocateAndShipOrder(Guid.NewGuid(), demand.OrderId, Date, [new(demand.LineId, warehouse.DefaultBinId, 2)]);
         var after = (await Atp().Read([item.Id]))[item.Id];
         Assert.That(after.OnHand, Is.EqualTo(2));
         Assert.That(after.Demand, Is.EqualTo(1));
@@ -56,7 +56,7 @@ public sealed partial class PurchasingAccountingTests
     public async Task Atp_excludes_overdue_receipts_and_never_calls_expected_today_stock_on_hand(int days)
     {
         // Advance the inquiry clock, not the commercial order date, to test an overdue receipt.
-        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, location.Id, Date.AddDays(Math.Max(0, days)));
+        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, warehouse.Id, Date.AddDays(Math.Max(0, days)));
         var inquiry = new AvailableToPromiseInquiry(source, days < 0 ? new NextDayPromiseClock() : new FixedTime(), new Allow());
         var result = (await inquiry.Read([item.Id]))[item.Id];
         Assert.That(result.AvailableNow, Is.Zero);
@@ -73,11 +73,11 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Atp_reports_inactive_stock_but_does_not_offer_it_or_incoming_receipts()
     {
-        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, location.Id, Date.AddDays(2));
+        await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, warehouse.Id, Date.AddDays(2));
         await new StockOperations(source, new Actor("atp-test"), new FixedTime(), new Allow())
-            .Receive(Guid.NewGuid(), item.Id, location.Id, 5, Date, "Inventory");
-        location.Deactivate();
-        await contexts.OfType<DERP.Locations.LocationsDbContext>().Single().SaveChangesAsync();
+            .Receive(Guid.NewGuid(), item.Id, warehouse.DefaultBinId, 5, Date, "Inventory");
+        warehouse.Deactivate();
+        await contexts.OfType<DERP.Warehouse.WarehouseDbContext>().Single().SaveChangesAsync();
         var result = (await Atp().Read([item.Id]))[item.Id];
         Assert.That(result.OnHand, Is.EqualTo(5));
         Assert.That(result.AvailableNow, Is.Zero);

@@ -7,6 +7,19 @@ const { items } = JSON.parse(readFileSync(new URL('data/items.json', import.meta
 const value = (command, flag) => command[command.indexOf(flag) + 1];
 const addresses = JSON.parse(readFileSync(new URL('customer-addresses.json', import.meta.url), 'utf8'));
 
+test('one warehouse contains active receiving, picking, packing and overflow bins', () => {
+    const { items: warehouses } = JSON.parse(readFileSync(new URL('data/warehouses.json', import.meta.url), 'utf8'));
+    assert.equal(warehouses.length, 1);
+    const [warehouse] = warehouses;
+    assert.equal(warehouse.code, 'MAIN');
+    assert.equal(warehouse.isActive, true);
+    assert.equal(warehouse.defaultBin, 'DEFAULT');
+    assert.deepEqual(warehouse.bins.map(bin => bin.code), ['DEFAULT', 'RECEIVING', 'A-01', 'PACKING', 'OVERFLOW']);
+    assert.ok(warehouse.bins.every(bin => bin.isActive));
+    assert.equal(new Set(warehouse.bins.map(bin => bin.code)).size, warehouse.bins.length);
+    assert.ok(warehouse.bins.some(bin => bin.code === warehouse.defaultBin));
+});
+
 test('three named customers have PREPAY, zero credit and demo address coverage', () => {
     const { items: customers } = JSON.parse(readFileSync(new URL('data/customers.json', import.meta.url), 'utf8'));
     assert.deepEqual(customers.map(c => c.name), ['Jeff Vanlandingham', 'Rebecca Jackson', 'Charlie Copa']);
@@ -72,7 +85,8 @@ test('loads setup before 50 of every design/color/size at MAIN', () => {
     for (const command of receipts) {
         assert.deepEqual(command.slice(0, 2), ['stock', 'receive']);
         assert.equal(value(command, '--quantity'), '50');
-        assert.equal(value(command, '--location'), 'MAIN');
+        assert.equal(value(command, '--warehouse'), 'MAIN');
+        assert.ok(!command.includes('--location'));
         assert.equal(value(command, '--actor'), 'v23-starter');
         assert.equal(value(command, '--date'), '2026-01-01');
         assert.match(value(command, '--id'), /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);

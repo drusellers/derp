@@ -37,17 +37,17 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Open_work_follows_partial_receiving_shipping_billing_and_both_sides_of_settlement()
     {
-        const string customer = "OW-FLOW-C", vendor = "OW-FLOW-V", item = "OW-FLOW-I", location = "OW-FLOW-L";
+        const string customer = "OW-FLOW-C", vendor = "OW-FLOW-V", item = "OW-FLOW-I", warehouse = "OW-FLOW-L";
         await Master("customers", customer, "Open work customer");
         await Master("vendors", vendor, "Open work vendor");
         await Master("items", item, "Open work item");
-        await Master("locations", location, "Open work location");
+        await Master("warehouses", warehouse, "Open work warehouse");
         await Supplier(vendor, item, "10");
         Guid Id(string path) => Guid.Parse(path.Split('/').Last());
         var purchase = await Create("/procure-to-pay/orders/new", new() { ["Input.PartnerNumber"] = vendor, ["Input.Date"] = "2026-01-15" });
         await OrderAction(purchase, "AddLine", new() { ["Input.ItemNumber"] = item, ["Input.Quantity"] = "2", ["Input.Price"] = "10" });
         await OrderAction(purchase, "Submit");
-        await OrderAction(purchase, "Schedule", new() { ["Input.LocationCode"] = location });
+        await OrderAction(purchase, "Schedule", new() { ["Input.WarehouseCode"] = warehouse });
         var payment = await Create("/procure-to-pay/payments/new", new()
         {
             ["Input.PartnerNumber"] = vendor, ["Input.Date"] = "2026-01-15", ["Input.Amount"] = "20", ["Input.Reference"] = "Open work payment"
@@ -58,12 +58,12 @@ public sealed partial class WebWriteTests
         Assert.That(await FindWork("payables", "unapplied-cash", Id(payment)), Is.Not.Null);
         await OrderAction(purchase, "AssignPayment", new() { ["Input.PaymentId"] = Id(payment).ToString(), ["Input.PaymentMethod"] = "CreditCard" });
         Assert.That(await FindWork("warehouse", "receiving", Id(purchase)), Is.Not.Null);
-        await OrderAction(purchase, "Receive", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        await OrderAction(purchase, "Receive", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1" });
         Assert.That(await FindWork("warehouse", "receiving", Id(purchase)), Is.Not.Null);
         Assert.That(await FindWork("payables", "billing", Id(purchase)), Is.Not.Null);
         var vendorInvoice = await OrderAction(purchase, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "OW-PARTIAL-1" });
         Assert.That(await FindWork("payables", "billing", Id(purchase)), Is.Null, "Draft bill reserves only received quantities");
-        await OrderAction(purchase, "Receive", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        await OrderAction(purchase, "Receive", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1" });
         Assert.That(await FindWork("warehouse", "receiving", Id(purchase)), Is.Null);
         Assert.That(await FindWork("payables", "billing", Id(purchase)), Is.Not.Null, "Later receipt becomes billable independently");
         await InvoiceAction(vendorInvoice, "Post");
@@ -91,10 +91,10 @@ public sealed partial class WebWriteTests
         await PostFund(receipt);
         await OrderAction(sale, "AssignPayment", new() { ["Input.PaymentId"] = Id(receipt).ToString(), ["Input.PaymentMethod"] = "CreditCard" });
         Assert.That((await FindWork("warehouse", "shipping", Id(sale)))!.Reason, Does.Contain("Schedule needed"));
-        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = location });
-        await OrderAction(sale, "Ship", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = warehouse });
+        await OrderAction(sale, "Ship", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1" });
         Assert.That(await FindWork("warehouse", "shipping", Id(sale)), Is.Not.Null);
-        await OrderAction(sale, "Ship", new() { ["Input.LocationCode"] = location, ["Input.Quantity"] = "1" });
+        await OrderAction(sale, "Ship", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1" });
         Assert.That(await FindWork("warehouse", "shipping", Id(sale)), Is.Null);
         Assert.That(await FindWork("planning", "demand-schedules", Id(sale)), Is.Null, "Fully shipped lines leave planning, even with a past schedule");
         var invoice = await OrderAction(sale, "PrepareInvoice");
@@ -136,9 +136,10 @@ public sealed partial class WebWriteTests
             s.AddSingleton<IOperationAuthorizer>(new WorkReadAccess(deniedId))));
         using var restrictedScope = restricted.Services.CreateScope();
         var result = await restrictedScope.ServiceProvider.GetRequiredService<OpenWorkQuery>().Load("sales", new QueryCollection(), CancellationToken.None);
-        Assert.That(result.Single().Unavailable, Is.True);
-        Assert.That(result.Single().Count, Is.Null);
-        Assert.That(result.Single().Rows, Is.Empty);
+        var unavailable = result.Single(section => section.Id == "draft-orders");
+        Assert.That(unavailable.Unavailable, Is.True);
+        Assert.That(unavailable.Count, Is.Null);
+        Assert.That(unavailable.Rows, Is.Empty);
         using var restrictedClient = restricted.CreateClient();
         var deniedHtml = await restrictedClient.GetStringAsync("/open-work?role=sales");
         Assert.That(deniedHtml, Does.Contain("Work unavailable.").And.Not.Contain("matching documents"));
@@ -170,16 +171,16 @@ public sealed partial class WebWriteTests
     {
         await Master("customers", "OW-DATE-C", "Date boundary customer");
         await Master("items", "OW-DATE-I", "Date boundary item");
-        await Master("locations", "OW-DATE-L", "Date boundary location");
+        await Master("warehouses", "OW-DATE-L", "Date boundary warehouse");
         var sale = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = "OW-DATE-C", ["Input.Date"] = "2026-01-15" });
         var id = Guid.Parse(sale.Split('/').Last());
-        await OrderAction(sale, "Submit"); // Empty orders are retained as rejected, not deleted.
-        Assert.That((await FindWork("sales", "draft-orders", id))!.Link.Operation, Is.EqualTo("Revise"));
-        await OrderAction(sale, "Revise");
+        using (var blocked = await Post(sale, new() { ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.Action"] = "Submit" }))
+            Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.OK)); // Empty orders remain Draft, not human-rejected.
+        Assert.That((await FindWork("sales", "draft-orders", id))!.Link.Operation, Is.EqualTo("Submit"));
         for (var line = 0; line < 2; line++)
             await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "OW-DATE-I", ["Input.Quantity"] = "2", ["Input.Price"] = "10" });
         await OrderAction(sale, "Submit");
-        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = "OW-DATE-L", ["Input.Date"] = "2026-01-15" });
+        await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = "OW-DATE-L", ["Input.Date"] = "2026-01-15" });
         using var scope = factory.Services.CreateScope();
         OpenWorkQuery At(DateOnly date) => new(
             scope.ServiceProvider.GetRequiredService<NpgsqlDataSource>(),
@@ -187,7 +188,7 @@ public sealed partial class WebWriteTests
             scope.ServiceProvider.GetRequiredService<DERP.Planning.PurchaseProposalOperations>(),
             scope.ServiceProvider.GetRequiredService<DERP.FunctionalDesign.FunctionalDesignOperations>(),
             scope.ServiceProvider.GetRequiredService<DERP.Inventory.InventoryDbContext>(),
-            scope.ServiceProvider.GetRequiredService<DERP.Locations.LocationsDbContext>());
+            scope.ServiceProvider.GetRequiredService<DERP.Warehouse.WarehouseDbContext>());
         async Task<WorkRow[]> Rows(OpenWorkQuery query, string role, string queue)
         {
             var found = new List<WorkRow>();
@@ -240,23 +241,23 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Open_work_renders_saved_proposal_links_and_preserves_other_section_pages()
     {
-        const string item = "OW-PROP-I", location = "OW-PROP-L", vendor = "OW-PROP-V", customer = "OW-PROP-C";
+        const string item = "OW-PROP-I", warehouse = "OW-PROP-L", vendor = "OW-PROP-V", customer = "OW-PROP-C";
         var itemPath = await Master("items", item, "Work proposal item");
-        var locationPath = await Master("locations", location, "Work proposal location");
+        var locationPath = await Master("warehouses", warehouse, "Work proposal warehouse");
         await Master("vendors", vendor, "Work proposal vendor");
         await Master("customers", customer, "Work proposal customer");
         await Supplier(vendor, item, "5");
         var sale = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = customer, ["Input.Date"] = "2026-01-15" });
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = item, ["Input.Quantity"] = "8", ["Input.Price"] = "10" });
         await OrderAction(sale, "Submit");
-        await OrderAction(sale, "Schedule", new() { ["Input.LocationCode"] = location });
+        await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = warehouse });
         Guid Id(string path) => Guid.Parse(System.Text.RegularExpressions.Regex.Match(path, @"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}").Value);
         using var scope = factory.Services.CreateScope();
         var proposals = scope.ServiceProvider.GetRequiredService<DERP.Planning.PurchaseProposalOperations>();
         var request = new DERP.Planning.ProposalRefresh(Guid.NewGuid(), Id(itemPath), Id(locationPath), new DateOnly(2026, 1, 15));
         var proposalId = (await proposals.Refresh(request)).ProposalIds.Single();
         var html = await Get("/open-work?role=purchasing");
-        Assert.That(WebUtility.HtmlDecode(html), Does.Contain(item + " · Work proposal item").And.Contain(location + " · Work proposal location"));
+        Assert.That(WebUtility.HtmlDecode(html), Does.Contain(item + " · Work proposal item").And.Contain(warehouse + " · Work proposal warehouse"));
         Assert.That(html, Does.Contain("href=\"/planning/proposals/" + proposalId + "\""));
         var refreshed = await proposals.Refresh(request with { CommandId = Guid.NewGuid() });
         Assert.That(await FindWork("purchasing", "proposals", proposalId), Is.Null);

@@ -7,7 +7,7 @@ using DERP.Tax;
 
 namespace DERP.FunctionalDesign;
 
-public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null, bool AddressComplete = false, string? AddressFingerprint = null);
+public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null, bool AddressComplete = false, string? AddressFingerprint = null, Guid? WarehouseId = null, Guid? DefaultBinId = null);
 public sealed record DesignFacts(string Database, IReadOnlyList<ConfigurationEntry> Configuration, IReadOnlyList<DesignReference> References, IReadOnlyList<string> UsedArAccounts, string Server = "")
 {
     public IReadOnlyDictionary<string, IReadOnlyList<string>> UsedPurchaseControls { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
@@ -40,7 +40,7 @@ public static class DesignBindings
         "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
-        "erp-roles-and-contacts" or "accounting-periods" => [],
+        "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -50,9 +50,11 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "accounting-calendar" or "accounting-year" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "warehouse-facility" or "warehouse-default-bin" => kind == "reference",
+        "warehouse-allocation-policy" or "warehouse-receiving-policy" => kind == "single",
         "accounting-calendar" => kind == "single", "accounting-year" => kind == "text",
         "freight-catalog" => kind == "json", "freight-catalog-default" => kind == "text",
         "freight-provider" or "freight-service" => kind == "single",
@@ -123,6 +125,35 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "warehouse-facility":
+                    var facility = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == answer.Value.GetString());
+                    var ownedDefault = facility is null ? null : facts.References.SingleOrDefault(r => r.Kind == "warehouse-bin" && r.Id == facility.DefaultBinId && r.WarehouseId == facility.Id);
+                    items.Add(new(q.Id, facility is { IsActive: true } && ownedDefault is { IsActive: true } ? "ready" : "blocked",
+                        facility is { IsActive: true } && ownedDefault is { IsActive: true }
+                            ? "Active warehouse and active owned default bin exist. No master records or defaults will be changed."
+                            : "Create/activate the warehouse and its owned default bin, then refresh the plan.",
+                        null, facility is null ? "/warehouse/warehouses" : $"/warehouse/warehouses/{facility.Id}/bins"));
+                    break;
+                case "warehouse-default-bin":
+                    var facilityQuestion = definition.Questions.Single(p => p.Binding == "warehouse-facility");
+                    var selectedCode = answers.TryGetValue(facilityQuestion.Id, out var selectedAnswer) ? selectedAnswer.Value.GetString() : null;
+                    var selectedFacility = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == selectedCode);
+                    var selectedBin = facts.References.SingleOrDefault(r => r.Kind == "warehouse-bin" && r.Number == answer.Value.GetString());
+                    var defaultReady = selectedFacility is { IsActive: true } && selectedBin is { IsActive: true }
+                        && selectedBin.WarehouseId == selectedFacility.Id && selectedBin.Id == selectedFacility.DefaultBinId;
+                    items.Add(new(q.Id, defaultReady ? "ready" : "blocked", defaultReady
+                        ? "The selected bin is the active owned default. Applying this review does not move stock or change that default."
+                        : "Choose the selected warehouse's actual active default bin as WAREHOUSE/BIN. Change the default in bin maintenance, not in this interview.",
+                        null, selectedFacility is null ? "/warehouse/warehouses" : $"/warehouse/warehouses/{selectedFacility.Id}/bins"));
+                    break;
+                case "warehouse-allocation-policy":
+                    items.Add(new(q.Id, answer.Value.GetString() == "manual" ? "decision" : "blocked",
+                        "Only manual bin allocation is implemented. Shipments consume grants; cancellation and warehouse changes require explicit release. No policy switch is written."));
+                    break;
+                case "warehouse-receiving-policy":
+                    items.Add(new(q.Id, answer.Value.GetString() == "direct-bins" ? "decision" : "blocked",
+                        "Only direct receiving into storage bins is implemented. Split bins retain one commercial receipt line and accrual extension. No putaway tasks or settings are created."));
+                    break;
                 case "accounting-calendar":
                     items.Add(new(q.Id, answer.Value.GetString() == "calendar-months" ? "decision" : "blocked",
                         "Only January–December with twelve calendar months is supported. This records intent, not a configuration override."));
@@ -160,11 +191,11 @@ public static class DesignBindings
                         "Only simulated fixed freight is installed. FedEx, USPS and UPS are future intentions, not activated adapters. No provider key is written."));
                     break;
                 case "freight-origin":
-                    var origin = facts.References.SingleOrDefault(r => r.Kind == "location" && r.Number == answer.Value.GetString());
+                    var origin = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == answer.Value.GetString());
                     if (origin is { IsActive: true, AddressComplete: true })
                         Change(q, DERP.OrderToCash.FreightOptions.OriginKey, origin.Id.ToString());
-                    else items.Add(new(q.Id, "blocked", "Choose an active location with a complete postal address. Maintain the location, then refresh this plan.",
-                        DERP.OrderToCash.FreightOptions.OriginKey, origin is null ? "/master-data/locations" : $"/master-data/locations/{origin.Id}"));
+                    else items.Add(new(q.Id, "blocked", "Choose an active warehouse with a complete postal address. Maintain the warehouse, then refresh this plan.",
+                        DERP.OrderToCash.FreightOptions.OriginKey, origin is null ? "/warehouse/warehouses" : $"/warehouse/warehouses/{origin.Id}"));
                     break;
                 case "freight-service":
                     try
@@ -245,7 +276,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

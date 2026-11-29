@@ -1,6 +1,6 @@
 using DERP.Abstractions;
 using DERP.Customers;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.OrderToCash;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,12 +8,12 @@ namespace DERP.FunctionalDesign.Tests;
 
 public sealed partial class FunctionalDesignOperationsTests
 {
-    private async Task<(DesignCommandResult Interview, Location Origin)> FreightInterview()
+    private async Task<(DesignCommandResult Interview, WarehouseFacility Origin)> FreightInterview()
     {
-        var locations = contexts.OfType<LocationsDbContext>().Single();
-        var origin = new Location("MAIN", "Origin");
+        var warehouses = contexts.OfType<WarehouseDbContext>().Single();
+        var origin = new WarehouseFacility("MAIN", "Origin");
         origin.SetAddress(new("Warehouse", "100 Example Lane", null, "Austin", "TX", "78701", "US"));
-        locations.Add(origin); await locations.SaveChangesAsync();
+        warehouses.Add(origin); await warehouses.SaveChangesAsync();
         var customers = contexts.OfType<CustomersDbContext>().Single();
         var customer = new Customer("C1", "Receiver");
         customers.Add(customer); await customers.SaveChangesAsync();
@@ -32,7 +32,7 @@ public sealed partial class FunctionalDesignOperationsTests
     private FreightSettingsOperations FreightSettings(string? deny = null) => new(source, TimeProvider.System, new Actor(), new Access(deny));
 
     [Test]
-    public async Task Freight_FDD_and_direct_settings_fence_each_other_and_location_edits()
+    public async Task Freight_FDD_and_direct_settings_fence_each_other_and_warehouse_edits()
     {
         var (interview, origin) = await FreightInterview();
         var before = await FreightSettings().Read("Development");
@@ -49,11 +49,11 @@ public sealed partial class FunctionalDesignOperationsTests
         Assert.That(configured.Service.Value, Is.EqualTo("three-day"));
         var again = await Service().Preview(interview.SessionId);
         origin.SetAddress(new("Warehouse", "200 Changed Lane", null, "Austin", "TX", "78701", "US"));
-        await contexts.OfType<LocationsDbContext>().Single().SaveChangesAsync();
+        await contexts.OfType<WarehouseDbContext>().Single().SaveChangesAsync();
         Assert.ThrowsAsync<OperationBlockedException>(() => Service().Apply(interview.SessionId, ApplyRequest(again)));
         Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => FreightSettings().Save("Development", new(configured.Version, origin.Id, "one-day")));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => FreightSettings("ReadLocation").Read("Development"));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ReadLocation").Preview(interview.SessionId));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => FreightSettings("ReadWarehouse").Read("Development"));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ReadWarehouse").Preview(interview.SessionId));
     }
 
     [Test]
@@ -71,7 +71,7 @@ public sealed partial class FunctionalDesignOperationsTests
         var snapshot = await settings.Read("Development");
         Assert.ThrowsAsync<ArgumentException>(() => settings.Save("Development", new(snapshot.Version, origin.Id, "ups")));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => FreightSettings("WriteConfiguration").Save("Development", new(snapshot.Version, origin.Id, "one-day")));
-        origin.SetAddress(null); await contexts.OfType<LocationsDbContext>().Single().SaveChangesAsync();
+        origin.SetAddress(null); await contexts.OfType<WarehouseDbContext>().Single().SaveChangesAsync();
         var missing = await settings.Read("Development");
         Assert.ThrowsAsync<ArgumentException>(() => settings.Save("Development", new(missing.Version, origin.Id, "three-day")));
     }

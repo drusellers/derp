@@ -80,13 +80,14 @@ public sealed partial class PurchasingAccounting
     {
         await Require("ReadPurchaseOrder",orderId,ct);
         var order = await InspectOrder(s,orderId,ct);
-        var receipts = await s.Purchasing.Receipts.Where(r => r.PurchaseOrderId == orderId).Include(r => r.Lines).OrderBy(r => r.Number).ToListAsync(ct);
+        var receipts = await s.Purchasing.Receipts.Where(r => r.PurchaseOrderId == orderId).Include(r => r.Lines).ThenInclude(l => l.Bins).OrderBy(r => r.Number).ToListAsync(ct);
         foreach (var receipt in receipts)
         {
             await Require("ReadPurchaseReceipt",receipt.Id,ct);
             foreach (var line in receipt.Lines)
             {
-                await Require("ReadStock",line.ItemId,ct); await Require("ReadStock",line.LocationId,ct);
+                await Require("ReadStock",line.ItemId,ct); await Require("ReadStock",line.WarehouseId,ct);
+                foreach (var bin in line.Bins) await Require("ReadStock", bin.BinId, ct);
             }
         }
         var invoices = await s.Payables.Invoices.Where(i => i.PurchaseOrderId == orderId).Include(i => i.Lines).OrderBy(i => i.Number).ToListAsync(ct);

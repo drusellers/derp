@@ -10,11 +10,11 @@ public sealed partial class CliApp
         var options = new PurchasingCliOptions();
         options.AddTo(group);
         var item = Required("--item", "Item public number.");
-        var location = Required("--location", "Location public code.");
+        var warehouse = Required("--warehouse", "Warehouse public code.");
         var date = Required("--date", "Planning date yyyy-MM-dd; not a historical as-of date.");
-        var preview = new Command("shortages", "Read a current snapshot; inspect isComplete and issues before acting.") { item, location, date };
+        var preview = new Command("shortages", "Read a current snapshot; inspect isComplete and issues before acting.") { item, warehouse, date };
         BindPurchasing(preview, options, false, async (s, p, ct) => new(await s.Planning.PreviewShortages(
-            await s.Item(p.GetValue(item)!, ct), await s.Location(p.GetValue(location)!, ct), Date(p.GetValue(date)!), ct)));
+            await s.Item(p.GetValue(item)!, ct), await s.WarehouseFacility(p.GetValue(warehouse)!, ct), Date(p.GetValue(date)!), ct)));
         group.Subcommands.Add(preview);
         AddInventoryPlanning(group, options);
         AddPurchaseProposals(group, options);
@@ -28,19 +28,19 @@ public sealed partial class CliApp
             var id = new Argument<Guid>("order-id");
             var commandId = CallerId("--command-id");
             var line = CallerId("--line");
-            var location = Required("--location", "Location public code.");
+            var warehouse = Required("--warehouse", "Warehouse public code.");
             var date = Required("--expected-date", "Expected receipt date yyyy-MM-dd.");
             var command = new Command(preview ? "preview-schedule" : "schedule",
-                "Maintain delivery expectations separately from commercial terms; no reservation.") { id, line, location, date };
+                "Maintain delivery expectations separately from commercial terms; no reservation.") { id, line, warehouse, date };
             if (!preview) command.Options.Add(commandId);
             BindPurchasing(command, options, !preview, async (s, p, ct) =>
             {
                 var orderId = Nonempty(p.GetValue(id));
                 var lineId = Nonempty(p.GetValue(line));
-                var locationId = await s.Location(p.GetValue(location)!, ct);
+                var warehouseId = await s.WarehouseFacility(p.GetValue(warehouse)!, ct);
                 var expected = Date(p.GetValue(date)!);
-                return preview ? PreviewResult(await s.Workflow.ExplainPurchaseOrderLineSchedule(orderId, lineId, locationId, expected, ct))
-                    : new(await s.Workflow.SchedulePurchaseOrderLine(Nonempty(p.GetValue(commandId)), orderId, lineId, locationId, expected, ct));
+                return preview ? PreviewResult(await s.Workflow.ExplainPurchaseOrderLineSchedule(orderId, lineId, warehouseId, expected, ct))
+                    : new(await s.Workflow.SchedulePurchaseOrderLine(Nonempty(p.GetValue(commandId)), orderId, lineId, warehouseId, expected, ct));
             });
             orders.Subcommands.Add(command);
         }

@@ -1,0 +1,25 @@
+@page "/warehouse/allocations"
+@model DERP.Web.Pages.Warehouse.AllocationsModel
+@{ ViewData["Title"] = "Outstanding allocations"; }
+<h1>Outstanding allocations</h1>
+<p>Allocated stock is reserved for a sales line, not yet shipped. Open the order's warehouse work to ship or explicitly release its allocations.</p>
+<p><a asp-page="/Warehouse/Stock">Bin stock</a> · <a asp-page="/OpenWork" asp-route-role="warehouse">Shipping and receiving work</a></p>
+<div asp-validation-summary="All" role="alert"></div>
+<table>
+    <caption>Outstanding physical bin allocations</caption>
+    <thead><tr><th scope="col">Sales order</th><th scope="col">Item</th><th scope="col">Bin</th><th scope="col">Allocated quantity</th><th scope="col">Work</th></tr></thead>
+    <tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr><th scope="row"><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@row.OrderId">@row.OrderNumber</a></th>
+            <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.Item</a></td>
+            <td><a asp-page="/Warehouse/Bins/Edit" asp-route-id="@row.BinId">@row.Bin</a></td>
+            <td>@row.Quantity.ToString("0.####")</td>
+            <td><a asp-page="/Warehouse/Fulfill" asp-route-id="@row.OrderId">Allocate, ship or release · @row.OrderNumber</a></td></tr>
+    }
+    </tbody>
+</table>
+<nav aria-label="Allocation pages">
+    @if (Model.PageNumber > 1) { <a asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
+    @if (Model.HasNext) { <a asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
+</nav>

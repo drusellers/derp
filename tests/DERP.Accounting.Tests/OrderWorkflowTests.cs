@@ -105,30 +105,31 @@ public sealed partial class SalesAccountingTests
     }
 
     [Test]
-    public async Task Rejection_revision_and_acceptance_keep_versioned_history_and_retries()
+    public async Task Blocked_submission_and_explicit_approval_keep_versioned_history_and_retries()
     {
         var id = Guid.NewGuid();
         await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
         var submitId = Guid.NewGuid();
-        var rejected = await workflow.SubmitOrder(submitId, id);
-        Assert.That(rejected.Outcome, Is.EqualTo("rejected"));
-        Assert.That(rejected.After, Is.EqualTo(OrderStatus.Rejected));
-        Assert.That(rejected.Evaluation().Steps.Single(s => s.Id == "has_lines").State, Is.EqualTo(DecisionState.Failed));
-        Assert.That((await workflow.SubmitOrder(submitId, id)).Id, Is.EqualTo(rejected.Id));
-        await workflow.ReviseOrder(Guid.NewGuid(), id);
+        var blocked = await workflow.SubmitOrder(submitId, id);
+        Assert.That(blocked.Outcome, Is.EqualTo("blocked"));
+        Assert.That(blocked.After, Is.EqualTo(OrderStatus.Draft));
+        Assert.That(blocked.Evaluation().Steps.Single(s => s.Id == "has_lines").State, Is.EqualTo(DecisionState.Failed));
+        Assert.That((await workflow.SubmitOrder(submitId, id)).Id, Is.EqualTo(blocked.Id));
         await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, 50);
         var preview = await workflow.ExplainOrder(id, "SubmitOrder");
-        Assert.That(preview.Evaluation.Outcome, Is.EqualTo("accepted"));
+        Assert.That(preview.Evaluation.Outcome, Is.EqualTo("submitted"));
         Assert.That((await Sales.SalesOrders.AsNoTracking().SingleAsync(o => o.Id == id)).Status, Is.EqualTo(OrderStatus.Draft));
-        Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).After, Is.EqualTo(OrderStatus.Accepted));
+        var submitted = await workflow.SubmitOrder(Guid.NewGuid(), id);
+        Assert.That(submitted.After, Is.EqualTo(OrderStatus.PendingApproval));
+        await workflow.ApproveOrder(Guid.NewGuid(), id, submitted.OrderVersion, submitted.Id);
         Assert.That((await workflow.OrderHistory(id)).Count, Is.EqualTo(5));
-        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 3 : h.Operation == "AddOrderLine" ? 2 : 1)), Is.True);
+        Assert.That((await workflow.OrderHistory(id)).All(h => h.Actor == "accounting-test" && h.DefinitionVersion == (h.Operation == "SubmitOrder" ? 4 : h.Operation == "AddOrderLine" ? 2 : 1)), Is.True);
         Assert.That((await workflow.SubmitOrder(Guid.NewGuid(), id)).Outcome, Is.EqualTo("blocked"));
         Assert.CatchAsync<InvalidOperationException>(async () => await workflow.SubmitOrder(submitId, order.Id));
     }
 
     [Test]
-    public async Task Inactive_customer_rejects_submission_but_unknown_facts_never_accept()
+    public async Task Inactive_customer_blocks_submission_but_unknown_facts_never_accept()
     {
         var id = Guid.NewGuid();
         await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
@@ -136,7 +137,7 @@ public sealed partial class SalesAccountingTests
         customer.Deactivate();
         await contexts.OfType<DERP.Customers.CustomersDbContext>().Single().SaveChangesAsync();
         var result = await workflow.SubmitOrder(Guid.NewGuid(), id);
-        Assert.That(result.Outcome, Is.EqualTo("rejected"));
+        Assert.That(result.Outcome, Is.EqualTo("blocked"));
         Assert.That(result.Evaluation().Steps.Single(s => s.Id == "customer_active").State, Is.EqualTo(DecisionState.Failed));
         Assert.That(result.Evaluation().Steps.Single(s => s.Id == "has_lines").State, Is.EqualTo(DecisionState.NotEvaluated));
         Assert.CatchAsync<InvalidOperationException>(async () => await workflow.PrepareInvoice(Guid.NewGuid(), id, Date, Date));
@@ -172,8 +173,8 @@ public sealed partial class SalesAccountingTests
         Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).Outcome, Is.EqualTo("blocked"));
         var journal = await workflow.PostInvoice(invoice.Id, Date);
         Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).Outcome, Is.EqualTo("blocked"));
-        var location = await SeedShippingStock(2);
-        await workflow.ShipOrder(Guid.NewGuid(), order.Id, Date, [new(line.Id, location.Id, 2)]);
+        var warehouse = await SeedShippingStock(2);
+        await workflow.AllocateAndShipOrder(Guid.NewGuid(), order.Id, Date, [new(line.Id, warehouse.DefaultBinId, 2)]);
         Assert.That((await workflow.CloseOrder(Guid.NewGuid(), order.Id)).After, Is.EqualTo(OrderStatus.Closed));
         Assert.CatchAsync<InvalidOperationException>(async () => await Prepare());
         var receipt = await Pay();
@@ -214,7 +215,7 @@ public sealed partial class SalesAccountingTests
         Sales.Remove(await Sales.SalesOrders.SingleAsync());
         Assert.CatchAsync<InvalidOperationException>(async () => await Sales.SaveChangesAsync());
         Sales.ChangeTracker.Clear();
-        Sales.Remove(await Sales.Operations.SingleAsync());
+        Sales.Remove(await Sales.Operations.FirstAsync());
         Assert.CatchAsync<InvalidOperationException>(async () => await Sales.SaveChangesAsync());
     }
 
@@ -296,7 +297,7 @@ public sealed partial class SalesAccountingTests
         var id = Guid.NewGuid();
         await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
         await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, 0);
-        await workflow.SubmitOrder(Guid.NewGuid(), id);
+        await workflow.SubmitAndApproveOrder(Guid.NewGuid(), id);
         var invoice = await workflow.PrepareInvoice(Guid.NewGuid(), id, Date, Date);
         var preview = await workflow.ExplainInvoice(invoice.Id, "PostInvoice");
         Assert.That(preview.Evaluation.Outcome, Is.EqualTo("blocked"));

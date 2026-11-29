@@ -1,23 +1,26 @@
-# Functional design documents (FDD)
+# Functional design
+
+Warehouse setup: published `warehouse-setup` v1 checks an active warehouse and its exact active owned default bin (`WAREHOUSE/BIN`), and records fixed manual-allocation/direct-bin-receiving intent. It creates no masters, default selections, allocations, postings or feature flags. Unsupported automatic/staging workflows block apply. Current owner/bin versions enter the reviewed fingerprint. Maintain records in Warehouse → Warehouses and bins; refresh before review/apply. See [warehouse management](warehouse-management.md).
+ documents (FDD)
 
 ## Relationship to onboarding
 
 [Company onboarding](onboarding.md) complements FDD with discovery and setup progress. Onboarding may retain a validated interview or application-receipt reference; it neither creates/applies an interview implicitly nor treats its answers as operational configuration. FDD interviews have no CompanyId: the local adapter permits links only through the explicit persisted database/company binding. Production integration needs ownership-aware authorization.
 
 
-## Freight and location-address setup
+## Freight and warehouse-address setup
 
 The supplemental [simulated-freight v1](../src/configuration-data/DERP.FunctionalDesign/Definitions/simulated-freight.md)
 covers fixed outbound freight, default origin/service, sample customer ship-to readiness and freight revenue.
 It leaves existing sales-tax-and-posting v1/v2 interviews unchanged. Origin references use exact normalized
-location codes and resolve to stable UUIDs. An origin must be active and have a complete postal address;
-FDD links to Locations maintenance rather than fabricating addresses.
+warehouse codes and resolve to stable UUIDs. An origin must be active and have a complete postal address;
+FDD links to Warehouses maintenance rather than fabricating addresses.
 
-Only `Freight:DefaultOriginLocationId`, `Freight:DefaultService` and the existing
+Only `Freight:DefaultOriginWarehouseId`, `Freight:DefaultService` and the existing
 `Sales:Accounts:ShippingRevenue` mapping are written. Rates are fixed: one-day/$30, two-day/$20,
 three-day/$10, with three-day as the built-in default. Provider intent maps to no invented key.
 FedEx/USPS/UPS intentions block apply instead of activating or silently substituting adapters.
-Reviewed fingerprints include location versions/address fingerprints; apply stabilizes referenced rows.
+Reviewed fingerprints include warehouse versions/address fingerprints; apply stabilizes referenced rows.
 Direct edits in `/settings/freight` invalidate stale FDD reviews and vice versa.
 Host overrides/polling still apply. Existing orders/receipts are not rewritten.
 

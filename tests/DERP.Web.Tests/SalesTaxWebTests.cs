@@ -48,7 +48,7 @@ public sealed partial class WebWriteTests
             using (var saved = await Post(charges + "?handler=Delivery", new()
             {
                 ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
-                ["CarrierId"] = "demo-postal", ["ServiceId"] = "first-class", ["OriginLocationId"] = originId, ["PlannedShipDate"] = "2026-01-15",
+                ["CarrierId"] = "demo-postal", ["ServiceId"] = "first-class", ["OriginWarehouseId"] = originId, ["PlannedShipDate"] = "2026-01-15",
             })) await AssertRedirect(saved);
             await AssertLearningHint(sale, "Review delivery and calculate required tax");
             html = await Get(charges);
@@ -84,7 +84,7 @@ public sealed partial class WebWriteTests
             {
                 ["DeliveryCommandId"] = Hidden(html, "DeliveryCommandId"), ["ShipToId"] = shipId.ToString(),
                 ["BillToId"] = billId.ToString(), ["CarrierId"] = "demo-postal", ["ServiceId"] = "first-class",
-                ["OriginLocationId"] = originId, ["PlannedShipDate"] = "2026-01-15",
+                ["OriginWarehouseId"] = originId, ["PlannedShipDate"] = "2026-01-15",
             })) await AssertRedirect(saved);
             html = await Get(charges);
             using (var saved = await Post(charges + "?handler=Calculate", new() { ["TaxCommandId"] = Hidden(html, "TaxCommandId") })) await AssertRedirect(saved);

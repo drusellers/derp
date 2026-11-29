@@ -40,9 +40,9 @@ public sealed class StockRequestTests
             Assert.Throws<ArgumentException>(() => (request with { MovementDate = default }).Canonical());
             Assert.Throws<ArgumentException>(() => (request with { Reason = " " }).Canonical());
             Assert.Throws<ArgumentException>(() => (request with { Reason = new string('x', 201) }).Canonical());
-            Assert.Throws<ArgumentException>(() => (request with { DestinationLocationId = Guid.Empty }).Canonical());
-            Assert.Throws<ArgumentException>(() => (request with { SourceLocationId = Guid.NewGuid() }).Canonical());
-            Assert.Throws<ArgumentException>(() => (request with { Kind = StockMovementKind.Transfer, SourceLocationId = request.DestinationLocationId }).Canonical());
+            Assert.Throws<ArgumentException>(() => (request with { DestinationBinId = Guid.Empty }).Canonical());
+            Assert.Throws<ArgumentException>(() => (request with { SourceBinId = Guid.NewGuid() }).Canonical());
+            Assert.Throws<ArgumentException>(() => (request with { Kind = StockMovementKind.Transfer, SourceBinId = request.DestinationBinId }).Canonical());
             Assert.Throws<ArgumentException>(() => (request with { Kind = StockMovementKind.Issue }).Canonical());
             Assert.Throws<ArgumentOutOfRangeException>(() => (request with { Kind = (StockMovementKind)99 }).Canonical());
         });
@@ -63,7 +63,7 @@ public sealed class StockRequestTests
     public void Definition_drives_evaluation_and_mermaid_export()
     {
         var graph = StockOperations.PostingGraph;
-        var evaluation = graph.Evaluate(id => id != "locations");
+        var evaluation = graph.Evaluate(id => id != "warehouses");
         Assert.Multiple(() =>
         {
             Assert.That(evaluation.Outcome, Is.EqualTo("blocked"));

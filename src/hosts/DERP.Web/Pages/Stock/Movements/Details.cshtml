@@ -8,13 +8,13 @@
     new("Date", Model.Movement.MovementDate.ToString("yyyy-MM-dd")),
     new("Item", Model.ItemLabel, Href: Url.Content($"~/master-data/items/{Model.Movement.ItemId}")),
     new("Quantity", $"{Model.Movement.Quantity:0.####} {Model.Movement.StockingUnit}")))' />
-@if (Model.Movement.SourceLocationId is { } from)
+@if (Model.Movement.SourceBinId is { } from)
 {
-    <p>From <a href="@Url.Content($"~/master-data/locations/{from}")">@Model.LocationLabels[from]</a></p>
+    <p>From <a href="@Url.Content($"~/warehouse/bins/{from}")">@Model.BinLabels[from]</a></p>
 }
-@if (Model.Movement.DestinationLocationId is { } to)
+@if (Model.Movement.DestinationBinId is { } to)
 {
-    <p>To <a href="@Url.Content($"~/master-data/locations/{to}")">@Model.LocationLabels[to]</a></p>
+    <p>To <a href="@Url.Content($"~/warehouse/bins/{to}")">@Model.BinLabels[to]</a></p>
 }
 <p>Reason: @Model.Movement.Reason</p>
 <details>

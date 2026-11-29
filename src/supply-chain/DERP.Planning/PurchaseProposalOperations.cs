@@ -2,7 +2,7 @@ using System.Data;
 using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Data;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.ProcureToPay;
 using DERP.Purchasing;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +19,8 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         if (version != 1) throw new ArgumentException("Unknown proposal graph version.");
         var gates = verb switch
         {
-            "RefreshPurchaseProposals" => new[] { ("complete", "Planning inputs are complete?"), ("location", "Receiving location is active?") },
-            "ConvertPurchaseProposals" => new[] { ("complete", "Planning inputs are complete?"), ("location", "Receiving location is active?"),
+            "RefreshPurchaseProposals" => new[] { ("complete", "Planning inputs are complete?"), ("warehouse", "Receiving warehouse is active?") },
+            "ConvertPurchaseProposals" => new[] { ("complete", "Planning inputs are complete?"), ("warehouse", "Receiving warehouse is active?"),
                 ("supplier", "Buyer selected an eligible supplier?"), ("current", "Selected versions and quantities still cover current demand?") },
             _ => throw new ArgumentException("Unknown proposal operation.")
         };
@@ -30,16 +30,16 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
             [new(outcome, outcome), new("blocked", "Resolve changed or incomplete planning facts"), new("denied", "Permission denied")]);
     }
 
-    public Task<ProposalPlan> Preview(Guid item, Guid location, DateOnly date, CancellationToken ct = default) =>
-        Run(false, s => Plan(s, item, location, date, ct), ct);
+    public Task<ProposalPlan> Preview(Guid item, Guid warehouse, DateOnly date, CancellationToken ct = default) =>
+        Run(false, s => Plan(s, item, warehouse, date, ct), ct);
 
-    public Task<IReadOnlyList<PurchaseProposal>> List(Guid item, Guid location, bool includeSuperseded = false,
+    public Task<IReadOnlyList<PurchaseProposal>> List(Guid item, Guid warehouse, bool includeSuperseded = false,
         int limit = 100, int offset = 0, CancellationToken ct = default) => Run<IReadOnlyList<PurchaseProposal>>(false, async s =>
     {
-        await Read(item, location, ct);
+        await Read(item, warehouse, ct);
         if (limit is < 1 or > 1000 || offset < 0) throw new ArgumentException("Limit must be 1–1000; offset cannot be negative.");
-        if (item == Guid.Empty || location == Guid.Empty) throw new ArgumentException("Item and location are required.");
-        var rows = await s.Db.Proposals.AsNoTracking().Where(p => p.ItemId == item && p.LocationId == location && (includeSuperseded || !p.Superseded))
+        if (item == Guid.Empty || warehouse == Guid.Empty) throw new ArgumentException("Item and warehouse are required.");
+        var rows = await s.Db.Proposals.AsNoTracking().Where(p => p.ItemId == item && p.WarehouseId == warehouse && (includeSuperseded || !p.Superseded))
             .OrderBy(p => p.NeedDate).ThenBy(p => p.Id).Skip(offset).Take(limit).ToListAsync(ct);
         foreach (var row in rows) await Require("ReadPurchaseProposal", row.Id, ct);
         await AuthorizeEvidence(s, rows.Select(r => r.EvidenceJson), ct);
@@ -64,7 +64,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
             if (batch.Count == 0) break;
             foreach (var row in batch)
             {
-                await Read(row.ItemId, row.LocationId, ct);
+                await Read(row.ItemId, row.WarehouseId, ct);
                 await Require("ReadPurchaseProposal", row.Id, ct);
             }
             await AuthorizeEvidence(s, batch.Select(p => p.EvidenceJson), ct);
@@ -81,7 +81,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         await Require("ReadPurchaseProposal", id, ct);
         var proposal = await s.Db.Proposals.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct)
             ?? throw new KeyNotFoundException("Proposal was not found.");
-        await Read(proposal.ItemId, proposal.LocationId, ct);
+        await Read(proposal.ItemId, proposal.WarehouseId, ct);
         var links = await s.Db.Allocations.AsNoTracking().Where(a => a.ProposalId == id).OrderBy(a => a.Id).ToListAsync(ct);
         foreach (var order in links.Select(l => l.PurchaseOrderId).Distinct()) await Require("ReadPurchaseOrder", order, ct);
         var commands = links.Select(l => l.CommandId).Append(proposal.RefreshId).Concat(proposal.SupersededById is { } superseding ? new[] { superseding } : []).ToArray();
@@ -92,44 +92,44 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
 
     public Task<OperationPreview> ExplainRefresh(ProposalRefresh request, CancellationToken ct = default) => Run(false, async s =>
     {
-        Validate(request.ItemId, request.LocationId, request.PlanningDate);
-        await Read(request.ItemId, request.LocationId, ct);
-        var permitted = await Allowed("RefreshPurchaseProposals", request.ItemId, request.LocationId, ct);
+        Validate(request.ItemId, request.WarehouseId, request.PlanningDate);
+        await Read(request.ItemId, request.WarehouseId, ct);
+        var permitted = await Allowed("RefreshPurchaseProposals", request.ItemId, request.WarehouseId, ct);
         var evaluation = !permitted ? Graph("RefreshPurchaseProposals").Evaluate(_ => false)
             : await RefreshEvaluation(s, request, ct);
-        return new OperationPreview(request.ItemId, await ScopeVersion(s, request.ItemId, request.LocationId, ct), clock.GetUtcNow(), "RefreshPurchaseProposals", evaluation);
+        return new OperationPreview(request.ItemId, await ScopeVersion(s, request.ItemId, request.WarehouseId, ct), clock.GetUtcNow(), "RefreshPurchaseProposals", evaluation);
     }, ct);
 
     public Task<OperationPreview> ExplainConversion(ProposalConversion request, CancellationToken ct = default) => Run(false, async s =>
     {
         ValidateConversion(request);
-        await Read(request.ItemId, request.LocationId, ct);
+        await Read(request.ItemId, request.WarehouseId, ct);
         foreach (var row in request.Selections) await Require("ReadPurchaseProposal", row.ProposalId, ct);
         var permitted = await ConversionAllowed(request, ct);
         var facts = permitted ? await ConversionFacts(s, request, ct) : null;
         var evaluation = facts?.Evaluation ?? Graph("ConvertPurchaseProposals").Evaluate(_ => false);
-        return new OperationPreview(request.ItemId, await ScopeVersion(s, request.ItemId, request.LocationId, ct), clock.GetUtcNow(), "ConvertPurchaseProposals", evaluation)
+        return new OperationPreview(request.ItemId, await ScopeVersion(s, request.ItemId, request.WarehouseId, ct), clock.GetUtcNow(), "ConvertPurchaseProposals", evaluation)
         { RelatedVersions = facts?.Proposals.ToDictionary(r => r.Key, r => r.Value.Version) ?? new Dictionary<Guid, Guid>() };
     }, ct);
 
     public Task<ProposalResult> Refresh(ProposalRefresh request, CancellationToken ct = default) => Run(true, async s =>
     {
-        Validate(request.ItemId, request.LocationId, request.PlanningDate); Command(request.CommandId);
-        await Read(request.ItemId, request.LocationId, ct);
-        await RequireScope("RefreshPurchaseProposals", request.ItemId, request.LocationId, ct);
+        Validate(request.ItemId, request.WarehouseId, request.PlanningDate); Command(request.CommandId);
+        await Read(request.ItemId, request.WarehouseId, ct);
+        await RequireScope("RefreshPurchaseProposals", request.ItemId, request.WarehouseId, ct);
         var canonical = Json(request);
         if (await Previous(s, request.CommandId, "RefreshPurchaseProposals", canonical, ct) is { } previous) return previous;
-        await Touch(s, request.ItemId, request.LocationId, ct);
-        var plan = await Plan(s, request.ItemId, request.LocationId, request.PlanningDate, ct);
-        Ready(Evaluate("RefreshPurchaseProposals", plan.Snapshot.IsComplete, await Active(s, request.LocationId, ct)));
-        var old = await s.Db.Proposals.Where(p => p.ItemId == request.ItemId && p.LocationId == request.LocationId && !p.Superseded).ToListAsync(ct);
+        await Touch(s, request.ItemId, request.WarehouseId, ct);
+        var plan = await Plan(s, request.ItemId, request.WarehouseId, request.PlanningDate, ct);
+        Ready(Evaluate("RefreshPurchaseProposals", plan.Snapshot.IsComplete, await Active(s, request.WarehouseId, ct)));
+        var old = await s.Db.Proposals.Where(p => p.ItemId == request.ItemId && p.WarehouseId == request.WarehouseId && !p.Superseded).ToListAsync(ct);
         foreach (var p in old) p.Supersede(request.CommandId);
         var proposals = plan.Calculation.Demand.Where(d => d.Shortage > 0).GroupBy(d => d.EffectiveNeedDate).Select(g =>
-            new PurchaseProposal(request.ItemId, request.LocationId, g.Key, g.Sum(d => d.Shortage), request.CommandId,
+            new PurchaseProposal(request.ItemId, request.WarehouseId, g.Key, g.Sum(d => d.Shortage), request.CommandId,
                 Json(g.Select(d => new ProposalCoverage(d.Demand.OrderId, d.Demand.LineId, d.Shortage)).ToArray()), Json(plan))).ToArray();
         var evaluation = Evaluate("RefreshPurchaseProposals", plan.Snapshot.IsComplete, true);
         var result = new ProposalResult(request.CommandId, evaluation, proposals.Select(p => p.Id).ToArray());
-        Record(s, request.CommandId, request.ItemId, request.LocationId, "RefreshPurchaseProposals", canonical, plan, result);
+        Record(s, request.CommandId, request.ItemId, request.WarehouseId, "RefreshPurchaseProposals", canonical, plan, result);
         s.Db.Proposals.AddRange(proposals);
         await s.Db.SaveChangesAsync(ct);
         return result;
@@ -138,8 +138,8 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
     public Task<ProposalResult> Convert(ProposalConversion request, CancellationToken ct = default) => Run(true, async s =>
     {
         ValidateConversion(request); Command(request.CommandId);
-        await Read(request.ItemId, request.LocationId, ct);
-        await RequireScope("ConvertPurchaseProposals", request.ItemId, request.LocationId, ct);
+        await Read(request.ItemId, request.WarehouseId, ct);
+        await RequireScope("ConvertPurchaseProposals", request.ItemId, request.WarehouseId, ct);
         foreach (var row in request.Selections)
         {
             await Require("ReadPurchaseProposal", row.ProposalId, ct);
@@ -150,7 +150,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         await Require("AddPurchaseOrderLine", request.CommandId, ct);
         await Require("SchedulePurchaseOrderLine", request.CommandId, ct);
         var ordered = request with { Selections = request.Selections.OrderBy(r => r.ProposalId).ToArray() };
-        var canonical = Json(new { ordered.CommandId, ordered.ItemId, ordered.LocationId, ordered.PlanningDate, ordered.VendorId,
+        var canonical = Json(new { ordered.CommandId, ordered.ItemId, ordered.WarehouseId, ordered.PlanningDate, ordered.VendorId,
             ordered.OrderDate, Selections = ordered.Selections.Select(r => new { r.ProposalId, r.Version,
                 Quantity = Number(r.Quantity), UnitCost = Number(r.UnitCost) }).ToArray() });
         if (await Previous(s, request.CommandId, "ConvertPurchaseProposals", canonical, ct) is { } previous)
@@ -158,12 +158,12 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
             if (previous.PurchaseOrderId is { } order) await Require("ReadPurchaseOrder", order, ct);
             return previous;
         }
-        await Touch(s, request.ItemId, request.LocationId, ct);
+        await Touch(s, request.ItemId, request.WarehouseId, ct);
         var facts = await ConversionFacts(s, ordered, ct);
         Ready(facts.Evaluation);
         // Compatible proposals share one PO, and equal need-date/cost selections share a PO line.
         var groups = ordered.Selections.GroupBy(r => (facts.Proposals[r.ProposalId].NeedDate, r.UnitCost)).ToArray();
-        var drafts = groups.Select(g => new ProposalDraftLine(request.ItemId, request.LocationId,
+        var drafts = groups.Select(g => new ProposalDraftLine(request.ItemId, request.WarehouseId,
             g.Key.NeedDate, g.Sum(r => r.Quantity), g.Key.UnitCost)).ToArray();
         var purchasing = new PurchasingAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty), clock, actor, authorizer);
         var po = await purchasing.CreateProposalDraftInTransaction(s.Connection, s.Transaction, request.CommandId, request.VendorId,
@@ -177,22 +177,22 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
                     selected.Quantity, Json(facts.Coverage[selected.ProposalId])));
             }
         var result = new ProposalResult(request.CommandId, facts.Evaluation, ordered.Selections.Select(r => r.ProposalId).ToArray(), po.Id);
-        Record(s, request.CommandId, request.ItemId, request.LocationId, "ConvertPurchaseProposals", canonical, facts.Plan, result);
+        Record(s, request.CommandId, request.ItemId, request.WarehouseId, "ConvertPurchaseProposals", canonical, facts.Plan, result);
         await s.Db.SaveChangesAsync(ct);
         return result;
     }, ct);
 
     private async Task<DecisionEvaluation> RefreshEvaluation(Session s, ProposalRefresh request, CancellationToken ct)
     {
-        var plan = await Plan(s, request.ItemId, request.LocationId, request.PlanningDate, ct);
-        return Evaluate("RefreshPurchaseProposals", plan.Snapshot.IsComplete, await Active(s, request.LocationId, ct));
+        var plan = await Plan(s, request.ItemId, request.WarehouseId, request.PlanningDate, ct);
+        return Evaluate("RefreshPurchaseProposals", plan.Snapshot.IsComplete, await Active(s, request.WarehouseId, ct));
     }
     private sealed record ConversionState(ProposalPlan Plan, DecisionEvaluation Evaluation,
         Dictionary<Guid, PurchaseProposal> Proposals, Dictionary<Guid, ProposalCoverage[]> Coverage);
     private async Task<ConversionState> ConversionFacts(Session s, ProposalConversion request, CancellationToken ct)
     {
         await Require("ReadVendor", request.VendorId, ct);
-        var plan = await Plan(s, request.ItemId, request.LocationId, request.PlanningDate, ct);
+        var plan = await Plan(s, request.ItemId, request.WarehouseId, request.PlanningDate, ct);
         var ids = request.Selections.Select(r => r.ProposalId).ToArray();
         var proposals = await s.Db.Proposals.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
         var prior = await s.Db.Allocations.Where(a => ids.Contains(a.ProposalId)).ToListAsync(ct);
@@ -202,7 +202,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         foreach (var selected in request.Selections)
         {
             if (!proposals.TryGetValue(selected.ProposalId, out var proposal)
-                || proposal.ItemId != request.ItemId || proposal.LocationId != request.LocationId
+                || proposal.ItemId != request.ItemId || proposal.WarehouseId != request.WarehouseId
                 || proposal.Version != selected.Version || proposal.Remaining < selected.Quantity
                 || proposal.NeedDate < request.PlanningDate || proposal.NeedDate < request.OrderDate)
             { valid = false; continue; }
@@ -222,15 +222,15 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
             if (remaining != 0) valid = false;
             coverage[selected.ProposalId] = rows.ToArray();
         }
-        var evaluation = Evaluate("ConvertPurchaseProposals", plan.Snapshot.IsComplete, await Active(s, request.LocationId, ct),
+        var evaluation = Evaluate("ConvertPurchaseProposals", plan.Snapshot.IsComplete, await Active(s, request.WarehouseId, ct),
             plan.Snapshot.Suppliers.Any(v => v.VendorId == request.VendorId), valid);
         return new(plan, evaluation, proposals, coverage);
     }
 
-    private async Task<ProposalPlan> Plan(Session s, Guid item, Guid location, DateOnly date, CancellationToken ct)
+    private async Task<ProposalPlan> Plan(Session s, Guid item, Guid warehouse, DateOnly date, CancellationToken ct)
     {
-        Validate(item, location, date);
-        var scope = new PlanningScope(item, location);
+        Validate(item, warehouse, date);
+        var scope = new PlanningScope(item, warehouse);
         var facts = await new PlanningFactReader(s.Connection, s.Transaction, authorizer)
             .Read([scope], date, clock.GetUtcNow(), true, ct);
         return facts[scope].Plan;
@@ -241,7 +241,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         var plans = evidence.Select(json => JsonSerializer.Deserialize<ProposalPlan>(json)!).ToArray();
         foreach (var plan in plans)
         {
-            await RequireScope("ReadStock", plan.Snapshot.ItemId, plan.Snapshot.LocationId, ct);
+            await RequireScope("ReadStock", plan.Snapshot.ItemId, plan.Snapshot.WarehouseId, ct);
             await Require("ReadSupplierItems", plan.Snapshot.ItemId, ct);
         }
         foreach (var id in plans.SelectMany(p => p.Snapshot.Calculation.Demand).Select(d => d.Demand.OrderId)
@@ -255,24 +255,24 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
             .Where(i => i.Code is "UnscheduledSupply" or "UnavailableIncomingSupply" or "UnresolvedDraftIntent").Select(i => i.DocumentId)).Distinct())
             await Require("ReadPurchaseOrder", id, ct);
     }
-    private static async Task<Guid> ScopeVersion(Session s, Guid item, Guid location, CancellationToken ct) =>
-        await s.Db.Scopes.AsNoTracking().Where(p => p.ItemId == item && p.LocationId == location).Select(p => p.Version).SingleOrDefaultAsync(ct);
+    private static async Task<Guid> ScopeVersion(Session s, Guid item, Guid warehouse, CancellationToken ct) =>
+        await s.Db.Scopes.AsNoTracking().Where(p => p.ItemId == item && p.WarehouseId == warehouse).Select(p => p.Version).SingleOrDefaultAsync(ct);
 
-    private static DecisionEvaluation Evaluate(string verb, bool complete, bool location, bool supplier = true, bool current = true) =>
-        Graph(verb).Evaluate(id => id switch { "permitted" => true, "complete" => complete, "location" => location,
+    private static DecisionEvaluation Evaluate(string verb, bool complete, bool warehouse, bool supplier = true, bool current = true) =>
+        Graph(verb).Evaluate(id => id switch { "permitted" => true, "complete" => complete, "warehouse" => warehouse,
             "supplier" => supplier, "current" => current, _ => throw new InvalidOperationException("Unknown proposal decision.") });
     private static void Ready(DecisionEvaluation evaluation)
     {
         if (evaluation.Outcome is "blocked" or "denied") throw new OperationBlockedException(evaluation.GraphId!, evaluation);
     }
-    private static void Validate(Guid item, Guid location, DateOnly date)
+    private static void Validate(Guid item, Guid warehouse, DateOnly date)
     {
-        if (item == Guid.Empty || location == Guid.Empty || date == default) throw new ArgumentException("Item, location and planning date are required.");
+        if (item == Guid.Empty || warehouse == Guid.Empty || date == default) throw new ArgumentException("Item, warehouse and planning date are required.");
     }
     private static void Command(Guid id) { if (id == Guid.Empty) throw new ArgumentException("A stable command UUID is required."); }
     private static void ValidateConversion(ProposalConversion r)
     {
-        Validate(r.ItemId, r.LocationId, r.PlanningDate);
+        Validate(r.ItemId, r.WarehouseId, r.PlanningDate);
         if (r.VendorId == Guid.Empty || r.OrderDate == default || r.Selections is null || r.Selections.Count is < 1 or > 100
             || r.Selections.Select(s => s?.ProposalId).Distinct().Count() != r.Selections.Count
             || r.Selections.Any(s => s is null || s.ProposalId == Guid.Empty || s.Version == Guid.Empty || s.Quantity <= 0
@@ -282,18 +282,18 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
     }
     private async Task<bool> ConversionAllowed(ProposalConversion r, CancellationToken ct)
     {
-        if (!await Allowed("ConvertPurchaseProposals", r.ItemId, r.LocationId, ct)
+        if (!await Allowed("ConvertPurchaseProposals", r.ItemId, r.WarehouseId, ct)
             || !await authorizer.IsAllowed("CreatePurchaseOrder", r.VendorId, ct)
             || !await authorizer.IsAllowed("AddPurchaseOrderLine", r.CommandId, ct)
             || !await authorizer.IsAllowed("SchedulePurchaseOrderLine", r.CommandId, ct)) return false;
         foreach (var row in r.Selections) if (!await authorizer.IsAllowed("ConvertPurchaseProposal", row.ProposalId, ct)) return false;
         return true;
     }
-    private async Task Read(Guid item, Guid location, CancellationToken ct) { await RequireScope("ReadPlanning", item, location, ct); }
-    private async Task<bool> Allowed(string verb, Guid item, Guid location, CancellationToken ct) =>
-        await authorizer.IsAllowed(verb, item, ct) && await authorizer.IsAllowed(verb, location, ct);
-    private async Task RequireScope(string verb, Guid item, Guid location, CancellationToken ct)
-    { await Require(verb, item, ct); await Require(verb, location, ct); }
+    private async Task Read(Guid item, Guid warehouse, CancellationToken ct) { await RequireScope("ReadPlanning", item, warehouse, ct); }
+    private async Task<bool> Allowed(string verb, Guid item, Guid warehouse, CancellationToken ct) =>
+        await authorizer.IsAllowed(verb, item, ct) && await authorizer.IsAllowed(verb, warehouse, ct);
+    private async Task RequireScope(string verb, Guid item, Guid warehouse, CancellationToken ct)
+    { await Require(verb, item, ct); await Require(verb, warehouse, ct); }
     private async Task Require(string verb, Guid id, CancellationToken ct)
     { if (!await authorizer.IsAllowed(verb, id, ct)) throw new UnauthorizedAccessException("Purchase proposal access denied."); }
     private string Actor() => !string.IsNullOrWhiteSpace(actor.ActorId) && actor.ActorId.Length <= 200
@@ -307,18 +307,18 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         if (old.Operation != verb || old.Request != request || old.Actor != Actor()) throw new InvalidOperationException("Command UUID belongs to another request or actor.");
         return old.Result();
     }
-    private void Record(Session s, Guid id, Guid item, Guid location, string verb, string request, object evidence, ProposalResult result) =>
-        s.Db.Operations.Add(new ProposalOperation(id, item, location, verb, Actor(), request, Json(evidence), result));
-    private static Task<bool> Active(Session s, Guid id, CancellationToken ct) => s.Locations.Locations.AnyAsync(l => l.Id == id && l.IsActive, ct);
-    private static async Task Touch(Session s, Guid item, Guid location, CancellationToken ct)
+    private void Record(Session s, Guid id, Guid item, Guid warehouse, string verb, string request, object evidence, ProposalResult result) =>
+        s.Db.Operations.Add(new ProposalOperation(id, item, warehouse, verb, Actor(), request, Json(evidence), result));
+    private static Task<bool> Active(Session s, Guid id, CancellationToken ct) => s.Warehouses.Warehouses.AnyAsync(l => l.Id == id && l.IsActive, ct);
+    private static async Task Touch(Session s, Guid item, Guid warehouse, CancellationToken ct)
     {
-        await using (var exists = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM inventory.items WHERE id=@item) AND EXISTS(SELECT 1 FROM locations.locations WHERE id=@location)", s.Connection, s.Transaction))
+        await using (var exists = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM inventory.items WHERE id=@item) AND EXISTS(SELECT 1 FROM warehouse.warehouses WHERE id=@warehouse)", s.Connection, s.Transaction))
         {
-            exists.Parameters.AddWithValue("item", item); exists.Parameters.AddWithValue("location", location);
-            if (!(bool)(await exists.ExecuteScalarAsync(ct))!) throw new KeyNotFoundException("Item or location was not found.");
+            exists.Parameters.AddWithValue("item", item); exists.Parameters.AddWithValue("warehouse", warehouse);
+            if (!(bool)(await exists.ExecuteScalarAsync(ct))!) throw new KeyNotFoundException("Item or warehouse was not found.");
         }
-        var scope = await s.Db.Scopes.SingleOrDefaultAsync(p => p.ItemId == item && p.LocationId == location, ct);
-        if (scope is null) s.Db.Scopes.Add(new ProposalScope(item, location));
+        var scope = await s.Db.Scopes.SingleOrDefaultAsync(p => p.ItemId == item && p.WarehouseId == warehouse, ct);
+        if (scope is null) s.Db.Scopes.Add(new ProposalScope(item, warehouse));
         else scope.Version = Guid.NewGuid();
         await s.Db.SaveChangesAsync(ct); // Forces concurrent refresh/conversion to retry with a fresh snapshot.
     }
@@ -350,19 +350,19 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         internal required NpgsqlTransaction Transaction { get; init; }
         internal required PlanningDbContext Db { get; init; }
         internal required PurchasingDbContext Purchasing { get; init; }
-        internal required LocationsDbContext Locations { get; init; }
+        internal required WarehouseDbContext Warehouses { get; init; }
         internal static async Task<Session> Open(NpgsqlConnection connection, NpgsqlTransaction transaction, AuditingSaveChangesInterceptor audit, bool write, CancellationToken ct)
         {
             DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>().UseNpgsql(connection).AddInterceptors(audit).Options;
             var s = new Session { Connection = connection, Transaction = transaction, Db = new(Options<PlanningDbContext>()) { Workflow = write },
-                Purchasing = new(Options<PurchasingDbContext>()), Locations = new(Options<LocationsDbContext>()) };
+                Purchasing = new(Options<PurchasingDbContext>()), Warehouses = new(Options<WarehouseDbContext>()) };
             try
             {
-                foreach (var db in new DbContext[] { s.Db, s.Purchasing, s.Locations }) await db.Database.UseTransactionAsync(transaction, ct);
+                foreach (var db in new DbContext[] { s.Db, s.Purchasing, s.Warehouses }) await db.Database.UseTransactionAsync(transaction, ct);
                 return s;
             }
             catch { await s.DisposeAsync(); throw; }
         }
-        public async ValueTask DisposeAsync() { await Db.DisposeAsync(); await Purchasing.DisposeAsync(); await Locations.DisposeAsync(); }
+        public async ValueTask DisposeAsync() { await Db.DisposeAsync(); await Purchasing.DisposeAsync(); await Warehouses.DisposeAsync(); }
     }
 }

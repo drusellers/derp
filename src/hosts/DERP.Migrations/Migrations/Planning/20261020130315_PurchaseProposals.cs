@@ -26,7 +26,7 @@ namespace DERP.Migrations.Migrations.Planning
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     sequence = table.Column<long>(type: "bigint", nullable: false, defaultValueSql: "nextval('planning.operation_seq')"),
                     item_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
                     operation = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
                     actor = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     request = table.Column<string>(type: "text", nullable: false),
@@ -49,10 +49,10 @@ namespace DERP.Migrations.Migrations.Planning
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_proposal_operations_locations_location_id",
-                        column: x => x.location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_proposal_operations_warehouses_warehouse_id",
+                        column: x => x.warehouse_id,
+                        principalSchema: "warehouse",
+                        principalTable: "warehouses",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -64,7 +64,7 @@ namespace DERP.Migrations.Migrations.Planning
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     item_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     created_by = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     modified_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -82,10 +82,10 @@ namespace DERP.Migrations.Migrations.Planning
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_proposal_scopes_locations_location_id",
-                        column: x => x.location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_proposal_scopes_warehouses_warehouse_id",
+                        column: x => x.warehouse_id,
+                        principalSchema: "warehouse",
+                        principalTable: "warehouses",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -97,7 +97,7 @@ namespace DERP.Migrations.Migrations.Planning
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     item_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    warehouse_id = table.Column<Guid>(type: "uuid", nullable: false),
                     need_date = table.Column<DateOnly>(type: "date", nullable: false),
                     quantity = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
                     converted_quantity = table.Column<decimal>(type: "numeric(19,4)", precision: 19, scale: 4, nullable: false),
@@ -124,10 +124,10 @@ namespace DERP.Migrations.Migrations.Planning
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_purchase_proposals_locations_location_id",
-                        column: x => x.location_id,
-                        principalSchema: "locations",
-                        principalTable: "locations",
+                        name: "FK_purchase_proposals_warehouses_warehouse_id",
+                        column: x => x.warehouse_id,
+                        principalSchema: "warehouse",
+                        principalTable: "warehouses",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
@@ -224,16 +224,16 @@ namespace DERP.Migrations.Migrations.Planning
                 column: "purchase_order_line_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_proposal_operations_item_id_location_id_sequence",
+                name: "IX_proposal_operations_item_id_warehouse_id_sequence",
                 schema: "planning",
                 table: "proposal_operations",
-                columns: new[] { "item_id", "location_id", "sequence" });
+                columns: new[] { "item_id", "warehouse_id", "sequence" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_proposal_operations_location_id",
+                name: "IX_proposal_operations_warehouse_id",
                 schema: "planning",
                 table: "proposal_operations",
-                column: "location_id");
+                column: "warehouse_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_proposal_operations_sequence",
@@ -243,29 +243,29 @@ namespace DERP.Migrations.Migrations.Planning
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_proposal_scopes_item_id_location_id",
+                name: "IX_proposal_scopes_item_id_warehouse_id",
                 schema: "planning",
                 table: "proposal_scopes",
-                columns: new[] { "item_id", "location_id" },
+                columns: new[] { "item_id", "warehouse_id" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_proposal_scopes_location_id",
+                name: "IX_proposal_scopes_warehouse_id",
                 schema: "planning",
                 table: "proposal_scopes",
-                column: "location_id");
+                column: "warehouse_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_purchase_proposals_item_id_location_id_superseded",
+                name: "IX_purchase_proposals_item_id_warehouse_id_superseded",
                 schema: "planning",
                 table: "purchase_proposals",
-                columns: new[] { "item_id", "location_id", "superseded" });
+                columns: new[] { "item_id", "warehouse_id", "superseded" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_purchase_proposals_location_id",
+                name: "IX_purchase_proposals_warehouse_id",
                 schema: "planning",
                 table: "purchase_proposals",
-                column: "location_id");
+                column: "warehouse_id");
 
             migrationBuilder.CreateIndex(
                 name: "IX_purchase_proposals_refresh_id",

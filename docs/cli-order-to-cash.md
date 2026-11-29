@@ -1,5 +1,13 @@
 # Exercise order-to-cash from the CLI
 
+> Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
+> Focused document/editor/approval pages supplement the retained single-page process workspaces.
+> See [order documents and approval](order-approvals.md) for commands, concurrency and deployment notes.
+> Historical accepted orders and rejection receipts are not rewritten.
+
+
+Warehouse/bin cutover: see [Warehouse management](warehouse-management.md) for explicit bin selection, allocation-required shipping, split-bin receiving and current CLI/HTTP payloads. Plan SO/PO lines by warehouse first. `ship` consumes grants; use `allocate-and-ship` for the atomic quick path. Quantities belong to bins, not facility UUIDs. An omitted CLI bin selects the designated default; invalid explicit bins never fall back.
+
 This walkthrough sells ten widgets at $10: ship six, invoice six, collect/apply
 $20, then finish shipping, billing and settlement. Commands call
 `DERP.OrderToCash.SalesAccounting`; they do not post entities or patch status directly.
@@ -19,7 +27,7 @@ export DERP_ACTOR='dru'
 
 mise run cli -- customer create --number ACME --name 'Acme Corporation'
 mise run cli -- item create --number WIDGET --name Widget --standard-price 12.50 --stocking-unit EA
-mise run cli -- location create --code MAIN --name 'Main stockroom'
+mise run cli -- warehouse create --code MAIN --name 'Main stockroom'
 
 mise run cli -- gl account create 1100 --name 'Accounts receivable' --type Asset
 mise run cli -- gl account create 4000 --name 'Sales revenue' --type Revenue
@@ -33,7 +41,7 @@ Reuse existing masters/accounts rather than recreating duplicates. **For shippin
 receive at least ten WIDGET into MAIN first**, for example through the
 [purchase-to-pay CLI walkthrough](cli-purchase-to-pay.md). Its six-unit and four-unit
 receipts leave ten units available if nothing else has issued them. Merely creating
-an item/location or billing a customer does not create stock. Current on-hand,
+an item/warehouse or billing a customer does not create stock. Current on-hand,
 not reconstructed historical availability, governs shipping.
 
 Alternatively, for a **quantity-only local exercise**, seed opening stock through
@@ -41,8 +49,8 @@ Stock's supported boundary (no PO receipt/accrual journal is created):
 
 ```sh
 OPENING_STOCK_ID=$(uuidgen)
-mise run cli -- stock receive --id "$OPENING_STOCK_ID" --item WIDGET --location MAIN --quantity 10 --date 2026-10-20 --reason 'Opening stock for sales exercise'
-mise run cli -- stock on-hand --item WIDGET --location MAIN
+mise run cli -- stock receive --id "$OPENING_STOCK_ID" --item WIDGET --warehouse MAIN --quantity 10 --date 2026-10-20 --reason 'Opening stock for sales exercise'
+mise run cli -- stock on-hand --item WIDGET --warehouse MAIN
 ```
 
 Do not seed twice if the purchasing walkthrough already supplied these quantities.
@@ -84,6 +92,11 @@ Copy the line UUID from `lines` (not the order UUID or generated order number):
 LINE_ID='<copy line UUID here>'
 mise run cli -- sales order actions "$SO_ID"
 mise run cli -- sales order submit "$SO_ID" --command-id "$SUBMIT_COMMAND"
+# Submission waits for review. Copy the current version from show:
+mise run cli -- sales order show "$SO_ID" --json
+ORDER_VERSION='<copy current version UUID here>'
+APPROVE_COMMAND="$(uuidgen)"
+mise run cli -- sales order approve "$SO_ID" --command-id "$APPROVE_COMMAND" --version "$ORDER_VERSION" --submission "$SUBMIT_COMMAND"
 ```
 
 Order entry and acceptance have no GL effect. Price is explicitly agreed on the
@@ -96,8 +109,8 @@ Optional logistics are maintained independently, even after acceptance:
 
 ```sh
 SCHEDULE_COMMAND=$(uuidgen)
-mise run cli -- sales order preview-schedule "$SO_ID" --line "$LINE_ID" --location MAIN --need-date 2026-10-20
-mise run cli -- sales order schedule "$SO_ID" --command-id "$SCHEDULE_COMMAND" --line "$LINE_ID" --location MAIN --need-date 2026-10-20
+mise run cli -- sales order preview-schedule "$SO_ID" --line "$LINE_ID" --warehouse MAIN --need-date 2026-10-20
+mise run cli -- sales order schedule "$SO_ID" --command-id "$SCHEDULE_COMMAND" --line "$LINE_ID" --warehouse MAIN --need-date 2026-10-20
 ```
 
 Scheduling does not reserve stock or implicitly select shipping quantities.
@@ -105,7 +118,7 @@ Scheduling does not reserve stock or implicitly select shipping quantities.
 ## 3. Ship six
 
 ```sh
-printf '[{"orderLineId":"%s","location":"MAIN","quantity":6}]\n' "$LINE_ID" > ship-six.json
+printf '[{"orderLineId":"%s","warehouse":"MAIN","quantity":6}]\n' "$LINE_ID" > ship-six.json
 SHIPMENT_ID=$(uuidgen)
 
 mise run cli -- sales order preview-ship "$SO_ID" --date 2026-10-20 --file ship-six.json
@@ -118,7 +131,7 @@ Shipping immediately commits the immutable shipment, Stock issues and retained
 operation evidence in one transaction. There is no shipment draft. Shipping is
 **quantity-only**: it does not post Inventory expense/COGS or any GL journal.
 Stocking units are retained; no quantity conversion is implied. Multiple selections
-may span lines/locations; each line/location pair must be unique.
+may span lines/warehouses; each line/warehouse pair must be unique.
 
 `--file -` reads stdin. Required properties are strict; unknown properties, missing
 fields, nulls and empty arrays fail. Preview is advisory, reserves nothing and
@@ -183,7 +196,7 @@ Use document inquiry and statements; execution enforces the actual domain rules.
 ## 6. Finish shipping, billing and settlement
 
 ```sh
-printf '[{"orderLineId":"%s","location":"MAIN","quantity":4}]\n' "$LINE_ID" > ship-four.json
+printf '[{"orderLineId":"%s","warehouse":"MAIN","quantity":4}]\n' "$LINE_ID" > ship-four.json
 FINAL_SHIPMENT_ID=$(uuidgen)
 FINAL_INVOICE_ID=$(uuidgen)
 CLOSE_COMMAND=$(uuidgen)

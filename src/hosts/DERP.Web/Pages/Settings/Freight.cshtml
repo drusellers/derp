@@ -42,14 +42,14 @@
         </tbody>
     </table></div>
     <h2>Delivery defaults</h2>
-    var origin = current.Locations.FirstOrDefault(l => l.Id.ToString() == current.Origin.Value);
+    var origin = current.Warehouses.FirstOrDefault(l => l.Id.ToString() == current.Origin.Value);
     var defaultCarrier = current.Carriers.FirstOrDefault(c => c.Levels.Any(l => l.Id == current.Service.Value));
     var defaultLevel = defaultCarrier?.Levels.FirstOrDefault(l => l.Id == current.Service.Value);
     <dl>
         <dt>Default origin</dt><dd>@(origin is null ? "Not configured" : $"{origin.Code} · {origin.Name}")</dd>
         <dt>Default carrier and service level</dt><dd>@(defaultLevel is null ? current.Service.Value : $"{defaultCarrier!.Name} · {defaultLevel.Name}")</dd>
     </dl>
-    <p><a asp-page="/Settings/FreightDetails" asp-route-id="defaults">Edit delivery defaults</a> · <a asp-page="/MasterData/Locations/Index">Location addresses</a></p>
+    <p><a asp-page="/Settings/FreightDetails" asp-route-id="defaults">Edit delivery defaults</a> · <a asp-page="/Warehouse/Warehouses/Index">Warehouse addresses</a></p>
     <p>Transit estimates include weekends. Blank transit days means no promised delivery date. Demo Express and Demo Postal are not live carrier integrations.</p>
     <p>Hosts may take 30 seconds to reload changes. Existing orders keep their saved freight; explicitly requote affected drafts.</p>
     <p><a asp-page="/FunctionalDesign/Index">Review freight setup in FDD</a> · <a asp-page="/Settings/SalesPosting">Freight revenue posting account</a></p>

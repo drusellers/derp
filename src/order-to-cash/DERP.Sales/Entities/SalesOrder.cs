@@ -31,10 +31,10 @@ public sealed partial class SalesOrder : Entity<Guid>
         return number;
     }
 
-    public DecisionEvaluation EvaluateSubmission(bool customerActive, bool permitted, bool creditAllowed = true) => SubmissionGraph.Evaluate(id => id switch
+    public DecisionEvaluation EvaluateSubmission(bool customerActive, bool permitted, bool creditAllowed = true, bool approval = false) => (approval ? ApprovalGraph : SubmissionGraph).Evaluate(id => id switch
     {
         "permitted" => permitted,
-        "draft" => Status == OrderStatus.Draft,
+        "draft" => Status == (approval ? OrderStatus.PendingApproval : OrderStatus.Draft),
         "customer_active" => customerActive,
         "has_lines" => lines.Count > 0,
         "tax_ready" => !TaxRequired || CurrentTaxCalculationId is not null,
@@ -45,8 +45,7 @@ public sealed partial class SalesOrder : Entity<Guid>
     public DecisionEvaluation Submit(bool customerActive, bool permitted, bool creditAllowed = true)
     {
         var result = EvaluateSubmission(customerActive, permitted, creditAllowed);
-        if (result.Outcome == "accepted") Status = OrderStatus.Accepted;
-        if (result.Outcome == "rejected") Status = OrderStatus.Rejected;
+        if (result.Outcome == "submitted") Status = OrderStatus.PendingApproval;
         return result;
     }
 
@@ -58,7 +57,7 @@ public sealed partial class SalesOrder : Entity<Guid>
 
     public void Cancel()
     {
-        if (Status is not (OrderStatus.Draft or OrderStatus.Rejected or OrderStatus.Accepted))
+        if (Status is not (OrderStatus.Draft or OrderStatus.Rejected or OrderStatus.Accepted or OrderStatus.PendingApproval))
             throw new InvalidOperationException("Only draft, rejected or accepted orders can be cancelled.");
         Status = OrderStatus.Cancelled;
     }
@@ -110,10 +109,54 @@ public sealed partial class SalesOrder : Entity<Guid>
     public static DecisionGraph TaxSubmissionGraph { get; } = new("SubmitOrder", 2, LegacySubmissionGraph.Start,
         Array.AsReadOnly(LegacySubmissionGraph.Nodes.Select(n => n.Id == "has_lines" ? n with { Yes = "tax_ready" } : n)
             .Append(new DecisionNode("tax_ready", "Delivery tax calculation is current?", "accepted", "blocked")).ToArray()), LegacySubmissionGraph.Outcomes);
-    public static DecisionGraph SubmissionGraph { get; } = new("SubmitOrder", 3, TaxSubmissionGraph.Start,
+    public static DecisionGraph CreditSubmissionGraph { get; } = new("SubmitOrder", 3, TaxSubmissionGraph.Start,
         Array.AsReadOnly(TaxSubmissionGraph.Nodes.Select(n => n.Id == "tax_ready" ? n with { Yes = "credit" } : n)
             .Append(new DecisionNode("credit", "PREPAY commitment or projected customer exposure is within credit limit?", "accepted", "rejected")).ToArray()),
         TaxSubmissionGraph.Outcomes);
+
+    // Historical submission definitions remain unchanged; new submissions wait for a reviewer.
+    public static DecisionGraph SubmissionGraph { get; } = ReviewGraph("SubmitOrder", 4, CreditSubmissionGraph, false);
+    public static DecisionGraph ApprovalGraph { get; } = ReviewGraph("ApproveOrder", 1, CreditSubmissionGraph, true);
+
+    private static DecisionGraph ReviewGraph(string verb, int version, DecisionGraph prior, bool approval) =>
+        new(verb, version, prior.Start, Array.AsReadOnly(prior.Nodes.Select(n => n with
+        {
+            Label = n.Id == "permitted" ? "Actor may perform this operation?" : n.Id == "draft" && approval ? "Order is pending approval?" : n.Label,
+            Yes = n.Yes == "accepted" ? approval ? "accepted" : "submitted" : n.Yes,
+            No = n.No == "rejected" ? "blocked" : n.No
+        }).ToArray()), Array.AsReadOnly(new DecisionOutcome[]
+        {
+            new(approval ? "accepted" : "submitted", approval ? "Approve order" : "Submitted; awaiting approval"),
+            new("blocked", "Correct the failed checks; unchanged"), new("denied", "Permission denied; unchanged")
+        }));
+
+    public void Approve()
+    {
+        Require(OrderStatus.PendingApproval);
+        Status = OrderStatus.Accepted;
+    }
+
+    public void ReturnForChanges()
+    {
+        Require(OrderStatus.PendingApproval);
+        Status = OrderStatus.Rejected;
+    }
+
+    public void WithdrawSubmission()
+    {
+        Require(OrderStatus.PendingApproval);
+        Status = OrderStatus.Draft;
+    }
+
+    public void ChangeHeader(DateOnly date, string? customerPurchaseOrderNumber)
+    {
+        Require(OrderStatus.Draft);
+        if (date == default) throw new ArgumentException("An order date is required.");
+        CustomerPurchaseOrderNumber = NormalizeCustomerPurchaseOrderNumber(customerPurchaseOrderNumber);
+        if (OrderDate != date) { CurrentFreightCalculationId = null; Reprice(); }
+        OrderDate = date;
+    }
+
     public Guid CustomerId { get; private set; }
     public DateOnly OrderDate { get; private set; }
     public IReadOnlyCollection<SalesOrderLine> Lines => lines.AsReadOnly();

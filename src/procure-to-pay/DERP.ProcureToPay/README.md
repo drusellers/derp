@@ -1,5 +1,11 @@
 # DERP.ProcureToPay
 
+> Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
+> Focused document/editor/approval pages supplement the retained single-page process workspaces.
+> See [order documents and approval](../../../docs/order-approvals.md) for commands, concurrency and deployment notes.
+> Historical accepted orders and rejection receipts are not rewritten.
+
+
 ## Order-local finance workspace
 
 DERP.Web composes inline cash entry/posting/assignment and invoice review/post/cancel/application
@@ -11,7 +17,7 @@ Order funding, invoice settlement and fulfillment remain independent. See
 [order workspace UI](../../../docs/ui-design.md#order-centered-department-actions).
 
 
-Procure-to-pay integration: Purchasing → Stock / Payables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. The host owns the data source; audit identity is not authorization. No generic workflow runtime or HTTP API is introduced.
+Procure-to-pay integration: Purchasing → Stock / Payables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. The host owns the data source; audit identity is not authorization. No generic workflow runtime is introduced. Explicit HTTP receiving commands call this coordinator; see [warehouse management](../../../docs/warehouse-management.md).
 
 Core purchasing account maintenance is available at `/settings/purchase-posting`.
 `PurchasePostingSettingsOperations` provides authorized, audited, atomic scoped saves and explicit
@@ -43,8 +49,10 @@ var po = await purchasing.CreatePurchaseOrder(Guid.NewGuid(), vendorId, date);
 await purchasing.AddPurchaseOrderLine(Guid.NewGuid(), po.Id, itemId, 10m, 5m);
 var lineId = (await purchasing.OrderLineage(po.Id)).Lines.Single().OrderLineId;
 await purchasing.SubmitPurchaseOrder(Guid.NewGuid(), po.Id);
+await purchasing.SchedulePurchaseOrderLine(Guid.NewGuid(), po.Id, lineId, warehouseId, date);
+// binId must be an active bin in warehouseId; physical splits retain one commercial receipt line.
 var goods = await purchasing.ReceivePurchaseOrder(Guid.NewGuid(), po.Id, date,
-    [new ReceivingSelection(lineId, locationId, 10m)]);
+    [new ReceivingSelection(lineId, binId, 10m)]);
 var bill = await purchasing.PrepareVendorInvoice(Guid.NewGuid(), po.Id, "V-100", date, date.AddDays(30));
 await purchasing.PostVendorInvoice(Guid.NewGuid(), bill.Id, date);
 var payment = await purchasing.RecordVendorPayment(Guid.NewGuid(), vendorId, date, 50m, "Bank transfer");
@@ -61,7 +69,7 @@ Receipt posting debits Inventory / credits ReceivedNotInvoiced; invoice posting 
 
 `Operations`, `OperationGraph`, `OrderActions`, `ExplainOrder`, `ExplainReceiving`, `ExplainPreparation`, `ExplainInvoice`, `ExplainPayment`, `ExplainApplication`, `OrderHistory`, `PayablesHistory` and `OrderLineage` provide discovery, current previews, historical evidence and provenance. See [purchase-to-pay](../../../docs/purchase-to-pay.md) for transaction/retry details, strict matching, rounding, authorization, migrations and limits.
 
-Receipt accruals are implemented, **not full inventory costing**: valued issues, FIFO/average costing and COGS remain deferred. Purchasing schedule/previews and supplier-item setup have [HTTP, CLI and Web interfaces](../../../docs/planning-interfaces.md); other purchasing/payables HTTP endpoints remain deferred.
+Receipt accruals are implemented, **not full inventory costing**: valued issues, FIFO/average costing and COGS remain deferred. Purchasing schedule/previews and supplier-item setup have [HTTP, CLI and Web interfaces](../../../docs/planning-interfaces.md); explicit split-bin receipt endpoints also share this boundary. Additional purchasing/payables interfaces remain separately scoped.
 
 
 ## Inspection contracts

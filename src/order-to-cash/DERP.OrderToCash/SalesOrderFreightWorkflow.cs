@@ -1,5 +1,5 @@
 using System.Text.Json;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Sales;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,24 +9,24 @@ public sealed record OrderFreightHistory(Guid OrderId, Guid? CurrentId, IReadOnl
 
 public sealed partial class SalesAccounting
 {
-    public async Task<OrderOperation> QuoteOrderFreight(Guid commandId, Guid orderId, Guid originLocationId,
+    public async Task<OrderOperation> QuoteOrderFreight(Guid commandId, Guid orderId, Guid originWarehouseId,
         Guid shipToId, Guid? billToId, string serviceId, DateOnly plannedShipDate, CancellationToken ct = default, string? carrierId = null)
     {
         var canonical = carrierId is null
-            ? JsonSerializer.Serialize(new { originLocationId, shipToId, billToId, serviceId, plannedShipDate })
-            : JsonSerializer.Serialize(new { originLocationId, shipToId, billToId, serviceId, plannedShipDate, carrierId });
+            ? JsonSerializer.Serialize(new { originWarehouseId, shipToId, billToId, serviceId, plannedShipDate })
+            : JsonSerializer.Serialize(new { originWarehouseId, shipToId, billToId, serviceId, plannedShipDate, carrierId });
         FreightService Selection() => FreightCatalog.Service(freightCatalog?.Invoke() ?? FreightCatalog.Defaults, serviceId, carrierId);
         var input = await Run(async s =>
         {
             await RequirePermission("QuoteOrderFreight", orderId, ct);
-            await RequirePermission("ReadLocation", originLocationId, ct);
+            await RequirePermission("ReadWarehouse", originWarehouseId, ct);
             await RequirePermission("ReadCustomerAddress", shipToId, ct);
             if (billToId is { } bill) await RequirePermission("ReadCustomerAddress", bill, ct);
             var previous = await Previous(s, commandId, orderId, "QuoteOrderFreight", canonical, ct);
             if (previous is not null) return (Previous: previous, OrderVersion: Guid.Empty, OriginVersion: Guid.Empty,
                 ShipVersion: Guid.Empty, BillVersion: (Guid?)null, Request: (FreightRequest?)null);
             var order = await s.Sales.SalesOrders.SingleAsync(o => o.Id == orderId, ct);
-            var origin = await s.Locations.Locations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == originLocationId, ct);
+            var origin = await s.Warehouses.Warehouses.AsNoTracking().SingleOrDefaultAsync(l => l.Id == originWarehouseId, ct);
             var ship = await s.Customers.ShipTos.AsNoTracking().SingleOrDefaultAsync(a => a.Id == shipToId && a.CustomerId == order.CustomerId && a.IsActive, ct);
             var billing = billToId is null ? null : await s.Customers.BillTos.AsNoTracking()
                 .SingleOrDefaultAsync(a => a.Id == billToId && a.CustomerId == order.CustomerId && a.IsActive, ct);
@@ -50,12 +50,12 @@ public sealed partial class SalesAccounting
         return await Run(async s =>
         {
             await RequirePermission("QuoteOrderFreight", orderId, ct);
-            await RequirePermission("ReadLocation", originLocationId, ct);
+            await RequirePermission("ReadWarehouse", originWarehouseId, ct);
             await RequirePermission("ReadCustomerAddress", shipToId, ct);
             if (billToId is { } bill) await RequirePermission("ReadCustomerAddress", bill, ct);
             if (await Previous(s, commandId, orderId, "QuoteOrderFreight", canonical, ct) is { } previous) return previous;
             var order = await s.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
-            var origin = await s.Locations.Locations.FromSqlInterpolated($"SELECT * FROM locations.locations WHERE id = {originLocationId} FOR SHARE").SingleOrDefaultAsync(ct);
+            var origin = await s.Warehouses.Warehouses.FromSqlInterpolated($"SELECT * FROM warehouse.warehouses WHERE id = {originWarehouseId} FOR SHARE").SingleOrDefaultAsync(ct);
             var ship = await s.Customers.ShipTos.FromSqlInterpolated($"SELECT * FROM customers.ship_tos WHERE id = {shipToId} FOR SHARE").SingleOrDefaultAsync(a => a.CustomerId == order.CustomerId && a.IsActive, ct);
             var billing = billToId is null ? null : await s.Customers.BillTos.FromSqlInterpolated($"SELECT * FROM customers.bill_tos WHERE id = {billToId} FOR SHARE").SingleOrDefaultAsync(a => a.CustomerId == order.CustomerId && a.IsActive, ct);
             var evaluation = Decide("QuoteOrderFreight", ("state", order.Status == OrderStatus.Draft),
@@ -66,7 +66,7 @@ public sealed partial class SalesAccounting
                     && origin?.Address() == input.Request!.Origin
                     && ship?.AddressJson == input.Request.DestinationJson));
             order.SetDelivery(shipToId, billToId, ship!.AddressJson, billing?.AddressJson, result.Service.Amount);
-            s.Sales.FreightCalculations.Add(new(commandId, orderId, originLocationId, shipToId,
+            s.Sales.FreightCalculations.Add(new(commandId, orderId, originWarehouseId, shipToId,
                 result.Provider, result.ProviderVersion, serviceId, result.Service.Name, result.Service.CalendarDays,
                 result.Service.Amount, plannedShipDate, result.EstimatedDeliveryDate, origin!.Code, origin.Name,
                 origin.AddressJson!, ship.AddressJson,
@@ -86,7 +86,7 @@ public sealed partial class SalesAccounting
         var rows = await s.Sales.FreightCalculations.AsNoTracking().Where(f => f.SalesOrderId == orderId).OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).ToListAsync(ct);
         foreach (var row in rows)
         {
-            await RequirePermission("ReadLocation", row.OriginLocationId, ct);
+            await RequirePermission("ReadWarehouse", row.OriginWarehouseId, ct);
             await RequirePermission("ReadCustomerAddress", row.DestinationId, ct);
         }
         return new OrderFreightHistory(orderId, order.CurrentFreightCalculationId, rows);

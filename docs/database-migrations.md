@@ -1,17 +1,25 @@
 # PostgreSQL migrations
 
+## Warehouse fresh-database baseline
+
+The Warehouse refactor is a breaking pre-production baseline, not an upgrade path. Use a **new, explicitly named database**. The runner and combined script reject the old `locations` schema; neither converts, drops nor resets it. Individual context scripts also require a fresh target. Do not apply this rewritten migration history over a populated database.
+
+Warehouse owns `warehouse.warehouses` and `warehouse.bins`. Warehouses are created with a required DEFAULT bin in one transaction. A deferred composite FK validates default-bin ownership; deferred checks require that bin to be active. Stock references bins; Sales/Purchasing schedules and Planning reference warehouses. Warehouse migrations precede Stock and commercial consumers. Custom retention triggers remain in the rewritten migration chain. Runtime startup does not apply migrations.
+
+Offline review: `dotnet run --project src/hosts/DERP.Migrations -- script /tmp/derp-warehouse-sql`. Integration verification uses uniquely named disposable databases only. No existing database reset is authorized by this baseline.
+
 ## Onboarding schema
 
 `OnboardingDbContext` runs after FunctionalDesign and owns schema `onboarding` with its own migration history. Initial migration creates onboarding/items/entries/attachments/dependencies/operation receipts and the local company binding. Composite FKs and immutable-history/snapshot triggers are deployment protections, not runtime startup tasks. The first authorized onboarding start establishes the explicitly configured company binding; migrations never invent a company or seed setup. Down refuses to discard retained onboarding. See [onboarding](onboarding.md).
 
 
-## Location addresses and simulated freight
+## WarehouseFacility addresses and simulated freight
 
-`LocationPostalAddress` adds nullable `locations.locations.address` JSONB; legacy locations remain addressless.
+`WarehousePostalAddress` adds nullable `warehouse.warehouses.address` JSONB; legacy warehouses remain addressless.
 `SalesOrderFreight` adds immutable `sales.sales_order_freight_calculations` and nullable current receipt references
 on orders, with restrictive same-order FKs, precision/date checks and SQL UPDATE/DELETE/TRUNCATE retention.
 Deferred checks require the current freight amount/destination to match the order. Existing orders are unchanged.
-Apply Locations before Sales (existing runner order). Downgrade Sales before removing origin addresses;
+Apply Warehouses before Sales (existing runner order). Downgrade Sales before removing origin addresses;
 only test downgrades on disposable data. Neither migration seeds addresses, defaults, quotes or carrier services.
 
 Initial EF Core migrations and snapshots for all implemented persistent modules live in `src/hosts/DERP.Migrations/Migrations/`. The standalone runner does not boot the web host or its database-backed configuration provider.
@@ -26,7 +34,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | VendorsDbContext | vendors | vendors |
 | EdiDbContext | edi | partners (customer/vendor-linked profiles and unlinked legacy imports) |
 | InventoryDbContext | inventory | items, item_measurement_profiles |
-| LocationsDbContext | locations | locations |
+| WarehouseDbContext | warehouse | warehouses, bins |
 | StockDbContext | stock | movements |
 | GlDbContext | gl | accounts, journal_entries, postings, accounting_periods, period_operations |
 | SalesDbContext | sales | sales_orders, sales_order_lines, sales_order_tax_calculations, sales_orders_tax, order_operations, line_schedules, shipments, shipment_lines |
@@ -36,7 +44,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | PlanningDbContext | planning | purchase_proposals, proposal_allocations, proposal_operations, proposal_scopes |
 | FunctionalDesignDbContext | functional_design | sessions, operations |
 
-The System context runs first and enables `vector` before `pg_search`; these are database-wide prerequisites. Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Locations and Stock; Purchasing references Vendors, Inventory, Locations, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Locations; apply both master modules before Stock. Apply the master modules before their consumers.
+The System context runs first and enables `vector` before `pg_search`; these are database-wide prerequisites. Each schema has its own `__EFMigrationsHistory` table. The runner uses one migrations assembly with separate migrations/snapshots per context, and applies modules in the order above. DERP.Data, DERP.Abstractions and the Accounting integration assembly do not own tables. Receivables references Customers, Sales orders/lines, Inventory items and GL journals; apply it after those modules. Sales references Customers, Inventory, Warehouses and Stock; Purchasing references Vendors, Inventory, Warehouses, Stock movements and GL journals through cross-schema foreign keys. Payables references Vendors, Purchasing orders/lines/receipt lines, Inventory items and GL journals; apply it after Purchasing. The receiving migration leaves legacy POs as drafts, never silently accepted. Stock references Inventory items and Warehouses; apply both master modules before Stock. Apply the master modules before their consumers.
 
 ## Accounting periods
 
@@ -156,7 +164,7 @@ Useful psql commands:
 \d customers.customers
 \d vendors.vendors
 \d inventory.items
-\d locations.locations
+\d warehouse.warehouses
 \d stock.movements
 \d sales.sales_orders
 \d sales.sales_order_lines
@@ -206,7 +214,7 @@ The business contexts do not automatically discover the deployment migrations as
 
 ## Stock migration notes
 
-The Inventory StockingUnit migration adds `stocking_unit` with EA backfill for existing items, a code check and a trigger preventing later unit changes. Review legacy units before adopting quantity tracking; non-EA legacy items require an explicit migration plan. InitialStock creates cross-schema item/location FKs and a trigger rejecting movement UPDATE/DELETE/TRUNCATE. These triggers are migration SQL, not EnsureCreated model conventions. Down migrations remove the triggers/functions as well as their tables/columns; do not roll back a ledger with valuable data.
+The Inventory StockingUnit migration adds `stocking_unit` with EA backfill for existing items, a code check and a trigger preventing later unit changes. Review legacy units before adopting quantity tracking; non-EA legacy items require an explicit migration plan. InitialStock creates cross-schema item/warehouse FKs and a trigger rejecting movement UPDATE/DELETE/TRUNCATE. These triggers are migration SQL, not EnsureCreated model conventions. Down migrations remove the triggers/functions as well as their tables/columns; do not roll back a ledger with valuable data.
 
 ## Item measurement profiles
 
@@ -219,7 +227,7 @@ measurements but leaves items unchanged.
 
 ## Fulfillment and planning migrations
 
-SalesFulfillment adds SO line schedules and immutable shipment headers/lines linked to Stock movements. PurchasingSchedules adds delivery schedules and supplier-item lead times. Neither fabricates legacy dates, locations or shipments. Sales must follow Locations/Stock, as the runner already does. Shipment retention triggers are installed by migrations, not EnsureCreated. Down removes shipment tables and the retention function; only exercise rollback on disposable/test data. Planning's PurchaseProposals migration now owns schema `planning`, applied after Purchasing: recommendations, immutable allocations/operation evidence and item/location concurrency fences. No legacy proposals are fabricated. Retention triggers protect history, links and original recommendation evidence. Down removes these tables and triggers; use only with disposable data. See [purchase proposals](purchase-proposals.md).
+SalesFulfillment adds SO line schedules and immutable shipment headers/lines linked to Stock movements. PurchasingSchedules adds delivery schedules and supplier-item lead times. Neither fabricates legacy dates, warehouses or shipments. Sales must follow Warehouses/Stock, as the runner already does. Shipment retention triggers are installed by migrations, not EnsureCreated. Down removes shipment tables and the retention function; only exercise rollback on disposable/test data. Planning's PurchaseProposals migration now owns schema `planning`, applied after Purchasing: recommendations, immutable allocations/operation evidence and item/warehouse concurrency fences. No legacy proposals are fabricated. Retention triggers protect history, links and original recommendation evidence. Down removes these tables and triggers; use only with disposable data. See [purchase proposals](purchase-proposals.md).
 
 ## Sales tax, shipping and customer addresses
 

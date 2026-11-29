@@ -66,7 +66,7 @@
         @if (Model.SelectedOperation.Action == "Apply")
         {
             <label>Receipt number
-                <select asp-for="Input.ReceiptNumber" asp-items="Model.Receipts" required>
+                <select autocomplete="off" asp-for="Input.ReceiptNumber" asp-items="Model.Receipts" required>
                     <option value="">Select a receipt</option>
                 </select>
             </label>

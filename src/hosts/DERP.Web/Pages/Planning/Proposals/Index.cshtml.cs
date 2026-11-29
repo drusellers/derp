@@ -9,12 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Planning.Proposals;
 
 public sealed class IndexModel(PlanningWorkspace workspace, PurchaseProposalOperations proposals, TimeProvider clock,
-    DERP.Inventory.InventoryDbContext items, DERP.Locations.LocationsDbContext locations,
+    DERP.Inventory.InventoryDbContext items, DERP.Warehouse.WarehouseDbContext warehouses,
     DERP.Vendors.VendorsDbContext vendors, DERP.Sales.SalesDbContext sales,
     DERP.Purchasing.PurchasingDbContext purchasing) : WritePageModel
 {
     [BindProperty(SupportsGet = true), Required] public string ItemNumber { get; set; } = "";
-    [BindProperty(SupportsGet = true), Required] public string LocationCode { get; set; } = "";
+    [BindProperty(SupportsGet = true), Required] public string WarehouseCode { get; set; } = "";
     [BindProperty(SupportsGet = true)] public DateOnly PlanningDate { get; set; }
     [BindProperty(SupportsGet = true)] public int Offset { get; set; }
     [BindProperty(SupportsGet = true)] public bool IncludeSuperseded { get; set; }
@@ -24,7 +24,7 @@ public sealed class IndexModel(PlanningWorkspace workspace, PurchaseProposalOper
     [BindProperty] public DateOnly OrderDate { get; set; }
     [BindProperty] public List<SelectionRow> Rows { get; set; } = [];
     public IReadOnlyList<SelectListItem> Items { get; private set; } = [];
-    public IReadOnlyList<SelectListItem> Locations { get; private set; } = [];
+    public IReadOnlyList<SelectListItem> Warehouses { get; private set; } = [];
     public IReadOnlyList<SelectListItem> Vendors { get; private set; } = [];
     public ProposalPlan? Plan { get; private set; }
     public IReadOnlyDictionary<Guid, string> SupplierLabels { get; private set; } = new Dictionary<Guid, string>();
@@ -73,22 +73,22 @@ public sealed class IndexModel(PlanningWorkspace workspace, PurchaseProposalOper
         if (ModelState.IsValid) await TryWriteAsync(async () =>
         {
             var item = await workspace.Item(ItemNumber, ct);
-            var location = await workspace.Location(LocationCode, ct);
+            var warehouse = await workspace.WarehouseFacility(WarehouseCode, ct);
             if (verb is "refresh" or "preview-refresh")
             {
-                var request = new ProposalRefresh(RefreshCommandId, item, location, PlanningDate);
+                var request = new ProposalRefresh(RefreshCommandId, item, warehouse, PlanningDate);
                 if (verb == "preview-refresh") OperationPreview = await proposals.ExplainRefresh(request, ct);
                 else
                 {
                     await proposals.Refresh(request, ct);
-                    redirect = RedirectToPage(new { ItemNumber, LocationCode, PlanningDate = PlanningDate.ToString("yyyy-MM-dd") });
+                    redirect = RedirectToPage(new { ItemNumber, WarehouseCode, PlanningDate = PlanningDate.ToString("yyyy-MM-dd") });
                 }
             }
             else
             {
                 var selected = Rows.Where(r => r.Selected).ToArray();
                 if (selected.Any(r => r.UnitCost is null)) throw new ArgumentException("Enter an agreed unit cost for every selected proposal (zero must be explicit).");
-                var request = new ProposalConversion(ConvertCommandId, item, location, PlanningDate,
+                var request = new ProposalConversion(ConvertCommandId, item, warehouse, PlanningDate,
                     await workspace.Vendor(VendorNumber ?? "", ct), OrderDate,
                     selected.Select(r => new ProposalSelection(r.ProposalId, r.Version, r.Quantity, r.UnitCost!.Value)).ToArray());
                 if (verb == "preview-convert") OperationPreview = await proposals.ExplainConversion(request, ct);
@@ -96,7 +96,7 @@ public sealed class IndexModel(PlanningWorkspace workspace, PurchaseProposalOper
             }
         });
         if (redirect is not null) return redirect;
-        if (!string.IsNullOrWhiteSpace(ItemNumber) && !string.IsNullOrWhiteSpace(LocationCode))
+        if (!string.IsNullOrWhiteSpace(ItemNumber) && !string.IsNullOrWhiteSpace(WarehouseCode))
             await TryWriteAsync(async () => await Load(ct, false));
         return Page();
     }
@@ -134,7 +134,7 @@ public sealed class IndexModel(PlanningWorkspace workspace, PurchaseProposalOper
     {
         Items = await items.Items.AsNoTracking().OrderBy(i => i.Number)
             .Select(i => new SelectListItem(i.Number + " · " + i.Name, i.Number)).ToListAsync(ct);
-        Locations = await locations.Locations.AsNoTracking().OrderBy(l => l.Code)
+        Warehouses = await warehouses.Warehouses.AsNoTracking().OrderBy(l => l.Code)
             .Select(l => new SelectListItem(l.Code + " · " + l.Name + (l.IsActive ? "" : " (inactive)"), l.Code)).ToListAsync(ct);
         Vendors = await vendors.Vendors.AsNoTracking().OrderBy(v => v.Number)
             .Select(v => new SelectListItem(v.Number + " · " + v.Name + (v.IsActive ? "" : " (inactive)"), v.Number)).ToListAsync(ct);
@@ -142,10 +142,10 @@ public sealed class IndexModel(PlanningWorkspace workspace, PurchaseProposalOper
     private async Task Load(CancellationToken ct, bool initialize)
     {
         var item = await workspace.Item(ItemNumber, ct);
-        var location = await workspace.Location(LocationCode, ct);
-        Plan = await proposals.Preview(item, location, PlanningDate, ct);
+        var warehouse = await workspace.WarehouseFacility(WarehouseCode, ct);
+        Plan = await proposals.Preview(item, warehouse, PlanningDate, ct);
         await LoadReferences(ct);
-        Documents = await proposals.List(item, location, IncludeSuperseded, 50, Offset, ct);
+        Documents = await proposals.List(item, warehouse, IncludeSuperseded, 50, Offset, ct);
         Vendors = Vendors.Where(v => SupplierNumbers.Values.Contains(v.Value)).ToArray();
         if (initialize)
         {

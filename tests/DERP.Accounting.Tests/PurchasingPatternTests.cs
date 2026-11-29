@@ -20,9 +20,11 @@ public sealed partial class PurchasingAccountingTests
         if (mixed) await workflow.AddPurchaseOrderLine(Guid.NewGuid(), po.Id, item.Id, 1, 5);
         var lines = (await workflow.OrderLineage(po.Id)).Lines;
         var line = lines[0].OrderLineId;
-        await workflow.SubmitPurchaseOrder(Guid.NewGuid(), po.Id);
+        await workflow.SubmitAndApprovePurchaseOrder(Guid.NewGuid(), po.Id);
+        foreach (var selectedLine in lines)
+            await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), po.Id, selectedLine.OrderLineId, warehouse.Id, Date);
         var receipt = await workflow.ReceivePurchaseOrder(Guid.NewGuid(), po.Id, Date,
-            lines.Select(l => new ReceivingSelection(l.OrderLineId, location.Id, l.Ordered)).ToArray());
+            lines.Select(l => new ReceivingSelection(l.OrderLineId, warehouse.DefaultBinId, l.Ordered)).ToArray());
         Assert.That(receipt.Total, Is.EqualTo(mixed ? 5.01m : 0.01m));
         var selection = new Dictionary<Guid, decimal> { [receipt.Lines.Single(l => l.PurchaseOrderLineId == line).Id] = split };
         if (mixed) selection.Add(receipt.Lines.Single(l => l.PurchaseOrderLineId != line).Id, 1);
@@ -49,14 +51,14 @@ public sealed partial class PurchasingAccountingTests
         AssertPreview(preview, order.Id, "SubmitPurchaseOrder", "denied");
         Assert.That(preview.Evaluation.Steps.Skip(1).All(s => s.State == DecisionState.NotEvaluated), Is.True);
         Assert.That((await reader.OrderActions(order.Id)).All(p => p.Evaluation.Outcome == "denied"), Is.True);
-        AssertPreview(await reader.ExplainReceiving(order.Id, Date, [new(lineId, location.Id, 10)]), order.Id, "ReceivePurchaseOrder", "denied");
+        AssertPreview(await reader.ExplainReceiving(order.Id, Date, [new(lineId, warehouse.DefaultBinId, 10)]), order.Id, "ReceivePurchaseOrder", "denied");
         AssertPreview(await reader.ExplainPreparation(order.Id, "VIEW", Date, Date), order.Id, "PrepareVendorInvoice", "denied");
         Assert.That(await Po.Receipts.CountAsync(), Is.Zero);
-        Assert.That(await Po.Operations.CountAsync(), Is.EqualTo(3));
+        Assert.That(await Po.Operations.CountAsync(), Is.EqualTo(4));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await reader.SubmitPurchaseOrder(Guid.NewGuid(), order.Id));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Make(new Deny("ReadPurchaseOrder")).ExplainOrder(order.Id, "SubmitPurchaseOrder"));
         // Secondary Stock permissions are represented by the authorization gate as well.
-        Assert.That((await Make(new Deny("Receipt")).ExplainReceiving(order.Id, Date, [new(lineId, location.Id, 10)])).Evaluation.Outcome,
+        Assert.That((await Make(new Deny("Receipt")).ExplainReceiving(order.Id, Date, [new(lineId, warehouse.DefaultBinId, 10)])).Evaluation.Outcome,
             Is.EqualTo("denied"));
         var receipt = await Receive();
         var invoice = await Prepare();
@@ -92,7 +94,7 @@ public sealed partial class PurchasingAccountingTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         await workflow.ExplainOrder(order.Id, "ClosePurchaseOrder", timeout.Token);
         await workflow.OrderActions(order.Id, timeout.Token);
-        await workflow.ExplainReceiving(order.Id, Date, [new(lineId, location.Id, 1)], timeout.Token);
+        await workflow.ExplainReceiving(order.Id, Date, [new(lineId, warehouse.DefaultBinId, 1)], timeout.Token);
         await workflow.ExplainPreparation(order.Id, "VIEW", Date, Date, ct: timeout.Token);
         await workflow.ExplainInvoice(invoice.Id, "PostVendorInvoice", Date, timeout.Token);
         await workflow.ExplainPayment(payment.Id, Date, timeout.Token);
@@ -103,7 +105,8 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Graph_identity_version_and_outcomes_agree_between_preview_execution_and_history()
     {
-        var preview = await workflow.ExplainReceiving(order.Id, Date, [new(lineId, location.Id, 10)]);
+        await EnsureReceiptSchedule();
+        var preview = await workflow.ExplainReceiving(order.Id, Date, [new(lineId, warehouse.DefaultBinId, 10)]);
         AssertPreview(preview, order.Id, "ReceivePurchaseOrder", "received");
         await Receive();
         var history = (await workflow.OrderHistory(order.Id)).Last();
@@ -129,6 +132,8 @@ public sealed partial class PurchasingAccountingTests
                 Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("assigned"));
             else if (operation.Verb == "SchedulePurchaseOrderLine")
                 Assert.That(legacy.Evaluate(_ => true).Outcome, Is.EqualTo("scheduled"));
+            else if (operation.Verb is "ApprovePurchaseOrder" or "ReturnPurchaseOrder" or "WithdrawPurchaseOrder" or "SavePurchaseOrderDraft")
+                Assert.That(legacy.Nodes.First().Id, Is.EqualTo("permitted"));
             else
             {
                 Assert.That(legacy.Nodes.Any(n => n.Id is "permitted" or "rounding"), Is.False);

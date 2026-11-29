@@ -1,6 +1,6 @@
 using DERP.Customers;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.Sales;
 using DERP.Purchasing;
 using DERP.Vendors;
@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'locations', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
+                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -105,7 +105,8 @@ public sealed class MigrationPostgresTests
                 "customers.customers", "customers.ship_tos", "customers.bill_tos", "customers.__EFMigrationsHistory",
                 "vendors.vendors", "vendors.__EFMigrationsHistory",
                 "inventory.items", "inventory.item_measurement_profiles", "inventory.__EFMigrationsHistory",
-                "locations.locations", "locations.__EFMigrationsHistory",
+                "warehouse.warehouses", "warehouse.bins", "warehouse.__EFMigrationsHistory",
+                "warehouse.allocation_grants", "warehouse.allocation_events", "warehouse.allocation_commands",
                 "stock.movements", "stock.__EFMigrationsHistory",
                 "gl.accounts", "gl.journal_entries", "gl.postings", "gl.accounting_periods", "gl.period_operations", "gl.__EFMigrationsHistory",
                 "sales.sales_order_freight_calculations", "sales.sales_order_tax_calculations", "sales.sales_orders_tax", "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
@@ -113,30 +114,30 @@ public sealed class MigrationPostgresTests
                 "receivables.invoice_taxes", "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",
                 "receivables.receipt_applications", "receivables.__EFMigrationsHistory",
                 "purchasing.purchase_orders", "purchasing.purchase_order_lines", "purchasing.__EFMigrationsHistory",
-                "purchasing.purchase_receipts", "purchasing.purchase_receipt_lines", "purchasing.purchase_operations",
+                "purchasing.purchase_receipts", "purchasing.purchase_receipt_lines", "purchasing.purchase_receipt_bins", "purchasing.purchase_operations",
                 "purchasing.line_schedules", "purchasing.supplier_items",
                 "payables.invoices", "payables.invoice_lines", "payables.expense_invoice_lines", "payables.payments", "payables.payment_applications",
                 "payables.operations", "payables.__EFMigrationsHistory",
             }));
 
-            var locations = contexts.OfType<LocationsDbContext>().Single();
-            var location = new Location("Main warehouse");
-            locations.Add(location);
-            await locations.SaveChangesAsync();
-            Assert.That(location.Code, Is.EqualTo("000001"));
-            var locationId = location.Id;
-            location.ChangeCode(" main ");
-            location.Rename("Main stockroom");
-            location.Deactivate();
-            await locations.SaveChangesAsync();
-            locations.ChangeTracker.Clear();
-            var storedLocation = await locations.Locations.SingleAsync();
+            var warehouses = contexts.OfType<WarehouseDbContext>().Single();
+            var warehouse = new WarehouseFacility("Main warehouse");
+            warehouses.Add(warehouse);
+            await warehouses.SaveChangesAsync();
+            Assert.That(warehouse.Code, Is.EqualTo("000001"));
+            var locationId = warehouse.Id;
+            warehouse.ChangeCode(" main ");
+            warehouse.Rename("Main stockroom");
+            warehouse.Deactivate();
+            await warehouses.SaveChangesAsync();
+            warehouses.ChangeTracker.Clear();
+            var storedWarehouse = await warehouses.Warehouses.SingleAsync();
             Assert.Multiple(() =>
             {
-                Assert.That(storedLocation.Id, Is.EqualTo(locationId));
-                Assert.That(storedLocation.Code, Is.EqualTo("MAIN"));
-                Assert.That(storedLocation.Name, Is.EqualTo("Main stockroom"));
-                Assert.That(storedLocation.IsActive, Is.False);
+                Assert.That(storedWarehouse.Id, Is.EqualTo(locationId));
+                Assert.That(storedWarehouse.Code, Is.EqualTo("MAIN"));
+                Assert.That(storedWarehouse.Name, Is.EqualTo("Main stockroom"));
+                Assert.That(storedWarehouse.IsActive, Is.False);
             });
 
             var vendors = contexts.OfType<VendorsDbContext>().Single();

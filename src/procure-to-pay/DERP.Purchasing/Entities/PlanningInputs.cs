@@ -6,17 +6,17 @@ namespace DERP.Purchasing;
 public sealed class PurchaseLineSchedule : Entity<Guid>
 {
     private PurchaseLineSchedule() { }
-    internal PurchaseLineSchedule(Guid lineId, Guid locationId, DateOnly expectedDate)
+    internal PurchaseLineSchedule(Guid lineId, Guid warehouseId, DateOnly expectedDate)
     {
-        Id = lineId; PurchaseOrderLineId = lineId; Reschedule(locationId, expectedDate);
+        Id = lineId; PurchaseOrderLineId = lineId; Reschedule(warehouseId, expectedDate);
     }
     public Guid PurchaseOrderLineId { get; private set; }
-    public Guid LocationId { get; private set; }
+    public Guid WarehouseId { get; private set; }
     public DateOnly ExpectedDate { get; private set; }
-    internal void Reschedule(Guid locationId, DateOnly date)
+    internal void Reschedule(Guid warehouseId, DateOnly date)
     {
-        if (locationId == Guid.Empty || date == default) throw new ArgumentException("Location and expected date are required.");
-        LocationId = locationId; ExpectedDate = date;
+        if (warehouseId == Guid.Empty || date == default) throw new ArgumentException("Warehouse and expected date are required.");
+        WarehouseId = warehouseId; ExpectedDate = date;
     }
 }
 

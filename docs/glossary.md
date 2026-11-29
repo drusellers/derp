@@ -1,5 +1,22 @@
 # Glossary
 
+## Warehouse
+
+A facility that supplies the planning/scheduling destination and optional freight-origin address. Each warehouse has an active owned default bin. Warehouse codes are global; changing a default does not move stock.
+
+## Bin
+
+A stock-holding position inside exactly one warehouse. Its code is unique within that warehouse; membership cannot change. Stock movements reference bin UUIDs, while order schedules reference warehouse UUIDs.
+
+## Physical allocation
+
+An immutable grant of item/bin quantity to an accepted, warehouse-scheduled sales line. Allocation does not move stock. Partial release frees reserved stock; shipment consumes grants and posts Stock issues atomically. Ordinary transfers, issues and negative adjustments cannot take allocated units. This differs from financial receipt/payment applications and Planning proposal-to-PO allocations.
+
+## Unallocated stock
+
+Current posted bin on-hand minus outstanding physical allocations. This is not available-to-promise: ATP also protects outstanding accepted commercial demand and considers eligible dated supply. Do not subtract physical grants and their same sales demand twice.
+
+
 ## Accounting period
 
 A time window used to group financial activity. DERP uses one calendar month per period,
@@ -60,18 +77,18 @@ The carrier is the selected demo delivery company; a service level is one of its
 
 ## Shipping origin
 
-The location whose postal address is saved as the starting point of a freight quote. Updating the master
-address does not change earlier receipts. An inventory location may exist without an address until used for freight.
+The warehouse whose postal address is saved as the starting point of a freight quote. Updating the master
+address does not change earlier receipts. An inventory warehouse may exist without an address until used for freight.
 
 Canonical user-facing vocabulary for DERP. Follow [our voice](../voice.md): use the precise term and explain it plainly. These definitions describe concepts; supported actions and restrictions still depend on the owning workflow.
 
 ## Available to promise (ATP)
 
-Quantity that can be offered to a new customer order after protecting existing commitments. DERP's sales item picker uses a conservative preview: subtract all outstanding accepted sales demand from on-hand at each active location, then add eligible accepted purchase receipts by expected date. Positive balances are summed without assuming transfers; a single shipment still needs enough stock at its chosen location. Unscheduled demand destinations make ATP unknown. Overdue, unscheduled and inactive-destination receipts remain on order but do not increase ATP. ATP now excludes unposted receipts, even those expected today. Expected receipt dates are not customer delivery dates. Draft orders do not reserve stock, and this preview is not a reservation or shipment approval.
+Quantity that can be offered to a new customer order after protecting existing commitments. DERP's sales item picker uses a conservative preview: subtract all outstanding accepted sales demand from on-hand at each active warehouse, then add eligible accepted purchase receipts by expected date. Positive balances are summed without assuming transfers; a single shipment still needs enough stock at its chosen warehouse. Unscheduled demand destinations make ATP unknown. Overdue, unscheduled and inactive-destination receipts remain on order but do not increase ATP. ATP now excludes unposted receipts, even those expected today. Expected receipt dates are not customer delivery dates. Draft orders do not reserve stock, and this preview is not a reservation or shipment approval.
 
 ## Physical shortage
 
-Demand not covered by current on-hand and eligible accepted incoming supply by its need date, within one item/location. Later supply and stock at other locations do not silently cover it. This is advisory netting, not a reservation.
+Demand not covered by current on-hand and eligible accepted incoming supply by its need date, within one item/warehouse. Later supply and stock at other warehouses do not silently cover it. This is advisory netting, not a reservation.
 
 ## Buying need
 
@@ -79,7 +96,7 @@ The quantity still uncovered after also considering linked draft purchase-order 
 
 ## Unassigned planning inputs
 
-Outstanding demand or accepted supply without an explicit date/location schedule. Show these as incomplete source data, not zero demand or quantities assigned to every location.
+Outstanding demand or accepted supply without an explicit date/warehouse schedule. Show these as incomplete source data, not zero demand or quantities assigned to every warehouse.
 
 ## Tax component
 
@@ -223,7 +240,7 @@ Related: [Accounts receivable](#accounts-receivable-ar), [Accounts payable](#acc
 
 ## Moving average cost
 
-A perpetual costing method that blends each incoming quantity and value with the pool already on hand. An issue takes a proportionate share of the retained pool value; a new receipt can change the cost of subsequent issues, not previously posted ones. DERP's first costing slice targets a separate pool per item/location. Pure arithmetic is implemented; runtime valuation is not yet integrated.
+A perpetual costing method that blends each incoming quantity and value with the pool already on hand. An issue takes a proportionate share of the retained pool value; a new receipt can change the cost of subsequent issues, not previously posted ones. Pure arithmetic is implemented; runtime valuation is not yet integrated. Financial pool granularity needs explicit warehouse-versus-bin review before integration; physical bin tracking does not choose it.
 
 Related: [Inventory valuation](#inventory-valuation), [Cost of goods sold](#cost-of-goods-sold-cogs).
 
@@ -245,7 +262,7 @@ Related: [Funding assignment](#funding-assignment), [Invoice](#invoice). See [pa
 
 ## Review and approval
 
-Review checks a prepared document against its evidence and accounting details before posting. A preparer captures the transaction; a reviewer checks it. Approval is an organizational control, not another word for posting or a successful decision-graph preview. DERP currently has no separate approval status or requirement for a different person to post.
+Review checks a prepared document against its evidence and accounting details before posting. A preparer captures the transaction; a reviewer checks it. Approval is an organizational control, not another word for posting or a successful decision-graph preview. Sales and purchase orders now have a separate PendingApproval state: submission freezes content for explicit approval or return for changes. Self-approval is allowed. Invoices, receipts and payments still have no separate approval state or requirement for a different person to post. See [order approval](order-approvals.md).
 
 Related: [Draft](#draft), [Posting](#posting), [Segregation of duties](#segregation-of-duties).
 

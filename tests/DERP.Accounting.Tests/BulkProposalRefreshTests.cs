@@ -11,8 +11,8 @@ public sealed partial class PurchasingAccountingTests
     {
         await Recommend();
         var bulk = new BulkProposalRefresh(Proposals());
-        var valid = new ProposalRefresh(Guid.NewGuid(),item.Id,location.Id,Date);
-        var absent = new ProposalRefresh(Guid.NewGuid(),Guid.NewGuid(),location.Id,Date);
+        var valid = new ProposalRefresh(Guid.NewGuid(),item.Id,warehouse.Id,Date);
+        var absent = new ProposalRefresh(Guid.NewGuid(),Guid.NewGuid(),warehouse.Id,Date);
         var before = await Planning.Operations.CountAsync();
         Assert.ThrowsAsync<ArgumentException>(() => bulk.Run([valid,valid],false));
         Assert.That(await Planning.Operations.CountAsync(),Is.EqualTo(before));
@@ -32,10 +32,10 @@ public sealed partial class PurchasingAccountingTests
     public async Task Bulk_refresh_keeps_successes_when_later_scope_is_blocked_or_infrastructure_interrupts()
     {
         await Recommend();
-        var places=contexts.OfType<DERP.Locations.LocationsDbContext>().Single();
-        var inactive=new DERP.Locations.Location("INACTIVE","Inactive"); inactive.Deactivate(); places.Add(inactive); await places.SaveChangesAsync();
-        var valid=new ProposalRefresh(Guid.NewGuid(),item.Id,location.Id,Date);
-        var blocked=valid with { CommandId=Guid.NewGuid(),LocationId=inactive.Id };
+        var places=contexts.OfType<DERP.Warehouse.WarehouseDbContext>().Single();
+        var inactive=new DERP.Warehouse.WarehouseFacility("INACTIVE","Inactive"); inactive.Deactivate(); places.Add(inactive); await places.SaveChangesAsync();
+        var valid=new ProposalRefresh(Guid.NewGuid(),item.Id,warehouse.Id,Date);
+        var blocked=valid with { CommandId=Guid.NewGuid(),WarehouseId=inactive.Id };
         var before=await Planning.Operations.CountAsync();
         var mixed=await new BulkProposalRefresh(Proposals()).Run([valid,blocked],false);
         Assert.That(mixed.Rows.Select(r=>r.Outcome),Is.EqualTo(new[] { "refreshed","blocked" }));
@@ -58,7 +58,7 @@ public sealed partial class PurchasingAccountingTests
     public async Task Bulk_refresh_stops_on_interruption_and_reports_unknown_and_unattempted()
     {
         await Recommend();
-        var requests = new[] { new ProposalRefresh(Guid.NewGuid(),item.Id,location.Id,Date), new ProposalRefresh(Guid.NewGuid(),Guid.NewGuid(),location.Id,Date) };
+        var requests = new[] { new ProposalRefresh(Guid.NewGuid(),item.Id,warehouse.Id,Date), new ProposalRefresh(Guid.NewGuid(),Guid.NewGuid(),warehouse.Id,Date) };
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
         var ex = Assert.ThrowsAsync<BulkRefreshInterruptedException>(() => new BulkProposalRefresh(Proposals()).Run(requests,false,cancelled.Token));
         Assert.That(ex!.Partial.Rows.Select(r => r.Outcome),Is.EqualTo(new[] { "unknown","unattempted" }));

@@ -30,12 +30,14 @@ internal sealed class ReceivingLineConfiguration : IEntityTypeConfiguration<Purc
         b.Property(e => e.Amount).HasPrecision(19,2);
         b.Property(e => e.Description).HasMaxLength(200).IsRequired();
         b.Property(e => e.StockingUnit).HasMaxLength(20).IsRequired();
-        b.HasIndex(e => new { e.PurchaseReceiptId, e.PurchaseOrderLineId, e.LocationId }).IsUnique();
-        b.HasIndex(e => e.StockMovementId).IsUnique();
+        b.HasIndex(e => new { e.PurchaseReceiptId, e.PurchaseOrderLineId }).IsUnique();
+        b.HasAlternateKey(e => new { e.Id, e.WarehouseId });
+        b.HasMany(e => e.Bins).WithOne().HasForeignKey(e => new { e.PurchaseReceiptLineId, e.WarehouseId })
+            .HasPrincipalKey(e => new { e.Id, e.WarehouseId }).OnDelete(DeleteBehavior.Restrict);
+        b.Navigation(e => e.Bins).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(e => e.PurchaseOrderLineId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ItemReference>().WithMany().HasForeignKey(e => e.ItemId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<LocationReference>().WithMany().HasForeignKey(e => e.LocationId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne<MovementReference>().WithMany().HasForeignKey(e => e.StockMovementId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<WarehouseReference>().WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 internal sealed class PurchaseOperationConfiguration : IEntityTypeConfiguration<PurchaseOperation>
@@ -60,5 +62,5 @@ internal static class ReceivingColumns
     }
 }
 internal sealed class JournalReference { public Guid Id { get; set; } }
-internal sealed class LocationReference { public Guid Id { get; set; } }
+internal sealed class WarehouseReference { public Guid Id { get; set; } }
 internal sealed class MovementReference { public Guid Id { get; set; } }

@@ -9,7 +9,7 @@ public static class SalesTaxApiEndpoints
         [property: System.Text.Json.Serialization.JsonRequired] decimal ShippingAmount);
     public sealed record TaxRequest(Guid CommandId);
     [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
-    public sealed record FreightRequest(Guid CommandId, Guid OriginLocationId, Guid ShipToId, Guid? BillToId,
+    public sealed record FreightRequest(Guid CommandId, Guid OriginWarehouseId, Guid ShipToId, Guid? BillToId,
         string ServiceId, DateOnly PlannedShipDate, string? CarrierId = null);
     public static IEndpointRouteBuilder MapSalesTaxApi(this IEndpointRouteBuilder endpoints)
     {
@@ -42,7 +42,7 @@ public static class SalesTaxApiEndpoints
             Results.Ok(ApiDocument<object>.Create(await (await processes.Sales(false, ct)).SetOrderDelivery(request.CommandId, orderId, request.ShipToId, request.BillToId, request.ShippingAmount, ct))));
         api.MapPost("/sales/orders/{orderId:guid}/freight/quote", async (Guid orderId, FreightRequest request, WebProcesses processes, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await processes.Sales(false, ct)).QuoteOrderFreight(request.CommandId, orderId,
-                request.OriginLocationId, request.ShipToId, request.BillToId, request.ServiceId, request.PlannedShipDate, ct, request.CarrierId))));
+                request.OriginWarehouseId, request.ShipToId, request.BillToId, request.ServiceId, request.PlannedShipDate, ct, request.CarrierId))));
         api.MapGet("/sales/orders/{orderId:guid}/freight", async (Guid orderId, WebProcesses processes, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await processes.Sales(false, ct)).FreightHistory(orderId, ct))));
         api.MapPost("/sales/orders/{orderId:guid}/tax/calculate", async (Guid orderId, TaxRequest request, WebProcesses processes, CancellationToken ct) =>

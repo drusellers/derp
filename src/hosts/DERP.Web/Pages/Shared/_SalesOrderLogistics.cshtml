@@ -3,16 +3,20 @@
 {
 <section class="order-logistics" aria-labelledby="logistics-title">
 <h2 id="logistics-title">Logistics</h2>
+<p><a asp-page="/Warehouse/Fulfill" asp-route-id="@Model.Order.Id">Allocate bins, ship allocations or release stock · @Model.Order.Number</a></p>
 @foreach (var line in Model.Fulfillment.Lines)
 {
     var lineNumber = Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber;
     <partial name="_StatusBar" model='@(new StatusBar($"Logistics for line {lineNumber}",
         new("Line", lineNumber.ToString()),
+        new("Ordered", line.Ordered.ToString("0.####")),
+        new("Allocated", line.Allocated.ToString("0.####")),
+        new("Unallocated demand", line.UnallocatedRemaining.ToString("0.####")),
         new("Shipped", line.Shipped.ToString("0.####")),
         new("Remaining", line.Remaining.ToString("0.####")),
         new("Need date", line.Schedule?.NeedDate.ToString("yyyy-MM-dd") ?? "Not scheduled"),
-        new("Location", line.Schedule is { } schedule ? Model.LocationLabels[schedule.LocationId] : "Not scheduled",
-            Href: line.Schedule is { } scheduled ? Url.Content($"~/master-data/locations/{scheduled.LocationId}") : null)))' />
+        new("Warehouse", line.Schedule is { } schedule ? Model.WarehouseLabels[schedule.WarehouseId] : "Not scheduled",
+            Href: line.Schedule is { } scheduled ? Url.Content($"~/warehouse/warehouses/{scheduled.WarehouseId}") : null)))' />
     @foreach (var shipment in Model.Fulfillment.Shipments.Where(s => s.Lines.Any(l => l.SalesOrderLineId == line.OrderLineId)))
 {
     <details id="shipment-@shipment.Id-line-@line.OrderLineId"><summary>Shipment · @shipment.ShipmentDate.ToString("yyyy-MM-dd")</summary>
@@ -22,7 +26,7 @@
         <p>Line @Model.Order.Lines.Single(l => l.Id == shippedLine.SalesOrderLineId).LineNumber ·
             <a href="@Url.Content($"~/master-data/items/{shippedLine.ItemId}")">@Model.ItemLabels[shippedLine.ItemId]</a> ·
             @shippedLine.Quantity.ToString("0.####") @shippedLine.StockingUnit ·
-            From <a href="@Url.Content($"~/master-data/locations/{shippedLine.LocationId}")">@Model.LocationLabels[shippedLine.LocationId]</a> · <a asp-page="/Stock/Movements/Details" asp-route-id="@shippedLine.StockMovementId">Stock movement</a></p>
+            From <a href="@Url.Content($"~/warehouse/warehouses/{shippedLine.WarehouseId}")">@Model.WarehouseLabels[shippedLine.WarehouseId]</a> · <a asp-page="/Stock/Movements/Details" asp-route-id="@shippedLine.StockMovementId">Stock movement</a></p>
     }
     </details>
 }

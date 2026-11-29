@@ -1,7 +1,7 @@
 using System.Data;
 using DERP.Data;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -20,13 +20,13 @@ internal sealed class StockSession : IAsyncDisposable
         DbContextOptions<T> Options<T>() where T : DbContext => new DbContextOptionsBuilder<T>()
             .UseNpgsql(connection).AddInterceptors(audit).Options;
         Inventory = new(Options<InventoryDbContext>());
-        Locations = new(Options<LocationsDbContext>());
+        Warehouses = new(Options<WarehouseDbContext>());
         Stock = new(Options<StockDbContext>());
-        contexts = [Inventory, Locations, Stock];
+        contexts = [Inventory, Warehouses, Stock];
     }
 
     internal InventoryDbContext Inventory { get; }
-    internal LocationsDbContext Locations { get; }
+    internal WarehouseDbContext Warehouses { get; }
     internal StockDbContext Stock { get; }
 
     internal static async Task<StockSession> Open(NpgsqlDataSource source, AuditingSaveChangesInterceptor audit, CancellationToken ct)

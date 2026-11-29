@@ -43,7 +43,8 @@ public sealed partial class WebWriteTests
             ["Input.PartnerNumber"] = number, ["Input.Date"] = "2026-01-15"
         });
         var html = await Get(path);
-        var logisticsEnd = html.IndexOf("</section>", html.IndexOf("class=\"order-logistics\"", StringComparison.Ordinal), StringComparison.Ordinal);
+        var logisticsStart = html.IndexOf("class=\"order-logistics\"", StringComparison.Ordinal);
+        var logisticsEnd = logisticsStart < 0 ? -1 : html.IndexOf("</section>", logisticsStart, StringComparison.Ordinal);
         var panelStart = html.IndexOf("class=\"decision-action department-action order-operation\"", StringComparison.Ordinal);
         var invoiceStart = html.IndexOf("<h2 id=\"related-invoices\"", StringComparison.Ordinal);
         var panel = html[panelStart..invoiceStart];
@@ -60,12 +61,10 @@ public sealed partial class WebWriteTests
             Assert.That(html[invoiceStart..receiptStart], Does.Contain("No vendor invoices").And.Contain("#add-line-title"));
             Assert.That(html[receiptStart..], Does.Contain("No goods have been received").And.Contain("#add-line-title"));
         });
-        // Old links and failed POSTs can still render their selected form, but cannot advertise execution.
+        // Receiving belongs to Warehouse work, not an inline document form.
         var explicitHtml = await Get(path + "?operation=Receive");
-        var explicitForm = OperationFormHtml(explicitHtml, "order-operation-title");
-        Assert.That(explicitForm, Does.Contain("Unavailable now"));
-        Assert.That(Regex.Match(explicitForm, """<button type="submit"[^>]*>""").Value, Does.Contain("disabled"));
-        Assert.That(Hidden(explicitForm, "Input.Action"), Is.EqualTo("Receive"));
+        Assert.That(OperationFormHtml(explicitHtml, "order-operation-title"), Is.Empty);
+        Assert.That(explicitHtml, Does.Contain("/warehouse/purchase-orders/" + path.Split('/').Last()).And.Contain("Open bin receiving"));
         Assert.That(Regex.Match(explicitHtml, "<h2 id=\"order-operation-title\"[^>]*>([^<]+)</h2>").Groups[1].Value, Is.EqualTo("Receive line quantity"));
         var alternative = await Get(path + "?operation=Cancel");
         Assert.That(Regex.Match(alternative, "<h2 id=\"order-operation-title\"[^>]*>([^<]+)</h2>").Groups[1].Value, Is.EqualTo("Cancel purchase order"));

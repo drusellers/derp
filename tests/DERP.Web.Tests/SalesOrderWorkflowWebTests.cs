@@ -21,7 +21,7 @@ public sealed partial class WebWriteTests
         {
             var stale = await Get(path + "?operation=" + action);
             Assert.That(stale, Does.Contain("Accept the order and satisfy its funding or credit requirements")
-                .And.Not.Contain("name=\"Input.LocationCode\"").And.Not.Contain("value=\"Ship\"").And.Not.Contain("value=\"Schedule\""));
+                .And.Not.Contain("name=\"Input.WarehouseCode\"").And.Not.Contain("value=\"Ship\"").And.Not.Contain("value=\"Schedule\""));
         }
         await OrderAction(path, "AddLine", new() { ["Input.ItemNumber"] = number, ["Input.Quantity"] = "1", ["Input.Price"] = "5" });
         var populated = await Get(path);
@@ -73,10 +73,10 @@ public sealed partial class WebWriteTests
         await PostFund(receipt);
         await OrderAction(path, "AssignPayment", new() { ["Input.PaymentId"] = receipt.Split('/').Last(), ["Input.PaymentMethod"] = "Bank transfer" });
         var draft = await Get(path + "?operation=Ship");
-        Assert.That(draft, Does.Contain("Fully funded").And.Not.Contain("id=\"logistics-title\"").And.Not.Contain("name=\"Input.LocationCode\""));
+        Assert.That(draft, Does.Contain("Fully funded").And.Not.Contain("id=\"logistics-title\"").And.Not.Contain("name=\"Input.WarehouseCode\""));
         await OrderAction(path, "Submit");
         var accepted = await Get(path + "?operation=Ship");
-        Assert.That(accepted, Does.Contain("id=\"logistics-title\"").And.Contain("name=\"Input.LocationCode\""));
+        Assert.That(accepted, Does.Contain("id=\"logistics-title\"").And.Contain("/warehouse/orders/" + path.Split('/').Last()));
         Assert.That(accepted.IndexOf("id=\"logistics-title\"", StringComparison.Ordinal), Is.GreaterThan(accepted.IndexOf("id=\"payment-terms-title\"", StringComparison.Ordinal)));
     }
 
@@ -97,9 +97,9 @@ public sealed partial class WebWriteTests
         var path = await Create("/order-to-cash/orders/new", new() { ["Input.PartnerNumber"] = number, ["Input.Date"] = "2026-01-15" });
         await OrderAction(path, "AddLine", new() { ["Input.ItemNumber"] = number, ["Input.Quantity"] = "1", ["Input.Price"] = "5" });
         await OrderAction(path, "Submit");
-        Assert.That(await Get(path + "?operation=Ship"), Does.Contain("Within credit limit").And.Contain("name=\"Input.LocationCode\""));
+        Assert.That(await Get(path + "?operation=Ship"), Does.Contain("Within credit limit").And.Contain("/warehouse/orders/" + path.Split('/').Last()));
         await Master("vendors", number, "Credit stages supplier");
-        await Master("locations", number, "Credit stages warehouse");
+        await Master("warehouses", number, "Credit stages warehouse");
         await Supplier(number, number, "1");
         var purchase = await Create("/procure-to-pay/orders/new", new() { ["Input.PartnerNumber"] = number, ["Input.Date"] = "2026-01-15" });
         await OrderAction(purchase, "AddLine", new() { ["Input.ItemNumber"] = number, ["Input.Quantity"] = "1", ["Input.Price"] = "1" });
@@ -110,8 +110,8 @@ public sealed partial class WebWriteTests
         });
         await PostFund(payment);
         await OrderAction(purchase, "AssignPayment", new() { ["Input.PaymentId"] = payment.Split('/').Last(), ["Input.PaymentMethod"] = "Bank transfer" });
-        await OrderAction(purchase, "Receive", new() { ["Input.LocationCode"] = number, ["Input.Quantity"] = "1" });
-        await OrderAction(path, "Ship", new() { ["Input.LocationCode"] = number, ["Input.Quantity"] = "0.5" });
+        await OrderAction(purchase, "Receive", new() { ["Input.WarehouseCode"] = number, ["Input.Quantity"] = "1" });
+        await OrderAction(path, "Ship", new() { ["Input.WarehouseCode"] = number, ["Input.Quantity"] = "0.5" });
         using (var saved = await Post(settings, new()
         {
             ["Input.TermCode"] = number, ["Input.CreditLimit"] = "0", ["Input.Version"] = Hidden(await Get(settings), "Input.Version")
@@ -121,14 +121,14 @@ public sealed partial class WebWriteTests
             var held = await Get(path + "?operation=" + action);
             Assert.That(held, Does.Contain("Credit hold").And.Contain("Resolve the funding or credit hold")
                 .And.Contain("id=\"logistics-title\"").And.Contain("Stock movement").And.Contain("Shipment ·")
-                .And.Not.Contain("name=\"Input.LocationCode\"").And.Not.Contain("value=\"Schedule\"").And.Not.Contain("value=\"Ship\""));
+                .And.Not.Contain("name=\"Input.WarehouseCode\"").And.Not.Contain("value=\"Schedule\"").And.Not.Contain("value=\"Ship\""));
         }
         using var blocked = await Post(path, new()
         {
             ["Input.Action"] = "Ship", ["Input.CommandId"] = Guid.NewGuid().ToString(),
-            ["Input.LineNumber"] = "1", ["Input.LocationCode"] = "UNKNOWN", ["Input.Quantity"] = "1", ["Input.Date"] = "2026-01-15"
+            ["Input.LineNumber"] = "1", ["Input.WarehouseCode"] = "UNKNOWN", ["Input.Quantity"] = "1", ["Input.Date"] = "2026-01-15"
         });
-        Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(await blocked.Content.ReadAsStringAsync(), Does.Contain("Location code was not found").And.Not.Contain("name=\"Input.LocationCode\""));
+        Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await AssertRedirect(blocked), Is.EqualTo("/warehouse/orders/" + path.Split('/').Last()), "Legacy inline shipping hands off without executing a stock command.");
     }
 }

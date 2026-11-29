@@ -12,9 +12,9 @@ v23 buys already-printed shirts from two fictional suppliers, holds stock and fu
 - Each design comes in black and white, sizes S/M/L: **12 distinct EA SKUs**. Each shirt is one stocking unit; no implicit pack conversion or variant tables.
 - Threadline supplies Logo shirts with a seven-calendar-day lead time; Inkworks supplies Orbit shirts with a fourteen-calendar-day lead time. Every SKU has one supplier relationship; this is not preferred-vendor selection logic.
 - Three individual customer masters: **Jeff Vanlandingham**, **Rebecca Jackson**, and **Charlie Copa**, each with **PREPAY terms and zero credit**. Contacts and postal addresses are fictional demo data, not IAM accounts. Name-independent customer numbers are `0001` (Jeff), `0002` (Rebecca), and `0003` (Charlie), so future name changes do not require renumbering.
-- MAIN fulfillment stockroom and OVERFLOW storage are independent flat locations, not a hierarchy.
+- One warehouse facility, **MAIN**, contains five locations (bins): DEFAULT, RECEIVING, A-01 (primary picking), PACKING and OVERFLOW. DEFAULT remains the default bin. These are physical stock positions, not automated workflow stages; transfers are explicit. These records contain no stock quantities.
 - Thirteen active GL accounts cover Cash, AR, Inventory, AP, Received Not Invoiced, Owner Equity, Sales Revenue, Cost of Goods Sold, Operating Expenses, Shipping Revenue, Tax Payable, Inbound Freight Expense and Nonrecoverable Purchase Tax Expense. Both workflow mappings use Cash 1000.
-- Dedicated numbered subaccounts `4000-10` (Shipping Revenue, Revenue) and `2000-10` (Tax Payable, Liability) keep shipping charges and collected tax separate from merchandise revenue and supplier payables. GL is flat: these are separate posting accounts, not parent/child rollups. The loader saves all eleven posting mappings atomically with the chart, so `starter:v23` configures sales shipping/tax and purchase invoice charges without a manual settings step. Tax rates remain the separate `starter:tax` layer.
+- Dedicated numbered subaccounts `4000-10` (Shipping Revenue, Revenue) and `2000-10` (Tax Payable, Liability) keep shipping charges and collected tax separate from merchandise revenue and supplier payables. GL is flat: these are separate posting accounts, not parent/child rollups. The loader saves all eleven posting mappings atomically with the chart, so `starter:v23` configures sales shipping/tax and purchase invoice charges without a manual settings step. The task then automatically runs the `starter:tax` layer to load demo rates.
 
 Purchase invoice charge defaults are `6100` Inbound Freight Expense → `Purchasing:Accounts:FreightExpense` and `6200` Nonrecoverable Purchase Tax Expense → `Purchasing:Accounts:PurchaseTaxExpense`. Both are separate active Expense accounts used for actual vendor-billed charges when invoices post. These are not sales tax payable or recoverable tax accounts; they do not calculate tax or allocate landed cost. Maintain them at `/settings/purchase-invoices`; the existing purchase-invoice-charges FDD uses the same mappings.
 
@@ -55,7 +55,7 @@ We want to explore **all three models over time**, not choose one permanently:
 2. **In-house printing — later:** buy blanks and transform them into printed shirts. Explore materials, production and costing when manufacturing capabilities exist. No BOMs, routings or pretend production stock movements are included now.
 3. **Print-on-demand / supplier fulfillment — later:** a supplier prints and ships customer orders. Explore dropship procurement, fulfillment evidence and settlement explicitly; do not pretend warehouse receipts/issues implement this model.
 
-See [composable demo data](../../README.md) to layer this company with `starter:tax` (destination-matched 3% demo rates, exemptions preserved).
+`mise run starter:v23` automatically runs `starter:tax` after company setup, stock and addresses succeed (destination-matched 3% demo rates, exemptions preserved). Tax can also be rerun separately. See [composable demo data](../../README.md).
 
 ## Starter pack: 50 of every SKU
 
@@ -79,7 +79,9 @@ addresses are preserved on rerun, including user edits or inactivation; missing 
 are created through the normal customer address commands. Address writes commit separately.
 Fixed command UUIDs, business date `2026-01-01`, reason and actor `v23-starter`
 make reruns safe: they replay receipts, not add another 50 or replenish sold stock.
-OVERFLOW receives nothing. Existing stock is not reset; these receipts add 50 per SKU.
+Opening stock goes into MAIN's default bin (DEFAULT on fresh setup); the other bins receive nothing.
+Existing stock is not reset; these receipts add 50 per SKU. Reloading setup does not delete
+an older OVERFLOW warehouse or move its stock; review existing facilities separately.
 Each receipt commits separately; on failure, correct the problem and rerun to resume.
 Do not change the retained command identity/request to retry.
 

@@ -13,16 +13,16 @@ Actor is an audit label, not authentication. These commands do not require GL po
 Help is offline. Add `--json` for the complete structured result.
 
 ```bash
-planning shortages --item WIDGET --location MAIN --date 2026-10-20 --json
+planning shortages --item WIDGET --warehouse MAIN --date 2026-10-20 --json
 
 purchasing supplier-item list --item WIDGET --limit 100 --offset 0 --json
 purchasing supplier-item set --item WIDGET --vendor SUPPLY --lead-time-days 3 --unit-price 5 --vendor-item-number SUP-WIDGET --version 00000000-0000-0000-0000-000000000000 --actor buyer
 
-purchasing order preview-schedule ORDER_UUID --line LINE_UUID --location MAIN --expected-date 2026-10-23 --json
-purchasing order schedule ORDER_UUID --line LINE_UUID --location MAIN --expected-date 2026-10-23 --command-id COMMAND_UUID --actor buyer
+purchasing order preview-schedule ORDER_UUID --line LINE_UUID --warehouse MAIN --expected-date 2026-10-23 --json
+purchasing order schedule ORDER_UUID --line LINE_UUID --warehouse MAIN --expected-date 2026-10-23 --command-id COMMAND_UUID --actor buyer
 ```
 
-Item/vendor numbers and location codes are exact public-key lookups (normalized by their domain), not
+Item/vendor numbers and warehouse codes are exact public-key lookups (normalized by their domain), not
 ranked text search. Orders/lines/command IDs are stable UUIDs. Reuse a scheduling command UUID with the
 same request and actor after an ambiguous response. Changed requests are rejected. Scheduling accepted
 orders changes logistics only, not agreed quantities/costs.
@@ -43,10 +43,10 @@ Resource descriptions are discoverable at `GET /api/schema`, with entry links at
 
 | Method | Path | Inputs |
 | --- | --- | --- |
-| GET | `/api/planning/shortages` | Required query: `itemId`, `locationId`, `planningDate` |
+| GET | `/api/planning/shortages` | Required query: `itemId`, `warehouseId`, `planningDate` |
 | GET | `/api/purchasing/supplier-items` | Required `itemId`; optional `limit` (default 100), `offset` (default 0) |
 | PUT | `/api/purchasing/supplier-items/{vendorId}/{itemId}` | JSON: `{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}` |
-| POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule/preview` | JSON: `{"locationId":"UUID","expectedDate":"2026-10-23"}` |
+| POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule/preview` | JSON: `{"warehouseId":"UUID","expectedDate":"2026-10-23"}` |
 | POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule` | Same JSON plus required `commandId` UUID |
 
 HTTP uses UUIDs, not editable public numbers. Dates use `yyyy-MM-dd`.
@@ -77,36 +77,36 @@ curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: appli
 
 ## Web UI
 
-- `/inventory`: combined inventory and planning by optional item number/location code. Omit both for company-wide visibility; select one for all locations/all items. Relevant pairs are the default; Options can include unused zero pairs on the inventory page. Inventory and unassigned-input lists paginate independently (50 rows).
-- `/planning/shortages`: the same workbench in Exceptions mode, including incomplete/excess/unresolved buying intent as well as physical shortages. Exact item/location links retain time-phased demand/coverage and snapshot evidence. All dates participate; planning date is not a through-date cutoff.
+- `/inventory`: combined inventory and planning by optional item number/warehouse code. Omit both for company-wide visibility; select one for all warehouses/all items. Relevant pairs are the default; Options can include unused zero pairs on the inventory page. Inventory and unassigned-input lists paginate independently (50 rows).
+- `/planning/shortages`: the same workbench in Exceptions mode, including incomplete/excess/unresolved buying intent as well as physical shortages. Exact item/warehouse links retain time-phased demand/coverage and snapshot evidence. All dates participate; planning date is not a through-date cutoff.
 - `/procure-to-pay/supplier-items`: paged inquiry by item or vendor (50 rows), prefilled catalog edits and stale-save protection; see [vendor/item pricing](vendor-item-pricing.md).
   Inactive vendors remain visible but cannot be used for new setup updates.
 - `/procure-to-pay/orders/{id}`: existing scheduling command plus **Preview line schedule (read-only)**,
   with graph/version and evaluated decisions; current schedules appear in Logistics.
 
-The compact filter toolbar has searchable item/location pickers, an Exceptions/All inventory view and **Apply filters**. Pickers suggest up to 20 authorized matches by code/number or name; exact public-key entry still works without JavaScript. Clearing either picker means all. Planning date defaults to today under Options; non-default dates and date errors expand Options. Unused zero pairs are not offered on the shortages page. Filter changes reset pagination, while paging and bulk forms retain the current selection/date.
+The compact filter toolbar has searchable item/warehouse pickers, an Exceptions/All inventory view and **Apply filters**. Pickers suggest up to 20 authorized matches by code/number or name; exact public-key entry still works without JavaScript. Clearing either picker means all. Planning date defaults to today under Options; non-default dates and date errors expand Options. Unused zero pairs are not offered on the shortages page. Filter changes reset pagination, while paging and bulk forms retain the current selection/date.
 
 Navigation and the home workspace link to planning. Writes remain antiforgery-protected forms.
 Keep the command ID on validation/ambiguous-response retry; preview is not a guarantee of later execution.
 
 ## Multi-scope inventory and proposal refresh
 
-`GET /api/planning/inventory` requires `planningDate`; optional `itemId`, `locationId`, `exceptionsOnly=false`, `showAll=false`, `limit=50` (1–100), `offset=0` and `unassignedOffset=0` (0–10000). Results include exact pair and unassigned counts; off-page contributing facts are authorized before anything returns. Denial fails the inquiry, not just a row. Responses are read-only REPEATABLE READ snapshots with one evaluation time. Opening detail later evaluates fresh facts.
+`GET /api/planning/inventory` requires `planningDate`; optional `itemId`, `warehouseId`, `exceptionsOnly=false`, `showAll=false`, `limit=50` (1–100), `offset=0` and `unassignedOffset=0` (0–10000). Results include exact pair and unassigned counts; off-page contributing facts are authorized before anything returns. Denial fails the inquiry, not just a row. Responses are read-only REPEATABLE READ snapshots with one evaluation time. Opening detail later evaluates fresh facts.
 
-Physical shortage nets real on-hand and eligible dated accepted supply. **Buying need** additionally nets current linked draft PO intent; that intent is not physical stock or accepted incoming. Supply/demand column totals are descriptive: late supply can leave a shortage even when total incoming exceeds demand. No cross-item/unit totals or cross-location pooling.
+Physical shortage nets real on-hand and eligible dated accepted supply. **Buying need** additionally nets current linked draft PO intent; that intent is not physical stock or accepted incoming. Supply/demand column totals are descriptive: late supply can leave a shortage even when total incoming exceeds demand. No cross-item/unit totals or cross-warehouse pooling.
 
-Unscheduled demand/accepted supply appears once per source line in a separate **Unassigned planning inputs** list, including items with no stock or known location. With a location filter, these inputs may affect the selected location but are never allocated to it. Such inputs keep affected item scopes incomplete. Inactive locations remain visible.
+Unscheduled demand/accepted supply appears once per source line in a separate **Unassigned planning inputs** list, including items with no stock or known warehouse. With a warehouse filter, these inputs may affect the selected warehouse but are never allocated to it. Such inputs keep affected item scopes incomplete. Inactive warehouses remain visible.
 
 CLI:
 ```bash
 planning inventory --date 2026-10-20 --json
 planning inventory --item WIDGET --date 2026-10-20 --json
-planning inventory --location MAIN --date 2026-10-20 --exceptions-only --json
+planning inventory --warehouse MAIN --date 2026-10-20 --exceptions-only --json
 planning proposals preview-refresh-bulk --file refresh-manifest.json --json
 planning proposals refresh-bulk --file refresh-manifest.json --actor buyer --json
 ```
 
-Bulk manifest is a JSON array of 1–100 distinct `ProposalRefresh` objects (`commandId`, `itemId`, `locationId`, `planningDate`). UUIDs must be nonempty; each child has its own command UUID. Preview uses `POST /api/planning/proposals/refresh/bulk/preview`; execute uses `POST /api/planning/proposals/refresh/bulk`. Both require antiforgery.
+Bulk manifest is a JSON array of 1–100 distinct `ProposalRefresh` objects (`commandId`, `itemId`, `warehouseId`, `planningDate`). UUIDs must be nonempty; each child has its own command UUID. Preview uses `POST /api/planning/proposals/refresh/bulk/preview`; execute uses `POST /api/planning/proposals/refresh/bulk`. Both require antiforgery.
 
 Browser selection is current-page only and previews before confirmation. Refresh replaces recommendations for each **entire scope**, including obsolete recommendations when current buying need is zero. It creates no POs. Each child is independently authorized/atomic/idempotent: valid scopes commit while blocked/denied/conflicting/missing scopes report their own outcomes. Replay the exact manifest/actor after ambiguous responses; intentional new refreshes need new child IDs. No batch receipt table is added.
 
@@ -115,7 +115,7 @@ Expected mixed business outcomes return HTTP 200 with per-row outcomes (CLI exit
 ## Interpreting a shortage
 
 The planning date anchors a **current snapshot**, not historical stock as of that date. All posted
-movements participate in current on-hand. Stock is pooled by need date/location without reservations.
+movements participate in current on-hand. Stock is pooled by need date/warehouse without reservations.
 Only unreceived accepted POs with eligible schedules supply incoming quantities; overdue receipts,
 missing schedules and missing eligible suppliers surface as issues rather than invented coverage.
 Supplier order-by dates use calendar days. Catalog price, vendor SKU and explicit preference are exposed without changing shortage math; preferred source is only a buyer-changeable UI default.

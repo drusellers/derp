@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../schemas/v1/warehouses.schema.json",
+  "items": [
+    {
+      "code": "MAIN",
+      "name": "Main Fulfillment Stockroom",
+      "isActive": true,
+      "defaultBin": "DEFAULT",
+      "bins": [
+        { "code": "DEFAULT", "name": "Default bin", "isActive": true },
+        { "code": "RECEIVING", "name": "Receiving bin", "isActive": true },
+        { "code": "A-01", "name": "Primary picking bin", "isActive": true },
+        { "code": "PACKING", "name": "Packing bin", "isActive": true },
+        { "code": "OVERFLOW", "name": "Overflow storage bin", "isActive": true }
+      ],
+      "address": {
+        "name": "Fictional V23 Stockroom",
+        "line1": "100 Example Lane",
+        "city": "Austin",
+        "region": "TX",
+        "postalCode": "78701",
+        "countryCode": "US"
+      }
+    }
+  ]
+}

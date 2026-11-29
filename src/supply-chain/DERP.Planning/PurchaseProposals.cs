@@ -6,8 +6,8 @@ namespace DERP.Planning;
 
 public sealed record ProposalCoverage(Guid OrderId, Guid LineId, decimal Quantity);
 public sealed record ProposalSelection(Guid ProposalId, Guid Version, decimal Quantity, [property: System.Text.Json.Serialization.JsonRequired] decimal UnitCost);
-public sealed record ProposalRefresh(Guid CommandId, Guid ItemId, Guid LocationId, DateOnly PlanningDate);
-public sealed record ProposalConversion(Guid CommandId, Guid ItemId, Guid LocationId, DateOnly PlanningDate,
+public sealed record ProposalRefresh(Guid CommandId, Guid ItemId, Guid WarehouseId, DateOnly PlanningDate);
+public sealed record ProposalConversion(Guid CommandId, Guid ItemId, Guid WarehouseId, DateOnly PlanningDate,
     Guid VendorId, DateOnly OrderDate, IReadOnlyList<ProposalSelection> Selections);
 public sealed record ProposalResult(Guid CommandId, DecisionEvaluation Evaluation, IReadOnlyList<Guid> ProposalIds,
     Guid? PurchaseOrderId = null);
@@ -20,14 +20,14 @@ public sealed record ProposalDetail(PurchaseProposal Proposal, IReadOnlyList<Pro
 public sealed class PurchaseProposal : Entity<Guid>
 {
     private PurchaseProposal() { }
-    internal PurchaseProposal(Guid itemId, Guid locationId, DateOnly date, decimal quantity,
+    internal PurchaseProposal(Guid itemId, Guid warehouseId, DateOnly date, decimal quantity,
         Guid refreshId, string coverage, string evidence)
     {
-        Id = Guid.NewGuid(); ItemId = itemId; LocationId = locationId; NeedDate = date;
+        Id = Guid.NewGuid(); ItemId = itemId; WarehouseId = warehouseId; NeedDate = date;
         Quantity = quantity; RefreshId = refreshId; CoverageJson = coverage; EvidenceJson = evidence;
     }
     public Guid ItemId { get; private set; }
-    public Guid LocationId { get; private set; }
+    public Guid WarehouseId { get; private set; }
     public DateOnly NeedDate { get; private set; }
     public decimal Quantity { get; private set; }
     public decimal ConvertedQuantity { get; private set; }
@@ -66,15 +66,15 @@ public sealed class ProposalAllocation : Entity<Guid>
 public sealed class ProposalOperation : Entity<Guid>
 {
     private ProposalOperation() { }
-    internal ProposalOperation(Guid id, Guid item, Guid location, string verb, string actor, string request,
+    internal ProposalOperation(Guid id, Guid item, Guid warehouse, string verb, string actor, string request,
         string evidence, ProposalResult result)
     {
-        Id = id; ItemId = item; LocationId = location; Operation = verb; Actor = actor; Request = request;
+        Id = id; ItemId = item; WarehouseId = warehouse; Operation = verb; Actor = actor; Request = request;
         EvidenceJson = evidence; ResultJson = JsonSerializer.Serialize(result);
     }
     public long Sequence { get; private set; }
     public Guid ItemId { get; private set; }
-    public Guid LocationId { get; private set; }
+    public Guid WarehouseId { get; private set; }
     public string Operation { get; private set; } = "";
     public string Actor { get; private set; } = "";
     public string Request { get; private set; } = "";
@@ -86,7 +86,7 @@ public sealed class ProposalOperation : Entity<Guid>
 internal sealed class ProposalScope : Entity<Guid>
 {
     private ProposalScope() { }
-    internal ProposalScope(Guid item, Guid location) { Id = Guid.NewGuid(); ItemId = item; LocationId = location; }
+    internal ProposalScope(Guid item, Guid warehouse) { Id = Guid.NewGuid(); ItemId = item; WarehouseId = warehouse; }
     public Guid ItemId { get; private set; }
-    public Guid LocationId { get; private set; }
+    public Guid WarehouseId { get; private set; }
 }

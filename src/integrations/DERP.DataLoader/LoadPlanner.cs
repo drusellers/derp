@@ -3,7 +3,7 @@ using DERP.Configuration;
 using DERP.Customers;
 using DERP.GL;
 using DERP.Inventory;
-using DERP.Locations;
+using DERP.Warehouse;
 using DERP.ProcureToPay;
 using DERP.Vendors;
 
@@ -43,16 +43,8 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
                             () => new Item(row.Number, row.Name, row.StandardPrice, stockingUnit: row.StockingUnit),
                             i => ItemValues(i, row), i => session.Items.Add(i));
                     break;
-                case "locations":
-                    foreach (var row in data.Locations)
-                        Master("locations", row.Code, row.Source, target.Locations,
-                            () => new Location(row.Code, row.Name), l =>
-                            {
-                                var address = row.AddressPresent ? row.Address?.Normalize() : l.Address();
-                                var changed = l.Name != row.Name || l.IsActive != row.IsActive || l.Address() != address;
-                                if (changed) { l.Rename(row.Name); l.SetAddress(address); if (row.IsActive) l.Activate(); else l.Deactivate(); }
-                                return changed;
-                            }, l => session.Locations.Add(l));
+                case "warehouses":
+                    foreach (var row in data.Warehouses) WarehouseValues(row);
                     break;
                 case "accounts":
                     foreach (var row in data.Accounts)
@@ -74,6 +66,49 @@ internal sealed class LoadPlanner(LoadSession session, TargetSnapshot target, Da
             g.Count(c => c.Kind == ChangeKind.Unchanged), g.Count(c => c.Kind == ChangeKind.Skipped))).ToImmutableArray();
         return new(data.Company, options.Mode, environment, false, changes.ToImmutableArray(), counts, postings);
     }
+    private void WarehouseValues(WarehouseInput row)
+    {
+        var facility = target.Warehouses.Find(row.Code);
+        var parentKind = Eligibility(facility is not null, "warehouses", row.Code, row.Source);
+        if (parentKind is null) return;
+        var created = facility is null;
+        facility ??= new WarehouseFacility(row.Code, row.Name);
+        var address = row.AddressPresent ? row.Address?.Normalize() : facility.Address();
+        var changed = facility.Name != row.Name || facility.IsActive != row.IsActive || facility.Address() != address;
+        if (row.IsActive) facility.Activate();
+        var states = new List<(Bin Bin, BinInput Input)>();
+        foreach (var input in row.Bins.IsDefault ? [] : row.Bins)
+        {
+            var bin = facility.Bins.SingleOrDefault(b => b.Code == input.Code);
+            var kind = Eligibility(!created && bin is not null, "bins", row.Code + "/" + input.Code, input.Source);
+            if (kind is null) continue;
+            var binChanged = bin is null || bin.Name != input.Name || bin.IsActive != input.IsActive;
+            bin ??= facility.AddBin(input.Code, input.Name);
+            bin.Rename(input.Name);
+            if (input.IsActive) bin.Activate();
+            states.Add((bin, input));
+            changed |= binChanged;
+            changes.Add(new("bins", row.Code + "/" + input.Code,
+                kind == ChangeKind.Inserted ? ChangeKind.Inserted : binChanged ? ChangeKind.Updated : ChangeKind.Unchanged, null, input.Source));
+        }
+        if (row.DefaultBinCode is { } defaultCode)
+        {
+            var bin = facility.Bins.SingleOrDefault(b => b.Code == defaultCode);
+            if (bin is null || !bin.IsActive || states.Any(s => s.Bin.Id == bin.Id && !s.Input.IsActive))
+                Fail(row.Source, row.Code, "default-bin", "Choose an active owned default bin; define missing bins before selecting them.");
+            changed |= facility.DefaultBinId != bin!.Id;
+            facility.ChangeDefaultBin(bin!);
+        }
+        // Select the replacement first, then deactivate old bins. Omission never deletes existing bins.
+        foreach (var state in states.Where(s => !s.Input.IsActive)) state.Bin.Deactivate(facility);
+        if (facility.Name != row.Name) facility.Rename(row.Name);
+        if (facility.Address() != address) facility.SetAddress(address);
+        if (!row.IsActive) facility.Deactivate();
+        if (created) { session.Warehouses.Add(facility); target.Warehouses.Add(row.Code, facility); }
+        else if (changed) facility.Version = Guid.NewGuid();
+        changes.Add(new("warehouses", row.Code, created ? ChangeKind.Inserted : changed ? ChangeKind.Updated : ChangeKind.Unchanged, null, row.Source));
+    }
+
     private void CustomerTerms()
     {
         foreach (var row in data.Customers.Where(r => r.PaymentTermCode is not null || r.CreditLimit is not null))

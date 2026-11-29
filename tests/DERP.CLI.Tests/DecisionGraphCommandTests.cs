@@ -54,7 +54,7 @@ public sealed class DecisionGraphCommandTests
         {
             "sales" => SalesAccounting.OperationGraph(operation, version),
             "purchasing" => PurchasingAccounting.OperationGraph(operation, version),
-            _ => StockOperations.PostingGraph
+            _ => StockOperations.Graph(version)
         };
         var result = await Run(group, "graph", operation, "--version", version.ToString());
         Assert.That(result.Code, Is.Zero, result.Error);
@@ -88,7 +88,7 @@ public sealed class DecisionGraphCommandTests
     [TestCase("sales", "graph", "CloseOrder", "--version", "99")]
     [TestCase("purchasing", "graph", "PrepareVendorInvoice", "--version", "0")]
     [TestCase("purchasing", "graph", "SchedulePurchaseOrderLine", "--version", "2")]
-    [TestCase("stock", "graph", "StockPosting", "--version", "2")]
+    [TestCase("stock", "graph", "StockPosting", "--version", "99")]
     [TestCase("stock", "graph", "unknown")]
     public async Task Unknown_definitions_and_versions_fail_without_falling_back(params string[] args)
     {

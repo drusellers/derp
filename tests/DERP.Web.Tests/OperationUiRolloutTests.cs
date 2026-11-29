@@ -10,7 +10,7 @@ public sealed partial class WebWriteTests
 
     private static void AssertOperationFields(string form, string fields)
     {
-        var names = Regex.Matches(form, "name=\"Input\\.([^\"]+)\"").Select(match => match.Groups[1].Value);
+        var names = Regex.Matches(form, "name=\"Input\\.([^\"]+)\"").Select(match => match.Groups[1].Value).Where(name => name != "ExpectedVersion");
         Assert.Multiple(() =>
         {
             Assert.That(form, Is.Not.Empty);
@@ -58,9 +58,9 @@ public sealed partial class WebWriteTests
     [TestCase("Close", "")]
     [TestCase("Cancel", "Reason")]
     [TestCase("ChangeLine", "LineNumber,Quantity,Price")]
-    [TestCase("PreviewSchedule", "LineNumber,LocationCode,Date")]
-    [TestCase("Schedule", "LineNumber,LocationCode,Date")]
-    [TestCase("Receive", "LineNumber,Quantity,LocationCode,Date")]
+    [TestCase("PreviewSchedule", "LineNumber,WarehouseCode,Date")]
+    [TestCase("Schedule", "LineNumber,WarehouseCode,Date")]
+    [TestCase("Receive", "")]
     [TestCase("AssignPayment", "PaymentId,PaymentMethod")]
     [TestCase("PrepareInvoice", "Date,VendorInvoiceNumber,FreightAmount,TaxAmount,DueDate,PaymentTermCode")]
     public async Task Purchase_order_operation_has_only_its_own_fields(string action, string fields)
@@ -73,15 +73,23 @@ public sealed partial class WebWriteTests
         });
         var locationCode = "OP-L-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         if (action is "Receive" or "Schedule" or "PreviewSchedule")
-            await Master("locations", locationCode, "Operation receiving location");
+            await Master("warehouses", locationCode, "Operation receiving warehouse");
         var html = await Get(path + "?operation=" + action);
         var form = OperationFormHtml(html, "order-operation-title");
+        if (action == "Receive")
+        {
+            Assert.That(form, Is.Empty);
+            Assert.That(html, Does.Contain("/warehouse/purchase-orders/" + path.Split('/').Last()).And.Contain("Open bin receiving"));
+            using var redirect = await Post(path, new() { ["Input.Action"] = "Receive", ["Input.CommandId"] = Guid.NewGuid().ToString() });
+            Assert.That(await AssertRedirect(redirect), Is.EqualTo("/warehouse/purchase-orders/" + path.Split('/').Last()));
+            return;
+        }
         if (action is "Receive" or "Schedule" or "PreviewSchedule")
         {
-            var select = Regex.Match(form, """<select\b[^>]*name="Input.LocationCode"[^>]*>.*?</select>""", RegexOptions.Singleline).Value;
-            Assert.That(WebUtility.HtmlDecode(select), Does.Contain("Select a location").And.Contain("value=\"" + locationCode + "\"")
-                .And.Contain(locationCode + " · Operation receiving location"));
-            Assert.That(form, Does.Not.Match("<input\\b[^>]*name=\"Input.LocationCode\""));
+            var select = Regex.Match(form, """<select\b[^>]*name="Input.WarehouseCode"[^>]*>.*?</select>""", RegexOptions.Singleline).Value;
+            Assert.That(WebUtility.HtmlDecode(select), Does.Contain("Select a warehouse").And.Contain("value=\"" + locationCode + "\"")
+                .And.Contain(locationCode + " · Operation receiving warehouse"));
+            Assert.That(form, Does.Not.Match("<input\\b[^>]*name=\"Input.WarehouseCode\""));
         }
         AssertOperationFields(form, fields);
         Assert.That(Hidden(form, "Input.Action"), Is.EqualTo(action));

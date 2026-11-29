@@ -134,7 +134,7 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .decision-action__fields--invoice .decision-action__help, .decision-action__fields--posting .decision-action__help { margin: 0; font-size: var(--text-sm); }
 .decision-action__fields label { font-size: var(--text-sm); gap: var(--space-1); }
 .decision-action__fields input, .decision-action__fields select { inline-size: 100%; min-inline-size: 0; }
-.decision-action__fields:has(> .stock-location) { align-items: start; }
+.decision-action__fields:has(> .stock-warehouse) { align-items: start; }
 /* Native customizable select: rich options in Chromium, text fallback elsewhere. */
 @supports (appearance: base-select) and selector(::picker(select)) {
     .item-picker, .item-picker::picker(select) { appearance: base-select; }
@@ -180,15 +180,15 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .journal-account-picker__popup [role="option"] { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 3fr); gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6); cursor: pointer; overflow-wrap: anywhere; border-block-end: 1px solid var(--border-default); }
 .journal-account-picker__popup [role="option"]:hover, .journal-account-picker__popup .is-active, .journal-account-picker__popup [aria-selected="true"] { background: var(--action-selected-bg); color: var(--action-selected-fg); }
 .journal-account-picker__empty { padding: var(--space-4); margin: 0; }
-.stock-location { display: grid; gap: var(--space-1); min-inline-size: 0; }
-.stock-location__control { position: relative; min-inline-size: 0; }
-.stock-location__trigger { inline-size: 100%; justify-content: space-between; text-align: start; background: var(--field-bg); color: var(--field-fg); border-color: var(--field-border); font-size: var(--text-sm); }
-.stock-location__trigger:hover { background: var(--field-bg); color: var(--field-fg); border-color: var(--text-on-surface-1); }
-.stock-location__trigger > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.stock-location__options { position: absolute; inset-inline: 0; inset-block-start: calc(100% + var(--space-1)); z-index: 10; max-block-size: 20rem; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-2); color: var(--text-on-surface-2); }
-.stock-location__options [role="option"] { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-control-y) var(--space-control-x); cursor: pointer; font-size: var(--text-sm); border-block-end: 1px solid var(--border-default); overflow-wrap: anywhere; }
-.stock-location__options [role="option"]:hover, .stock-location__options .is-active, .stock-location__options [aria-selected="true"] { background: var(--action-selected-bg); color: var(--action-selected-fg); }
-.stock-location__count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stock-warehouse { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.stock-warehouse__control { position: relative; min-inline-size: 0; }
+.stock-warehouse__trigger { inline-size: 100%; justify-content: space-between; text-align: start; background: var(--field-bg); color: var(--field-fg); border-color: var(--field-border); font-size: var(--text-sm); }
+.stock-warehouse__trigger:hover { background: var(--field-bg); color: var(--field-fg); border-color: var(--text-on-surface-1); }
+.stock-warehouse__trigger > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stock-warehouse__options { position: absolute; inset-inline: 0; inset-block-start: calc(100% + var(--space-1)); z-index: 10; max-block-size: 20rem; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-2); color: var(--text-on-surface-2); }
+.stock-warehouse__options [role="option"] { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-control-y) var(--space-control-x); cursor: pointer; font-size: var(--text-sm); border-block-end: 1px solid var(--border-default); overflow-wrap: anywhere; }
+.stock-warehouse__options [role="option"]:hover, .stock-warehouse__options .is-active, .stock-warehouse__options [aria-selected="true"] { background: var(--action-selected-bg); color: var(--action-selected-fg); }
+.stock-warehouse__count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .decision-action__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .decision-action__selector { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-4); }
 .decision-action__selector label { flex: 1 1 15rem; max-inline-size: 48rem; font-size: var(--text-sm); }

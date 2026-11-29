@@ -1,5 +1,13 @@
 # Exercise purchase-to-pay from the CLI
 
+> Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
+> Focused document/editor/approval pages supplement the retained single-page process workspaces.
+> See [order documents and approval](order-approvals.md) for commands, concurrency and deployment notes.
+> Historical accepted orders and rejection receipts are not rewritten.
+
+
+Warehouse/bin cutover: see [Warehouse management](warehouse-management.md) for explicit bin selection, allocation-required shipping, split-bin receiving and current CLI/HTTP payloads. Plan SO/PO lines by warehouse first. `ship` consumes grants; use `allocate-and-ship` for the atomic quick path. Quantities belong to bins, not facility UUIDs. An omitted CLI bin selects the designated default; invalid explicit bins never fall back.
+
 This walkthrough buys ten widgets at $5, receives six, posts a $30 vendor invoice,
 pays/applies $20, then completes receiving and invoicing. It exercises the existing
 `PurchasingAccounting` boundary, not direct entity posting or status updates.
@@ -21,7 +29,7 @@ export DERP_ACTOR='dru'
 
 mise run cli -- vendor create --number SUPPLY --name 'Widget Supply'
 mise run cli -- item create --number WIDGET --name Widget --standard-price 12.50 --stocking-unit EA
-mise run cli -- location create --code MAIN --name 'Main stockroom'
+mise run cli -- warehouse create --code MAIN --name 'Main stockroom'
 
 mise run cli -- gl account create 1200 --name Inventory --type Asset
 mise run cli -- gl account create 2100 --name 'Received not invoiced' --type Liability
@@ -72,22 +80,27 @@ Copy the line's `id` from `lines` (not the order's header ID):
 LINE_ID='<copy line UUID here>'
 mise run cli -- purchasing order actions "$PO_ID"
 mise run cli -- purchasing order submit "$PO_ID" --command-id "$SUBMIT_COMMAND"
+# Submission waits for review. Copy the current version from show:
+mise run cli -- purchasing order show "$PO_ID" --json
+ORDER_VERSION='<copy current version UUID here>'
+APPROVE_COMMAND="$(uuidgen)"
+mise run cli -- purchasing order approve "$PO_ID" --command-id "$APPROVE_COMMAND" --version "$ORDER_VERSION" --submission "$SUBMIT_COMMAND"
 ```
 
-PO entry and acceptance create **no GL postings**. Empty/ineligible submissions
-can produce a retained `rejected` result and exit 2. Use `revise` to return a
+PO entry, submission and approval create **no GL postings**. Empty/ineligible submissions
+are blocked with exit 2 and remain Draft. Explicit review can return a submitted order for changes with a reason. Use `revise` to return a
 rejected PO to Draft. Accepted commercial content is frozen; `change-line` is
 Draft-only.
 
 ## 3. Preview and receive six widgets
 
 Receiving input is a strict JSON array. It supports multiple order lines and
-locations; locations use public codes, order lines use UUIDs. Each line/location
+warehouses; warehouses use public codes, order lines use UUIDs. Each line/warehouse
 pair must be unique. Unknown properties, missing required fields, nulls and empty
 arrays fail rather than posting a different selection.
 
 ```sh
-printf '[{"orderLineId":"%s","location":"MAIN","quantity":6}]\n' "$LINE_ID" > receipt-six.json
+printf '[{"orderLineId":"%s","warehouse":"MAIN","quantity":6}]\n' "$LINE_ID" > receipt-six.json
 
 mise run cli -- purchasing order preview-receive "$PO_ID" --date 2026-10-20 --file receipt-six.json
 
@@ -163,7 +176,7 @@ These commands record accounting only; they do not transmit payments.
 ## 6. Complete the PO independently of settlement
 
 ```sh
-printf '[{"orderLineId":"%s","location":"MAIN","quantity":4}]\n' "$LINE_ID" > receipt-four.json
+printf '[{"orderLineId":"%s","warehouse":"MAIN","quantity":4}]\n' "$LINE_ID" > receipt-four.json
 REMAINDER_RECEIPT_ID=$(uuidgen)
 REMAINDER_INVOICE_ID=$(uuidgen)
 REMAINDER_POST_COMMAND=$(uuidgen)
@@ -189,7 +202,7 @@ settle multiple invoices, and each application needs its own retained `--id`.
 - `mise run cli -- purchasing --help`, `purchasing order --help`, `ap invoice --help`
   and `ap payment --help` work offline. Lists support stable pagination and status
   filters. Invoices/payments also support `--vendor`.
-- Master references use normalized public vendor/item/location keys. Document,
+- Master references use normalized public vendor/item/warehouse keys. Document,
   line and command references are UUIDs, not generated document numbers. GL account
   numbers are exact, case-sensitive public keys.
 - New PO/receipt/invoice/payment/application `--id` also identifies its creation
@@ -204,7 +217,7 @@ settle multiple invoices, and each application needs its own retained `--id`.
   of input. Receipt extensions/matching use the domain's retained-value rules.
 - Previews are read-only, advisory and need no actor. Blocked/denied/rejected
   previews and blocked commands emit their decision evaluation on stdout and exit 2.
-  A rejected PO submission also exits 2 **but retains the rejection**. Other handled
+  Failed submission validation leaves the order Draft. Returned-for-changes decisions are separate retained review receipts. Other handled
   errors use stderr and the existing CLI exit codes. Missing documents exit 3.
 - Read current traces with `purchasing order history`, `ap invoice history` and
   `ap payment history`. Lineage is current provenance; reconciliations/statements
@@ -212,4 +225,4 @@ settle multiple invoices, and each application needs its own retained `--id`.
 - There are no returns, price variances, taxes, bank transmission, unapplication,
   reversals, service/non-PO invoices, full costing, or valued issues/COGS. Receipt
   accrual GL is not reconciliation of every kind of Stock activity. Requisitions,
-  sourcing and approval workflows are not invented by this CLI.
+  configurable sourcing and approval-routing workflows are not invented by this CLI; order approval uses the shared explicit review boundary.

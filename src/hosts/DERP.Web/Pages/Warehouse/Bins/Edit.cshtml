@@ -1,0 +1,15 @@
+@page "/warehouse/bins/{id:guid}"
+@model DERP.Web.Pages.Warehouse.Bins.EditModel
+@{ ViewData["Title"] = $"Bin · {Model.Warehouse.Code} / {Model.Bin.Code}"; }
+<p><a asp-page="/Warehouse/Warehouses/Bins" asp-route-id="@Model.Warehouse.Id">@Model.Warehouse.Code · Bins</a></p>
+<h1>@ViewData["Title"]</h1>
+<p>Warehouse membership cannot change. Move stock with a transfer, not by editing the bin. Choose a replacement default before deactivating this warehouse's default bin.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" autocomplete="off" class="editor">
+    <input asp-for="Input.Version" type="hidden" />
+    <input asp-for="Input.WarehouseVersion" type="hidden" />
+    <label>Code <input asp-for="Input.Code" autocomplete="off" /></label>
+    <label>Name <input asp-for="Input.Name" autocomplete="off" /></label>
+    <label><span><input asp-for="Input.IsActive" autocomplete="off" /> Active</span></label>
+    <button type="submit">Save bin</button>
+</form>

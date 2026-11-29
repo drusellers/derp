@@ -52,10 +52,11 @@ public sealed class PurchaseOrderActionAvailabilityTests
     }
 
     [TestCase("accepted", true)]
-    [TestCase("rejected", true)]
+    [TestCase("submitted", true)]
+    [TestCase("rejected", false)]
     [TestCase("blocked", false)]
     [TestCase("denied", false)]
-    public void Lifecycle_availability_uses_the_domain_preview_including_valid_rejection_outcomes(string outcome, bool expected)
+    public void Lifecycle_availability_uses_explicit_submission_and_review_outcomes(string outcome, bool expected)
     {
         var preview = new OperationPreview(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow,
             "SubmitPurchaseOrder", new DecisionEvaluation(outcome, [new("draft", DecisionState.Failed, "Question?")]));

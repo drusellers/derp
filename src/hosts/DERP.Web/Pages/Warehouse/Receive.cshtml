@@ -1,0 +1,46 @@
+@page "/warehouse/purchase-orders/{id:guid}"
+@model DERP.Web.Pages.Warehouse.ReceiveModel
+@{ ViewData["Title"] = $"Receive goods · {Model.Order.Number}"; }
+<p><a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@Model.Order.Id">Purchase order @Model.Order.Number</a> · <a asp-page="/Warehouse/Stock">Bin stock</a> · <a asp-page="/OpenWork" asp-route-role="warehouse">Warehouse open work</a></p>
+<h1>@ViewData["Title"]</h1>
+<p>Schedule each PO line to its receiving warehouse first. Enter the quantity actually received into each storage bin. Posting adds stock and records one receipt accrual journal. Splitting a line across bins does not multiply its cost extension or rounding.</p>
+@if (Model.Confirmation is not null) { <p role="status">@Model.Confirmation</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.BlockedDecision is { } decision)
+{
+    <details open><summary>Decision details · @decision.Outcome</summary><ul>
+    @foreach (var step in decision.Steps) { <li>@step.State · @step.Explanation</li> }
+    </ul></details>
+}
+<table>
+    <caption>Purchase order receiving progress</caption>
+    <thead><tr><th scope="col">Line</th><th scope="col">Ordered</th><th scope="col">Received</th><th scope="col">Remaining</th></tr></thead>
+    <tbody>
+    @foreach (var line in Model.Flow.Lines)
+    {
+        <tr><th scope="row">Line @Model.Order.Lines.Single(l => l.Id == line.OrderLineId).LineNumber</th>
+            <td>@line.Ordered.ToString("0.####")</td><td>@line.Received.ToString("0.####")</td><td>@((line.Ordered - line.Received).ToString("0.####"))</td></tr>
+    }
+    </tbody>
+</table>
+<form method="post" asp-route-id="@Model.Order.Id" autocomplete="off">
+    <input asp-for="Input.CommandId" type="hidden" />
+    <label>Receipt accounting date <input asp-for="Input.Date" type="date" required autocomplete="off" /></label>
+    <table>
+        <caption>Direct receiving into storage bins (up to 200 line/bin pairs)</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Warehouse / bin</th><th scope="col">Received quantity</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Input.Selections.Count; i++)
+        {
+            var selected = Model.Input.Selections[i];
+            var row = Model.Candidates.SingleOrDefault(c => c.LineId == selected.LineId && c.BinId == selected.BinId);
+            <tr><th scope="row">@(row?.Line ?? "Selection unavailable — reload this page")</th>
+                <td>@if (row is not null) { <a asp-page="/Warehouse/Bins/Edit" asp-route-id="@row.BinId">@row.Warehouse / @row.Bin</a> }</td>
+                <td><input asp-for="Input.Selections[i].LineId" type="hidden" /><input asp-for="Input.Selections[i].BinId" type="hidden" />
+                    <label><span class="sr-only">Received quantity for @row?.Line at @row?.Bin</span><input asp-for="Input.Selections[i].Quantity" type="number" min="0" step="0.0001" autocomplete="off" /></label> @row?.Unit</td></tr>
+        }
+        </tbody>
+    </table>
+    <p>Zero leaves a row unchanged. Receipt quantities cannot exceed the outstanding PO quantity. Only active bins in the scheduled warehouse can receive stock.</p>
+    <button type="submit">Receive selected quantities and post accrual</button>
+</form>

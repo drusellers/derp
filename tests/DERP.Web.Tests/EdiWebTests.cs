@@ -127,8 +127,8 @@ public sealed partial class WebWriteTests
         var itemId = Guid.Parse(Regex.Match(itemPath, "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}").Value);
         var order = new PurchaseOrder(vendorId, new DateOnly(2026, 1, 15));
         order.AddLine(itemId, 1, 0);
-        if (state == "Rejected") order.Submit(false);
-        if (state is "Accepted" or "Closed") order.Submit(true);
+        if (state == "Rejected") { order.Submit(true); order.ReturnForChanges(); }
+        if (state is "Accepted" or "Closed") { order.Submit(true); order.Approve(); }
         if (state == "Cancelled") order.Cancel();
         if (state == "Closed") order.Close();
         await using (var db = new PurchasingDbContext(ModuleContexts.Options<PurchasingDbContext>("purchasing", connectionString)))

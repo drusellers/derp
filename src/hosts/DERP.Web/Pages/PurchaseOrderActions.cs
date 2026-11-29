@@ -23,7 +23,7 @@ public static class PurchaseOrderActions
     {
         if (preview is not null)
         {
-            var allowed = preview.Evaluation.Outcome is "accepted" or "rejected" or "revised" or "cancelled" or "closed";
+            var allowed = preview.Evaluation.Outcome is "submitted" or "accepted" or "returned" or "withdrawn" or "revised" or "cancelled" or "closed";
             var reason = allowed ? "Current checks allow this action. Execution rechecks the rules."
                 : preview.Evaluation.Outcome == "denied" ? "You do not have permission to perform this action."
                 : preview.Evaluation.Steps.FirstOrDefault(s => s.State == DecisionState.Failed)?.Id switch
@@ -47,6 +47,8 @@ public static class PurchaseOrderActions
             return new(status == PurchaseOrderStatus.Draft && hasLines,
                 status != PurchaseOrderStatus.Draft ? "Only draft purchase orders can be edited."
                 : !hasLines ? "Add a draft line before changing it." : "Choose a line and enter the agreed quantity and cost.");
+        if (action == "AssignPayment" && status == PurchaseOrderStatus.PendingApproval)
+            return new(hasPayments, hasPayments ? "Choose an unassigned posted payment for this vendor." : "Record and post a vendor payment before assigning it.");
         if (action is "Schedule" or "PreviewSchedule" or "AssignPayment")
         {
             if (status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Accepted))
@@ -54,7 +56,7 @@ public static class PurchaseOrderActions
             if (action == "AssignPayment")
                 return new(hasPayments, hasPayments ? "Choose an unassigned posted payment for this vendor."
                     : "Record and post a vendor payment before assigning it.");
-            return new(hasLines, hasLines ? "Choose a line, receiving location and expected date."
+            return new(hasLines, hasLines ? "Choose a line, receiving warehouse and expected date."
                 : "Add a draft line before scheduling.");
         }
         if (status != PurchaseOrderStatus.Accepted)
@@ -62,7 +64,7 @@ public static class PurchaseOrderActions
         if (action == "Receive")
             return new(hasOutstandingGoods && releaseAllowed, !hasOutstandingGoods ? "All ordered quantities have been received."
                 : !releaseAllowed ? "Resolve the funding or credit hold before receiving goods."
-                : "Enter the quantity physically received, location and accounting date.");
+                : "Enter the quantity physically received, warehouse and accounting date.");
         if (action == "PrepareInvoice")
             return new(hasUnreservedReceipts, hasUnreservedReceipts ? "Enter the vendor invoice number and dates for the remaining received quantities."
                 : "Receive goods first. Quantities already reserved for an invoice cannot be billed again.");

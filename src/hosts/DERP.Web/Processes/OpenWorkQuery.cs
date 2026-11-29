@@ -18,7 +18,7 @@ public sealed record WorkSection(string Id, string Title, int Page, long? Count,
 /// <summary>Read-only web composition, not a task store or command/eligibility evaluator.</summary>
 public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer authorizer, TimeProvider clock,
     PurchaseProposalOperations proposals, FunctionalDesignOperations design,
-    DERP.Inventory.InventoryDbContext items, DERP.Locations.LocationsDbContext locations)
+    DERP.Inventory.InventoryDbContext items, DERP.Warehouse.WarehouseDbContext warehouses)
 {
     public const int PageSize = 20;
     public static int Page(IQueryCollection query, string section)
@@ -33,7 +33,7 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
     {
         "sales" => [new("/OrderToCash/Orders/New", "Create sales order")],
         "purchasing" => [new("/Planning/Proposals/Index", "Review purchase proposals"), new("/ProcureToPay/Orders/New", "Create purchase order")],
-        "planning" => [new("/Inventory/Index", "Inventory by item and location"), new("/Planning/Shortages", "Inspect shortages"), new("/Planning/Proposals/Index", "Review and refresh proposals")],
+        "planning" => [new("/Inventory/Index", "Inventory by item and warehouse"), new("/Planning/Shortages", "Inspect shortages"), new("/Planning/Proposals/Index", "Review and refresh proposals")],
         "warehouse" => [new("/OrderToCash/Orders/Index", "Sales orders"), new("/ProcureToPay/Orders/Index", "Purchase orders")],
         "receivables" => [new("/OrderToCash/Receipts/New", "Record customer receipt")],
         "payables" => [new("/ProcureToPay/Payments/New", "Record vendor payment")],
@@ -77,13 +77,13 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
     {
         var work = await proposals.OutstandingWork(page, ct);
         var itemIds = work.Rows.Select(p => p.ItemId).Distinct().ToArray();
-        var locationIds = work.Rows.Select(p => p.LocationId).Distinct().ToArray();
+        var warehouseIds = work.Rows.Select(p => p.WarehouseId).Distinct().ToArray();
         var itemLabels = await items.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
             .ToDictionaryAsync(i => i.Id, i => i.Number + " · " + i.Name, ct);
-        var locationLabels = await locations.Locations.AsNoTracking().Where(l => locationIds.Contains(l.Id))
+        var warehouseLabels = await warehouses.Warehouses.AsNoTracking().Where(l => warehouseIds.Contains(l.Id))
             .ToDictionaryAsync(l => l.Id, l => l.Code + " · " + l.Name, ct);
         return new("proposals", "Review outstanding purchase proposals", page, work.Count,
-            work.Rows.Select(p => new WorkRow(p.Id, itemLabels[p.ItemId] + " / " + locationLabels[p.LocationId],
+            work.Rows.Select(p => new WorkRow(p.Id, itemLabels[p.ItemId] + " / " + warehouseLabels[p.WarehouseId],
                 p.NeedDate, $"{p.Remaining:0.####} remaining to convert. Retained recommendation; review current demand before buying.",
                 new("/Planning/Proposals/Details", "Review proposal", p.Id))).ToArray());
     }
@@ -153,8 +153,8 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
 
     private static IReadOnlyList<Spec> Specs(string role) => role switch
     {
-        "sales" => [DraftOrders(false)],
-        "purchasing" => [new("proposals", "Review outstanding purchase proposals"), DraftOrders(true),
+        "sales" => [DraftOrders(false), PendingOrders(false)],
+        "purchasing" => [new("proposals", "Review outstanding purchase proposals"), DraftOrders(true), PendingOrders(true),
             Physical(true, true), ClosePurchases()],
         "planning" => [Schedules(false), Schedules(true)],
         "warehouse" => [Physical(false), Physical(true)],
@@ -190,6 +190,14 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
         FROM {Orders(purchase)} WHERE status IN (0, 2)
         """, OrderPage(purchase), OrderPermission(purchase));
 
+    private static Spec PendingOrders(bool purchase) => new("order-approvals", "Review orders awaiting approval", $"""
+        SELECT o.id, o.id resource_id, o.order_number label, max(h.at)::date work_date,
+            'Review submitted content. Approve or return for changes; self-approval is allowed.' reason, NULL::text operation
+        FROM {Orders(purchase)} o
+        JOIN {(purchase ? "purchasing.purchase_operations" : "sales.order_operations")} h ON h.{OrderFk(purchase)} = o.id AND h.outcome = 'submitted'
+        WHERE o.status = 5 GROUP BY o.id
+        """, purchase ? "/Purchasing/Orders/Details" : "/Sales/Orders/Details", OrderPermission(purchase));
+
     private static Spec Physical(bool purchase, bool overdueOnly = false)
     {
         var date = ScheduleDate(purchase);
@@ -203,13 +211,13 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
             LEFT JOIN {SchedulesTable(purchase)} s ON s.{LineFk(purchase)} = l.id
             WHERE o.status = 1 AND {Outstanding(purchase)} {(overdueOnly ? $"AND s.{date} < @today" : "")}
             GROUP BY o.id
-            """, OrderPage(purchase), OrderPermission(purchase), PhysicalReads(purchase));
+            """, overdueOnly ? OrderPage(purchase) : purchase ? "/Warehouse/Receive" : "/Warehouse/Fulfill", OrderPermission(purchase), PhysicalReads(purchase));
     }
 
     private static Spec Schedules(bool purchase) => new(purchase ? "supply-schedules" : "demand-schedules",
         purchase ? "Plan missing or overdue supply schedules · line tasks" : "Plan missing or overdue demand schedules · line tasks", $"""
         SELECT l.id, o.id resource_id, o.order_number || ' · line ' || l.line_number label, s.{ScheduleDate(purchase)} work_date,
-            CASE WHEN s.id IS NULL THEN 'Set a location and date for outstanding quantities.' ELSE 'Date has passed with quantities still outstanding. Review the schedule.' END reason,
+            CASE WHEN s.id IS NULL THEN 'Set a warehouse and date for outstanding quantities.' ELSE 'Date has passed with quantities still outstanding. Review the schedule.' END reason,
             'Schedule'::text operation
         FROM {Orders(purchase)} o JOIN {Lines(purchase)} l ON l.{OrderFk(purchase)} = o.id
         LEFT JOIN {SchedulesTable(purchase)} s ON s.{LineFk(purchase)} = l.id
@@ -273,7 +281,7 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
 
     private static string ScheduleReads(bool purchase) => "\n" + $"""
         UNION SELECT 'ReadPlanning', l.item_id FROM work w JOIN {Lines(purchase)} l ON l.id = w.id
-        UNION SELECT 'ReadPlanning', s.location_id FROM work w JOIN {SchedulesTable(purchase)} s ON s.{LineFk(purchase)} = w.id
+        UNION SELECT 'ReadPlanning', s.warehouse_id FROM work w JOIN {SchedulesTable(purchase)} s ON s.{LineFk(purchase)} = w.id
         """;
 
     private static string InvoiceReads(bool purchase) => "\n" + $"""
@@ -288,7 +296,7 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
         UNION SELECT 'ReadStock', m.item_id
         FROM work w JOIN {Lines(purchase)} l ON l.{OrderFk(purchase)} = w.resource_id
         JOIN {Moved(purchase)} m ON m.{LineFk(purchase)} = l.id
-        UNION SELECT 'ReadStock', m.location_id
+        UNION SELECT 'ReadStock', m.warehouse_id
         FROM work w JOIN {Lines(purchase)} l ON l.{OrderFk(purchase)} = w.resource_id
         JOIN {Moved(purchase)} m ON m.{LineFk(purchase)} = l.id
         """;

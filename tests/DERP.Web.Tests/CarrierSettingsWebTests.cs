@@ -14,7 +14,7 @@ public sealed partial class WebWriteTests
     {
         var list = await Get("/settings/freight");
         Assert.That(list, Does.Contain("/settings/freight/demo-express").And.Contain("/settings/freight/defaults"));
-        Assert.That(list, Does.Not.Contain("name=\"Carriers[").And.Not.Contain("name=\"OriginLocationId\""));
+        Assert.That(list, Does.Not.Contain("name=\"Carriers[").And.Not.Contain("name=\"OriginWarehouseId\""));
         using (var missing = await client.GetAsync("/settings/freight/not-a-carrier"))
             Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 
@@ -24,7 +24,7 @@ public sealed partial class WebWriteTests
         const string path = "/settings/freight/demo-postal";
         var html = await Get(path);
         Assert.That(html, Does.Contain("name=\"Carriers[0].Name\"").And.Not.Contain("name=\"Carriers[1].Name\""));
-        Assert.That(html, Does.Not.Contain("name=\"OriginLocationId\""));
+        Assert.That(html, Does.Not.Contain("name=\"OriginWarehouseId\""));
         var postal = before.Carriers.Single(c => c.Id == "demo-postal");
         var form = new Dictionary<string, string>
         {
@@ -62,11 +62,11 @@ public sealed partial class WebWriteTests
 
     private async Task<string> DemoFreightOrigin(string code)
     {
-        var path = await Master("locations", code, "Demo freight origin");
+        var path = await Master("warehouses", code, "Demo freight origin");
         var id = System.Text.RegularExpressions.Regex.Match(path, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value;
-        await using var db = new DERP.Locations.LocationsDbContext(ModuleContexts.Options<DERP.Locations.LocationsDbContext>("locations", connectionString));
-        var location = await db.Locations.SingleAsync(l => l.Id == Guid.Parse(id));
-        location.SetAddress(new("Origin", "100 Example Lane", null, "Austin", "TX", "78701", "US"));
+        await using var db = new DERP.Warehouse.WarehouseDbContext(ModuleContexts.Options<DERP.Warehouse.WarehouseDbContext>("warehouses", connectionString));
+        var warehouse = await db.Warehouses.SingleAsync(l => l.Id == Guid.Parse(id));
+        warehouse.SetAddress(new("Origin", "100 Example Lane", null, "Austin", "TX", "78701", "US"));
         await db.SaveChangesAsync();
         return id;
     }

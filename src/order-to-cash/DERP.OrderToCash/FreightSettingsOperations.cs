@@ -5,23 +5,23 @@ using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Configuration;
 using DERP.Data;
-using DERP.Locations;
+using DERP.Warehouse;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace DERP.OrderToCash;
 
 public sealed record FreightSettingValue(string Value, string? SourceEnvironment);
-public sealed record FreightLocationChoice(Guid Id, string Code, string Name, Guid Version, bool Ready, string AddressFingerprint);
+public sealed record FreightWarehouseChoice(Guid Id, string Code, string Name, Guid Version, bool Ready, string AddressFingerprint);
 public sealed record FreightSettingsSnapshot(string Version, FreightSettingValue Origin, FreightSettingValue Service,
-    IReadOnlyList<FreightLocationChoice> Locations)
+    IReadOnlyList<FreightWarehouseChoice> Warehouses)
 {
     public IReadOnlyList<FreightCarrier> Carriers { get; init; } = FreightCatalog.Defaults;
     public FreightSettingValue Catalog { get; init; } = new("", null);
     public string? CatalogError { get; init; }
 }
 public sealed record SaveFreightCatalog(string ExpectedVersion, IReadOnlyList<FreightCarrier> Carriers, string DefaultServiceId);
-public sealed record SaveFreightSettings(string ExpectedVersion, Guid OriginLocationId, string ServiceId);
+public sealed record SaveFreightSettings(string ExpectedVersion, Guid OriginWarehouseId, string ServiceId);
 
 public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer)
 {
@@ -51,25 +51,25 @@ public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvi
             await using var transaction = await connection.BeginTransactionAsync(!writes ? IsolationLevel.RepeatableRead : IsolationLevel.Serializable, ct);
             await using var db = new ConfigurationDbContext(new DbContextOptionsBuilder<ConfigurationDbContext>()
                 .UseNpgsql(connection).AddInterceptors(new AuditingSaveChangesInterceptor(clock, actor)).Options);
-            await using var locations = new LocationsDbContext(new DbContextOptionsBuilder<LocationsDbContext>().UseNpgsql(connection).Options);
+            await using var warehouses = new WarehouseDbContext(new DbContextOptionsBuilder<WarehouseDbContext>().UseNpgsql(connection).Options);
             await db.Database.UseTransactionAsync(transaction, ct);
-            await locations.Database.UseTransactionAsync(transaction, ct);
+            await warehouses.Database.UseTransactionAsync(transaction, ct);
             try
             {
                 var entries = await db.ConfigurationEntries.IgnoreQueryFilters().AsNoTracking()
                     .Where(e => keys.Contains(e.NormalizedKey) && (e.EnvironmentName == "" || e.EnvironmentName == environment)).ToListAsync(ct);
                 var rows = !writes
-                    ? await locations.Locations.AsNoTracking().OrderBy(l => l.Id).ToListAsync(ct)
-                    : await locations.Locations.FromSqlRaw("SELECT * FROM locations.locations ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct);
-                foreach (var row in rows) await Require("ReadLocation", row.Id, ct);
-                var choices = rows.OrderBy(l => l.Code).Select(l => new FreightLocationChoice(l.Id, l.Code, l.Name, l.Version, FreightOptions.Ready(l), Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(l.AddressJson ?? ""))))).ToArray();
+                    ? await warehouses.Warehouses.AsNoTracking().OrderBy(l => l.Id).ToListAsync(ct)
+                    : await warehouses.Warehouses.FromSqlRaw("SELECT * FROM warehouse.warehouses ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct);
+                foreach (var row in rows) await Require("ReadWarehouse", row.Id, ct);
+                var choices = rows.OrderBy(l => l.Code).Select(l => new FreightWarehouseChoice(l.Id, l.Code, l.Name, l.Version, FreightOptions.Ready(l), Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(l.AddressJson ?? ""))))).ToArray();
                 var target = new NpgsqlConnectionStringBuilder(source.ConnectionString);
                 var version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
                 {
                     target.Host, target.Port, target.Database, environment,
                     Entries = entries.OrderBy(e => e.NormalizedKey).ThenBy(e => e.EnvironmentName)
                         .Select(e => new { e.Id, e.Version, e.NormalizedKey, e.EnvironmentName, e.Value, e.IsActive, e.IsDeleted }),
-                    Locations = choices
+                    Warehouses = choices
                 }))));
                 FreightSettingValue Resolve(string key, string fallback)
                 {
@@ -92,10 +92,10 @@ public sealed class FreightSettingsOperations(NpgsqlDataSource source, TimeProvi
                     if (request is not null)
                     {
                         if (catalogError is not null) throw new ArgumentException("Saved carriers are invalid. Correct the carrier catalog before saving delivery defaults.");
-                        var location = rows.SingleOrDefault(l => l.Id == request.OriginLocationId)
-                            ?? throw new ArgumentException("Choose an existing origin location.");
-                        FreightOptions.Validate(location, request.ServiceId, carriers);
-                        values[FreightOptions.OriginKey] = location.Id.ToString();
+                        var warehouse = rows.SingleOrDefault(l => l.Id == request.OriginWarehouseId)
+                            ?? throw new ArgumentException("Choose an existing origin warehouse.");
+                        FreightOptions.Validate(warehouse, request.ServiceId, carriers);
+                        values[FreightOptions.OriginKey] = warehouse.Id.ToString();
                         values[FreightOptions.ServiceKey] = request.ServiceId;
                     }
                     else

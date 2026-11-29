@@ -86,7 +86,7 @@ public sealed partial class WebWriteTests
         var number = "BILL-" + Guid.NewGuid().ToString("N")[..8];
         await Master("vendors", number, "Billed vendor");
         await Master("items", number, "Billed goods");
-        await Master("locations", number, "Receiving location");
+        await Master("warehouses", number, "Receiving warehouse");
         await Supplier(number, number, "5");
         var path = await Create("/procure-to-pay/orders/new", new() { ["Input.PartnerNumber"] = number, ["Input.Date"] = "2026-01-15" });
         await OrderAction(path, "AddLine", new() { ["Input.ItemNumber"] = number, ["Input.Quantity"] = "2" });
@@ -100,7 +100,7 @@ public sealed partial class WebWriteTests
         {
             ["Input.PaymentId"] = payment.Split('/').Last(), ["Input.PaymentMethod"] = "Bank transfer"
         });
-        await OrderAction(path, "Receive", new() { ["Input.Quantity"] = "2", ["Input.LocationCode"] = number });
+        await OrderAction(path, "Receive", new() { ["Input.Quantity"] = "2", ["Input.WarehouseCode"] = number });
         var html = await Get(path + "?operation=PrepareInvoice");
         Assert.That(html, Does.Contain("Receive vendor invoice").And.Contain("Input.FreightAmount")
             .And.Contain("Input.TaxAmount").And.Contain("/settings/purchase-invoices"));

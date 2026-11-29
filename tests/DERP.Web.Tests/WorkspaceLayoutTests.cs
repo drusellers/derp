@@ -38,7 +38,7 @@ public sealed class WorkspaceLayoutTests
         foreach (Match navigation in navigations)
         {
             Assert.That(Regex.Matches(navigation.Value, """<hr class="nav-divider"\s*/?>""").Count, Is.EqualTo(1));
-            Assert.That(navigation.Value, Does.Match("""(?s)>Locations</a>.*?<hr class="nav-divider"\s*/?>\s*<div class="nav-group">\s*<p class="nav-heading">Setup</p>"""));
+            Assert.That(navigation.Value, Does.Match("""(?s)>X12 document support</a>.*?<hr class="nav-divider"\s*/?>\s*<div class="nav-group">\s*<p class="nav-heading">Setup</p>"""));
             var masters = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Shared masters</p>(.*?)</div>""").Value;
             var setup = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Setup</p>(.*?)</div>""").Value;
             var edi = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">EDI</p>(.*?)</div>""").Value;

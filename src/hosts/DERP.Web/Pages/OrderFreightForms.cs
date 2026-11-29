@@ -12,13 +12,13 @@ public sealed class OrderFreightForms(FreightSettingsOperations settings, IWebHo
     {
         var setup = await settings.Read(environment.EnvironmentName, ct);
         var history = await workflow.FreightHistory(order.Id, ct);
-        input.Origins = setup.Locations;
+        input.Origins = setup.Warehouses;
         input.Carriers = FreightCatalog.Parse(configuration[FreightCatalog.Key]);
         if (!preserve)
         {
             var current = history.Calculations.SingleOrDefault(f => f.Id == history.CurrentId);
             input.FreightMode = "simulated";
-            input.OriginLocationId = current?.OriginLocationId ??
+            input.OriginWarehouseId = current?.OriginWarehouseId ??
                 (Guid.TryParse(configuration[FreightOptions.OriginKey], out var id) ? id : Guid.Empty);
             input.ServiceId = current?.ServiceId ?? configuration[FreightOptions.ServiceKey] ?? SimulatedFreightProvider.DefaultService;
             input.CarrierId = current?.CarrierId ?? FreightCatalog.Services(input.Carriers)
@@ -31,7 +31,7 @@ public sealed class OrderFreightForms(FreightSettingsOperations settings, IWebHo
     {
         if (input.FreightMode != "simulated") throw new ArgumentException("Select a carrier and service level. External freight amounts use the delivery API.");
         if (string.IsNullOrWhiteSpace(input.CarrierId)) throw new ArgumentException("Choose a carrier.");
-        await workflow.QuoteOrderFreight(input.DeliveryCommandId, orderId, input.OriginLocationId,
+        await workflow.QuoteOrderFreight(input.DeliveryCommandId, orderId, input.OriginWarehouseId,
             input.ShipToId, input.BillToId, input.ServiceId, input.PlannedShipDate, ct, input.CarrierId);
     }
 }

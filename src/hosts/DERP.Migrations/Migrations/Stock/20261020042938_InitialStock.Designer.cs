@@ -40,7 +40,7 @@ namespace DERP.Migrations.Migrations.Stock
                         });
                 });
 
-            modelBuilder.Entity("DERP.Stock.StockLocationReference", b =>
+            modelBuilder.Entity("DERP.Stock.StockBinReference", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -48,7 +48,7 @@ namespace DERP.Migrations.Migrations.Stock
 
                     b.HasKey("Id");
 
-                    b.ToTable("locations", "locations", t =>
+                    b.ToTable("warehouses", "warehouse", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -73,9 +73,9 @@ namespace DERP.Migrations.Migrations.Stock
                         .HasColumnType("integer")
                         .HasColumnName("definition_version");
 
-                    b.Property<Guid?>("DestinationLocationId")
+                    b.Property<Guid?>("DestinationBinId")
                         .HasColumnType("uuid")
-                        .HasColumnName("destination_location_id");
+                        .HasColumnName("destination_bin_id");
 
                     b.Property<string>("Evidence")
                         .IsRequired()
@@ -114,9 +114,9 @@ namespace DERP.Migrations.Migrations.Stock
                         .HasColumnType("character varying(200)")
                         .HasColumnName("reason");
 
-                    b.Property<Guid?>("SourceLocationId")
+                    b.Property<Guid?>("SourceBinId")
                         .HasColumnType("uuid")
-                        .HasColumnName("source_location_id");
+                        .HasColumnName("source_bin_id");
 
                     b.Property<string>("StockingUnit")
                         .IsRequired()
@@ -131,13 +131,13 @@ namespace DERP.Migrations.Migrations.Stock
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DestinationLocationId");
+                    b.HasIndex("DestinationBinId");
 
-                    b.HasIndex("SourceLocationId");
+                    b.HasIndex("SourceBinId");
 
-                    b.HasIndex("ItemId", "DestinationLocationId");
+                    b.HasIndex("ItemId", "DestinationBinId");
 
-                    b.HasIndex("ItemId", "SourceLocationId");
+                    b.HasIndex("ItemId", "SourceBinId");
 
                     b.ToTable("movements", "stock", t =>
                         {
@@ -147,7 +147,7 @@ namespace DERP.Migrations.Migrations.Stock
 
                             t.HasCheckConstraint("ck_stock_reason", "btrim(reason) <> ''");
 
-                            t.HasCheckConstraint("ck_stock_shape", "(kind IN (0, 2) AND source_location_id IS NULL AND destination_location_id IS NOT NULL)\nOR (kind = 1 AND source_location_id IS NOT NULL AND destination_location_id IS NULL)\nOR (kind = 3 AND source_location_id IS NOT NULL AND destination_location_id IS NOT NULL AND source_location_id <> destination_location_id)");
+                            t.HasCheckConstraint("ck_stock_shape", "(kind IN (0, 2) AND source_bin_id IS NULL AND destination_bin_id IS NOT NULL)\nOR (kind = 1 AND source_bin_id IS NOT NULL AND destination_bin_id IS NULL)\nOR (kind = 3 AND source_bin_id IS NOT NULL AND destination_bin_id IS NOT NULL AND source_bin_id <> destination_bin_id)");
 
                             t.HasCheckConstraint("ck_stock_unit", "stocking_unit ~ '^[A-Z0-9][A-Z0-9._-]{0,9}$'");
                         });
@@ -155,9 +155,9 @@ namespace DERP.Migrations.Migrations.Stock
 
             modelBuilder.Entity("DERP.Stock.StockMovement", b =>
                 {
-                    b.HasOne("DERP.Stock.StockLocationReference", null)
+                    b.HasOne("DERP.Stock.StockBinReference", null)
                         .WithMany()
-                        .HasForeignKey("DestinationLocationId")
+                        .HasForeignKey("DestinationBinId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DERP.Stock.StockItemReference", null)
@@ -166,9 +166,9 @@ namespace DERP.Migrations.Migrations.Stock
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("DERP.Stock.StockLocationReference", null)
+                    b.HasOne("DERP.Stock.StockBinReference", null)
                         .WithMany()
-                        .HasForeignKey("SourceLocationId")
+                        .HasForeignKey("SourceBinId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618

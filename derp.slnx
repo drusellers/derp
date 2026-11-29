@@ -2,7 +2,7 @@
   <Folder Name="/src/master-data/">
     <Project Path="src/master-data/DERP.Customers/DERP.Customers.csproj" />
     <Project Path="src/master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <Project Path="src/master-data/DERP.Locations/DERP.Locations.csproj" />
+    <Project Path="src/supply-chain/DERP.Warehouse/DERP.Warehouse.csproj" />
     <Project Path="src/master-data/DERP.Vendors/DERP.Vendors.csproj" />
   </Folder>
   <Folder Name="/src/procure-to-pay/">
@@ -61,7 +61,7 @@
     <Project Path="tests/DERP.GL.Tests/DERP.GL.Tests.csproj" />
     <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />
     <Project Path="tests/DERP.Inventory.Tests/DERP.Inventory.Tests.csproj" />
-    <Project Path="tests/DERP.Locations.Tests/DERP.Locations.Tests.csproj" />
+    <Project Path="tests/DERP.Warehouse.Tests/DERP.Warehouse.Tests.csproj" />
     <Project Path="tests/DERP.Migrations.Tests/DERP.Migrations.Tests.csproj" />
     <Project Path="tests/DERP.Onboarding.Tests/DERP.Onboarding.Tests.csproj" />
     <Project Path="tests/DERP.Payables.Tests/DERP.Payables.Tests.csproj" />

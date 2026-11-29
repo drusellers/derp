@@ -21,15 +21,22 @@ public sealed class OrderDecisionTests
     }
 
     [Test]
-    public void Rejected_orders_require_revision_and_accepted_orders_are_not_editable()
+    public void Submission_waits_for_review_and_returned_orders_require_revision()
     {
         var order = new SalesOrder(Guid.NewGuid(), new DateOnly(2026, 10, 20));
-        Assert.That(order.Submit(true, true).Outcome, Is.EqualTo("rejected"));
-        Assert.Throws<InvalidOperationException>(() => order.AddLine(Guid.NewGuid(), 1, 10));
-        order.Revise();
+        Assert.That(order.Submit(true, true).Outcome, Is.EqualTo("blocked"));
+        Assert.That(order.Status, Is.EqualTo(OrderStatus.Draft));
         var line = order.AddLine(Guid.NewGuid(), 1, 10);
+        Assert.That(order.Submit(true, true).Outcome, Is.EqualTo("submitted"));
+        Assert.That(order.Status, Is.EqualTo(OrderStatus.PendingApproval));
+        Assert.Throws<InvalidOperationException>(() => order.ChangeLine(line.Id, 2, 12));
+        order.ReturnForChanges();
+        Assert.Throws<InvalidOperationException>(() => order.ChangeLine(line.Id, 2, 12));
+        order.Revise();
         order.ChangeLine(line.Id, 2, 12);
-        Assert.That(order.Submit(true, true).Outcome, Is.EqualTo("accepted"));
+        Assert.That(order.Submit(true, true).Outcome, Is.EqualTo("submitted"));
+        Assert.That(order.EvaluateSubmission(true, true, approval: true).Outcome, Is.EqualTo("accepted"));
+        order.Approve();
         Assert.Throws<InvalidOperationException>(() => order.ChangeLine(line.Id, 1, 10));
         Assert.Throws<InvalidOperationException>(() => order.AddLine(Guid.NewGuid(), 1, 10));
         Assert.That(order.Submit(true, true).Outcome, Is.EqualTo("blocked"));

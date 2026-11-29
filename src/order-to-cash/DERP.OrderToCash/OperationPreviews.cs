@@ -88,7 +88,7 @@ public sealed partial class SalesAccounting
         await RequirePermission("ReadOrder", orderId, ct);
         var order = await session.Sales.SalesOrders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, ct);
         var results = new List<OperationPreview>();
-        foreach (var operation in new[] { "SubmitOrder", "ReviseOrder", "CancelOrder", "CloseOrder", "PrepareInvoice" })
+        foreach (var operation in new[] { "SubmitOrder", "ApproveOrder", "ReturnOrder", "WithdrawOrder", "ReviseOrder", "CancelOrder", "CloseOrder", "PrepareInvoice" })
         {
             var permitted = await authorizer.IsAllowed(operation, orderId, ct);
             results.Add(new(orderId, order.Version, timeProvider.GetUtcNow(), operation,
