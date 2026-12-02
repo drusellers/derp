@@ -14,6 +14,7 @@ description = "Initialize this workspace: start PostgreSQL, create its database 
 run = "bash scripts/local-db.sh migrate"
 
 [tasks.web]
+env = { DERP_UI_DIAGNOSTICS = true }
 description = "Run DERP.Web on http://localhost:5263 (run init first)."
 run = "bash scripts/local-db.sh web"
 

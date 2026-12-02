@@ -1,0 +1,46 @@
+@model DERP.Web.Diagnostics.DiagnosticCapture
+<details id="derp-diagnostics" class="diagnostics" data-trace-id="@Model.TraceId" data-endpoint="@Url.Content("~/api/_diagnostics/traces/")">
+    <summary class="diagnostics-heading">
+        <span class="diagnostics-total" data-diagnostic-total>Trace</span>
+        <span>Screen inspector</span>
+        <span class="diagnostics-session">Local developer session</span>
+    </summary>
+    <div class="diagnostics-content">
+        <div class="diagnostics-meta">
+            <p data-diagnostic-summary></p>
+            <p role="status" data-diagnostic-status>Waiting for the completed request trace…</p>
+        </div>
+        <div data-diagnostic-waterfall hidden>
+            <div class="diagnostics-legend" aria-label="Span categories">
+                <span data-kind="request">Request</span>
+                <span data-kind="screen">Screen</span>
+                <span data-kind="data">Data</span>
+                <span data-kind="error">Error</span>
+            </div>
+            <p class="sr-only" id="derp-diagnostic-waterfall-help">Times are milliseconds from the start of the request. Select a span to inspect its exact timing and identifiers. Scroll horizontally on small screens.</p>
+            <div class="diagnostics-scroll" tabindex="0" role="region" aria-label="Server trace waterfall" aria-describedby="derp-diagnostic-waterfall-help">
+                <div class="diagnostics-waterfall">
+                    <div class="diagnostics-ruler">
+                        <div class="diagnostics-column-heading"><span>Operation</span><span>Duration</span></div>
+                        <div class="diagnostics-axis" data-diagnostic-axis aria-label="Elapsed time in milliseconds"></div>
+                    </div>
+                    <div class="diagnostics-body">
+                        <div class="diagnostics-grid" data-diagnostic-grid aria-hidden="true"></div>
+                        <ol data-diagnostic-spans aria-label="Trace spans"></ol>
+                    </div>
+                </div>
+            </div>
+            <section id="derp-diagnostic-span-detail" class="diagnostics-detail" data-diagnostic-detail hidden aria-labelledby="derp-diagnostic-span-name">
+                <h3 id="derp-diagnostic-span-name" data-diagnostic-detail-name></h3>
+                <dl data-diagnostic-detail-values></dl>
+            </section>
+        </div>
+        <div class="diagnostics-footer">
+            <span>Trace ID: <code data-diagnostic-trace-id>@Model.TraceId</code></span>
+            <button type="button" class="diagnostics-copy" data-diagnostic-copy hidden>Copy summary</button>
+        </div>
+        <p class="diagnostics-copy-status" role="status" data-diagnostic-copy-status></p>
+        <p class="diagnostics-note">Composition, widgets and SQL query counts are not measured in this slice.</p>
+        <noscript>Enable JavaScript to retrieve the completed trace.</noscript>
+    </div>
+</details>

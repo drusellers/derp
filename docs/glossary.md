@@ -1,5 +1,25 @@
 # Glossary
 
+## UI composition vocabulary
+
+These terms describe the incremental architecture, not a claim that all capabilities exist. Phase 1 implements screen identity, a resolved customer context and diagnostics; widgets and configurable layouts are later work. See [composable UI](composable-ui.md).
+
+| Term | Meaning |
+| --- | --- |
+| Workspace | A curated collection of screens, outside the rendering hierarchy. |
+| Screen | A logical unit of user interaction, identified independently of its URL. |
+| Region | A named structural area within a screen. |
+| Widget | A reusable functional UI component. |
+| Control | An individual interactive UI element. |
+| Field | A representation of a business data element. |
+| Action | An executable business operation; hiding it never replaces authorization. |
+| Context | Resolved, authorized business objects available to a screen during a request. |
+| Layout | The arrangement of widgets within regions. |
+| Contribution | A UI capability supplied by a module. |
+| Placement | A configured occurrence of a widget within a layout. |
+
+The future rendering hierarchy is Screen → Region → Widget → Control/Field, with actions also appearing in regions. There is no separate Surface abstraction.
+
 ## Configuration data
 
 Rules, defaults and policy that govern behavior. Examples include posting mappings, payment-term definitions and tax policy. Classification is independent of storage format, volume or change frequency. See [data classification](data-classification.md).

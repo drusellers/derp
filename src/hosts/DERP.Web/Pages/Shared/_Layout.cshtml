@@ -9,6 +9,10 @@
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/roles.css" asp-append-version="true" />
+    @if (Context.Features.Get<DERP.Web.Diagnostics.DiagnosticCapture>() is not null)
+    {
+        <link rel="stylesheet" href="~/css/diagnostics.css" asp-append-version="true" />
+    }
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -65,6 +69,11 @@
 <script src="~/js/process-drawer.js" asp-append-version="true" defer></script>
 <script src="~/js/learning-panel.js" asp-append-version="true" defer></script>
 <script src="~/js/account-picker.js" asp-append-version="true" defer></script>
+@if (Context.Features.Get<DERP.Web.Diagnostics.DiagnosticCapture>() is { } capture)
+{
+    <partial name="/Pages/Shared/_DeveloperToolbar.cshtml" model="capture" />
+    <script src="~/js/diagnostics.js" asp-append-version="true" defer></script>
+}
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

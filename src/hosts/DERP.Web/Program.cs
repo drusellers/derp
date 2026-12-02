@@ -4,6 +4,7 @@ using DERP.Configuration;
 using DERP.Email;
 using DERP.Abstractions;
 using DERP.Web.Development;
+using DERP.Web.Diagnostics;
 using DERP.Data;
 using DERP.GL;
 using DERP.Onboarding;
@@ -96,6 +97,7 @@ builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout
     .ConfigurePrimaryHttpMessageHandler(DERP.Llm.LlmHttpTransport.CreateHandler)
     .RemoveAllLoggers();
 builder.Services.AddProblemDetails();
+builder.Services.AddLocalDiagnostics(databaseBootstrap);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<ResourceCatalog>();
 // Keep malformed/missing JSON and query values as 400s in Development too.
@@ -129,6 +131,11 @@ builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
     var config = sp.GetRequiredService<IConfiguration>();
     return DERP.Tax.StubTaxProvider.FromJson(config[DERP.Tax.StubTaxOptions.RatesKey],
         config.GetValue(DERP.Tax.StubTaxOptions.ShippingKey, true), config[DERP.Tax.StubTaxOptions.ExemptionsKey]);
+});
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<DERP.Web.UiComposition.ScreenRenderFilter>();
+    options.Conventions.Add(new TraceEndpointConvention());
 });
 builder.Services.AddRazorPages(options =>
 {
@@ -254,8 +261,10 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseRouting();
+app.UseMiddleware<DERP.Web.UiComposition.ScreenExecutionMiddleware>();
 app.UseStaticFiles();
 app.MapRazorPages();
+app.MapControllers();
 app.MapDerpApi();
 app.MapPlanningApi();
 app.MapWarehouseApi();

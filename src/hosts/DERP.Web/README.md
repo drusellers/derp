@@ -9,7 +9,11 @@
 After migrations, run `mise run starter:company` (also the first step of `starter:v23`), then open `/onboarding`. The repeatable starter creates one persistent UUID in `onboarding.local_company_binding`, preserving existing bindings/history. Web reads it without an environment variable or company selector; runtime reads never seed it. Legacy `DERP_ONBOARDING_COMPANY_ID` is an optional restriction and mismatches still deny access. Do not relabel an operational database. This local identity is not production IAM or multi-company isolation. See [onboarding](../../../docs/onboarding.md).
 
 
-ASP.NET Core host for DERP's Razor Pages UI and JSON API.
+ASP.NET Core host for DERP's Razor Pages UI, additive MVC customer detail pilot and JSON API.
+
+## Customer detail and local screen inspector
+
+The customer editor links to read-only `/master-data/customers/{id}/detail` (named route `customer.detail`, stable screen key `sales.customers.detail`). Existing customer maintenance stays on Razor Pages. Start with `DERP_UI_DIAGNOSTICS=true mise run web` and open the detail URL with bare `?debug` to inspect the completed request. This additionally requires Development, direct loopback Host/peer and a short-lived protected local session. Production and disabled hosts never expose traces. The query flag and `web-dev` label are not authentication. See [composable UI foundation](../../../docs/composable-ui.md) for bounds, security, API and remaining phases.
 
 ## Module documentation
 

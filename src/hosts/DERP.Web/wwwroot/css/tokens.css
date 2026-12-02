@@ -99,6 +99,11 @@
     --feedback-info-soft-bg: color-mix(in oklch, var(--feedback-info-accent) 8%, var(--surface-1));
     --feedback-info-border: color-mix(in oklch, var(--feedback-info-accent) 30%, var(--border-default));
     --focus-ring: light-dark(var(--blue-600), var(--blue-300));
+    /* Trace colors identify operation categories, not performance budgets or success. */
+    --trace-request-bar: var(--neutral-500);
+    --trace-screen-bar: light-dark(var(--blue-600), var(--blue-300));
+    --trace-data-bar: light-dark(var(--green-700), var(--green-300));
+    --trace-error-bar: var(--feedback-error-fg);
 }
 [data-density="compact"] {
     --space-stack: var(--space-3);

@@ -20,7 +20,7 @@ and readable freight receipts. JSON `GET /api/sales/orders/{id}/freight` reads h
 `POST /api/sales/orders/{id}/freight/quote` saves configured service delivery with antiforgery. `GET /api/sales/freight/services` lists active offerings; the separate `/delivery` API still accepts external freight amounts.
 See [sales freight](sales-tax-and-shipping.md#simulated-freight).
 
-Razor Pages own browser routes from `/`. JSON HTTP APIs belong under `/api`, including system logging at
+Razor Pages remain the default for browser routes from `/`. The approved MVC pilot adds read-only `GET /master-data/customers/{id:guid}/detail` (route name `customer.detail`, screen key `sales.customers.detail`). The existing customer editor and POST handlers stay at `/master-data/customers/{id}`. `GET /api/_diagnostics/traces/{traceId}` is a no-store, session-owned, development-only local diagnostic read, activated on the pilot with `?debug` and explicit host opt-in. See [composable UI foundation](composable-ui.md). JSON HTTP APIs belong under `/api`, including system logging at
 `/api/system/logs`. Kubernetes health probes retain existing root paths. No duplicate JSON aliases at
 browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
 full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).

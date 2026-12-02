@@ -1,6 +1,10 @@
 # Web UI direction
 
-DERP uses `/Users/drusellers/dev/acm/design` as a design reference, not a runtime dependency. Keep Razor Pages and native CSS; do not import the workbench's React stack or copy its specimen content. The decision-graph viewer is a deliberate, isolated React Flow + ELK.js island; it does not own routing, forms or business rules.
+DERP uses `/Users/drusellers/dev/acm/design` as a design reference, not a runtime dependency. Keep existing Razor Pages and native CSS; the approved additive MVC customer detail pilot shares the same layout/theme without migrating editors (see [composable UI](composable-ui.md)); do not import the workbench's React stack or copy its specimen content. The decision-graph viewer is a deliberate, isolated React Flow + ELK.js island; it does not own routing, forms or business rules.
+
+## Screen inspector
+
+The opt-in local inspector uses a trace waterfall, not per-row progress bars: all spans share a millisecond ruler and continuous gridlines, hierarchy comes from parent span IDs, and actual offsets/durations position each bar. Request/screen/data colors describe categories; error color is separate, and a short duration is not automatically success. Preserve tiny spans as visible markers. Rows support keyboard inspection of exact span metadata. Keep one horizontally scrollable chart on small screens so labels and timing never lose alignment. Show only measured metrics and available capabilities, not placeholder SQL/widget counts or empty Context/Composition tabs. See [composable UI](composable-ui.md).
 
 ## Record references: links, not UUIDs
 
