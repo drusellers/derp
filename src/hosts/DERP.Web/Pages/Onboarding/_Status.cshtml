@@ -1,0 +1,2 @@
+@model System.Enum
+<span class="onboarding-status" data-status="@Model.ToString()"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="@OnboardingPresentation.StatusIcon(Model)"/></svg>@OnboardingPresentation.Label(Model)</span>

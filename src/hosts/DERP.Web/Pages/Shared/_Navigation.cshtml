@@ -11,9 +11,10 @@
         (Title: "Warehouse", Links: new[] { ("/Warehouse/Warehouses/Index", "Warehouses and bins"), ("/Warehouse/Stock", "Bin stock"), ("/Warehouse/Allocations", "Allocations") }),
         (Title: "Shared masters", Links: new[] { ("/MasterData/Customers/Index", "Customers"), ("/MasterData/Vendors/Index", "Vendors"), ("/MasterData/Items/Index", "Items") }),
         (Title: "EDI", Links: new[] { ("/Edi/Index", "EDI setup"), ("/Edi/Partners/Index", "Trading partners"), ("/Edi/Upload", "Upload and view X12"), ("/Edi/Documents", "X12 document support") }),
-        (Title: "Setup", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchasePosting", "Purchasing posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/ShipVia", "Ship Via"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/FunctionalDesign/Index", "Functional design"), ("/Onboarding/Index", "Company onboarding"), ("/Setup/DecisionGraphs", "Decision graphs") }),
-        (Title: "Learning", Links: new[] { ("/Configuration/Index", "Configuration"), ("/Setup/Roles", "ERP roles") }),
-        (Title: "Documentation", Links: new[] { ("/Setup/Modules", "Modules"), ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") })
+        (Title: "Setup", Links: new[] { ("/Onboarding/Index", "Company onboarding"), ("/FunctionalDesign/Index", "Functional design") }),
+        (Title: "Configuration", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchasePosting", "Purchasing posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/ShipVia", "Ship Via"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/Llm/Index", "LLM Settings"), ("/Configuration/Index", "Configuration") }),
+        (Title: "Documentation", Links: new[] { ("/Setup/Modules", "Modules"), ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") }),
+        (Title: "Learning", Links: new[] { ("/Setup/DecisionGraphs", "Decision graphs"), ("/Setup/Roles", "ERP roles") })
     };
 }
 <nav class="workspace-nav" aria-label="Main navigation">
@@ -35,24 +36,6 @@
                     string? current = exact ? "page" : section ? "location" : null;
                     if (page == "/Setup/Erd" && exact && ViewContext.RouteData.Values["assemblyName"] is not null) current = "location";
                     <li><a asp-page="@(page)" asp-route-assemblyName="@(page == "/Setup/Erd" ? "" : null)" aria-current="@current">@label</a></li>
-                }
-                @if (group.Title == "Setup")
-                {
-                    <li>
-                        <details open="@(currentPage.StartsWith("/Llm/", StringComparison.OrdinalIgnoreCase))">
-                            <summary>LLM management</summary>
-                            <ul>
-                                @foreach (var (page, label) in new[] { ("/Llm/Index", "Overview"), ("/Llm/Providers", "Provider connections"), ("/Llm/Models", "Models and prices"), ("/Llm/Profiles/Index", "Profiles") })
-                                {
-                                    var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
-                                    var section = page == "/Llm/Models" && currentPage == "/Llm/Model"
-                                        || page == "/Llm/Profiles/Index" && currentPage.StartsWith("/Llm/Profiles/", StringComparison.OrdinalIgnoreCase);
-                                    string? current = exact ? "page" : section ? "location" : null;
-                                    <li><a asp-page="@(page)" aria-current="@current">@label</a></li>
-                                }
-                            </ul>
-                        </details>
-                    </li>
                 }
             </ul>
         </div>

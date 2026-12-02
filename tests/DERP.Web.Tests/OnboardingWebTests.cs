@@ -166,6 +166,17 @@ public sealed class OnboardingWebTests
         var path = await Start();
         var html = await Html(path);
         Assert.That(html, Does.Contain("/onboarding/learn#discovery").And.Contain("decision-action__form").And.Contain("aria-labelledby="));
+        var helpLink = Regex.Match(html, """<a[^>]*href="/onboarding/learn#discovery"[^>]*>.*?</a>""", RegexOptions.Singleline).Value;
+        Assert.That(helpLink, Does.Contain("target=\"_blank\"").And.Contain("rel=\"noopener\"")
+            .And.Contain("class=\"external-link-icon\"").And.Contain("<span class=\"sr-only\"> (opens in a new tab)</span>"));
+        Assert.That(helpLink, Does.Not.Contain("(new tab)"));
+        var setupItems = Regex.Match(html, """<ul class="onboarding-items">.*?</ul>""", RegexOptions.Singleline).Value;
+        Assert.That(setupItems, Does.Contain("Not started</span>").And.Not.Contain(">NotStarted"));
+        Assert.That(Regex.Matches(setupItems, "class=\"onboarding-requiredness\"").Count, Is.EqualTo(3));
+        Assert.That(setupItems, Does.Contain("Required").And.Contain("Optional").And.Contain("stroke-dasharray=\"3 4\""));
+        Assert.That(setupItems, Does.Contain("One account does not prove the whole chart is correct."));
+        Assert.That(html, Does.Contain("What did you learn about this company?").And.Contain("aria-describedby=\"discovery-example\""));
+        Assert.That(html, Does.Contain("a requirement, an existing practice or a question to resolve"));
         using var blocked = await Post(path + "?handler=Complete", new()
         {
             ["Completion.CommandId"] = Hidden(html, "Completion.CommandId"), ["Completion.ExpectedVersion"] = Hidden(html, "Completion.ExpectedVersion"),
@@ -185,7 +196,7 @@ public sealed class OnboardingWebTests
     }
 
     [Test]
-    public async Task Missing_or_changed_bootstrap_binding_never_exposes_another_company()
+    public async Task Saved_company_is_used_without_bootstrap_and_conflicting_override_is_denied()
     {
         await Start();
         foreach (var configured in new[] { "", Guid.NewGuid().ToString() })
@@ -198,12 +209,64 @@ public sealed class OnboardingWebTests
             if (configured.Length == 0)
             {
                 Assert.That(index.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-                Assert.That(html, Does.Contain("Configure DERP_ONBOARDING_COMPANY_ID").And.Not.Contain("Start onboarding</button>"));
+                Assert.That(html, Does.Contain("Start onboarding</button>").And.Not.Contain("DERP_ONBOARDING_COMPANY_ID"));
+                using var own = await unbound.GetAsync($"/api/companies/{company}/onboarding");
+                Assert.That(own.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             }
             else Assert.That(index.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            using var foreign = await unbound.GetAsync($"/api/companies/{company}/onboarding");
+            using var foreign = await unbound.GetAsync($"/api/companies/{Guid.NewGuid()}/onboarding");
             Assert.That(foreign.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         }
+    }
+
+    private async Task InitializeCompany()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "scripts", "initialize-company.sql"))) root = root.Parent;
+        Assert.That(root, Is.Not.Null);
+        var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "scripts", "initialize-company.sql"));
+        await using var db = new Npgsql.NpgsqlConnection(connection);
+        await db.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand(sql, db);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Test]
+    public async Task Company_starter_is_repeatable_and_enables_onboarding_without_environment_configuration()
+    {
+        await using var automaticFactory = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?>
+            { ["ConnectionStrings:Derp"] = connection, ["DERP_ONBOARDING_COMPANY_ID"] = "" });
+        using var automatic = automaticFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var before = await automatic.GetStringAsync("/onboarding");
+        Assert.That(before, Does.Contain("mise run starter:company").And.Not.Contain("Start onboarding</button>"));
+        await Task.WhenAll(InitializeCompany(), InitializeCompany());
+        var binding = automaticFactory.Services.GetRequiredService<DERP.Web.Onboarding.LocalCompanyBinding>();
+        var saved = await binding.Resolve();
+        Assert.That(saved, Is.Not.EqualTo(Guid.Empty));
+        await InitializeCompany();
+        Assert.That(await binding.Resolve(), Is.EqualTo(saved));
+        var html = await automatic.GetStringAsync("/onboarding");
+        Assert.That(html, Does.Contain("Start onboarding</button>").And.Not.Contain("DERP_ONBOARDING_COMPANY_ID"));
+        using var started = await automatic.PostAsync("/onboarding", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Hidden(html, "__RequestVerificationToken"),
+            ["CommandId"] = Hidden(html, "CommandId"), ["OnboardingId"] = Hidden(html, "OnboardingId")
+        }));
+        Assert.That(started.StatusCode, Is.EqualTo(HttpStatusCode.Redirect), await started.Content.ReadAsStringAsync());
+        using var scope = automaticFactory.Services.CreateScope();
+        Assert.That((await scope.ServiceProvider.GetRequiredService<IOnboardingService>().List(saved)).Rows, Has.Count.EqualTo(1));
+        using var foreign = await automatic.GetAsync($"/api/companies/{Guid.NewGuid()}/onboarding");
+        Assert.That(foreign.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+    }
+
+    [Test]
+    public async Task Company_starter_preserves_existing_binding_and_onboarding_history()
+    {
+        var path = await Start();
+        await InitializeCompany();
+        await InitializeCompany();
+        Assert.That(await factory.Services.GetRequiredService<DERP.Web.Onboarding.LocalCompanyBinding>().Resolve(), Is.EqualTo(company));
+        Assert.That(await Html(path), Does.Contain("General Ledger setup"));
     }
 
     [Test]

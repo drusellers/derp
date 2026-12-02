@@ -6,6 +6,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/a/same/scripts" "$TMP/b/same/scripts"
 cp "$ROOT/scripts/local-db.sh" "$TMP/a/same/scripts/"
 cp "$ROOT/scripts/local-db.sh" "$TMP/b/same/scripts/"
+cp "$ROOT/scripts/initialize-company.sql" "$TMP/a/same/scripts/"
 export LOG="$TMP/commands" PATH="$TMP/bin:$PATH"
 unset DERP_DB ConnectionStrings__Derp
 printf '%s\n' '#!/usr/bin/env bash' \
@@ -54,6 +55,7 @@ reject migrate derp_example --bad
 ConnectionStrings__Derp=remote reject migrate derp_example
 ConnectionStrings__Derp=remote reject reset derp_example --yes
 ConnectionStrings__Derp=remote reject web
+ConnectionStrings__Derp=remote reject company derp_example
 reject cli --connection remote
 reject cli --connection=remote
 
@@ -62,6 +64,10 @@ COMPOSE_PROJECT_NAME=other run create derp_example
 contains '<compose> <--project-name> <derp> <--file>'
 contains '<up> <-d> <--wait> <postgres>'
 contains '<psql> <-X> <-U> <derp> <-d> <postgres> <-v> <ON_ERROR_STOP=1> <-v> <name=derp_example>'
+: > "$LOG"
+run company derp_example
+contains '<psql> <-X> <-U> <derp> <-d> <derp_example> <-v> <ON_ERROR_STOP=1>'
+if grep -q '^dotnet' "$LOG"; then fail 'Company starter ran a runtime host or migrations'; fi
 : > "$LOG"
 run drop derp_example --yes
 contains '<dropdb> <-U> <derp> <--maintenance-db=postgres> <--if-exists> <--force> <--> <derp_example>'

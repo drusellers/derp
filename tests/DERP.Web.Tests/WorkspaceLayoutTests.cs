@@ -42,6 +42,8 @@ public sealed class WorkspaceLayoutTests
             var masters = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Shared masters</p>(.*?)</div>""").Value;
             var setup = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Setup</p>(.*?)</div>""").Value;
             var edi = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">EDI</p>(.*?)</div>""").Value;
+            var configuration = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Configuration</p>(.*?)</div>""").Value;
+            var learning = Regex.Match(navigation.Value, """(?s)<p class="nav-heading">Learning</p>(.*?)</div>""").Value;
             Assert.Multiple(() =>
             {
                 Assert.That(edi, Does.Contain("href=\"/edi\"").And.Contain(">EDI setup</a>"));
@@ -49,6 +51,16 @@ public sealed class WorkspaceLayoutTests
                 Assert.That(edi, Does.Contain("href=\"/edi/documents\"").And.Contain(">X12 document support</a>"));
                 Assert.That(masters, Does.Not.Contain("/edi/"));
                 Assert.That(setup, Does.Not.Contain("/edi/"));
+                Assert.That(setup, Does.Contain("href=\"/onboarding\"").And.Contain("href=\"/functional-design\""));
+                Assert.That(Regex.Matches(setup, "<a\\b").Count, Is.EqualTo(2));
+                foreach (var destination in new[] { "/settings/payment-terms", "/settings/sales-posting", "/settings/purchase-posting",
+                    "/settings/purchase-invoices", "/settings/tax", "/settings/ship-via", "/settings/freight", "/settings/email", "/configuration", "/llm" })
+                    Assert.That(configuration, Does.Contain($"href=\"{destination}\""));
+                Assert.That(learning, Does.Contain("href=\"/setup/decision-graphs\"").And.Contain("href=\"/setup/roles\""));
+                Assert.That(learning, Does.Not.Contain("href=\"/configuration\""));
+                Assert.That(configuration, Does.Contain(">LLM Settings</a>"));
+                Assert.That(Regex.Matches(configuration, "href=\"/llm").Count, Is.EqualTo(1));
+                Assert.That(configuration, Does.Not.Contain("<details").And.Not.Contain("LLM management"));
             });
             var activeLinks = Regex.Matches(navigation.Value, """<a\b[^>]*aria-current="[^"]+"[^>]*>""");
             Assert.That(activeLinks.Count, Is.EqualTo(1));

@@ -75,11 +75,11 @@ public sealed partial class OnboardingService(
     {
         var configured = bindings.ToArray();
         if (configured.Length == 0) return; // Non-local hosts prove company ownership through their authorization/validators.
-        if (configured.Length != 1 || configured[0].CompanyId == Guid.Empty || configured[0].CompanyId != company)
-            throw new InvalidOperationException("Configure DERP_ONBOARDING_COMPANY_ID for this database before using onboarding.");
+        if (configured.Length != 1 || configured[0].CompanyId != Guid.Empty && configured[0].CompanyId != company)
+            throw new InvalidOperationException("The configured company does not match this database. Rebinding is not supported.");
         var current = await db.CompanyBindings.SingleOrDefaultAsync(ct);
-        if (current is null && start) db.CompanyBindings.Add(new() { CompanyId = company });
-        else if (current?.CompanyId != company) throw new InvalidOperationException("The database company binding is missing or does not match. Rebinding is not supported.");
+        if (current is null && start && configured[0].CompanyId == company) db.CompanyBindings.Add(new() { CompanyId = company });
+        else if (current?.CompanyId != company) throw new InvalidOperationException("Initialize the database company with the company starter. Rebinding is not supported.");
     }
 
     private async Task<T> Read<T>(Guid company, Guid resource, Func<OnboardingDbContext, Task<T>> read, CancellationToken ct)

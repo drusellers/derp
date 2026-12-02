@@ -2,5 +2,5 @@
 <div class="decision-action__field">
     <label for="Input_PaymentTermCode">Payment term override (optional)</label>
     @Html.DropDownList("Input.PaymentTermCode", Model.Terms.Select(term => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem($"{term.Code} · {term.Description}", term.Code)), $"Use order terms ({Model.OrderTermCode})", new { autocomplete = "off", aria_describedby = "payment-term-override-help" })
-    <p id="payment-term-override-help" class="decision-action__help"><a asp-page="/Settings/PaymentTerms" target="_blank" rel="noopener">Manage payment terms<span class="sr-only"> (opens in a new tab)</span></a>. Invoice overrides do not change the order’s funding or credit rules.</p>
+    <p id="payment-term-override-help" class="decision-action__help"><a asp-page="/Settings/PaymentTerms" target="_blank" rel="noopener">Manage payment terms</a>. Invoice overrides do not change the order’s funding or credit rules.</p>
 </div>

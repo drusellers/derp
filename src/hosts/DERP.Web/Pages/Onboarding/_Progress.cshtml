@@ -1,0 +1,25 @@
+@model DERP.Abstractions.Onboarding.OnboardingProgress
+<section class="onboarding-progress" aria-label="@Model.ModuleId setup progress">
+    <h3>@Model.ModuleId</h3>
+    <div class="onboarding-progress__body">
+        <div class="onboarding-progress__required">
+            @if (Model.Required > 0)
+            {
+                <p class="onboarding-progress__count"><strong>@Model.RequiredCompleted</strong> <span>of @Model.Required</span></p>
+                <p>Required items verified</p>
+                <progress value="@Model.RequiredCompleted" max="@Model.Required" aria-label="@Model.ModuleId required items verified">@Model.RequiredCompleted of @Model.Required</progress>
+                <p class="muted">@(Model.Required - Model.RequiredCompleted) remaining</p>
+            }
+            else
+            {
+                <p class="onboarding-progress__empty">No required items</p>
+                <p class="muted">Review optional work before explicitly completing onboarding.</p>
+            }
+        </div>
+        <dl class="onboarding-progress__details">
+            <div><dt>Optional verified</dt><dd>@Model.OptionalCompleted <span>of @Model.Optional</span></dd></div>
+            <div><dt>Optional skipped</dt><dd>@Model.Skipped</dd></div>
+            <div><dt>Dependency-blocked items</dt><dd>@Model.Blocked</dd></div>
+        </dl>
+    </div>
+</section>

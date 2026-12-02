@@ -9,5 +9,6 @@ public interface IOnboardingCompanyAuthorizer
 /// <summary>Optional local-host database binding, checked inside each command transaction.</summary>
 public interface IOnboardingDatabaseBinding
 {
+    /// <summary>Optional explicit restriction; empty requires an existing persisted database binding.</summary>
     Guid CompanyId { get; }
 }

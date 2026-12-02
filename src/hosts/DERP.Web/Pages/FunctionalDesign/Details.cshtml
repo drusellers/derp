@@ -47,7 +47,7 @@
                     }
                     @if (GlQuestionHelp.Target(q) is { } helpTarget)
                     {
-                        <p class="interview-question__help"><a asp-page="/FunctionalDesign/GlGuide" asp-fragment="@helpTarget" target="_blank" rel="noopener" aria-label="Learn why: @questionText.Title (opens in a new tab)">Learn why <span class="muted">(opens in a new tab)</span></a></p>
+                        <p class="interview-question__help"><a asp-page="/FunctionalDesign/GlGuide" asp-fragment="@helpTarget" target="_blank" rel="noopener" aria-label="Learn why: @questionText.Title (opens in a new tab)">Learn why</a></p>
                     }
                 </div>
             @if (questionText.MappingNotes.Length > 0)
@@ -165,7 +165,7 @@
                                 <option value="@account.Number" selected="@(value == account.Number)">@account.Number · @account.Name</option>
                             }
                         </select>
-                        <p class="decision-action__notes">Active @DERP.FunctionalDesign.DesignBindings.ReferenceType(q.Binding) accounts only. <a asp-page="/Finance/Accounts/Edit" target="_blank" rel="noopener">Create a new GL account (opens in a new tab)</a>. Refresh this interview after creating it.</p>
+                        <p class="decision-action__notes">Active @DERP.FunctionalDesign.DesignBindings.ReferenceType(q.Binding) accounts only. <a asp-page="/Finance/Accounts/Edit" target="_blank" rel="noopener">Create a new GL account</a>. Refresh this interview after creating it.</p>
                     }
                     else if (q.Reference == "warehouse")
                     {

@@ -2,15 +2,28 @@
 
 Onboarding retains setup progress, requirements, decisions and discoveries. It does **not** own GL, Inventory or other operational configuration, execute settings from prose, or replace Functional Design (FDD).
 
+## One setup journey, distinct responsibilities
+
+- **Onboarding:** What does this company need, what work remains, and what has a reviewer verified?
+- **[Functional design (FDD)](functional-design.md):** Which structured setup choices were reviewed, what supported changes were applied, and what evidence was retained?
+- **Owning modules and settings screens:** Where are the actual accounts, periods, masters and routine settings maintained?
+
+Keep broad discovery and implementation requirements here. When an FDD already captures the detailed setup choices, link the interview or its application receipt rather than copying all its answers into onboarding. Retain the item-specific verification rationale here; an FDD application is not onboarding verification.
+
+An interview reference identifies guided work, not proof of application. An application receipt identifies a particular reviewed application, not current runtime readiness. Linking either changes no configuration and completes no item. Each item's retained allowed-reference rules still apply: GL chart/period tasks require GL evidence, not an interchangeable FDD reference.
+
+The current integration is explicit evidence linking, not an automatic start/resume or synchronization workflow. See the [harmonization plan](../plans/onboarding-functional-design.md) for overlaps and the proposed accounting-period handoff.
+
 ## Local workbench
 
 1. Apply migrations with the normal worktree-aware workflow, e.g. `mise run init`.
-2. Set one explicit, stable company UUID for this database:
-   `export DERP_ONBOARDING_COMPANY_ID=8b781451-317c-467f-b465-70ce92639a99`.
-3. Start Web with `mise run web`, open **Setup → Company onboarding** (`/onboarding`) and start.
-4. The first authorized start pins that UUID in `onboarding.local_company_binding` atomically. Missing configuration disables the UI. Changing the environment variable does not rebind saved data.
+2. Run `mise run starter:company`, or `mise run starter:v23` which runs it first. This explicitly initializes one persistent company UUID in `onboarding.local_company_binding`; reruns preserve it. Existing single-company onboarding history is reused if no binding exists. Conflicting history fails closed.
+3. Start Web with `mise run web`, open **Setup → Company onboarding** (`/onboarding`) and start. No company selector or environment variable is required.
+4. Web reads the saved identity on each request; running the starter does not require a host restart. It does not start onboarding, create operational masters or apply an FDD. Runtime reads do not seed the database.
 
-This is a local development association, **not** a company master or production authentication. Operational GL/FDD data remain single-company. The configured UUID must represent the company whose data the database actually contains. The database is not safe for independently owned operational companies; other company references fail closed. Do not relabel/rebind an existing database to share its operational data.
+Legacy `DERP_ONBOARDING_COMPANY_ID` remains an optional restriction for existing local hosts: a mismatch denies access and never rebinds saved data. Prefer the company starter; remove the legacy override when no longer needed.
+
+This is a local development association, **not** a company master or production authentication. Operational GL/FDD data remain single-company. The saved UUID identifies the single company whose data the database contains. The database is not safe for independently owned operational companies; other company references fail closed. Do not relabel/rebind an existing database to share its operational data.
 
 ## In-app guidance
 

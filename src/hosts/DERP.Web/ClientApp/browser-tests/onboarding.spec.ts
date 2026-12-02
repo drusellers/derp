@@ -7,6 +7,8 @@ test('onboarding discovery, promotion and verification work with native forms an
   await page.goto('/onboarding');
   await page.getByRole('button', { name: 'Start onboarding', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Module progress' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'GL required items verified' })).toHaveAttribute('value', '0');
+  await expect(page.getByRole('progressbar', { name: 'GL required items verified' })).toHaveAttribute('max', '1');
   const root = page.url();
   const unsavedNote = 'Lot tracking required. ' + 'X'.repeat(180);
   await page.locator('#Note_Text').fill(unsavedNote);
@@ -14,7 +16,7 @@ test('onboarding discovery, promotion and verification work with native forms an
   const observeHelp = (request: { method(): string }) => { if (request.method() === 'POST') writesFromHelp++; };
   page.on('request', observeHelp);
   const helpOpened = page.waitForEvent('popup');
-  await page.getByRole('link', { name: 'Learn why: discoveries and setup work (new tab)', exact: true }).click();
+  await page.getByRole('link', { name: 'Learn why: discoveries and setup work (opens in a new tab)', exact: true }).click();
   const help = await helpOpened;
   await expect(help.getByRole('heading', { name: 'Discover, configure and verify company setup', exact: true })).toBeVisible();
   await help.locator('nav[aria-label="Onboarding guide"] a[href="#verification"]').click();
@@ -51,6 +53,12 @@ test('onboarding discovery, promotion and verification work with native forms an
         for (const url of ['/onboarding', '/onboarding/learn', root, promotedUrl!]) {
           await view.goto(url);
           await expect(view.locator('h1')).toBeVisible();
+          if (url === root) {
+            await expect(view.getByRole('progressbar', { name: 'GL required items verified' })).toHaveAttribute('value', '1');
+          }
+          for (const link of await view.locator('a[target="_blank"]').all()) {
+            await expect(link.locator('svg.external-link-icon')).toHaveCount(1);
+          }
           expect(await view.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${url} at ${width}/${colorScheme}/${javaScriptEnabled}`).toBe(true);
           const ids = await view.locator('[id]').evaluateAll(nodes => nodes.map(n => n.id));
           expect(new Set(ids).size, 'unique DOM identifiers').toBe(ids.length);

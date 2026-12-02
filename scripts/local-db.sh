@@ -51,6 +51,10 @@ migrate_database() {
     create_database
     dotnet run --project "$ROOT/src/hosts/DERP.Migrations" -- update
 }
+initialize_company() {
+    # Explicit local bootstrap, not runtime seeding. Never replace a retained identity.
+    compose exec -T postgres psql -X -U derp -d "$DB" -v ON_ERROR_STOP=1 < "$ROOT/scripts/initialize-company.sql"
+}
 run_tests() {
     # This action exits the wrapper; install traps in the wrapper process itself
     # so TERM/INT sent to its PID waits for dotnet before database cleanup.
@@ -120,7 +124,7 @@ main() {
             exec dotnet run --project "$ROOT/src/hosts/DERP.CLI" -- "$@"
             ;;
         test) run_tests "$@"; return ;;
-        create|connection|migrate|update|drop|reset) ;;
+        create|connection|migrate|update|drop|reset|company) ;;
         *) fail "Unknown local database action: $action" ;;
     esac
     for arg in "$@"; do
@@ -137,10 +141,11 @@ main() {
     esac
     case "$action" in
         connection) connection "$DB"; return ;;
-        migrate|update|reset) local_connection ;;
+        migrate|update|reset|company) local_connection ;;
     esac
     start
     case "$action" in
+        company) initialize_company ;;
         create) create_database ;;
         migrate|update) migrate_database ;;
         drop) drop_database ;;

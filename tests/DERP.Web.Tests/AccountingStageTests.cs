@@ -49,7 +49,9 @@ public sealed class AccountingStageTests
     {
         var cue = Regex.Match(html, "<aside class=\"accounting-stage\"[\\s\\S]*?</aside>").Value;
         Assert.That(cue, Is.Not.Empty);
-        Assert.That(Regex.Matches(cue, "<svg\\b").Count, Is.EqualTo(2), "Both state icons must remain visible.");
+        var stages = Regex.Match(cue, "<ol\\b[\\s\\S]*?</ol>").Value;
+        Assert.That(Regex.Matches(stages, "<svg\\b").Count, Is.EqualTo(2), "Both state icons must remain visible.");
+        Assert.That(cue, Does.Contain("class=\"external-link-icon\""));
         Assert.That(Regex.Matches(cue, "aria-current=\"step\"").Count, Is.EqualTo(1));
         Assert.That(cue, Does.Contain("1. Prepare draft").And.Contain("2. Review and post"));
         Assert.That(cue, Does.Not.Contain("Stage 1 of 2").And.Not.Contain("Stage 2 of 2"));

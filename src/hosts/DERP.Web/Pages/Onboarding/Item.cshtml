@@ -6,12 +6,17 @@
 <p><a asp-page="Details" asp-route-id="@RouteData.Values["id"]">Back to onboarding</a></p>
 <div asp-validation-summary="All" role="alert"></div>
 <partial name="/Pages/Onboarding/_Failure.cshtml" model="Model" />
-<p><a asp-page="/Onboarding/Guide" asp-fragment="verification" target="_blank" rel="noopener">Learn why: verification and evidence (new tab)</a></p>
+<p><a asp-page="/Onboarding/Guide" asp-fragment="verification" target="_blank" rel="noopener">Learn why: verification and evidence</a></p>
 @if (Model.Item is { } item && Model.Detail is { } detail)
 {
     <h1>@item.Definition.Title</h1>
     <p>@item.Definition.Description</p>
-    <p>@item.ModuleId · @item.Definition.Kind · @item.Status · @(item.Definition.Required ? "Required" : "Optional") · definition version @item.Definition.Version</p>
+    <div class="onboarding-items__metadata">
+        <span>@item.ModuleId · @OnboardingPresentation.Label(item.Definition.Kind)</span>
+        <partial name="/Pages/Onboarding/_Status.cshtml" model="item.Status" />
+        <partial name="/Pages/Onboarding/_Requiredness.cshtml" model="item.Definition.Required" />
+        <span class="onboarding-definition-version">Definition v@item.Definition.Version</span>
+    </div>
     <p>Assigned to: @(item.AssignedTo ?? "Unassigned"). Assignment is not authorization.</p>
     @if (item.ConfigurationReference is { } reference)
     {
@@ -25,7 +30,7 @@
         <h2>Prerequisites</h2>
         <ul>@foreach (var dependency in Model.Dependencies)
         { <li><a asp-page="Item" asp-route-id="@detail.Onboarding.Id" asp-route-itemId="@dependency.Id">@dependency.Definition.Title</a>
-            — @dependency.Status @(dependency.Status != OnboardingItemStatus.Completed ? "(blocks verification)" : "")</li> }</ul>
+            <partial name="/Pages/Onboarding/_Status.cshtml" model="dependency.Status" /> @(dependency.Status != OnboardingItemStatus.Completed ? "(blocks verification)" : "")</li> }</ul>
     }
     @if (item.Definition.RequiresReference && item.ConfigurationReference is null) { <p>Verification blocked: link validated configuration evidence.</p> }
     @if (Model.Preview is { } preview)
@@ -79,7 +84,7 @@
         <h2 id="link-onboarding-title">Link operational configuration</h2>
             <p>Configure records in their owning module first. This action stores evidence only.</p>
             @if (item.Definition.AllowedReferences.Contains(new OnboardingReferenceType("GL", "accounting-period")))
-            { <p><a asp-page="/Finance/Periods/Index" target="_blank" rel="noopener">Open accounting periods (new tab)</a>. Create the year explicitly; linking a closed month does not reopen it.</p> }
+            { <p><a asp-page="/Finance/Periods/Index" target="_blank" rel="noopener">Open accounting periods</a>. Create the year explicitly; linking a closed month does not reopen it.</p> }
             <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Link" aria-labelledby="link-onboarding-title">
                 <input asp-for="Reference.CommandId" type="hidden" /><input asp-for="Reference.ExpectedVersion" type="hidden" />
                 <label asp-for="Reference.Type">Reference type</label><select autocomplete="off" asp-for="Reference.Type">
@@ -122,7 +127,7 @@
     <h2>Retained history</h2>
     @foreach (var entry in Model.History!.Rows)
     {
-        <article><h3>@entry.EntryType · @entry.Stage · entry @entry.Sequence</h3>
+        <article><h3>@OnboardingPresentation.Label(entry.EntryType) · @OnboardingPresentation.Label(entry.Stage) · entry @entry.Sequence</h3>
         <p>@entry.Content.ToString()</p><p>@entry.AuthorId · @entry.CreatedAt.ToString("u")</p>
         @if (entry.SupersedesEntryId is not null) { <p>Correction: prior entry remains retained.</p> }</article>
     }

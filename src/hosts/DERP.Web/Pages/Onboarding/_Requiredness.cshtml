@@ -1,0 +1,14 @@
+@model bool
+<span class="onboarding-requiredness">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        @if (Model)
+        {
+            <path d="M12 4v16m-7-4 14-8M5 8l14 8"/>
+        }
+        else
+        {
+            <circle cx="12" cy="12" r="9" stroke-dasharray="3 4"/>
+        }
+    </svg>
+    @(Model ? "Required" : "Optional")
+</span>

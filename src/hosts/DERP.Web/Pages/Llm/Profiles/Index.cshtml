@@ -5,12 +5,14 @@
 <p><a asp-page="../Index">LLM management</a> · <a asp-page="Edit">Create a profile</a> · Environment: @Model.Scope</p>
 <p>Each profile selects one System One and named System Two model/effort choices. A model can serve both roles. Policy resolution does not execute inference.</p>
 <div asp-validation-summary="All" role="alert"></div>
-<form method="post" asp-page-handler="Default" autocomplete="off">
+<form method="post" asp-page-handler="Default" autocomplete="off" class="filters">
 <input type="hidden" name="expectedVersion" value="@Model.Current.DefaultVersion" />
-<label for="profileId">Default profile (its System One is the default System One)</label>
+<label for="profileId">Default profile (its System One is the default System One)
 <select name="profileId" id="profileId"><option value="">No default</option>
 @foreach (var p in Model.Current.Profiles) { <option value="@p.Profile.Id" selected="@(p.Profile.Id == Model.Current.DefaultProfileId)">@p.Profile.Name @(p.Resolution.IsValid ? "" : "(invalid)")</option> }
-</select><button type="submit">Set default</button>
+</select>
+</label>
+<button type="submit">Set default</button>
 </form>
 <div class="table-scroll"><table><thead><tr><th>Profile</th><th>System One</th><th>System Two choices</th><th>Policy</th></tr></thead><tbody>
 @foreach (var p in Model.Current.Profiles) {

@@ -7,26 +7,33 @@
 <h1>Onboarding</h1>
 <div asp-validation-summary="All" role="alert"></div>
 <partial name="/Pages/Onboarding/_Failure.cshtml" model="Model" />
-<p><a asp-page="/Onboarding/Guide" asp-fragment="discovery" target="_blank" rel="noopener">Learn why: discoveries and setup work (new tab)</a></p>
+<p><a asp-page="/Onboarding/Guide" asp-fragment="discovery" target="_blank" rel="noopener">Learn why: discoveries and setup work</a></p>
 @if (Model.Detail is { } detail)
 {
-    <p>Status: <strong>@detail.Onboarding.Status</strong>. Company: <code>@Model.CompanyId</code></p>
-    <p>Discovery → Requirement → Decision → Configuration → Verification. Verification records what was reviewed then; it does not guarantee perpetual readiness.</p>
+    <p>Status: <partial name="/Pages/Onboarding/_Status.cshtml" model="detail.Onboarding.Status" /></p>
+    <p>Review the setup items below. Record what you learn about this company’s accounting practices, requirements and unresolved questions; then configure records in their owning module and verify the evidence.</p>
     <h2>Module progress</h2>
     @foreach (var progress in Model.Progress)
     {
-        <p>@progress.ModuleId: @progress.RequiredCompleted / @progress.Required required verified;
-            @progress.OptionalCompleted / @progress.Optional optional verified; @progress.Skipped skipped; @progress.Blocked dependency-blocked.</p>
+        <partial name="/Pages/Onboarding/_Progress.cshtml" model="progress" />
     }
     <h2>Setup items</h2>
     @foreach (var section in detail.Sections)
     {
-        <h3>@(section.Section.Title) — version @(section.Section.Version)</h3>
-        <ul>
+        <h3>@(section.Section.Title) <span class="onboarding-definition-version">Definition v@(section.Section.Version)</span></h3>
+        <ul class="onboarding-items">
         @foreach (var item in Model.Items!.Rows.Where(i => i.SectionId == section.Section.Id))
         {
-            <li><a asp-page="Item" asp-route-id="@detail.Onboarding.Id" asp-route-itemId="@item.Id">@item.Definition.Title</a>
-                — @item.Status @(item.Definition.Required ? "(required)" : "(optional)")</li>
+            <li>
+                <div class="onboarding-items__heading">
+                    <a asp-page="Item" asp-route-id="@detail.Onboarding.Id" asp-route-itemId="@item.Id">@item.Definition.Title</a>
+                    <div class="onboarding-items__metadata">
+                        <partial name="/Pages/Onboarding/_Status.cshtml" model="item.Status" />
+                        <partial name="/Pages/Onboarding/_Requiredness.cshtml" model="item.Definition.Required" />
+                    </div>
+                </div>
+                <p>@item.Definition.Description</p>
+            </li>
         }
         </ul>
     }
@@ -36,7 +43,7 @@
     @foreach (var entry in Model.History!.Rows)
     {
         <article>
-            <h3>@entry.ModuleId · @entry.EntryType · @entry.Stage</h3>
+            <h3>@entry.ModuleId · @OnboardingPresentation.Label(entry.EntryType) · @OnboardingPresentation.Label(entry.Stage)</h3>
             <p>@entry.Content.ToString()</p>
             <p>Recorded by @entry.AuthorId at @entry.CreatedAt.ToString("u") · entry @entry.Sequence</p>
             @if (entry.SourceModuleId is not null) { <p>Contributed by @entry.SourceModuleId (provenance, not permission).</p> }
@@ -50,18 +57,20 @@
         <section class="decision-action" aria-labelledby="note-onboarding-title">
         <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
         <h2 id="note-onboarding-title">Record discovery</h2>
-        <p>Record requirements without changing operational settings. Do not include secrets.</p>
+        <p>A discovery is something you learn about how this company works: a requirement, an existing practice or a question to resolve. Choose the module responsible for following it up. Saving a note does not configure anything or complete a setup item. Do not include secrets.</p>
+        <p id="discovery-example" class="decision-action__help">Example for General Ledger: “We need to agree who reviews the chart of accounts before the first posting.” For information about a specific setup item, open that item and record it there.</p>
         <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Note" aria-labelledby="note-onboarding-title">
             <input asp-for="Note.CommandId" type="hidden" /><input asp-for="Note.ExpectedVersion" type="hidden" />
             <label asp-for="Note.ModuleId">Target module</label>
             <select autocomplete="off" asp-for="Note.ModuleId">@foreach (var module in detail.Sections.Select(s => s.ModuleId).Distinct()) { <option>@module</option> }</select>
-            <label asp-for="Note.Text">Discovery</label><textarea autocomplete="off" asp-for="Note.Text" maxlength="16000" required></textarea>
+            <label asp-for="Note.Text">What did you learn about this company?</label><textarea autocomplete="off" asp-for="Note.Text" maxlength="16000" aria-describedby="discovery-example" required></textarea>
             <button type="submit">Record discovery</button>
         </form>
         </section>
         <section class="decision-action" aria-labelledby="promote-onboarding-title">
         <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
         <h2 id="promote-onboarding-title">Promote discovery</h2>
+        <p>Turn a recorded discovery into a question to answer, a task to do or a decision to document. The original note stays in history; creating the item does not complete it.</p>
         <form autocomplete="off" class="decision-action__form" method="post" asp-page-handler="Promote" aria-labelledby="promote-onboarding-title">
             <input asp-for="Promotion.CommandId" type="hidden" /><input asp-for="Promotion.ExpectedVersion" type="hidden" />
             <label asp-for="Promotion.EntryId">Discovery on this history page</label>

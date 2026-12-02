@@ -11,12 +11,16 @@ public abstract class OnboardingPageModel(LocalCompanyBinding binding) : WritePa
         Response.Headers.CacheControl = "no-store";
         base.OnPageHandlerExecuting(context);
     }
-    public Guid CompanyId => binding.CompanyId;
+    public Guid CompanyId { get; private set; }
     public bool Configured => CompanyId != Guid.Empty;
     protected async Task<bool> Run(Func<Task> action)
     {
-        if (!Configured) { ModelState.AddModelError("", "Configure DERP_ONBOARDING_COMPANY_ID for this database before starting onboarding."); return false; }
-        try { return await TryWriteAsync(action); }
+        try
+        {
+            CompanyId = await binding.Resolve(HttpContext.RequestAborted);
+            if (!Configured) { ModelState.AddModelError("", "Initialize this database with mise run starter:company before starting onboarding."); return false; }
+            return await TryWriteAsync(action);
+        }
         catch (UnauthorizedAccessException) { Response.StatusCode = 403; ModelState.AddModelError("", "Onboarding access denied. Check the database company binding."); }
         catch (KeyNotFoundException) { Response.StatusCode = 404; ModelState.AddModelError("", "Onboarding record was not found."); }
         return false;

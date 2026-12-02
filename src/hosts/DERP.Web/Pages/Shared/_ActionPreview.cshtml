@@ -14,7 +14,7 @@
         <p class="trace-description">
             @if (Model.HasGraph)
             {
-                <a asp-page="/Setup/DecisionGraphs" asp-route-process="@Model.Process" asp-route-operation="@Model.Preview.GraphId" asp-route-version="@Model.Preview.DefinitionVersion" target="_blank" rel="noopener">View decision graph <span class="sr-only">(opens in a new tab)</span></a><span> · </span>
+                <a asp-page="/Setup/DecisionGraphs" asp-route-process="@Model.Process" asp-route-operation="@Model.Preview.GraphId" asp-route-version="@Model.Preview.DefinitionVersion" target="_blank" rel="noopener">View decision graph </a><span> · </span>
             }
             Rule definition version @(Model.Preview.DefinitionVersion)
         </p>

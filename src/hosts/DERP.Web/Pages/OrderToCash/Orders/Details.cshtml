@@ -227,7 +227,7 @@ else if (Model.DeliveryAttempt is not null)
 <section class="order-payments" aria-labelledby="payment-terms-title">
     <div class="order-charges-summary__heading">
         <h2 id="payment-terms-title">Payment and terms</h2>
-        <a asp-page="/OrderToCash/PaymentGuide" asp-fragment="customer-receipt" target="_blank" rel="noopener">Learn why <span class="sr-only">about customer receipts and order funding (opens in a new tab)</span></a>
+        <a asp-page="/OrderToCash/PaymentGuide" asp-fragment="customer-receipt" target="_blank" rel="noopener">Learn why <span class="sr-only">about customer receipts and order funding</span></a>
     </div>
     <div class="payment-state">
         <div>
@@ -341,7 +341,7 @@ else
         }
         <div class="role-handoff__links">
             <a href="#order-operation-title">@(Model.SelectedOperation.Action == "Schedule" ? "Plan where and when to ship" : "Review what to ship") <span aria-hidden="true">↓</span></a>
-            <a asp-page="/OrderToCash/PaymentGuide" asp-fragment="fulfillment-handoff" target="_blank" rel="noopener">Learn why <span class="sr-only">about the handoff to fulfillment (opens in a new tab)</span></a>
+            <a asp-page="/OrderToCash/PaymentGuide" asp-fragment="fulfillment-handoff" target="_blank" rel="noopener">Learn why <span class="sr-only">about the handoff to fulfillment</span></a>
         </div>
     </section>
 }

@@ -76,9 +76,17 @@ DERP does not yet generate or classify cash flow statements.
 
 A retained process for discovering requirements, documenting decisions and verifying company setup. It tracks progress and evidence; operational configuration stays with the module that owns it. See [company onboarding](onboarding.md).
 
+## Functional design document (FDD)
+
+A versioned setup interview with structured answers, prerequisite checks and retained review/application evidence. It records detailed setup choices; onboarding tracks the company's implementation work and verification. Answers alone change no settings, and some interviews retain decisions without writing configuration. See [functional design](functional-design.md).
+
+## FDD application receipt
+
+Immutable evidence of a particular authorized FDD application. Linking it to onboarding does not apply settings again, verify the item or prove current runtime readiness. It differs from an interview reference, which can identify work that has not been applied. See [functional design](functional-design.md#preview-review-and-application).
+
 ## Discovery note
 
-An append-only observation recorded during setup, with or without a predefined item. Promoting one creates an actionable item without replacing the original note.
+An append-only observation about how the company works: a setup requirement, existing practice or unresolved question. It can be recorded against a module or a predefined item; it is not an automatic search for records or a configuration change. Promoting one creates an actionable item without replacing the original note.
 
 ## Onboarding verification
 

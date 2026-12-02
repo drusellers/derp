@@ -55,7 +55,7 @@ We want to explore **all three models over time**, not choose one permanently:
 2. **In-house printing — later:** buy blanks and transform them into printed shirts. Explore materials, production and costing when manufacturing capabilities exist. No BOMs, routings or pretend production stock movements are included now.
 3. **Print-on-demand / supplier fulfillment — later:** a supplier prints and ships customer orders. Explore dropship procurement, fulfillment evidence and settlement explicitly; do not pretend warehouse receipts/issues implement this model.
 
-`mise run starter:v23` runs `starter:payment-terms` first to ensure shared PREPAY and NET30 definitions, initializes the opening fiscal year, then loads company setup, stock and addresses. After these succeed it runs `starter:carriers`, `starter:ship-via`, then `starter:tax` (destination-matched 3% demo rates, exemptions preserved). Tax can also be rerun separately. See [composable demo data](../../README.md).
+`mise run starter:v23` runs `starter:company` first to initialize or reuse the database's single persistent company identity (no onboarding environment variable required), then `starter:payment-terms` to ensure shared PREPAY and NET30 definitions, initializes the opening fiscal year, then loads company setup, stock and addresses. After these succeed it runs `starter:carriers`, `starter:ship-via`, then `starter:tax` (destination-matched 3% demo rates, exemptions preserved). Tax can also be rerun separately. See [composable demo data](../../README.md).
 
 ## Starter pack: 50 of every SKU
 

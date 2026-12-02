@@ -8,7 +8,6 @@
 <partial name="_LearningPanel" model='new DERP.Web.Pages.LearningPanel("onboarding-guide", "From discovery to verified setup", "/Pages/Onboarding/_Learning.cshtml")' />
 @if (Model.Configured && Model.Sessions is not null)
 {
-    <p>Local database company: <code>@Model.CompanyId</code>. This development binding is not production authentication.</p>
     <section class="decision-action" aria-labelledby="start-onboarding-title">
     <partial name="_DecisionActionHeader" model='DERP.Abstractions.ErpRoles.Get("setup")' />
     <h2 id="start-onboarding-title">Start company onboarding</h2>
@@ -23,7 +22,7 @@
     {
         var progress = Model.Progress[row.Id];
         <p><a asp-page="Details" asp-route-id="@row.Id">Onboarding started @row.CreatedAt.ToString("u")</a>
-            — @row.Status — @progress.RequiredCompleted / @progress.Required required verified</p>
+            <partial name="/Pages/Onboarding/_Status.cshtml" model="row.Status" /> · @progress.RequiredCompleted / @progress.Required required verified</p>
     }
     @if (Model.Offset > 0) { <a asp-route-offset="@Math.Max(0, Model.Offset - 20)">Previous</a> }
     @if (Model.Sessions.Rows.Count == 20) { <a asp-route-offset="@(Model.Offset + 20)">Next</a> }

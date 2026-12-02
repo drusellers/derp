@@ -1,7 +1,10 @@
-# Functional design
+# Functional design documents (FDD)
 
-Warehouse setup: published `warehouse-setup` v1 checks an active warehouse and its exact active owned default bin (`WAREHOUSE/BIN`), and records fixed manual-allocation/direct-bin-receiving intent. It creates no masters, default selections, allocations, postings or feature flags. Unsupported automatic/staging workflows block apply. Current owner/bin versions enter the reviewed fingerprint. Maintain records in Warehouse → Warehouses and bins; refresh before review/apply. See [warehouse management](warehouse-management.md).
- documents (FDD)
+An FDD is a **versioned configuration interview and retained decision artifact**. It captures structured setup choices, checks prerequisites and supports explicit reviewed application—not general company progress tracking or configuration guessed from prose.
+
+## Warehouse setup
+
+Published `warehouse-setup` v1 checks an active warehouse and its exact active owned default bin (`WAREHOUSE/BIN`), and records fixed manual-allocation/direct-bin-receiving intent. It creates no masters, default selections, allocations, postings or feature flags. Unsupported automatic/staging workflows block apply. Current owner/bin versions enter the reviewed fingerprint. Maintain records in Warehouse → Warehouses and bins; refresh before review/apply. See [warehouse management](warehouse-management.md).
 
 ## Opening fiscal year
 
@@ -9,7 +12,11 @@ Warehouse setup: published `warehouse-setup` v1 checks an active warehouse and i
 
 ## Relationship to onboarding
 
-[Company onboarding](onboarding.md) complements FDD with discovery and setup progress. Onboarding may retain a validated interview or application-receipt reference; it neither creates/applies an interview implicitly nor treats its answers as operational configuration. FDD interviews have no CompanyId: the local adapter permits links only through the explicit persisted database/company binding. Production integration needs ownership-aware authorization.
+[Company onboarding](onboarding.md) is the company implementation checklist: discovery, requirements, outstanding work and explicit verification. FDD is the structured setup interview and reviewed application boundary. Owning modules and purpose-built settings screens remain responsible for operational setup and routine maintenance.
+
+Capture detailed setup choices once in the relevant FDD; onboarding can retain a validated interview or application-receipt reference and its own verification rationale. Do not duplicate the questionnaire in an onboarding answer or treat an interview link as evidence that it was applied. A receipt records a particular application; it does not certify current runtime readiness or automatically verify the onboarding item. Retained item reference restrictions still apply.
+
+Onboarding neither creates/applies an interview implicitly nor treats its answers as operational configuration. FDD interviews have no CompanyId: the local adapter permits links only through the explicit persisted database/company binding. Production integration needs ownership-aware authorization. Automatic start/resume, answer synchronization and completion propagation are not implemented. See the [harmonization plan](../plans/onboarding-functional-design.md) for the proposed first handoff.
 
 
 ## Freight and warehouse-address setup
@@ -28,8 +35,9 @@ Reviewed fingerprints include warehouse versions/address fingerprints; apply sta
 Direct edits in `/settings/freight` invalidate stale FDD reviews and vice versa.
 Host overrides/polling still apply. Existing orders/receipts are not rewritten.
 
-An FDD is a **versioned configuration interview and retained decision artifact**, not a generic key/value
-editor or an AI agent that guesses settings from prose.
+## Interview workflow
+
+FDD is not a generic key/value editor or an AI agent that guesses settings from prose.
 
 ```text
 Published Markdown questionnaire
