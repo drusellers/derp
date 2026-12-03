@@ -49,6 +49,8 @@ public sealed class WidgetRegistry
                 .ThenBy(p => p.WidgetKey, StringComparer.Ordinal).ToArray()), StringComparer.Ordinal);
     }
 
+    public IReadOnlyList<string> ScreenKeys => screens.Keys.Order(StringComparer.Ordinal).ToArray();
+    public IReadOnlyList<string> Regions(string key) => screens.TryGetValue(key, out var regions) ? regions.Order(StringComparer.Ordinal).ToArray() : [];
     public WidgetDefinition Get(string key) => definitions[key];
     public IReadOnlyList<WidgetDefinition> ForContext(Type context, string region) => definitions.Values
         .Where(w => w.ContextCapability.IsAssignableFrom(context) && w.SupportedRegions.Contains(region))

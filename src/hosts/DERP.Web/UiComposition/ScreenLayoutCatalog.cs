@@ -3,7 +3,7 @@ using DERP.UI;
 
 namespace DERP.Web.UiComposition;
 
-public sealed class ScreenLayoutCatalog(WidgetRegistry registry) : IScreenLayoutCatalog
+public sealed class ScreenLayoutCatalog(WidgetRegistry registry, RecordScreenCatalog? records = null) : IScreenLayoutCatalog
 {
     public IReadOnlyList<PlacementWrite> Normalize(string screenKey, IReadOnlyList<PlacementWrite> placements)
     {
@@ -14,7 +14,8 @@ public sealed class ScreenLayoutCatalog(WidgetRegistry registry) : IScreenLayout
         return Array.AsReadOnly(placements.Select(p =>
         {
             if (!registry.HasRegion(screenKey, p.RegionKey) || !registry.TryGet(p.WidgetKey, out var widget)
-                || !widget.SupportedRegions.Contains(p.RegionKey)) throw new ArgumentException("Unknown widget or unsupported screen region.");
+                || !widget.SupportedRegions.Contains(p.RegionKey)
+                || records?.Find(screenKey) is { } record && !widget.ContextCapability.IsAssignableFrom(record.ContextType)) throw new ArgumentException("Unknown widget or unsupported screen region.");
             ValidateGeometry(p);
             var config = widget.Normalize(p.Configuration, p.ConfigurationVersion);
             if (Encoding.UTF8.GetByteCount(config.GetRawText()) > 16384) throw new ArgumentException("Widget configuration is too large.");

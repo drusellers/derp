@@ -13,10 +13,10 @@
     var p = detail.Proposal;
     var status = p.Superseded ? "Superseded" : p.Remaining == 0 ? "Fully converted" : p.ConvertedQuantity > 0 ? "Partly converted" : "Not converted";
     <p>
-        @if (Model.ItemLabel is { } item) { <a asp-page="/MasterData/Items/Details" asp-route-id="@p.ItemId">@item</a> }
+        @if (Model.ItemLabel is { } item) { <a asp-route="item.detail" asp-route-id="@p.ItemId">@item</a> }
         else { <span>Item unavailable</span> }
         <span> at </span>
-        @if (Model.WarehouseLabel is { } warehouse) { <a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@p.WarehouseId">@warehouse</a> }
+        @if (Model.WarehouseLabel is { } warehouse) { <a asp-route="warehouse.detail" asp-route-id="@p.WarehouseId">@warehouse</a> }
         else { <span>Warehouse unavailable</span> }
     </p>
     <partial name="_StatusBar" model='new StatusBar("Proposal facts",

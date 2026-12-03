@@ -12,7 +12,7 @@
     @foreach (var row in Model.Rows)
     {
         <tr><th scope="row"><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@row.OrderId">@row.OrderNumber</a></th>
-            <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.Item</a></td>
+            <td><a asp-route="item.detail" asp-route-id="@row.ItemId">@row.Item</a></td>
             <td><a asp-page="/Warehouse/Bins/Edit" asp-route-id="@row.BinId">@row.Bin</a></td>
             <td>@row.Quantity.ToString("0.####")</td>
             <td><a asp-page="/Warehouse/Fulfill" asp-route-id="@row.OrderId">Allocate, ship or release · @row.OrderNumber</a></td></tr>

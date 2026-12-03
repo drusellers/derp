@@ -4,7 +4,7 @@ DERP uses `/Users/drusellers/dev/acm/design` as a design reference, not a runtim
 
 ## Entity screen anatomy
 
-Customer detail, its role layout editor, and the sales-order document establish the first native Razor anatomy pilot. Other entity pages are not yet converted. A screen has seven named structural areas: breadcrumb, identity, actions, summary, navigation, main and aside. Breadcrumb/identity remain code-controlled; widget placement initially supports Main/Aside and AR Summary. Do not make every structural area user-editable merely because it is named.
+Customer detail, its role layout editor, and the sales-order document established the native Razor anatomy pilot. Vendors, items and warehouses now use the same Master conventions, shared visual role editor and code-owned screen catalog; their maintenance and inquiry workflows remain native. Other entity pages are not yet converted. A screen has seven named structural areas: breadcrumb, identity, actions, summary, navigation, main and aside. Breadcrumb/identity remain code-controlled; widget placement initially supports Main/Aside and AR Summary. Do not make every structural area user-editable merely because it is named.
 
 **Templates** express families: Master uses a primary column and supporting aside, Editor keeps configuration prominent with guidance alongside, and Transaction gives lines/totals/commands full available width. At narrow widths the aside stacks below main; tables scroll inside their section rather than widening the page. Do not invent a sidebar on transaction documents.
 
@@ -14,7 +14,13 @@ Customer detail, its role layout editor, and the sales-order document establish 
 
 Pages with a role layout editor place its permission-gated gear link at the upper right of an `entity-screen-toolbar`, directly opposite the breadcrumbs—not among business actions. Use `_EntityLayoutSettings` with a supported local editor URL; the shared partial checks layout read/manage permission and provides an inline SVG, accessible name, tooltip and a 44px target without JavaScript or icon-font dependencies. Unsupported pages do not show a gear.
 
+The role editor progressively enhances the native form into a Summary/Main/Aside canvas with named widget boxes, move grips and bottom-right width handles. Select a box for its existing settings; do not load business widget models into this arrangement preview. Use Pointer Events for mouse/touch/pen, snap widths to 12 columns within each region, accept only supported regions, and retain keyboard and ordinary form alternatives. Cancelled gestures must not mutate the draft. Saving remains explicit, authorized, antiforgery-protected copy-on-write; no drag autosave. A small accessible SVG region map in the guidance sidebar labels the controlled and placement areas.
+
 Use the `entity-screen`, `entity-breadcrumb`, `entity-identity`, `entity-actions`, `entity-summary`, `entity-tabs`, `entity-view` and `entity-section` helpers and scoped entity-screen.css. Do not force every level on simple pages. Use real record numbers, actual status/dates and implemented actions; no specimen balances, customer class/currency/territory or unimplemented hold buttons. Summary can be empty until real contributions exist.
+
+## Screen Management
+
+Configuration → **Screen Management** (`/ui/screens`) is a read-only inventory of registered composable screens: code-owned owners/routes/regions/tabs/widget capabilities, saved templates, selected defaults and public Work as assignments. Require ReadScreenLayouts, render only bounded metadata, and never run widget business queries to populate it. Clearly distinguish code/feature availability from actual resource permission. Link to owning record lists for real editor entry, not fabricated sample records. Keep central assignment/default mutations out of this slice.
 
 ## Screen inspector
 

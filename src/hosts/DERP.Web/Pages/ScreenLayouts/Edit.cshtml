@@ -1,0 +1,8 @@
+@page "/ui/screens/{screenKey}/records/{id:guid}/layout"
+@model DERP.Web.Pages.ScreenLayouts.EditModel
+@{ ViewData["Title"] = Model.EditorTitle;
+   ViewData["WorkspaceReturnUrl"] = Url.Page(Model.Screen.EditorPage, Model.EditorValues); }
+<partial name="/Pages/Shared/_EntityLayoutEditor.cshtml" model="Model" />
+@section Scripts {
+    <script src="~/js/layout-editor.js" asp-append-version="true" defer></script>
+}

@@ -24,15 +24,21 @@ for (const theme of ['light', 'dark']) {
           await expect(page.locator('.entity-region-map figcaption')).toContainText('Aside stacks below Main');
           await page.getByLabel('Widget', { exact: true }).selectOption('sales.customer-open-orders');
           await page.getByRole('button', { name: 'Add widget', exact: true }).click();
+          const settingsFor = async (card: import('@playwright/test').Locator) => {
+            if (!javaScriptEnabled) return card;
+            await card.locator('[data-layout-select]').click();
+            return page.locator('[data-layout-inspector] [data-layout-settings]:not([hidden])');
+          };
           const sales = page.locator('[data-editor-widget="sales.customer-open-orders"]');
           await expect(sales).toBeVisible();
-          await sales.getByRole('button', { name: 'Move Open sales orders up', exact: true }).click();
+          await (await settingsFor(sales)).getByRole('button', { name: 'Move Open sales orders up', exact: true }).click();
           await expect(page.locator('[data-editor-widget]').nth(1)).toHaveAttribute('data-editor-widget', 'sales.customer-open-orders');
           const details = page.locator('[data-editor-widget="sales.customer-details"]');
-          await details.getByLabel('Width (1–12 columns)', { exact: true }).fill('6');
-          await details.getByLabel('Show contact details', { exact: true }).uncheck();
-          await sales.getByLabel('Width (1–12 columns)', { exact: true }).fill('6');
-          await page.locator('[data-editor-widget="receivables.customer-terms"]').getByLabel('Show this widget', { exact: true }).uncheck();
+          const detailsSettings = await settingsFor(details);
+          await detailsSettings.getByLabel('Width (1–12 columns)', { exact: true }).fill('6');
+          await detailsSettings.getByLabel('Show contact details', { exact: true }).uncheck();
+          await (await settingsFor(sales)).getByLabel('Width (1–12 columns)', { exact: true }).fill('6');
+          await (await settingsFor(page.locator('[data-editor-widget="receivables.customer-terms"]'))).getByLabel('Show this widget', { exact: true }).uncheck();
           await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
           await page.getByRole('button', { name: 'Save Sales layout', exact: true }).click();

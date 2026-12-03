@@ -38,7 +38,7 @@
     @if (Model.Current?.VendorId is { } linkedVendor)
     {
         <input asp-for="VendorId" type="hidden" />
-        <p>Vendor: <a asp-page="/MasterData/Vendors/Edit" asp-route-id="@linkedVendor">@Model.VendorLabel</a>. This relationship cannot be reassigned.</p>
+        <p>Vendor: <a asp-route="vendor.detail" asp-route-id="@linkedVendor">@Model.VendorLabel</a>. This relationship cannot be reassigned.</p>
     }
     else
     {

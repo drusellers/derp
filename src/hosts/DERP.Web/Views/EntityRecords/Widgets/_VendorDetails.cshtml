@@ -1,0 +1,13 @@
+@model DERP.Vendors.Vendor
+<entity-section key="vendor-details" title="Vendor details" kind="FieldGroup">
+    <dl>
+        <dt>Number</dt><dd>@Model.Number</dd>
+        <dt>Status</dt><dd>@(Model.IsActive ? "Active" : "Inactive")</dd>
+        <dt>Contact</dt><dd>@(Model.ContactName ?? "Not recorded")</dd>
+        <dt>Email</dt><dd>@(Model.Email ?? "Not recorded")</dd>
+        <dt>Phone</dt><dd>@(Model.Phone ?? "Not recorded")</dd>
+    </dl>
+    <p><a asp-page="/MasterData/Vendors/FinancialSettings" asp-route-id="@Model.Id">Payment terms and credit limit</a></p>
+    <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-VendorNumber="@Model.Number">Vendor items and prices</a></p>
+    <p><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@Model.Id" asp-fragment="vendor-edi-title">EDI trading partner setup</a></p>
+</entity-section>

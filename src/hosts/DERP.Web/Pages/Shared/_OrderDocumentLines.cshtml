@@ -5,7 +5,7 @@
     <tbody>
     @foreach (var line in Model.Lines)
     {
-        <tr><td>@line.Number</td><td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@line.Item</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.Price.ToString("N4")</td></tr>
+        <tr><td>@line.Number</td><td><a asp-route="item.detail" asp-route-id="@line.ItemId">@line.Item</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.Price.ToString("N4")</td></tr>
     }
     </tbody>
 </table></div>

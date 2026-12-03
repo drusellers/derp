@@ -1,0 +1,156 @@
+@model DERP.Web.Pages.ScreenLayouts.EntityLayoutPageModel
+<entity-screen template="Editor">
+<entity-breadcrumb><ol>
+    <li><a asp-page="@Model.Screen.CollectionPage">@Model.Screen.Plural</a></li>
+    <li><a asp-route="@Model.Screen.RouteName" asp-route-id="@Model.EditorValues["id"]">@Model.RecordNumber</a></li>
+    <li aria-current="page">Layout</li>
+</ol></entity-breadcrumb>
+<entity-identity title="@Model.EditorTitle" identifier="@Model.RecordNumber" kind="@Model.RecordName" status="Work as @Model.RoleName"
+    description="Choose the Overview layout for this presentation role. This changes neither permissions nor business records." />
+<entity-actions><a asp-route="@Model.Screen.RouteName" asp-route-id="@Model.EditorValues["id"]">Cancel and return to @Model.Screen.Name.ToLowerInvariant()</a><a asp-page="@Model.Screen.EditorPage" asp-all-route-data="@Model.EditorValues">Reload editor</a></entity-actions>
+<entity-summary><dl>
+    <div><dt>Role</dt><dd>@Model.RoleName</dd></div>
+    <div><dt>Starting from</dt><dd>@Model.SourceLabel</dd></div>
+    <div><dt>Widgets in this draft</dt><dd>@Model.Input.Rows.Count</dd></div>
+</dl></entity-summary>
+<entity-tabs><a href="#layout-widgets" aria-current="page">Overview layout</a></entity-tabs>
+<entity-view>
+<screen-region name="main" aria-label="Layout configuration">
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" asp-page="@Model.Screen.EditorPage" asp-all-route-data="@Model.EditorValues" asp-page-handler="" autocomplete="off" data-1p-ignore="true" class="layout-editor" data-layout-editor>
+    <input asp-for="Input.RoleKey" type="hidden" />
+    <input asp-for="Input.AssignmentVersion" type="hidden" />
+    <input asp-for="Input.SourceLayoutId" type="hidden" />
+    <input asp-for="Input.SourceLayoutVersion" type="hidden" />
+    <input asp-for="Input.Source" type="hidden" />
+    <section class="layout-editor-add" aria-labelledby="add-widget-title">
+        <h2 id="add-widget-title">Add a widget</h2>
+        <label for="NewWidgetKey">Widget</label>
+        <select asp-for="NewWidgetKey" autocomplete="off" data-1p-ignore="true">
+        @foreach (var widget in Model.Widgets)
+        {
+            <option value="@widget.Key" disabled="@(!Model.Enabled(widget) || !DERP.Web.Pages.ScreenLayouts.EntityLayoutPageModel.Editable(widget))">@widget.DisplayName@(!Model.Enabled(widget) ? " (feature disabled)" : "")</option>
+        }
+        </select>
+        <button type="submit" asp-page-handler="Change" name="change" value="add">Add widget</button>
+        <p>Add widgets, then arrange their boxes below. You can add the same widget more than once. Changes apply only when you save.</p>
+    </section>
+    <h2 id="layout-widgets">Overview layout</h2>
+    <section class="layout-canvas" data-layout-canvas hidden aria-label="Layout canvas">
+        <p id="layout-canvas-help">Drag a widget by its grip to move it. Drag its bottom-right corner to change width. Select a box to edit its settings. Widths snap to 12 columns within each region.</p>
+        <p class="sr-only" id="layout-canvas-keyboard">On a move grip, use Up and Down to reorder. On a resize handle, use Left and Right to change width. Widget settings also provide Region, Move up, Move down and numeric width controls.</p>
+        <section class="layout-canvas-region" aria-labelledby="canvas-summary-title">
+            <h3 id="canvas-summary-title">Summary <span>Above the tabs</span></h3>
+            <div class="layout-canvas-grid" data-layout-zone="summary"></div>
+        </section>
+        <div class="layout-canvas-columns">
+            <section class="layout-canvas-region" aria-labelledby="canvas-main-title">
+                <h3 id="canvas-main-title">Main <span>Primary content</span></h3>
+                <div class="layout-canvas-grid" data-layout-zone="main"></div>
+            </section>
+            <section class="layout-canvas-region" aria-labelledby="canvas-aside-title">
+                <h3 id="canvas-aside-title">Aside <span>Supporting content</span></h3>
+                <div class="layout-canvas-grid" data-layout-zone="aside"></div>
+            </section>
+        </div>
+        <section class="layout-canvas-region" data-layout-unavailable hidden aria-label="Unavailable placements">
+            <h3>Unavailable placements</h3>
+            <p>These settings are preserved. Remove unsupported placements before saving.</p>
+            <div class="layout-canvas-grid" data-layout-zone="unavailable"></div>
+        </section>
+        <p class="layout-canvas-note">Arrangement preview, not live business data. Explicit row positions and height remain available in widget settings; moving a box returns that widget to automatic positioning.</p>
+        <p class="layout-canvas-status" data-layout-status role="status" aria-live="polite">Select a widget to see its settings. Nothing is saved until you choose Save.</p>
+    </section>
+    <div data-layout-list>
+    @if (Model.Input.Rows.Count == 0) { <p>No widgets. Saving an empty layout hides all widgets for this role; record identity and editing links remain.</p> }
+    @for (var i = 0; i < Model.Input.Rows.Count; i++)
+    {
+        var row = Model.Input.Rows[i];
+        var definition = Model.Definition(row.WidgetKey);
+        var title = definition?.DisplayName ?? "Unavailable widget";
+        <fieldset class="layout-editor-row" data-editor-widget="@row.WidgetKey" data-layout-index="@i" data-layout-placement="@row.Id" data-layout-regions="@string.Join(" ", Model.Regions(row.WidgetKey))">
+            <legend>@(i + 1). @title</legend>
+            <div class="layout-widget-face" hidden>
+                <button type="button" class="layout-widget-grip" data-layout-move aria-label="Move @title" aria-describedby="layout-canvas-keyboard" title="Drag to move; Up and Down keys reorder">
+                    <svg viewBox="0 0 16 24" width="12" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="1.5" /><circle cx="11" cy="5" r="1.5" /><circle cx="5" cy="12" r="1.5" /><circle cx="11" cy="12" r="1.5" /><circle cx="5" cy="19" r="1.5" /><circle cx="11" cy="19" r="1.5" /></svg>
+                </button>
+                <button type="button" class="layout-widget-name" data-layout-select aria-pressed="false" aria-controls="layout-widget-inspector" title="@title">@title</button>
+                <span class="layout-widget-width" data-layout-width></span>
+                <span class="layout-widget-visibility" data-layout-visibility hidden>Hidden</span>
+            </div>
+            <div data-layout-settings role="group" aria-label="@title settings">
+            <input asp-for="Input.Rows[i].Id" type="hidden" />
+            <input asp-for="Input.Rows[i].WidgetKey" type="hidden" />
+            <input asp-for="Input.Rows[i].ConfigurationVersion" type="hidden" />
+            <input asp-for="Input.Rows[i].ConfigurationValid" type="hidden" />
+            <div class="layout-editor-actions">
+                <button type="submit" asp-page-handler="Change" name="change" value="up:@i" disabled="@(i == 0)" aria-label="Move @title up">Move up</button>
+                <button type="submit" asp-page-handler="Change" name="change" value="down:@i" disabled="@(i == Model.Input.Rows.Count - 1)" aria-label="Move @title down">Move down</button>
+                <button type="submit" asp-page-handler="Change" name="change" value="remove:@i" aria-label="Remove @title">Remove</button>
+            </div>
+            @if (definition is not null && !Model.Enabled(definition)) { <p>This feature is disabled. Its placement can be kept, but the widget will not load.</p> }
+            @if (!row.ConfigurationValid) { <p role="status">This placement has an unavailable widget, region or configuration. Remove it before saving, or use the inherited layout. Its settings have not been silently replaced.</p> }
+            <label><input asp-for="Input.Rows[i].IsVisible" autocomplete="off" data-1p-ignore="true" /> Show this widget</label>
+            <div class="layout-editor-fields">
+                <label>Region<select asp-for="Input.Rows[i].RegionKey" autocomplete="off" data-1p-ignore="true">
+                    @foreach (var region in Model.Regions(row.WidgetKey)) { <option value="@region">@region</option> }
+                    @if (!Model.Regions(row.WidgetKey).Contains(row.RegionKey)) { <option value="@row.RegionKey">@row.RegionKey (unavailable)</option> }
+                </select></label>
+                <label>Width (1–12 columns)<input asp-for="Input.Rows[i].ColumnSpan" min="1" max="12" autocomplete="off" data-1p-ignore="true" /></label>
+                <label>Height (row span)<input asp-for="Input.Rows[i].RowSpan" min="1" max="1000" autocomplete="off" data-1p-ignore="true" /></label>
+            </div>
+            @if (row.ConfigurationValid && row.WidgetKey == "sales.customer-details")
+            {
+                <label><input asp-for="Input.Rows[i].ShowContactDetails" autocomplete="off" data-1p-ignore="true" /> Show contact details</label>
+            }
+            else if (row.ConfigurationValid && row.WidgetKey == "receivables.customer-terms")
+            {
+                <label><input asp-for="Input.Rows[i].ShowCreditLimit" autocomplete="off" data-1p-ignore="true" /> Show credit limit</label>
+            }
+            <details>
+                <summary>Explicit grid position (optional)</summary>
+                <p>Leave blank for automatic placement. Width plus start must fit 12 columns. Narrow screens stack widgets.</p>
+                <div class="layout-editor-fields">
+                    <label>Column start<input asp-for="Input.Rows[i].ColumnStart" min="1" max="12" autocomplete="off" data-1p-ignore="true" /></label>
+                    <label>Row start<input asp-for="Input.Rows[i].RowStart" min="1" max="1000" autocomplete="off" data-1p-ignore="true" /></label>
+                </div>
+            </details>
+            </div>
+            <button type="button" class="layout-widget-resize" data-layout-resize role="slider" aria-orientation="horizontal" hidden aria-label="Resize @title width" aria-describedby="layout-canvas-keyboard" title="Drag to resize; Left and Right keys change width">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 16 10-10M11 16l5-5" /></svg>
+            </button>
+        </fieldset>
+    }
+    </div>
+    <section id="layout-widget-inspector" class="layout-widget-inspector" data-layout-inspector hidden aria-label="Widget settings">
+        <h2 data-layout-inspector-title>Widget settings</h2>
+        <div data-layout-inspector-body></div>
+    </section>
+    <div class="layout-editor-actions">
+        <button type="submit">Save @Model.RoleName layout</button>
+        <a asp-route="@Model.Screen.RouteName" asp-route-id="@Model.EditorValues["id"]">Cancel</a>
+        <a asp-page="@Model.Screen.EditorPage" asp-all-route-data="@Model.EditorValues">Reload editor</a>
+    </div>
+</form>
+</screen-region>
+<screen-region name="aside" aria-label="Layout guidance">
+<entity-section key="region-map" title="Region map" kind="FieldGroup">
+    <partial name="/Pages/Shared/_EntityRegionMap.cshtml" />
+</entity-section>
+<entity-section key="layout-rules" title="Layout rules" kind="FieldGroup">
+    <p><strong>@Model.RoleName</strong> is a shared Work as view, not an authorization role.</p>
+    <p>Saving creates a new copy for this role. Shared and global templates stay unchanged. This editor changes Overview only. Other views remain code-defined.</p>
+    <p>Widths use a 12-column grid within each region. Narrow screens stack the aside below the main content.</p>
+</entity-section>
+<details class="layout-editor-reset">
+    <summary>Use the inherited layout instead</summary>
+    <p>Remove the @Model.RoleName override for this screen. The global default will apply, or code defaults if none is selected. This does not delete saved templates.</p>
+    <form method="post" asp-page-handler="Reset" autocomplete="off" data-1p-ignore="true">
+        <input type="hidden" asp-for="Input.RoleKey" />
+        <input type="hidden" asp-for="Input.AssignmentVersion" />
+        <button type="submit">Use global default for @Model.RoleName</button>
+    </form>
+</details>
+</screen-region>
+</entity-view>
+</entity-screen>

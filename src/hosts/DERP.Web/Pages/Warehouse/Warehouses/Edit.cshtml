@@ -1,10 +1,11 @@
-@page "/warehouse/warehouses/{id:guid}"
+@page "/warehouse/warehouses/{id:guid}/edit"
 @model DERP.Web.Pages.Warehouse.Warehouses.EditModel
 @{ ViewData["Title"] = Model.Id is null ? "New warehouse" : Model.Input.Name; }
 <p><a asp-page="./Index">Warehouses</a></p>
 <h1>@ViewData["Title"]</h1>
 @if (Model.Id is not null)
 {
+    <p><a asp-route="warehouse.detail" asp-route-id="@Model.Id">View warehouse details</a></p>
     <p><a asp-page="./Bins" asp-route-id="@Model.Id">Bins and default bin</a> · <a asp-page="/Warehouse/Stock" asp-route-WarehouseCode="@Model.Input.Number">Bin stock</a></p>
     <p><a asp-page="/Inventory/Index" asp-route-WarehouseCode="@Model.Input.Number">Inventory and buying need for all items here</a></p>
 }

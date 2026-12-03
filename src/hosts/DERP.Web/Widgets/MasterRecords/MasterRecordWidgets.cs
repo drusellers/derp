@@ -1,0 +1,60 @@
+using DERP.Inventory;
+using DERP.Vendors;
+using DERP.Warehouse;
+using DERP.Web.UiComposition;
+
+namespace DERP.Web.Widgets.MasterRecords;
+
+public sealed class VendorDetailsWidget : IWidgetLoader<IVendorScreenContext, Vendor>
+{
+    public static readonly WidgetDefinition Definition = WidgetDefinition.Create<IVendorScreenContext, Vendor, VendorDetailsWidget>(
+        "purchasing.vendor-details", "Vendor details", "vendors", "/Views/EntityRecords/Widgets/_VendorDetails.cshtml",
+        "ReadVendor", ["main", "aside"], c => c.Vendor.Id, "vendors");
+    public Task<Vendor> LoadAsync(IVendorScreenContext context, CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.FromResult(context.Vendor); }
+}
+public sealed class ItemDetailsWidget : IWidgetLoader<IItemScreenContext, Item>
+{
+    public static readonly WidgetDefinition Definition = WidgetDefinition.Create<IItemScreenContext, Item, ItemDetailsWidget>(
+        "inventory.item-details", "Item details", "inventory", "/Views/EntityRecords/Widgets/_ItemDetails.cshtml",
+        "ReadItem", ["main", "aside"], c => c.Item.Id, "inventory");
+    public Task<Item> LoadAsync(IItemScreenContext context, CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.FromResult(context.Item); }
+}
+public sealed class WarehouseDetailsWidget : IWidgetLoader<IWarehouseScreenContext, WarehouseFacility>
+{
+    public static readonly WidgetDefinition Definition = WidgetDefinition.Create<IWarehouseScreenContext, WarehouseFacility, WarehouseDetailsWidget>(
+        "warehouse.warehouse-details", "Warehouse details", "warehouse", "/Views/EntityRecords/Widgets/_WarehouseDetails.cshtml",
+        "ReadWarehouse", ["main", "aside"], c => c.Warehouse.Id, "warehouse");
+    public Task<WarehouseFacility> LoadAsync(IWarehouseScreenContext context, CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.FromResult(context.Warehouse); }
+}
+public static class MasterRecordWidgets
+{
+    public static IServiceCollection AddMasterRecordWidgets(this IServiceCollection services)
+    {
+        services.AddSingleton(new UiFeature("vendors", true));
+        services.AddSingleton(new UiFeature("inventory", true));
+        services.AddSingleton(new UiFeature("warehouse", true));
+        foreach (var key in new[] { "purchasing.vendors.detail", "inventory.items.detail", "warehouse.warehouses.detail" })
+            services.AddSingleton(new ScreenDefinition(key, ["breadcrumb", "identity", "actions", "summary", "navigation", "main", "aside"]));
+        services.AddScoped<VendorDetailsWidget>(); services.AddSingleton(VendorDetailsWidget.Definition);
+        services.AddScoped<ItemDetailsWidget>(); services.AddSingleton(ItemDetailsWidget.Definition);
+        services.AddScoped<WarehouseDetailsWidget>(); services.AddSingleton(WarehouseDetailsWidget.Definition);
+        services.AddSingleton(new DefaultWidgetPlacement("purchasing.vendors.detail", "main", VendorDetailsWidget.Definition.Key));
+        services.AddSingleton(new DefaultWidgetPlacement("inventory.items.detail", "main", ItemDetailsWidget.Definition.Key));
+        services.AddSingleton(new DefaultWidgetPlacement("warehouse.warehouses.detail", "main", WarehouseDetailsWidget.Definition.Key));
+        services.AddSingleton(ScreenTabDefinition.Create<IVendorScreenContext>("purchasing.vendors.detail", "overview", "Overview", "ReadVendor", c => c.Vendor.Id, roleLayout: true));
+        services.AddSingleton(ScreenTabDefinition.Create<IItemScreenContext>("inventory.items.detail", "overview", "Overview", "ReadItem", c => c.Item.Id, roleLayout: true));
+        services.AddSingleton(ScreenTabDefinition.Create<IWarehouseScreenContext>("warehouse.warehouses.detail", "overview", "Overview", "ReadWarehouse", c => c.Warehouse.Id, roleLayout: true));
+        services.AddSingleton(new RecordScreenDefinition("purchasing.vendors.detail", "Vendor", "Vendors", "Vendors",
+            typeof(VendorScreenContext), "ReadVendor", "vendor.detail", "/master-data/vendors/{id}",
+            "/MasterData/Vendors/Index", "/MasterData/Vendors/Edit", "/ScreenLayouts/Edit"));
+        services.AddSingleton(new RecordScreenDefinition("inventory.items.detail", "Item", "Items", "Inventory",
+            typeof(ItemScreenContext), "ReadItem", "item.detail", "/master-data/items/{id}",
+            "/MasterData/Items/Index", "/MasterData/Items/Edit", "/ScreenLayouts/Edit"));
+        services.AddSingleton(new RecordScreenDefinition("warehouse.warehouses.detail", "Warehouse", "Warehouses", "Warehouse",
+            typeof(WarehouseScreenContext), "ReadWarehouse", "warehouse.detail", "/warehouse/warehouses/{id}",
+            "/Warehouse/Warehouses/Index", "/Warehouse/Warehouses/Edit", "/ScreenLayouts/Edit"));
+        services.AddSingleton<RecordScreenCatalog>();
+        services.AddScoped<RecordIdentityReader>();
+        return services;
+    }
+}

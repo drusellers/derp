@@ -134,7 +134,8 @@ public sealed partial class WebWriteTests
     {
         private int customerReads;
         public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(operation != "ReadCustomer" || ++customerReads == 1);
+            // Context and the Overview tab each authorize entry; the widget must authorize independently afterward.
+            Task.FromResult(operation != "ReadCustomer" || ++customerReads <= 2);
     }
 
     [Test]

@@ -1,0 +1,22 @@
+@model DERP.Web.UiComposition.IMasterRecordContext
+@{ ViewData["Title"] = Model.Name; }
+<entity-screen template="Master">
+    <div class="entity-screen-toolbar">
+        <entity-breadcrumb><ol>
+            <li>@Model.Screen.Owner</li>
+            <li><a asp-page="@Model.Screen.CollectionPage">@Model.Screen.Plural</a></li>
+            <li aria-current="page">@Model.Number</li>
+        </ol></entity-breadcrumb>
+        <partial name="/Pages/Shared/_EntityLayoutSettings.cshtml" model="@(Url.Page(Model.Screen.EditorPage, Model.Screen.EditorValues(Model.Id)) ?? "")" />
+    </div>
+    <entity-identity title="@Model.Name" identifier="@Model.Number" kind="@Model.Screen.Name" status="@Model.Status" />
+    <entity-actions><a asp-page="@Model.Screen.EditPage" asp-route-id="@Model.Id">Edit @Model.Screen.Name.ToLowerInvariant()</a></entity-actions>
+    <screen-region name="summary" aria-label="Record summary" />
+    <entity-tabs />
+    <entity-view>
+        <screen-region name="main" aria-label="Record information" />
+        <screen-region name="aside" aria-label="Supporting record information">
+            <partial name="/Pages/Shared/_EntityRecordMetadata.cshtml" model="@(new DERP.Web.Pages.EntityRecordMetadata(Model.CreatedAt, Model.ModifiedAt))" />
+        </screen-region>
+    </entity-view>
+</entity-screen>

@@ -1,0 +1,8 @@
+@model DERP.Inventory.Item
+<entity-section key="item-details" title="Item details" kind="FieldGroup">
+    <dl><dt>Number</dt><dd>@Model.Number</dd><dt>Stocking unit</dt><dd>@Model.StockingUnit</dd><dt>Standard price</dt><dd>@Model.StandardPrice.ToString("N4")</dd></dl>
+    @if (!string.IsNullOrWhiteSpace(Model.Description)) { <p>@Model.Description</p> }
+    <p>Standard price is a selling reference, not inventory cost. Stocking unit cannot be changed after creation.</p>
+    <p><a asp-page="/MasterData/Items/Details" asp-route-id="@Model.Id">Inventory, vendors and open demand</a></p>
+    <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-ItemNumber="@Model.Number">Manage vendor items and prices</a></p>
+</entity-section>

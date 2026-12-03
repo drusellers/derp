@@ -1,3 +1,4 @@
+@inject DERP.Abstractions.IOperationAuthorizer NavigationAuthorizer
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
     var groups = new[]
@@ -12,7 +13,7 @@
         (Title: "Shared masters", Links: new[] { ("/MasterData/Customers/Index", "Customers"), ("/MasterData/Vendors/Index", "Vendors"), ("/MasterData/Items/Index", "Items") }),
         (Title: "EDI", Links: new[] { ("/Edi/Index", "EDI setup"), ("/Edi/Partners/Index", "Trading partners"), ("/Edi/Upload", "Upload and view X12"), ("/Edi/Documents", "X12 document support") }),
         (Title: "Setup", Links: new[] { ("/Onboarding/Index", "Company onboarding"), ("/FunctionalDesign/Index", "Functional design") }),
-        (Title: "Configuration", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchasePosting", "Purchasing posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/ShipVia", "Ship Via"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/Llm/Index", "LLM Settings"), ("/Configuration/Index", "Configuration") }),
+        (Title: "Configuration", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchasePosting", "Purchasing posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/ShipVia", "Ship Via"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/Llm/Index", "LLM Settings"), ("/Configuration/Index", "Configuration"), ("/ScreenManagement/Index", "Screen Management") }),
         (Title: "Documentation", Links: new[] { ("/Setup/Modules", "Modules"), ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") }),
         (Title: "Learning", Links: new[] { ("/Setup/DecisionGraphs", "Decision graphs"), ("/Setup/Roles", "ERP roles") })
     };
@@ -29,6 +30,7 @@
             <ul>
                 @foreach (var (page, label) in group.Links)
                 {
+                    if (page == "/ScreenManagement/Index" && !await NavigationAuthorizer.IsAllowed("ReadScreenLayouts", Guid.Empty, Context.RequestAborted)) { continue; }
                     var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
                     var section = page.EndsWith("/Index", StringComparison.Ordinal) && page != "/Index" && page != "/Finance/Index" && page != "/Edi/Index"
                         && currentPage.StartsWith(page[..^5], StringComparison.OrdinalIgnoreCase)

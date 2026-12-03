@@ -45,7 +45,7 @@ public sealed partial class WebWriteTests
         var suffix = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         var facilityPath = await Master("warehouses", "WB" + suffix, "Bin maintenance warehouse");
         var id = WarehousePathId(facilityPath);
-        var path = facilityPath + "/bins";
+        var path = $"/warehouse/warehouses/{id}/bins";
         var html = await Get(path);
         Assert.That(html, Does.Contain("DEFAULT").And.Contain("Add bin").And.Contain("__RequestVerificationToken"));
         var initialVersion = Hidden(html, "Version");

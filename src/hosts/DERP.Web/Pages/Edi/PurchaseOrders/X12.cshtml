@@ -4,7 +4,7 @@
 <p><a asp-page="/Edi/Index">EDI setup</a> · <a asp-page="/ProcureToPay/Orders/Details" asp-route-id="@Model.Preview.OrderId" asp-fragment="order-workspace">Purchase order @Model.Preview.OrderNumber</a></p>
 <h1>X12 850 preview · @Model.Preview.OrderNumber</h1>
 <p class="notice"><strong>Preview only — do not send.</strong> This is a limited DERP demo mapping, not a partner implementation-guide approval. Nothing is sent or saved as an outbound document.</p>
-<p>Vendor: <a asp-page="/MasterData/Vendors/Edit" asp-route-id="@Model.Preview.VendorId">@Model.VendorLabel</a> · PO lifecycle: <strong>@Model.Preview.Status</strong>.</p>
+<p>Vendor: <a asp-route="vendor.detail" asp-route-id="@Model.Preview.VendorId">@Model.VendorLabel</a> · PO lifecycle: <strong>@Model.Preview.Status</strong>.</p>
 <p>This reflects current ordered quantities and agreed costs, not remaining quantities. Draft, rejected and cancelled orders are not commitments. Closed orders are historical; this preview does not reopen or resend them.</p>
 @if (Model.Preview.PartnerId is { } partnerId)
 {

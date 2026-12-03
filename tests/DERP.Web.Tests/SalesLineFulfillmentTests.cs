@@ -45,7 +45,7 @@ public sealed partial class WebWriteTests
         }
         Assert.That(Regex.Match(await Get(sale), "<caption>Agreed order lines</caption>[\\s\\S]*?</table>").Value,
             Does.Not.Contain("<th>Fulfillment</th>").And.Not.Contain(">Shipped</th>"));
-        var overview = await Get(itemOverview);
+        var overview = await Get(itemOverview + "/inventory");
         Assert.That(overview, Does.Contain("Inventory levels").And.Contain("Shipping warehouse")
             .And.Contain("Shipping vendor").And.Contain("DEMO-" + item)
             .And.Contain("No open demand for this item.").And.Contain(itemOverview + "/edit"));
@@ -62,7 +62,7 @@ public sealed partial class WebWriteTests
         Assert.That(Hidden(draftHtml, "Finance.Action"), Is.EqualTo("RecordCash"));
         Assert.That(await Get(sale + "?operation=Ship"), Does.Not.Contain("name=\"Input.FreightProvider\""));
         await OrderAction(sale, "Submit");
-        overview = await Get(itemOverview);
+        overview = await Get(itemOverview + "/inventory");
         Assert.That(overview, Does.Contain("2 EA remaining across 1 sales order lines.")
             .And.Contain("Schedule needed").And.Contain(sale));
         await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = warehouse });
@@ -105,7 +105,7 @@ public sealed partial class WebWriteTests
         var partialShipment = await OrderAction(sale, "Ship", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1" });
         Assert.That(partialShipment, Is.EqualTo(shippingPage));
         await AssertLine("1", "1", "Partially shipped");
-        overview = await Get(itemOverview);
+        overview = await Get(itemOverview + "/inventory");
         Assert.That(overview, Does.Contain("1 EA remaining across 1 sales order lines.")
             .And.Contain("Shipping warehouse"));
         Assert.That(Regex.Match(overview, "<caption>On-hand inventory by warehouse</caption>[\\s\\S]*?</table>").Value,
@@ -118,7 +118,7 @@ public sealed partial class WebWriteTests
         var completedShipment = await OrderAction(sale, "Ship", new() { ["Input.WarehouseCode"] = warehouse, ["Input.Quantity"] = "1", ["Input.FreightProvider"] = "demo-express" });
         Assert.That(completedShipment, Is.EqualTo(shippingPage));
         await AssertLine("2", "0", "Fully shipped");
-        Assert.That(await Get(itemOverview), Does.Contain("No open demand for this item."));
+        Assert.That(await Get(itemOverview + "/inventory"), Does.Contain("No open demand for this item."));
         var shippedHtml = await Get(sale);
         var logisticsStart = shippedHtml.IndexOf("<h2 id=\"logistics-title\">Logistics</h2>", StringComparison.Ordinal);
         Assert.That(logisticsStart, Is.GreaterThan(shippedHtml.IndexOf("<caption>Agreed order lines", StringComparison.Ordinal))

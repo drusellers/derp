@@ -25,6 +25,19 @@ Razor Pages remain the default for browser routes from `/`. The composed MVC cus
 browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
 full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).
 
+## Composed master records and Screen Management
+
+| Record | Main GET / named route | Maintenance | Other retained workflow |
+| --- | --- | --- | --- |
+| Customer | `/master-data/customers/{id}` · `customer.detail` | `/{id}/edit` | Customer address/terms forms remain in maintenance |
+| Vendor | `/master-data/vendors/{id}` · `vendor.detail` | `/{id}/edit` | EDI enrollment, payment terms and supplier pricing remain native |
+| Item | `/master-data/items/{id}` · `item.detail` | `/{id}/edit` | Existing stock/vendor/open-demand inquiry at `/{id}/inventory` |
+| Warehouse | `/warehouse/warehouses/{id}` · `warehouse.detail` | `/{id}/edit` | Bins/default bin, stock and origin-address maintenance retained |
+
+All three new masters follow the controlled Master anatomy and have a permission-gated gear for role layout editing. New records remain at each collection's `/new`. Vendor/warehouse saves stay in explicit maintenance; item saves open its main record. Main record POSTs are 405, not forwarded maintenance requests. Existing record links prefer the named routes. This is the approved expansion of the MVC slice, not a broad Razor migration.
+
+`GET /ui/screens` (Configuration → **Screen Management**) inventories registered composable screens only. Query `screen` selects a definition, `PageNumber` pages saved templates (50/page), and optional `Layout` inspects an authorized same-screen payload. The page requires global ReadScreenLayouts, is no-store and read-only; selected payload reads additionally authorize its UUID. Counts/defaults/role bindings are uncached metadata. Editor links go through owning record lists rather than inventing a sample entity UUID. Customer keeps `/{id}/layout`; the other record editors use `/ui/screens/{screenKey}/records/{id}/layout` with the same authorized native handlers.
+
 ## API reference
 
 **Documentation → API** opens `/documentation/api`, a read-only Razor reference generated from ASP.NET

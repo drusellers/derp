@@ -19,8 +19,8 @@
     @foreach (var row in Model.Rows)
     {
         <tr>
-            <td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a> @(row.VendorIsActive ? "" : "(inactive)")</td>
-            <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a></td>
+            <td><a asp-route="vendor.detail" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a> @(row.VendorIsActive ? "" : "(inactive)")</td>
+            <td><a asp-route="item.detail" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a></td>
             <td>@row.VendorItemNumber</td><td>@row.UnitPrice.ToString("0.0000") / @row.StockingUnit</td>
             <td>@row.LeadTimeDays</td><td>@(row.IsPreferred ? "Yes" : "No")</td>
             <td><a asp-route-ItemNumber="@row.ItemNumber" asp-route-VendorNumber="@row.VendorNumber">Edit link</a></td>

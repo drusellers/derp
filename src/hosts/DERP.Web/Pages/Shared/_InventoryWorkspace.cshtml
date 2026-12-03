@@ -115,8 +115,8 @@
                             }
                             else if (!row.CanRefresh) { <span>@(!row.IsComplete ? "Resolve inputs" : "Inactive warehouse")</span> }
                         </td>
-                        <td><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a><br /><a href="@Model.PivotUrl(row.ItemNumber,null)">All warehouses</a></td>
-                        <td><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@row.WarehouseId">@row.WarehouseCode · @row.WarehouseName</a> @(!row.WarehouseActive ? "(inactive)" : "")<br /><a href="@Model.PivotUrl(null,row.WarehouseCode)">All items</a></td>
+                        <td><a asp-route="item.detail" asp-route-id="@row.ItemId">@row.ItemNumber · @row.ItemName</a><br /><a href="@Model.PivotUrl(row.ItemNumber,null)">All warehouses</a></td>
+                        <td><a asp-route="warehouse.detail" asp-route-id="@row.WarehouseId">@row.WarehouseCode · @row.WarehouseName</a> @(!row.WarehouseActive ? "(inactive)" : "")<br /><a href="@Model.PivotUrl(null,row.WarehouseCode)">All items</a></td>
                         <td>@row.StockingUnit</td><td>@row.OnHand.ToString("0.####")</td><td>@row.Demand.ToString("0.####")</td><td>@row.Incoming.ToString("0.####")</td>
                         <td><strong>@row.PhysicalShortage.ToString("0.####")</strong></td><td>@row.DraftIntent.ToString("0.####")</td><td><strong>@row.BuyingNeed.ToString("0.####")</strong></td>
                         <td>@(row.EarliestShortageDate?.ToString("yyyy-MM-dd") ?? "—")</td>
@@ -146,7 +146,7 @@
             <thead><tr><th>Item</th><th>Source</th><th>Quantity</th></tr></thead><tbody>
             @foreach (var issue in inventory.Unassigned)
             {
-                <tr><td><a asp-page="/MasterData/Items/Details" asp-route-id="@issue.ItemId">@issue.ItemNumber · @issue.ItemName</a></td>
+                <tr><td><a asp-route="item.detail" asp-route-id="@issue.ItemId">@issue.ItemNumber · @issue.ItemName</a></td>
                     <td><a asp-page='@(issue.Kind == "Demand" ? "/OrderToCash/Orders/Details" : "/ProcureToPay/Orders/Details")' asp-route-id="@issue.OrderId">@issue.Kind · @issue.OrderNumber</a></td>
                     <td>@issue.Quantity.ToString("0.####") @issue.StockingUnit</td></tr>
             }

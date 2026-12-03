@@ -7,6 +7,9 @@ public static class CustomerScreenWidgets
     public static IServiceCollection AddCustomerScreenWidgets(this IServiceCollection services, bool enabled = true)
     {
         services.AddSingleton(new UiFeature("customers", enabled));
+        services.AddSingleton(new RecordScreenDefinition(ScreenKeys.CustomerDetail, "Customer", "Customers", "Customers",
+            typeof(DERP.Web.Models.Customers.CustomerScreenContext), "ReadCustomer", "customer.detail", "/master-data/customers/{id}",
+            "/MasterData/Customers/Index", "/MasterData/Customers/Edit", "/MasterData/Customers/Layout"));
         services.AddSingleton(new ScreenDefinition(ScreenKeys.CustomerDetail, ["breadcrumb", "identity", "actions", "summary", "navigation", "main", "aside"]));
         services.AddSingleton(ScreenTabDefinition.Create<ICustomerContext>(ScreenKeys.CustomerDetail, "overview", "Overview",
             "ReadCustomer", c => c.Customer.Id, roleLayout: true));

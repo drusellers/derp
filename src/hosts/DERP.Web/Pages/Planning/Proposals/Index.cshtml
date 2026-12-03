@@ -127,7 +127,7 @@
                     <thead><tr><th scope="col">Vendor</th><th>Vendor item</th><th>Unit price</th><th>Preferred</th><th scope="col" class="number">Lead time</th></tr></thead>
                     <tbody>@foreach (var supplier in plan.Snapshot.Suppliers)
                     {
-                        <tr><td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@supplier.VendorId">@(Model.SupplierLabels.GetValueOrDefault(supplier.VendorId) ?? "Vendor " + supplier.VendorId)</a></td><td>@supplier.VendorItemNumber</td><td>@supplier.UnitPrice.ToString("0.0000") / @plan.Snapshot.StockingUnit</td><td>@(supplier.IsPreferred ? "Yes" : "No")</td><td class="number">@supplier.CalendarDays days</td></tr>
+                        <tr><td><a asp-route="vendor.detail" asp-route-id="@supplier.VendorId">@(Model.SupplierLabels.GetValueOrDefault(supplier.VendorId) ?? "Vendor " + supplier.VendorId)</a></td><td>@supplier.VendorItemNumber</td><td>@supplier.UnitPrice.ToString("0.0000") / @plan.Snapshot.StockingUnit</td><td>@(supplier.IsPreferred ? "Yes" : "No")</td><td class="number">@supplier.CalendarDays days</td></tr>
                     }</tbody>
                 </table></div>
             }

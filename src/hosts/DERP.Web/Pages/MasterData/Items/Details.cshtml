@@ -1,8 +1,9 @@
-@page "/master-data/items/{id:guid}"
+@page "/master-data/items/{id:guid}/inventory"
 @model DERP.Web.Pages.MasterData.Items.DetailsModel
 @{ ViewData["Title"] = Model.Item.Name; }
 <p><a asp-page="./Index">Items</a></p>
-<p class="eyebrow">Item overview</p>
+<p><a asp-route="item.detail" asp-route-id="@Model.Item.Id">View item details</a></p>
+<p class="eyebrow">Item inventory and demand inquiry</p>
 <h1>@Model.Item.Number · @Model.Item.Name</h1>
 <p><a href="@Url.Content($"~/master-data/items/{Model.Item.Id}/edit")">Edit item</a> · <a asp-page="/ProcureToPay/SupplierItems" asp-route-ItemNumber="@Model.Item.Number">Manage vendor items and prices</a></p>
 <partial name="_StatusBar" model='new StatusBar("Item facts",
@@ -25,7 +26,7 @@ else
         <tbody>
         @foreach (var row in Model.Inventory)
         {
-            <tr><td><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@row.WarehouseId">@row.Label</a></td>
+            <tr><td><a asp-route="warehouse.detail" asp-route-id="@row.WarehouseId">@row.Label</a></td>
                 <td>@(row.IsActive ? "Active" : "Inactive")</td><td class="number">@row.Quantity.ToString("0.####")</td>
                 <td><a asp-page="/Planning/Shortages" asp-route-ItemNumber="@Model.Item.Number" asp-route-WarehouseCode="@row.Code">Inspect shortages</a></td></tr>
         }
@@ -43,7 +44,7 @@ else
         <tbody>
         @foreach (var row in Model.Vendors)
         {
-            <tr><td><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a></td>
+            <tr><td><a asp-route="vendor.detail" asp-route-id="@row.VendorId">@row.VendorNumber · @row.VendorName</a></td>
                 <td>@(row.VendorIsActive ? "Active" : "Inactive")</td><td>@row.VendorItemNumber</td><td>@(row.IsPreferred ? "Yes" : "No")</td>
                 <td class="number">@row.UnitPrice.ToString("N4")</td><td class="number">@row.LeadTimeDays</td></tr>
         }
@@ -69,7 +70,7 @@ else
         {
             <tr><td><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@row.OrderId">@row.Number</a></td><td>@row.Line</td>
                 <td>@(row.NeedDate?.ToString("yyyy-MM-dd") ?? "Schedule needed")</td>
-                <td>@if (row.WarehouseId is { } warehouse) { <a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@warehouse">@row.WarehouseFacility</a> } else { <span>Not scheduled</span> }</td>
+                <td>@if (row.WarehouseId is { } warehouse) { <a asp-route="warehouse.detail" asp-route-id="@warehouse">@row.WarehouseFacility</a> } else { <span>Not scheduled</span> }</td>
                 <td class="number">@row.Remaining.ToString("0.####")</td></tr>
         }
         </tbody>

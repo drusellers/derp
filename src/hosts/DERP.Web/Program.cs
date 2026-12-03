@@ -7,6 +7,7 @@ using DERP.Web.Development;
 using DERP.Web.Diagnostics;
 using DERP.Web.UiComposition;
 using DERP.Web.Widgets.Customers;
+using DERP.Web.Widgets.MasterRecords;
 using DERP.Web.Widgets.Receivables;
 using DERP.Web.Widgets.Sales;
 using DERP.Data;
@@ -104,6 +105,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddLocalDiagnostics(databaseBootstrap);
 builder.Services.AddScreenComposition();
 builder.Services.AddCustomerScreenWidgets();
+builder.Services.AddMasterRecordWidgets();
 builder.Services.AddReceivablesScreenWidgets();
 builder.Services.AddSalesScreenWidgets();
 builder.Services.AddEndpointsApiExplorer();
@@ -178,6 +180,16 @@ builder.Services.AddRazorPages(options =>
         foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/new", StringComparison.Ordinal) == true))
             selector.AttributeRouteModel!.Order = 1; // Prefer the ID route for existing facilities, not /new?id=… .
     });
+    // Run after all /new aliases: AddPageRoute suppresses the original selector's link generation.
+    foreach (var page in new[] { "/MasterData/Vendors/Edit", "/MasterData/Items/Edit", "/Warehouse/Warehouses/Edit" })
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/{id:guid}/edit", StringComparison.Ordinal) == true))
+            {
+                selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+                selector.AttributeRouteModel.Order = -2;
+            }
+        });
 });
 // Deliberate local dev/test identity. No login or production authorization is implied.
 builder.Services.AddScoped<ICurrentActor, DevWebActor>();

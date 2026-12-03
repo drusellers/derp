@@ -16,8 +16,8 @@
     <tbody>
     @foreach (var row in Model.Rows)
     {
-        <tr><th scope="row"><a asp-page="/MasterData/Items/Details" asp-route-id="@row.ItemId">@row.Item</a></th>
-            <td><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@row.WarehouseId">@row.Warehouse</a></td>
+        <tr><th scope="row"><a asp-route="item.detail" asp-route-id="@row.ItemId">@row.Item</a></th>
+            <td><a asp-route="warehouse.detail" asp-route-id="@row.WarehouseId">@row.Warehouse</a></td>
             <td><a asp-page="/Warehouse/Bins/Edit" asp-route-id="@row.BinId">@row.Bin</a></td>
             <td>@row.OnHand.ToString("0.####")</td><td>@row.Allocated.ToString("0.####")</td><td>@row.Unallocated.ToString("0.####")</td><td>@row.Unit</td></tr>
     }

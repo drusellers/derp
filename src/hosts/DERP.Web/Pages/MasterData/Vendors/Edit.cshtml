@@ -1,4 +1,4 @@
-@page "/master-data/vendors/{id:guid}"
+@page "/master-data/vendors/{id:guid}/edit"
 @model DERP.Web.Pages.MasterData.Vendors.EditModel
 @{ ViewData["Title"] = Model.Id is null ? "New vendor" : Model.Input.Name; }
 <p><a asp-page="./Index">Vendors</a></p>
@@ -9,6 +9,7 @@
 }
 @if (Model.Id is not null)
 {
+    <p><a asp-route="vendor.detail" asp-route-id="@Model.Id">View vendor details</a></p>
     <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-VendorNumber="@Model.Input.Number">Vendor items and prices</a></p>
 }
 @if (Model.Id is { } vendorId)

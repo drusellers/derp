@@ -56,6 +56,6 @@ public sealed class EditModel(InventoryDbContext db) : WritePageModel
             }
             await db.SaveChangesAsync(ct);
         });
-        return saved ? RedirectToPage("./Details", new { id = row!.Id }) : Page();
+        return saved ? RedirectToRoute("item.detail", new { id = row!.Id }) : Page();
     }
 }

@@ -21,7 +21,7 @@
     <tbody>
     @foreach (var line in Model.Order.Lines.OrderBy(l => l.LineNumber))
     {
-        <tr><td>@line.LineNumber</td><td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td><td>@line.VendorItemNumber</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitCost.ToString("N4")</td></tr>
+        <tr><td>@line.LineNumber</td><td><a asp-route="item.detail" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td><td>@line.VendorItemNumber</td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@line.UnitCost.ToString("N4")</td></tr>
     }
     </tbody>
 </table></div>
@@ -146,12 +146,12 @@ else
             <tr>
                 <th scope="row">@receipt.Number</th>
                 <td>@receipt.AccountingDate.ToString("yyyy-MM-dd")</td>
-                <td><a asp-page="/MasterData/Items/Details" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td>
+                <td><a asp-route="item.detail" asp-route-id="@line.ItemId">@Model.ItemLabels[line.ItemId]</a></td>
                 <td class="number">@line.Quantity.ToString("0.####")</td>
                 <td>
                     @foreach (var bin in line.Bins)
                     {
-                        <div><a asp-page="/Warehouse/Warehouses/Edit" asp-route-id="@bin.WarehouseId">@bin.WarehouseCode / @bin.BinCode</a> · @bin.Quantity.ToString("0.####")
+                        <div><a asp-route="warehouse.detail" asp-route-id="@bin.WarehouseId">@bin.WarehouseCode / @bin.BinCode</a> · @bin.Quantity.ToString("0.####")
                         @if (Model.ReadableMovements.Contains(bin.StockMovementId))
                         {
                             <a asp-page="/Stock/Movements/Details" asp-route-id="@bin.StockMovementId">Stock receipt · @receipt.Number</a>

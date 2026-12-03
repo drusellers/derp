@@ -74,6 +74,6 @@ public sealed class EditModel(WarehouseDbContext db, IOperationAuthorizer author
             if (Input.IsActive) row.Activate(); else row.Deactivate();
             await db.SaveChangesAsync(ct);
         });
-        return saved ? Redirect(Url.Content($"~/warehouse/warehouses/{row!.Id}")) : Page();
+        return saved ? RedirectToPage("./Edit", new { id = row!.Id }) : Page();
     }
 }

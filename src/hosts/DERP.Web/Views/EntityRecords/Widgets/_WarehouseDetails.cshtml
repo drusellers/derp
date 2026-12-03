@@ -1,0 +1,15 @@
+@model DERP.Warehouse.WarehouseFacility
+<entity-section key="warehouse-details" title="Warehouse details" kind="FieldGroup">
+    <dl><dt>Code</dt><dd>@Model.Code</dd><dt>Status</dt><dd>@(Model.IsActive ? "Active" : "Inactive")</dd></dl>
+    <h3>Shipping origin address</h3>
+    @if (Model.Address() is { } address)
+    {
+        <p>@address.Name<br />@address.Line1<br />
+        @if (!string.IsNullOrWhiteSpace(address.Line2)) { @address.Line2<br /> }
+        @address.City, @address.Region @address.PostalCode<br />@address.CountryCode</p>
+    }
+    else { <p>No shipping origin address. Inventory-only warehouses may have no address.</p> }
+    <p><a asp-page="/Warehouse/Warehouses/Bins" asp-route-id="@Model.Id">Bins and default bin</a></p>
+    <p><a asp-page="/Warehouse/Stock" asp-route-WarehouseCode="@Model.Code">Bin stock</a></p>
+    <p><a asp-page="/Inventory/Index" asp-route-WarehouseCode="@Model.Code">Inventory and buying need</a></p>
+</entity-section>

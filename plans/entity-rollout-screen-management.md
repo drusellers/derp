@@ -1,0 +1,11 @@
+# Master record rollout and Screen Management
+
+Approved scope: vendors, items and warehouses; read-only registered-screen catalog. Keep business maintenance/inquiries, workflows and permissions intact. Canonical record views use native composition, Master anatomy, independently authorized widgets, role/global/code layout precedence and the existing visual editor. No schema changes, startup seeds, private roles, business metrics, or central assignment mutations.
+
+Implementation: code-owned record screen metadata (name/owner/context/routes) shared by editors/catalog, separate authorized identity lookup, typed vendor/item/warehouse context capabilities and native widgets. Share the existing layout editor/handlers rather than duplicating concurrency logic. Preserve customer URLs and behavior. Vendor/warehouse maintenance become explicit /edit routes; retain item inventory/demand inquiry separately and link it from the record. Record lists open canonical read views.
+
+Screen Management: require ReadScreenLayouts on each request; code registry inventory only, not a claim that every legacy Razor page is composable. Show routes, owner, regions, code tabs, feature/configuration/permission metadata, code placements, bounded saved layout lists, defaults, role assignments and revision data. No business records queried to invent record/editor links. Use owning lists to choose a real record. No mutations or silent defaults.
+
+Verification completed: solution build, 66 focused Web tests, 68 browser tests and 45 JavaScript tests passed. Inspected catalog and canvas screenshots. The older widget-denial fixture was updated to account for both context and tab entry authorization before denying the widget's separate read; no runtime authorization was relaxed. Native item fulfillment inquiry assertions now use the retained /inventory route, and warehouse bin tests derive the canonical facility path rather than appending to an editor URL. Full Web suite was not rerun; the known unrelated sales-tax calculation failure remains outside this slice.
+
+Verification scope: build, focused routing/authorization/catalog and copy-on-write tests, JavaScript tests, native and visual editor browser tests across new entities and JS-off behavior on disposable databases. Live smoke checks must not migrate, save layouts or business records. Preserve pre-existing changes.
