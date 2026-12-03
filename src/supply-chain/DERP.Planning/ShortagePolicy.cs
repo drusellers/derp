@@ -2,11 +2,11 @@ namespace DERP.Planning;
 
 public sealed record PlanningDemand(Guid OrderId, Guid LineId, Guid OrderVersion, Guid ScheduleVersion,
     DateOnly NeedDate, decimal Quantity);
-public sealed record PlanningSupply(string Kind, Guid SourceId, Guid SourceVersion, Guid? ScheduleVersion,
+public sealed record PlanningSupply(PlanningSupplyKind Kind, Guid SourceId, Guid SourceVersion, Guid? ScheduleVersion,
     DateOnly AvailableDate, decimal Quantity);
 public sealed record SupplierLeadTime(Guid VendorId, Guid Version, int CalendarDays, Guid? VendorVersion = null,
     decimal UnitPrice = 0, string VendorItemNumber = "", bool IsPreferred = false);
-public sealed record SupplyCoverage(string Kind, Guid SourceId, decimal Quantity);
+public sealed record SupplyCoverage(PlanningSupplyKind Kind, Guid SourceId, decimal Quantity);
 public sealed record PurchaseTiming(Guid VendorId, DateOnly OrderBy, bool ExpediteRequired);
 public sealed record DemandCoverage(PlanningDemand Demand, DateOnly EffectiveNeedDate, decimal Covered, decimal Shortage,
     IReadOnlyList<SupplyCoverage> Sources, IReadOnlyList<PurchaseTiming> Purchasing);
@@ -31,11 +31,11 @@ public static class ShortagePolicy
         if (planningDate == default) throw new ArgumentException("A planning date is required.");
         if (demand.Any(d => d.Quantity <= 0 || d.NeedDate == default || d.LineId == Guid.Empty)
             || demand.Select(d => d.LineId).Distinct().Count() != demand.Count
-            || supply.Any(s => s.Quantity < 0 || s.AvailableDate == default)
+            || supply.Any(s => !Enum.IsDefined(s.Kind) || s.Quantity < 0 || s.AvailableDate == default)
             || supply.Select(s => (s.Kind, s.SourceId)).Distinct().Count() != supply.Count
             || suppliers.Any(s => s.CalendarDays < 0 || s.CalendarDays > 3650))
             throw new ArgumentException("Invalid or duplicate planning facts.");
-        var orderedSupply = supply.OrderBy(s => s.AvailableDate).ThenBy(s => s.Kind, StringComparer.Ordinal).ThenBy(s => s.SourceId).ToArray();
+        var orderedSupply = supply.OrderBy(s => s.AvailableDate).ThenBy(s => s.Kind.ToString(), StringComparer.Ordinal).ThenBy(s => s.SourceId).ToArray();
         var remaining = orderedSupply.Select(s => s.Quantity).ToArray();
         var results = new List<DemandCoverage>();
         foreach (var row in demand.OrderBy(d => d.NeedDate).ThenBy(d => d.OrderId).ThenBy(d => d.LineId))

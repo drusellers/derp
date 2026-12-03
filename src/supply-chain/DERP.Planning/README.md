@@ -2,7 +2,7 @@
 
 Explainable shortage planning and explicit buyer-reviewed purchase proposals in C#.
 
-- `ShortagePolicy.Calculate`: pure deterministic pooled-supply netting and calendar-day supplier cutoffs.
+- `ShortagePolicy.Calculate`: pure deterministic pooled-supply netting and calendar-day supplier cutoffs. `PlanningSupplyKind` types supply/coverage sources; `UnassignedPlanningKind` distinguishes missing demand/supply destinations. Both retain existing string names in JSON evidence and APIs. Supply ties remain ordered by ordinal name, not enum value. `BulkRefreshOutcomes` names batch transport results; preview outcome IDs remain graph-defined strings.
 - `PlanningOperations.PreviewShortages`: authorized current-snapshot preview for an item/warehouse, with incomplete-input issues and source/version evidence.
 - `PurchaseProposalOperations`: persisted refresh, versioned previews/history, SO coverage, linked draft intent, buyer exceptions and atomic draft PO conversion.
 - `InventoryPlanningInquiry`: batched, authorized read-only multi-scope snapshot and unassigned-input queue; real shortage stays distinct from linked-draft buying need.

@@ -90,7 +90,7 @@ public sealed partial class PurchasingAccountingTests
         var preview = await Planner().PreviewShortages(item.Id, warehouse.Id, Date);
         Assert.That(preview.IsComplete, Is.True);
         Assert.That(preview.OnHand, Is.EqualTo(4));
-        Assert.That(preview.Supply.Single(s => s.Kind == "PurchaseOrderLine").Quantity, Is.EqualTo(6));
+        Assert.That(preview.Supply.Single(s => s.Kind == PlanningSupplyKind.PurchaseOrderLine).Quantity, Is.EqualTo(6));
         Assert.That(preview.Calculation.Demand.Select(d => d.Shortage), Is.EqualTo(new[] { 0m, 5m }));
         Assert.That(preview.Calculation.Demand.Last().Purchasing.Single().OrderBy, Is.EqualTo(Date.AddDays(2)));
         Assert.That(await Po.Operations.CountAsync(), Is.EqualTo(historyCount));
@@ -154,7 +154,7 @@ public sealed partial class PurchasingAccountingTests
         var warehouses = contexts.OfType<WarehouseDbContext>().Single(); warehouses.Add(other); await warehouses.SaveChangesAsync();
         await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, other.Id, Date.AddDays(1));
         var isolated = await Planner().PreviewShortages(item.Id, warehouse.Id, Date);
-        Assert.That(isolated.Supply.Any(s => s.Kind == "PurchaseOrderLine"), Is.False);
+        Assert.That(isolated.Supply.Any(s => s.Kind == PlanningSupplyKind.PurchaseOrderLine), Is.False);
     }
 
     [Test]
@@ -170,7 +170,7 @@ public sealed partial class PurchasingAccountingTests
         await Receive();
         var preview = await Planner().PreviewShortages(item.Id, warehouse.Id, Date);
         Assert.That(preview.OnHand, Is.EqualTo(10));
-        Assert.That(preview.Supply.Count(s => s.Kind == "PurchaseOrderLine"), Is.Zero);
+        Assert.That(preview.Supply.Count(s => s.Kind == PlanningSupplyKind.PurchaseOrderLine), Is.Zero);
         Assert.That(preview.Calculation.TotalShortage, Is.EqualTo(5));
     }
 

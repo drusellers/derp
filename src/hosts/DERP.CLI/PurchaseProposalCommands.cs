@@ -57,7 +57,7 @@ public sealed partial class CliApp
                 try
                 {
                     var result = await new BulkProposalRefresh(s.Proposals).Run(requests, preview, ct);
-                    return new(result, result.Rows.Any(r => r.Outcome != "refreshed") ? 2 : 0);
+                    return new(result, result.Rows.Any(r => r.Outcome != BulkRefreshOutcomes.Refreshed) ? 2 : 0);
                 }
                 catch (BulkRefreshInterruptedException ex) { return new(new { error = ex.Message, partial = ex.Partial }, 1); }
             });

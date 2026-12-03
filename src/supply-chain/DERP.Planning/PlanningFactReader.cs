@@ -91,7 +91,7 @@ internal sealed class PlanningFactReader(NpgsqlConnection connection, NpgsqlTran
         }
         var issues = scopes.ToDictionary(s => s, _ => new List<PlanningIssue>());
         var demand = scopes.ToDictionary(s => s, _ => new List<PlanningDemand>());
-        var supply = scopes.ToDictionary(s => s, s => new List<PlanningSupply> { new("OnHand", s.WarehouseId, warehouses[s.WarehouseId].Version, null, date, balances.GetValueOrDefault(s)) });
+        var supply = scopes.ToDictionary(s => s, s => new List<PlanningSupply> { new(PlanningSupplyKind.OnHand, s.WarehouseId, warehouses[s.WarehouseId].Version, null, date, balances.GetValueOrDefault(s)) });
         if (balances.Values.Any(q => q < 0)) throw new InvalidOperationException("Negative stock cannot be treated as usable planning supply.");
         // Stream remaining lines; no order Include graphs or per-line database lookups.
         foreach (var isDemand in new[] { true, false })
@@ -120,7 +120,7 @@ internal sealed class PlanningFactReader(NpgsqlConnection connection, NpgsqlTran
                     }
                     else if (!warehouses[scope.WarehouseId].Active || due < date)
                         issues[scope].Add(new("UnavailableIncomingSupply", r.GetGuid(1), r.GetGuid(3), quantity, "Receipt is overdue or destination inactive; receive or reschedule explicitly before counting it as supply."));
-                    else supply[scope].Add(new("PurchaseOrderLine", r.GetGuid(3), r.GetGuid(2), r.GetGuid(7), due, quantity));
+                    else supply[scope].Add(new(PlanningSupplyKind.PurchaseOrderLine, r.GetGuid(3), r.GetGuid(2), r.GetGuid(7), due, quantity));
                 }
             }
         }

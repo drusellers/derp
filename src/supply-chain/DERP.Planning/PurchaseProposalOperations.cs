@@ -249,7 +249,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
             await Require("ReadOrder", id, ct);
         foreach (var id in plans.SelectMany(p => p.Snapshot.Suppliers).Select(v => v.VendorId).Distinct()) await Require("ReadVendor", id, ct);
         var lineIds = plans.SelectMany(p => p.Calculation.UnusedSupply).Select(u => u.Supply)
-            .Where(p => p.Kind is "PurchaseOrderLine" or "DraftPurchaseIntent").Select(p => p.SourceId).Distinct().ToArray();
+            .Where(p => p.Kind is PlanningSupplyKind.PurchaseOrderLine or PlanningSupplyKind.DraftPurchaseIntent).Select(p => p.SourceId).Distinct().ToArray();
         var orders = await s.Purchasing.PurchaseOrderLines.Where(l => lineIds.Contains(l.Id)).Select(l => l.PurchaseOrderId).Distinct().ToArrayAsync(ct);
         foreach (var id in orders.Concat(plans.SelectMany(p => p.Snapshot.Issues)
             .Where(i => i.Code is "UnscheduledSupply" or "UnavailableIncomingSupply" or "UnresolvedDraftIntent").Select(i => i.DocumentId)).Distinct())

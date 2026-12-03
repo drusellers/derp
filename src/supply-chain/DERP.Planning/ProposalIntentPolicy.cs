@@ -23,11 +23,11 @@ internal static class ProposalIntentPolicy
                     "Converted draft intent is overdue; review it before recommending more purchases."));
                 continue;
             }
-            supply.Add(new("DraftPurchaseIntent", line.LineId, line.OrderVersion, line.ScheduleVersion, line.ExpectedDate!.Value, line.Quantity));
+            supply.Add(new(PlanningSupplyKind.DraftPurchaseIntent, line.LineId, line.OrderVersion, line.ScheduleVersion, line.ExpectedDate!.Value, line.Quantity));
         }
         snapshot = snapshot with { Issues = issues };
         var calculation = ShortagePolicy.Calculate(snapshot.PlanningDate, snapshot.Calculation.Demand.Select(d => d.Demand).ToArray(), supply, snapshot.Suppliers);
-        var exceptions = calculation.UnusedSupply.Where(u => u.Remaining > 0 && u.Supply.Kind != "OnHand")
+        var exceptions = calculation.UnusedSupply.Where(u => u.Remaining > 0 && u.Supply.Kind != PlanningSupplyKind.OnHand)
             .Select(u => new ProposalException("ExcessBuyingIntent", u.Supply.SourceId, u.Remaining,
                 "Incoming PO or pending draft intent exceeds current demand coverage. Buyer review required; no PO was changed.")).ToArray();
         return new(snapshot, calculation, exceptions);

@@ -18,7 +18,7 @@ public sealed partial class PurchasingAccountingTests
             Assert.That(real.Calculation.TotalShortage, Is.EqualTo(12));
             Assert.That(buying.Snapshot.Calculation.TotalShortage, Is.EqualTo(12));
             Assert.That(buying.Calculation.TotalShortage, Is.EqualTo(7));
-            Assert.That(buying.Calculation.UnusedSupply.Single(s => s.Supply.Kind == "DraftPurchaseIntent").Supply.Quantity, Is.EqualTo(5));
+            Assert.That(buying.Calculation.UnusedSupply.Single(s => s.Supply.Kind == PlanningSupplyKind.DraftPurchaseIntent).Supply.Quantity, Is.EqualTo(5));
             Assert.That(real.IsComplete, Is.True);
         });
         Assert.That(await Planning.Operations.CountAsync(), Is.EqualTo(receipts));

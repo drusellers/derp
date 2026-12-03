@@ -15,7 +15,7 @@ public sealed record InventoryPlanningRow(Guid ItemId, string ItemNumber, string
     public bool HasException => PhysicalShortage > 0 || !IsComplete || Exceptions.Count > 0 || (!WarehouseActive && (Demand > 0 || Incoming > 0 || DraftIntent > 0));
 }
 public sealed record UnassignedPlanningIssue(Guid ItemId, string ItemNumber, string ItemName, string StockingUnit,
-    string Kind, Guid OrderId, string OrderNumber, Guid LineId, decimal Quantity);
+    UnassignedPlanningKind Kind, Guid OrderId, string OrderNumber, Guid LineId, decimal Quantity);
 public sealed record InventoryPlanningResult(DateOnly PlanningDate, DateTimeOffset EvaluatedAt, long Count,
     IReadOnlyList<InventoryPlanningRow> Rows, long UnassignedCount, IReadOnlyList<UnassignedPlanningIssue> Unassigned,
     int Limit, int Offset, int UnassignedOffset);
@@ -104,8 +104,8 @@ public sealed class InventoryPlanningInquiry(NpgsqlDataSource source, TimeProvid
                 var p = f.Snapshot; var plan = f.Plan;
                 var row = new InventoryPlanningRow(scope.ItemId, f.ItemNumber, f.ItemName, p.StockingUnit,
                     scope.WarehouseId, f.WarehouseCode, f.WarehouseName, f.WarehouseActive, p.OnHand,
-                    p.Calculation.Demand.Sum(d => d.Demand.Quantity), p.Supply.Where(s => s.Kind == "PurchaseOrderLine").Sum(s => s.Quantity),
-                    p.Calculation.TotalShortage, plan.Calculation.UnusedSupply.Where(s => s.Supply.Kind == "DraftPurchaseIntent").Sum(s => s.Supply.Quantity),
+                    p.Calculation.Demand.Sum(d => d.Demand.Quantity), p.Supply.Where(s => s.Kind == PlanningSupplyKind.PurchaseOrderLine).Sum(s => s.Quantity),
+                    p.Calculation.TotalShortage, plan.Calculation.UnusedSupply.Where(s => s.Supply.Kind == PlanningSupplyKind.DraftPurchaseIntent).Sum(s => s.Supply.Quantity),
                     plan.Calculation.TotalShortage, p.Calculation.Demand.Where(d => d.Shortage > 0).Select(d => (DateOnly?)d.EffectiveNeedDate).Min(),
                     plan.Snapshot.IsComplete, plan.Snapshot.Issues, plan.Exceptions);
                 if (request.ExceptionsOnly && !row.HasException) continue;
@@ -129,11 +129,12 @@ public sealed class InventoryPlanningInquiry(NpgsqlDataSource source, TimeProvid
         await using (var r = await cmd.ExecuteReaderAsync(ct))
             while (await r.ReadAsync(ct))
             {
+                var kind = Enum.Parse<UnassignedPlanningKind>(r.GetString(4));
                 await reader.Require("ReadPlanning",r.GetGuid(0),ct); await reader.Require("ReadStock",r.GetGuid(0),ct);
                 await reader.Require("ReadSupplierItems",r.GetGuid(0),ct);
-                await reader.Require(r.GetString(4) == "Demand" ? "ReadOrder" : "ReadPurchaseOrder",r.GetGuid(5),ct);
+                await reader.Require(kind == UnassignedPlanningKind.Demand ? "ReadOrder" : "ReadPurchaseOrder",r.GetGuid(5),ct);
                 if (unassignedCount >= request.UnassignedOffset && unassigned.Count < request.Limit)
-                    unassigned.Add(new(r.GetGuid(0),r.GetString(1),r.GetString(2),r.GetString(3),r.GetString(4),r.GetGuid(5),r.GetString(6),r.GetGuid(7),r.GetDecimal(8)));
+                    unassigned.Add(new(r.GetGuid(0),r.GetString(1),r.GetString(2),r.GetString(3),kind,r.GetGuid(5),r.GetString(6),r.GetGuid(7),r.GetDecimal(8)));
                 unassignedCount++;
             }
         await tx.CommitAsync(ct);

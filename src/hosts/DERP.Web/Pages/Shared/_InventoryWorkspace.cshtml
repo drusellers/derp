@@ -1,3 +1,4 @@
+@using DERP.Planning
 @model DERP.Web.Pages.InventoryWorkspaceModel
 <p class="muted">Current stock, dated demand and buying need. Filter the table by item or warehouse.</p>
 <div asp-validation-summary="All" role="alert"></div>
@@ -49,7 +50,7 @@
         @foreach (var outcome in batch.Rows)
         {
             <li><strong>@outcome.Outcome</strong> @outcome.Message
-                @if (outcome.Outcome != "denied" && outcome.Outcome != "not-found")
+                @if (outcome.Outcome != BulkRefreshOutcomes.Denied && outcome.Outcome != BulkRefreshOutcomes.NotFound)
                 {
                     var row = Model.Inventory?.Rows.FirstOrDefault(r => r.ItemId == outcome.Request.ItemId && r.WarehouseId == outcome.Request.WarehouseId);
                     @if (row is not null) { <span>@row.ItemNumber · @row.WarehouseCode</span> }
@@ -147,7 +148,7 @@
             @foreach (var issue in inventory.Unassigned)
             {
                 <tr><td><a asp-route="item.detail" asp-route-id="@issue.ItemId">@issue.ItemNumber · @issue.ItemName</a></td>
-                    <td><a asp-page='@(issue.Kind == "Demand" ? "/OrderToCash/Orders/Details" : "/ProcureToPay/Orders/Details")' asp-route-id="@issue.OrderId">@issue.Kind · @issue.OrderNumber</a></td>
+                    <td><a asp-page='@(issue.Kind == UnassignedPlanningKind.Demand ? "/OrderToCash/Orders/Details" : "/ProcureToPay/Orders/Details")' asp-route-id="@issue.OrderId">@issue.Kind · @issue.OrderNumber</a></td>
                     <td>@issue.Quantity.ToString("0.####") @issue.StockingUnit</td></tr>
             }
             </tbody></table></div>

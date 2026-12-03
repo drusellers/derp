@@ -37,7 +37,7 @@ public sealed class ShortagesModel(PlanningWorkspace workspace, PlanningOperatio
             references[order.Id] = new("/OrderToCash/Orders/Details",order.Id,"Sales order " + order.Number);
             foreach (var line in order.Lines) references[line.Id] = new("/OrderToCash/Orders/Details",order.Id,$"{order.Number} · line {line.LineNumber}");
         }
-        var poLines = preview.Supply.Where(s => s.Kind == "PurchaseOrderLine").Select(s => s.SourceId).ToArray();
+        var poLines = preview.Supply.Where(s => s.Kind == PlanningSupplyKind.PurchaseOrderLine).Select(s => s.SourceId).ToArray();
         var poIds = preview.Issues.Where(i => i.Code is "UnscheduledSupply" or "UnavailableIncomingSupply").Select(i => i.DocumentId).ToArray();
         foreach (var order in await purchasing.PurchaseOrders.AsNoTracking().Where(o => poIds.Contains(o.Id) || o.Lines.Any(l => poLines.Contains(l.Id)))
             .Select(o => new { o.Id,o.Number,Lines=o.Lines.Select(l => new { l.Id,l.LineNumber }).ToArray() }).ToListAsync(ct))

@@ -40,22 +40,22 @@ public sealed class BulkProposalRefresh(PurchaseProposalOperations proposals)
                     var result = await proposals.ExplainRefresh(request, ct);
                     rows.Add(new(request,result.Evaluation.Outcome,Preview: result));
                 }
-                else rows.Add(new(request,"refreshed",await proposals.Refresh(request, ct)));
+                else rows.Add(new(request,BulkRefreshOutcomes.Refreshed,await proposals.Refresh(request, ct)));
             }
-            catch (UnauthorizedAccessException) { rows.Add(new(request,"denied",Message: "Access denied.")); }
-            catch (OperationBlockedException) { rows.Add(new(request,"blocked",Message: "Planning inputs changed, are incomplete, or the receiving warehouse is inactive.")); }
-            catch (KeyNotFoundException) { rows.Add(new(request,"not-found",Message: "Scope was not found.")); }
-            catch (DbUpdateConcurrencyException) { rows.Add(new(request,"conflict",Message: "Scope changed; reload before a new refresh.")); }
+            catch (UnauthorizedAccessException) { rows.Add(new(request,BulkRefreshOutcomes.Denied,Message: "Access denied.")); }
+            catch (OperationBlockedException) { rows.Add(new(request,BulkRefreshOutcomes.Blocked,Message: "Planning inputs changed, are incomplete, or the receiving warehouse is inactive.")); }
+            catch (KeyNotFoundException) { rows.Add(new(request,BulkRefreshOutcomes.NotFound,Message: "Scope was not found.")); }
+            catch (DbUpdateConcurrencyException) { rows.Add(new(request,BulkRefreshOutcomes.Conflict,Message: "Scope changed; reload before a new refresh.")); }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" or "23503" or "23514" or "40001" or "40P01" })
-            { rows.Add(new(request,"conflict",Message: "A concurrent change or database constraint rejected this scope.")); }
+            { rows.Add(new(request,BulkRefreshOutcomes.Conflict,Message: "A concurrent change or database constraint rejected this scope.")); }
             catch (PostgresException ex) when (ex.SqlState is "40001" or "40P01")
-            { rows.Add(new(request,"conflict",Message: "Concurrent changes exhausted retries; replay this scope.")); }
+            { rows.Add(new(request,BulkRefreshOutcomes.Conflict,Message: "Concurrent changes exhausted retries; replay this scope.")); }
             catch (InvalidOperationException ex) when (ex.Message == "Command UUID belongs to another request or actor.")
-            { rows.Add(new(request,"conflict",Message: "Command UUID belongs to another request or actor.")); }
+            { rows.Add(new(request,BulkRefreshOutcomes.Conflict,Message: "Command UUID belongs to another request or actor.")); }
             catch (Exception ex)
             {
-                rows.Add(new(request,"unknown",Message: "Interrupted; replay this command UUID to resolve its outcome."));
-                rows.AddRange(requests.Skip(rows.Count).Select(r => new BulkRefreshOutcome(r,"unattempted")));
+                rows.Add(new(request,BulkRefreshOutcomes.Unknown,Message: "Interrupted; replay this command UUID to resolve its outcome."));
+                rows.AddRange(requests.Skip(rows.Count).Select(r => new BulkRefreshOutcome(r,BulkRefreshOutcomes.Unattempted)));
                 throw new BulkRefreshInterruptedException(new(rows),ex);
             }
         }

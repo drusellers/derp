@@ -4,7 +4,7 @@ public sealed class ShortagePolicyTests
 {
     private static readonly DateOnly Today = new(2026, 10, 20);
     private static PlanningDemand Demand(decimal quantity, int days = 0) => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Today.AddDays(days), quantity);
-    private static PlanningSupply Supply(decimal quantity, int days = 0) => new("PO", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Today.AddDays(days), quantity);
+    private static PlanningSupply Supply(decimal quantity, int days = 0) => new(PlanningSupplyKind.PurchaseOrderLine, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Today.AddDays(days), quantity);
 
     [Test]
     public void Multiple_sales_orders_share_supply_once_in_need_date_order()
@@ -58,6 +58,26 @@ public sealed class ShortagePolicyTests
         var second = ShortagePolicy.Calculate(Today, [b, a], supply, []);
         Assert.That(first.Demand.Select(d => (d.Demand.LineId, d.Covered, d.Shortage)),
             Is.EqualTo(second.Demand.Select(d => (d.Demand.LineId, d.Covered, d.Shortage))));
+    }
+
+    [Test]
+    public void Supply_kind_ties_preserve_ordinal_name_order_not_enum_order()
+    {
+        var supply = Enum.GetValues<PlanningSupplyKind>()
+            .Select(kind => Supply(5) with { Kind = kind }).ToArray();
+        var result = ShortagePolicy.Calculate(Today, [Demand(11)], supply, []);
+        Assert.That(result.Demand.Single().Sources.Select(s => s.Kind), Is.EqualTo(new[]
+        {
+            PlanningSupplyKind.DraftPurchaseIntent, PlanningSupplyKind.OnHand, PlanningSupplyKind.PurchaseOrderLine
+        }));
+        Assert.That(result.Demand.Single().Sources.Select(s => s.Quantity), Is.EqualTo(new[] { 5m, 5m, 1m }));
+    }
+
+    [Test]
+    public void Undefined_supply_kinds_are_rejected()
+    {
+        var supply = Supply(5) with { Kind = (PlanningSupplyKind)999 };
+        Assert.Throws<ArgumentException>(() => ShortagePolicy.Calculate(Today, [], [supply], []));
     }
 
     [Test]
