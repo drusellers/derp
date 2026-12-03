@@ -15,8 +15,8 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Customer_terms_tab_saves_through_financial_settings_without_changing_other_forms()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Terms tab customer"));
-        var id = Guid.Parse(path.Split('/').Last());
+        var path = CustomerMaintenancePath(await Master("customers", null, "Terms tab customer"));
+        var id = Guid.Parse(CustomerTabPath(path).Split('/').Last());
         var code = "TAB-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         using (var definition = await Post("/settings/payment-terms", new()
         {
@@ -59,7 +59,7 @@ public sealed partial class WebWriteTests
     [TestCase("NOT-DEFINED", "5")]
     public async Task Customer_terms_tab_validation_reopens_the_tab_and_retains_inputs(string code, string limit)
     {
-        var path = CustomerTabPath(await Master("customers", null, "Terms validation customer"));
+        var path = CustomerMaintenancePath(await Master("customers", null, "Terms validation customer"));
         var form = CustomerTermsForm(await Get(path));
         using var response = await Post(InlineAddressAction(form), new()
         {
@@ -78,7 +78,7 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Customer_terms_tab_rejects_stale_settings_and_preserves_the_submitted_version()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Stale terms customer"));
+        var path = CustomerMaintenancePath(await Master("customers", null, "Stale terms customer"));
         var form = CustomerTermsForm(await Get(path));
         var version = Hidden(form, "TermsInput.Version");
         var values = new Dictionary<string, string>
@@ -94,6 +94,6 @@ public sealed partial class WebWriteTests
         Assert.That(Hidden(returned, "TermsInput.CreditLimit"), Is.EqualTo("20"));
         Assert.That(Hidden(returned, "TermsInput.Version"), Is.EqualTo(version));
         await using var ar = new ReceivablesDbContext(ModuleContexts.Options<ReceivablesDbContext>("receivables", connectionString));
-        Assert.That((await ar.FinancialSettings.SingleAsync(s => s.Id == Guid.Parse(path.Split('/').Last()))).CreditLimit, Is.EqualTo(10));
+        Assert.That((await ar.FinancialSettings.SingleAsync(s => s.Id == Guid.Parse(CustomerTabPath(path).Split('/').Last()))).CreditLimit, Is.EqualTo(10));
     }
 }

@@ -1,0 +1,10 @@
+@model OrderDocument
+@if (ViewData["EntityHistory"] is not true) { <h2>Recorded decisions</h2> }
+<p>These are retained actions, not evaluations against today's master data. Approval and posting are different actions.</p>
+<div class="table-scroll"><table>
+    <caption>Order operation history</caption><thead><tr><th>When</th><th>Action</th><th>Outcome</th><th>Actor</th><th>Reason</th></tr></thead>
+    <tbody>
+    @foreach (var entry in Model.History)
+    { <tr><td>@entry.At.ToString("u")</td><td>@entry.Operation</td><td>@entry.Outcome</td><td>@entry.Actor</td><td>@entry.Reason</td></tr> }
+    </tbody>
+</table></div>

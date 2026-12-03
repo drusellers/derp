@@ -19,7 +19,7 @@ else
         {
             <tr>
                 <td><a asp-page="./Edit" asp-route-id="@row.Id">@row.Code · @row.Name</a></td>
-                <td>@if (row.VendorId is { } vendorId) { <span>Vendor · </span><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@vendorId">@Model.VendorLabels[vendorId]</a> } else if (row.CustomerId is { } customerId) { <span>Customer · </span><a asp-page="/MasterData/Customers/Edit" asp-route-id="@customerId">@Model.CustomerLabels[customerId]</a> } else { <span>Unlinked legacy profile — assign a customer or vendor</span> }</td>
+                <td>@if (row.VendorId is { } vendorId) { <span>Vendor · </span><a asp-page="/MasterData/Vendors/Edit" asp-route-id="@vendorId">@Model.VendorLabels[vendorId]</a> } else if (row.CustomerId is { } customerId) { <span>Customer · </span><a asp-route="customer.detail" asp-route-id="@customerId">@Model.CustomerLabels[customerId]</a> } else { <span>Unlinked legacy profile — assign a customer or vendor</span> }</td>
                 <td>@(row.IsActive ? "Active profile — no delivery" : "Inactive profile")</td>
                 <td>@row.Agreement.UsageIndicator</td>
                 <td>@string.Join(", ", row.Agreement.TransactionSets)</td>

@@ -1,4 +1,4 @@
-@page "/master-data/customers/{id:guid}"
+@page "/master-data/customers/{id:guid}/edit"
 @model DERP.Web.Pages.MasterData.Customers.EditModel
 @{ ViewData["Title"] = Model.Id is null ? "New customer" : Model.Input.Name; }
 <p><a asp-page="./Index">← All customers</a></p>
@@ -35,14 +35,14 @@
     <p class="muted customer-tabs__help">Finish and save one form at a time. Switching tabs keeps unsaved entries; saving reloads the page.</p>
 }
 <section id="customer-details" data-tab-panel="details" aria-label="Customer details">
-<form method="post" asp-page="./Edit" asp-route-id="@Model.Id" class="editor customer-editor" autocomplete="off">
+<form method="post" asp-page="./Edit" asp-route-id="@Model.Id" class="editor customer-editor" autocomplete="off" data-1p-ignore="true">
     <input asp-for="Input.NewId" type="hidden" />
     <input asp-for="Input.Version" type="hidden" />
     <fieldset>
         <legend>Customer details</legend>
         <div class="customer-editor__fields">
-            <label>Customer name <input asp-for="Input.Name" autocomplete="off" required /></label>
-            <label>Customer number <input asp-for="Input.Number" autocomplete="off" aria-describedby="customer-number-help" /></label>
+            <label>Customer name <input asp-for="Input.Name" autocomplete="off" data-1p-ignore="true" required /></label>
+            <label>Customer number <input asp-for="Input.Number" autocomplete="off" data-1p-ignore="true" aria-describedby="customer-number-help" /></label>
         </div>
         <p id="customer-number-help" class="muted customer-editor__help">
             @if (Model.Id is null)
@@ -59,9 +59,9 @@
         <legend>Primary contact</legend>
         <p class="muted customer-editor__help">Optional contact details for this customer. @(Model.Id is null ? "Add postal addresses after saving the customer." : "Use the Bill-to and Ship-to tabs for postal addresses.")</p>
         <div class="customer-editor__fields">
-            <label>Contact name <input asp-for="Input.ContactName" autocomplete="off" /></label>
-            <label>Email <input asp-for="Input.Email" type="email" autocomplete="off" /></label>
-            <label>Phone <input asp-for="Input.Phone" type="tel" autocomplete="off" /></label>
+            <label>Contact name <input asp-for="Input.ContactName" autocomplete="off" data-1p-ignore="true" /></label>
+            <label>Email <input asp-for="Input.Email" type="email" autocomplete="off" data-1p-ignore="true" /></label>
+            <label>Phone <input asp-for="Input.Phone" type="tel" autocomplete="off" data-1p-ignore="true" /></label>
         </div>
     </fieldset>
     <fieldset>
@@ -100,10 +100,10 @@
     <section id="customer-terms" data-tab-panel="terms" aria-labelledby="customer-tab-terms">
         <h2>Terms and credit</h2>
         <p class="muted" id="customer-terms-help">Defaults apply to new orders. Existing order and invoice terms are retained. PREPAY means full order funding before fulfillment, not Net 0.</p>
-        <form method="post" asp-page="./Edit" asp-page-handler="Terms" asp-route-id="@Model.Id" asp-fragment="customer-terms" class="editor customer-terms-form" autocomplete="off">
+        <form method="post" asp-page="./Edit" asp-page-handler="Terms" asp-route-id="@Model.Id" asp-fragment="customer-terms" class="editor customer-terms-form" autocomplete="off" data-1p-ignore="true">
             <input asp-for="TermsInput.Version" type="hidden" />
             <label>Default payment term
-                <select asp-for="TermsInput.TermCode" autocomplete="off" aria-describedby="customer-terms-help" required>
+                <select asp-for="TermsInput.TermCode" autocomplete="off" data-1p-ignore="true" aria-describedby="customer-terms-help" required>
                     @if (!Model.Terms.Any(t => t.Code == Model.TermsInput.TermCode))
                     {
                         <option value="@Model.TermsInput.TermCode">@(string.IsNullOrWhiteSpace(Model.TermsInput.TermCode) ? "Select a payment term" : Model.TermsInput.TermCode + " · Not a defined payment term")</option>
@@ -114,7 +114,7 @@
                     }
                 </select>
             </label>
-            <label>Credit limit <input asp-for="TermsInput.CreditLimit" type="number" min="0" step="0.01" autocomplete="off" aria-describedby="customer-credit-help" required /></label>
+            <label>Credit limit <input asp-for="TermsInput.CreditLimit" type="number" min="0" step="0.01" autocomplete="off" data-1p-ignore="true" aria-describedby="customer-credit-help" required /></label>
             <p class="muted customer-tabs__help" id="customer-credit-help">The limit is credit we extend to this customer. Zero does not mean unlimited.</p>
             <div class="customer-editor__actions"><button type="submit">Save terms and credit</button></div>
         </form>

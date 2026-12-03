@@ -1,0 +1,39 @@
+@model OrderDocument
+@foreach (var fact in Model.CommercialDetails ?? []) { <p>@fact</p> }
+@if (Model.Status == "PendingApproval" && Model.SubmissionId is { } submissionId)
+{
+    <partial name="_OrderReview" model="@(new OrderReviewPanel(Model.Id, Model.Version, submissionId, Model.DocumentPage, Model.SubmittedBy, Model.SubmittedAt, Model.Checks, Attempt: Model.Attempt))" />
+}
+else if (Model.Status == "Draft")
+{
+    <p>Save changes before submitting. Submission freezes this content for explicit approval; it does not accept the order.</p>
+    <form method="post">
+        <input type="hidden" name="Input.CommandId" value="@Model.CommandIdFor("Submit")" />
+        <input type="hidden" name="Input.ExpectedVersion" value="@Model.CommandVersionFor("Submit")" />
+        <input type="hidden" name="Input.Action" value="Submit" />
+        <button type="submit">Submit for approval</button>
+    </form>
+}
+@if (Model.Status == "Rejected")
+{
+    <p>Review the recorded decision, then revise to make changes. Historical rejections may be automatic policy decisions.</p>
+    <form method="post">
+        <input type="hidden" name="Input.CommandId" value="@Model.CommandIdFor("Revise")" />
+        <input type="hidden" name="Input.ExpectedVersion" value="@Model.CommandVersionFor("Revise")" />
+        <input type="hidden" name="Input.Action" value="Revise" />
+        <button type="submit">Revise to draft</button>
+    </form>
+}
+@if (Model.Status is "Draft" or "PendingApproval" or "Rejected" or "Accepted")
+{
+    <details><summary>Cancel order</summary>
+    <p>Cancellation retains the order and its history. Existing downstream documents or stock activity may block cancellation.</p>
+    <form method="post">
+        <input type="hidden" name="Input.CommandId" value="@Model.CommandIdFor("Cancel")" />
+        <input type="hidden" name="Input.ExpectedVersion" value="@Model.CommandVersionFor("Cancel")" />
+        <input type="hidden" name="Input.Action" value="Cancel" />
+        <label>Cancellation reason <textarea name="Input.Reason" maxlength="1000" required>@(Model.Attempt?.Action == "Cancel" ? Model.Attempt.Reason : null)</textarea></label>
+        <button type="submit">Confirm cancellation</button>
+    </form>
+    </details>
+}

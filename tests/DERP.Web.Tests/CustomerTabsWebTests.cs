@@ -10,6 +10,7 @@ public sealed partial class WebWriteTests
 {
     private static string CustomerTabPath(string target) => "/master-data/customers/"
         + Regex.Match(target, @"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value;
+    private static string CustomerMaintenancePath(string target) => CustomerTabPath(target) + "/edit";
     private static string[] InlineAddressForms(string html) => Regex.Matches(html,
         """<form(?=[^>]*class="editor customer-address-form")[\s\S]*?</form>""").Select(m => m.Value).ToArray();
     private static Dictionary<string, string> InlineAddress(string id, string city = "Austin", string version = "") => new()
@@ -24,8 +25,8 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Customer_tabs_create_edit_and_deactivate_addresses_on_the_customer_page()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Tabbed customer"));
-        var customerId = Guid.Parse(path.Split('/').Last());
+        var path = CustomerMaintenancePath(await Master("customers", null, "Tabbed customer"));
+        var customerId = Guid.Parse(CustomerTabPath(path).Split('/').Last());
         var html = await Get(path);
         Assert.That(html, Does.Contain("data-tab=\"details\"").And.Contain("data-tab=\"bill-to\"").And.Contain("data-tab=\"ship-to\""));
         Assert.That(html, Does.Not.Contain(path + "/addresses"));
@@ -58,7 +59,7 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Customer_address_errors_retain_the_failed_form_without_overwriting_siblings()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Tabbed validation"));
+        var path = CustomerMaintenancePath(await Master("customers", null, "Tabbed validation"));
         var forms = InlineAddressForms(await Get(path));
         var bill = forms.Single(f => InlineAddressAction(f).Contains("shipTo=False"));
         var values = InlineAddress(Hidden(bill, "Address.Id"), "Invalid city retained");
@@ -74,7 +75,7 @@ public sealed partial class WebWriteTests
         Assert.That(failedForms.Single(f => InlineAddressAction(f).Contains("shipTo=True")), Does.Not.Contain("Invalid city retained"));
         Assert.That(returned, Does.Contain("value=\"Tabbed validation\""));
         await using var db = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString));
-        var id = Guid.Parse(path.Split('/').Last());
+        var id = Guid.Parse(CustomerTabPath(path).Split('/').Last());
         Assert.That(await db.BillTos.AnyAsync(a => a.CustomerId == id), Is.False);
         Assert.That(await db.ShipTos.AnyAsync(a => a.CustomerId == id), Is.False);
     }
@@ -82,7 +83,7 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Customer_details_save_independently_and_failed_details_keep_address_tabs()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Independent forms"));
+        var path = CustomerMaintenancePath(await Master("customers", null, "Independent forms"));
         var html = await Get(path);
         var values = new Dictionary<string, string>
         {
@@ -100,7 +101,7 @@ public sealed partial class WebWriteTests
         using var saved = await Post(path, values);
         await AssertRedirect(saved);
         await using var db = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString));
-        var id = Guid.Parse(path.Split('/').Last());
+        var id = Guid.Parse(CustomerTabPath(path).Split('/').Last());
         Assert.That((await db.Customers.SingleAsync(c => c.Id == id)).Name, Is.EqualTo("Updated independently"));
         Assert.That(await db.BillTos.AnyAsync(a => a.CustomerId == id), Is.False);
         Assert.That(await db.ShipTos.AnyAsync(a => a.CustomerId == id), Is.False);
@@ -109,8 +110,8 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Customer_inline_address_saves_reject_stale_versions_and_foreign_customer_addresses()
     {
-        var owner = CustomerTabPath(await Master("customers", null, "Address owner"));
-        var other = CustomerTabPath(await Master("customers", null, "Other customer"));
+        var owner = CustomerMaintenancePath(await Master("customers", null, "Address owner"));
+        var other = CustomerMaintenancePath(await Master("customers", null, "Other customer"));
         var initial = InlineAddressForms(await Get(owner)).Single(f => InlineAddressAction(f).Contains("shipTo=True"));
         var values = InlineAddress(Hidden(initial, "Address.Id"));
         using (var created = await Post(InlineAddressAction(initial), values)) await AssertRedirect(created);

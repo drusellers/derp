@@ -42,6 +42,7 @@
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
+    <ProjectReference Include="../../platform/DERP.UI/DERP.UI.csproj" />
     <ProjectReference Include="..\..\configuration-data\DERP.FunctionalDesign\DERP.FunctionalDesign.csproj" />
     <ProjectReference Include="../../configuration-data/DERP.Onboarding/DERP.Onboarding.csproj" />
   </ItemGroup>

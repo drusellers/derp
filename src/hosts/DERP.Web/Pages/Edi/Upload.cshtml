@@ -21,7 +21,7 @@
 {
     <section aria-labelledby="sales-preview">
         <h2 id="sales-preview">Review draft sales order</h2>
-        <dl><dt>Customer</dt><dd><a asp-page="/MasterData/Customers/Edit" asp-route-id="@preview.CustomerId">@preview.CustomerLabel</a></dd>
+        <dl><dt>Customer</dt><dd><a asp-route="customer.detail" asp-route-id="@preview.CustomerId">@preview.CustomerLabel</a></dd>
             <dt>Customer PO</dt><dd>@preview.Order.PurchaseOrderNumber</dd><dt>Order date</dt><dd>@preview.Order.Date</dd></dl>
         <table><caption>Incoming agreed quantities and unit prices — no rounding or unit conversion</caption>
             <thead><tr><th>PO line</th><th>Item</th><th>Quantity</th><th>Unit</th><th>Unit price</th></tr></thead>

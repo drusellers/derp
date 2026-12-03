@@ -19,7 +19,7 @@
     <tbody>
     @foreach (var row in Model.Rows)
     {
-        <tr><td><a asp-page="./Edit" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Name</td><td>@(row.IsActive is null ? "—" : row.IsActive.Value ? "Active" : "Inactive")</td></tr>
+        <tr><td><a asp-route="customer.detail" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Name</td><td>@(row.IsActive is null ? "—" : row.IsActive.Value ? "Active" : "Inactive")</td></tr>
     }
     </tbody>
 </table></div>

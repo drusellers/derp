@@ -1,0 +1,29 @@
+@using Microsoft.AspNetCore.Http
+@using DERP.Web.Diagnostics
+@using DERP.Web.UiComposition
+@{
+    var available = Context.GetEndpoint()?.Metadata.GetMetadata<ScreenAttribute>() is not null;
+}
+<div class="diagnostic-toggles" role="group" aria-label="Screen diagnostics">
+    @foreach (var mode in new[] { "debug", "grid" })
+    {
+        var active = available && (mode == "debug"
+            ? Context.Features.Get<DiagnosticCapture>() is not null
+            : Context.Features.Get<CompositionGrid>() is not null);
+        <form method="get" class="diagnostic-toggle-form" autocomplete="off">
+            @foreach (var parameter in Context.Request.Query)
+            {
+                if (string.Equals(parameter.Key, mode, StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (var value in parameter.Value)
+                {
+                    <input type="hidden" name="@parameter.Key" value="@value" />
+                }
+            }
+            <button type="submit" name="@(active ? null : mode)" value="" disabled="@(!available)"
+                    aria-pressed="@(active ? "true" : "false")"
+                    title="@(available ? (mode == "debug" ? "Toggle request trace inspector" : "Toggle screen, region and widget outlines") : "Available on screens with Screen metadata")">
+                @(mode == "debug" ? "Trace" : "Grid")
+            </button>
+        </form>
+    }
+</div>

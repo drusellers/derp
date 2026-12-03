@@ -28,6 +28,7 @@ Initial EF Core migrations and snapshots for all implemented persistent modules 
 | --- | --- | --- |
 | SystemDbContext | system | none (database extensions and migration history only) |
 | ConfigurationDbContext | configuration | configuration_entries |
+| UiDbContext | ui | screen_layouts, widget_placements, role_layout_overrides (technical presentation metadata) |
 | LlmDbContext | llm | catalog_providers, catalog_models, catalog_state, approved_models, profiles, profile_entries, environment_defaults |
 | IamDbContext | IAM | users, identities |
 | CustomersDbContext | customers | customers, ship_tos, bill_tos |

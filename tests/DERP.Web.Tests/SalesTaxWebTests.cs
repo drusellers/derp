@@ -108,7 +108,7 @@ public sealed partial class WebWriteTests
             var invoice = await OrderAction(sale, "PrepareInvoice");
             var invoiceHtml = await Get(invoice);
             Assert.That(invoiceHtml, Does.Contain("49.50"));
-            Assert.That(invoiceHtml, Does.Contain($"href=\"{customerPath}\""));
+            Assert.That(invoiceHtml, Does.Contain($"href=\"{CustomerTabPath(customerPath)}\""));
             Assert.That(invoiceHtml, Does.Contain("Line 1"));
             Assert.That(invoiceHtml, Does.Contain("Shipping"));
             Assert.That(invoiceHtml, Does.Not.Contain("Source component "));

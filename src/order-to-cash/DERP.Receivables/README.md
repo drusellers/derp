@@ -15,6 +15,12 @@ Customer subledger in PostgreSQL schema `receivables`:
 
 Invoices and receipts have independent sequence-generated public numbers. Their caller-provided UUIDs support workflow retries. Customers, items, orders/order lines and journals are referenced through real cross-schema FKs; key-only mappings do not own those tables. Apply the master, GL and Sales migrations first.
 
+## Customer terms read
+
+`CustomerTermsInquiry.Get(customerId)` is a resource-authorized, no-tracking inquiry for a resolved customer. It independently requires `ReadCustomerFinancialSettings` and returns only that customer's selected term and limit in one joined read, not the entire payment-term catalog or current credit availability. Existing migration triggers seed PREPAY / zero on customer creation; the inquiry does not write defaults or require posting-account setup. Missing legacy settings use the existing new-order fallback. Missing required term data fails closed.
+
+The Web host's `receivables.customer-terms` widget contributes this information to customer detail through an `ICustomerContext` capability. Its registration and compiled partial live with the Receivables UI adapter, without an ASP.NET dependency in this module or an AR dependency in the customer controller/view. See [composable UI](../../../docs/composable-ui.md).
+
 ## Accounting meaning
 
 The posted invoice **is** the receivable; there is no additional receivable record. A posted receipt is a customer credit, even before application. Settlement state and open amounts are derived from applications rather than stored as mutable balances or a Paid status.

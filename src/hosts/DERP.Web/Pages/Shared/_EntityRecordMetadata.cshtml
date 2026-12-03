@@ -1,0 +1,7 @@
+@model EntityRecordMetadata
+<entity-section key="record-information" title="Record information" kind="FieldGroup">
+    <dl>
+        <dt>Created</dt><dd>@(Model.CreatedAt == default ? "Not recorded" : Model.CreatedAt.ToString("MMM d, yyyy"))</dd>
+        <dt>Last modified</dt><dd>@(Model.ModifiedAt?.ToString("MMM d, yyyy") ?? "Not modified")</dd>
+    </dl>
+</entity-section>

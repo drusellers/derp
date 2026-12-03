@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
+                  AND table_schema IN ('ui', 'system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -100,6 +100,7 @@ public sealed class MigrationPostgresTests
                 "payables.financial_settings", "payables.order_terms", "payables.order_funding",
                 "llm.__EFMigrationsHistory", "llm.catalog_providers", "llm.catalog_models", "llm.catalog_state", "llm.approved_models", "llm.profiles", "llm.profile_entries", "llm.environment_defaults",
                 "system.__EFMigrationsHistory",
+                "ui.screen_layouts", "ui.widget_placements", "ui.role_layout_overrides", "ui.__EFMigrationsHistory",
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",
                 "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
                 "customers.customers", "customers.ship_tos", "customers.bill_tos", "customers.__EFMigrationsHistory",

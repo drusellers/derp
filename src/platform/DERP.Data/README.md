@@ -1,5 +1,14 @@
 # DERP.Data
 
+## Opt-in EF command diagnostics
+
+All `DerpDbContext` subclasses centrally install `DerpCommandInterceptor.Instance` in OnConfiguring, including explicitly constructed transaction/session contexts. Do not register another copy. Observation is otherwise dormant: a trusted host/tool explicitly opens `using var capture = DbRequestDiagnostics.Begin()`. It can read `capture.Snapshot()` and listen to ActivitySource `DERP.Data` / `db.command`. No Web/UI dependency or external telemetry server is required.
+
+Scopes track sync/async reader, scalar and nonquery execution attempts, execution durations, failures/cancellation and potential repeated SQL templates. There is no SQL/parameter/error-text retention; template IDs are process-keyed HMACs, not public hashes of sensitive literals. Matching templates can use different parameters and are only *potential* repeats. Observation never deduplicates or changes business queries.
+
+Bounds are 256 active records/fingerprints and 65,536 SQL characters for hashing; exhaustion marks details truncated, not business failure. Dispose scopes lexically; inherited async work cannot keep writing to a disposed capture. Connection/transaction operations, raw Npgsql and reader streaming are outside this interceptor's coverage. Hosts own access control and request association; the Web host enables observation only for its authorized local debug captures.
+
+
 Common EF Core data foundation for DERP modules.
 
 ## Purpose

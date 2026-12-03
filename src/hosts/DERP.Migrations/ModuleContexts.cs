@@ -1,4 +1,5 @@
 using DERP.EdiIntegration;
+using DERP.UI;
 using DERP.Configuration;
 using DERP.Llm;
 using DERP.FunctionalDesign;
@@ -38,6 +39,7 @@ public static class ModuleContexts
     [
         new SystemDbContext(Options<SystemDbContext>(SystemDbContext.Schema, connectionString)),
         new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
+        new UiDbContext(Options<UiDbContext>(UiDbContext.Schema, connectionString)),
         new LlmDbContext(Options<LlmDbContext>(LlmDbContext.Schema, connectionString)),
         new IamDbContext(Options<IamDbContext>(IamDataDefaults.Schema, connectionString)),
         new DERP.PaymentTerms.PaymentTermsDbContext(Options<DERP.PaymentTerms.PaymentTermsDbContext>(DERP.PaymentTerms.PaymentTermsDbContext.Schema, connectionString)),
@@ -56,6 +58,11 @@ public static class ModuleContexts
         new FunctionalDesignDbContext(Options<FunctionalDesignDbContext>(FunctionalDesignDbContext.Schema, connectionString)),
         new OnboardingDbContext(Options<OnboardingDbContext>(OnboardingDbContext.Schema, connectionString)),
     ];
+}
+
+public sealed class UiContextFactory : IDesignTimeDbContextFactory<UiDbContext>
+{
+    public UiDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<UiDbContext>(UiDbContext.Schema));
 }
 
 public sealed class PaymentTermsContextFactory : IDesignTimeDbContextFactory<DERP.PaymentTerms.PaymentTermsDbContext>

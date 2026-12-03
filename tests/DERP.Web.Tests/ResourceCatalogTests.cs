@@ -113,6 +113,7 @@ public sealed class ResourceCatalogTests
         Add<DERP.EdiIntegration.EdiDbContext>(o => new(o));
         Add<DERP.IAM.IamDbContext>(o => new(o));
         Add<DERP.Onboarding.OnboardingDbContext>(o => new(o));
+        Add<DERP.UI.UiDbContext>(o => new(o));
         var owners = ResourceCatalogDefinitions.StorageOwners;
         var exclusions = ResourceCatalogDefinitions.StorageExclusions;
         var ids = ResourceCatalogDefinitions.Resources.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);

@@ -1,0 +1,6 @@
+@model OrderDocument
+@if (Model.Related is { Count: > 0 })
+{
+    <h2>Related documents</h2>
+    @foreach (var link in Model.Related) { <p><a asp-page="@link.Page" asp-route-id="@link.Id">@link.Label</a></p> }
+}

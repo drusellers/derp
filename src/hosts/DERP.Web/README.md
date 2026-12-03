@@ -13,7 +13,11 @@ ASP.NET Core host for DERP's Razor Pages UI, additive MVC customer detail pilot 
 
 ## Customer detail and local screen inspector
 
-The customer editor links to read-only `/master-data/customers/{id}/detail` (named route `customer.detail`, stable screen key `sales.customers.detail`). Existing customer maintenance stays on Razor Pages. Start with `DERP_UI_DIAGNOSTICS=true mise run web` and open the detail URL with bare `?debug` to inspect the completed request. This additionally requires Development, direct loopback Host/peer and a short-lived protected local session. Production and disabled hosts never expose traces. The query flag and `web-dev` label are not authentication. See [composable UI foundation](../../../docs/composable-ui.md) for bounds, security, API and remaining phases.
+The main customer record is the composed read-only `/master-data/customers/{id}` (named route `customer.detail`, stable screen key `sales.customers.detail`); `/detail` remains an alias. **Edit customer** opens `/{id}/edit`, new records use `/master-data/customers/new`, and the layout editor is `/{id}/layout` with the old `/detail/layout` alias retained. Customer creation/saves stay in explicit maintenance for related setup; record navigation opens the main view. The detail page uses a code-defined `main` region and capability-based `sales.customer-details` widget: applicability/authorization and typed model preparation happen before Razor, with no repeat customer query. Receivables also contributes `receivables.customer-terms`, showing AR-owned payment terms and credit through a separately authorized joined read, without changes to the customer controller/view. The inspector traces each widget's composition, loading and region/widget rendering, plus EF commands and read-cache hits/misses. It explains included/excluded contributions, selected code/saved global layout, revision and payload-cache state. Owner registration provides code-defined UI availability (`AddReceivablesScreenWidgets(enabled: false)` hides AR contributions, not business commands); unknown capabilities fail closed. AR reads use a request-only, every-call-authorized cache. Zero layout records uses code defaults after schema migration. Phase 4 adds optional saved global layouts through authorized, antiforgery/concurrency-protected `/api/ui/layouts/{id}` operations; the first Phase 5 slice assigns saved layouts to the public Work as roles through `/api/ui/screens/{screenKey}/roles/{roleKey}/layout`, with role → global → code precedence. This grants no permissions. The picker preserves the current local screen/query rather than opening Open Work; JavaScript also preserves the fragment. Sales can contribute `sales.customer-open-orders`, and Accounting can use the existing terms/credit widget through saved role layouts. Customer detail now links to **Edit role layout**, a native Razor editor for add/remove/hide, reorder, grid sizing and typed options. Save atomically creates a role copy; reset inherits global/code defaults. It works without JavaScript and never mutates shared templates. Private personal assignments remain deferred. `DERP.UI` owns JSONB persistence; code owns regions, widget implementations and typed options. Revision probes keep bounded metadata caches current across hosts without caching business data or permission decisions. Existing customer maintenance stays on Razor Pages. Start with `DERP_UI_DIAGNOSTICS=true mise run web` and open the detail URL with bare `?debug` to inspect the completed request. Use `?grid` for labeled screen/region/widget outlines without collecting a trace, or `?grid&debug` for both; the same local access gate applies. When that gate is open, top-bar **Trace** and **Grid** buttons toggle these independently with native GET navigation, preserving filters and fragments. They show active state and are disabled on pages without Screen metadata. This additionally requires Development, direct loopback Host/peer and a short-lived protected local session. Production and disabled hosts never expose traces. The query flag and `web-dev` label are not authentication. See [composable UI foundation](../../../docs/composable-ui.md) for bounds, security, API and remaining phases.
+
+## Entity screen anatomy pilot
+
+Customer detail and its role layout editor use the Master/Editor anatomy: controlled breadcrumbs/identity, actions, optional summary, native view navigation, primary content and supporting aside. Semantic sections group fields/related collections without owning queries. Main/Aside/Summary placement choices reuse existing storage. Sales independently contributes the customer Orders tab; only the selected view is composed. Overview retains role layouts; Orders is fixed code composition for now. `/sales/orders/{id}` proves the full-width Transaction template without sacrificing its line grid or command forms. Vendors/items/warehouses have not been converted. See [UI design](../../../docs/ui-design.md#entity-screen-anatomy).
 
 ## Module documentation
 
@@ -57,6 +61,13 @@ people's records, not the operator's saved browser profile. Contact email/phone 
 types for validation and mobile keyboards. Do not use personal-profile autofill tokens on ERP codes,
 account names, amounts or business dates; future operator-profile/login forms should use appropriate
 semantic tokens instead. Browser autocomplete is a hint, not a security or validation boundary.
+Password managers can ignore `autocomplete="off"` and mistake business contact, address or account fields
+for the operator's identity or credentials. When adding business maintenance forms, also add
+`data-1p-ignore="true"` to the form and each editable input, select and textarea; a form-level marker alone
+is not a substitute for field-level markers. Keep `autocomplete="off"` and semantic input types as well.
+Do not apply these opt-outs to real login or operator-profile forms. Follow the customer editor and
+`Pages/Shared/_CustomerAddressEditor.cshtml` examples, and add regression coverage in
+`tests/DERP.Web.Tests/FormAutocompleteTests.cs` for new form families.
 Process commands carry stable caller UUIDs across submission retries; successful writes redirect.
 Source journals cannot be modified through the manual journal editor.
 
@@ -68,8 +79,10 @@ finance landing page do not require GL tables.
 
 Open Work sits directly after Overview. Sales is the default; a valid explicit role query overrides
 the saved browser choice. The antiforgery-protected header form saves a one-year HttpOnly,
-SameSite=Lax preference cookie (Secure on HTTPS), then redirects to Open Work. JavaScript submits on
-change; the native Open work button works without JavaScript. Invalid explicit role/page values
+SameSite=Lax preference cookie (Secure on HTTPS), then returns to the same validated local screen/query.
+On Open Work it also updates the explicit role query. JavaScript submits on change and preserves the
+fragment; the native Apply role button works without JavaScript. The form never submits document
+fields, but reloading can discard unsaved edits (stated in its help). Invalid explicit role/page values
 return 400; invalid saved preferences fall back to Sales. No navigation is hidden.
 
 Queues split responsibility: Sales completes drafts/rejections; Purchasing reviews proposals, orders,

@@ -1,0 +1,42 @@
+@model OrderDocument
+<entity-screen template="Transaction">
+    <entity-breadcrumb><ol><li>Sales</li><li><a asp-page="./Index">Orders</a></li><li aria-current="page">@Model.Number</li></ol></entity-breadcrumb>
+    <entity-identity title="@("Sales order " + Model.Number)" identifier="@Model.Number" kind="Sales order" status="@Model.LifecycleLabel" />
+    <entity-actions>
+        @if (Model.Status == "Draft") { <a asp-page="./Edit" asp-route-id="@Model.Id">Edit draft header and lines</a> }
+        <a href="#sales-order-actions">Review order actions</a>
+        <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Continue the full process →</a>
+        <a href="#sales-order-history">Recorded decisions</a>
+    </entity-actions>
+    <entity-summary><dl>
+        <div><dt>Order date</dt><dd>@Model.Date.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>Lines</dt><dd>@Model.Lines.Count</dd></div>
+        <div><dt>Order total</dt><dd>@Model.Total.ToString("N2")</dd></div>
+    </dl></entity-summary>
+    <entity-tabs><a href="#sales-order-document" aria-current="page">Document</a></entity-tabs>
+    <entity-view>
+        <section data-region-key="main" id="sales-order-document">
+            <entity-section key="order-header" title="Header information" kind="FieldGroup">
+                <dl>
+                    <dt>Customer</dt><dd><a asp-route="customer.detail" asp-route-id="@Model.PartnerId">@Model.Partner</a></dd>
+                    <dt>Customer PO reference</dt><dd>@(Model.CustomerReference ?? "Not provided")</dd>
+                    <dt>Lifecycle</dt><dd>@Model.LifecycleLabel</dd>
+                </dl>
+            </entity-section>
+            <entity-section key="order-lines" title="Transaction lines" kind="RelatedCollection">
+                <partial name="_OrderDocumentLines" model="Model" />
+            </entity-section>
+            <div id="sales-order-actions">
+                <entity-section key="order-actions" title="Business actions" kind="FieldGroup">
+                    <partial name="_OrderDocumentActions" model="Model" />
+                </entity-section>
+            </div>
+            <partial name="_OrderDocumentRelated" model="Model" />
+            <div id="sales-order-history">
+                <entity-section key="operation-history" title="Recorded decisions" kind="Timeline">
+                    <partial name="_OrderDocumentHistory" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["EntityHistory"] = true })" />
+                </entity-section>
+            </div>
+        </section>
+    </entity-view>
+</entity-screen>

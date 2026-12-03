@@ -1,0 +1,31 @@
+@model DERP.Sales.CustomerOpenOrdersSummary
+<entity-section key="open-orders" title="Open orders" kind="RelatedCollection">
+<p>Sales orders excluding closed and cancelled orders. This is not an unshipped quantity or unpaid balance.</p>
+@if (Model.Orders.Count == 0)
+{
+    <p>No open sales orders for this customer.</p>
+}
+else
+{
+    <div class="table-scroll">
+        <table>
+            <caption>Latest open sales orders</caption>
+            <thead><tr><th>Order</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var order in Model.Orders)
+            {
+                <tr>
+                    <td><a asp-page="/Sales/Orders/Details" asp-route-id="@order.Id">@order.Number</a></td>
+                    <td>@order.Date.ToString("yyyy-MM-dd")</td>
+                    <td>@order.Status</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.HasMore)
+    {
+        <p>Showing the latest @DERP.Sales.CustomerOpenOrdersInquiry.Limit open orders.</p>
+    }
+}
+</entity-section>

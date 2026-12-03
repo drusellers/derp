@@ -24,6 +24,21 @@ main > p, main > h1 + p { max-inline-size: var(--content-reading); }
 .workspace-role-form button { font-size: var(--text-sm); }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .theme-toggle { font-size: var(--text-sm); }
+.diagnostic-toggles { display: inline-flex; align-items: center; gap: var(--space-1); }
+.diagnostic-toggle-form { display: inline-flex; margin: 0; }
+.diagnostic-toggles button {
+    min-block-size: 2rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-on-surface-1);
+    font-size: var(--text-sm);
+}
+.diagnostic-toggles button:hover:not(:disabled) { background: var(--surface-2); color: var(--text-on-surface-2); }
+.diagnostic-toggles button[aria-pressed="true"] { border-color: var(--feedback-info-accent); background: var(--feedback-info-soft-bg); color: var(--feedback-info-accent); }
+.diagnostic-toggles button:disabled { background: var(--surface-2); color: var(--text-secondary); }
+.diagnostic-toggles button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .app-shell { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 5fr); min-block-size: calc(100dvh - 4rem); }
 .app-sidebar { position: sticky; inset-block-start: 0; align-self: start; max-block-size: calc(100dvh - 4rem); overflow-y: auto; padding: var(--space-6) var(--space-3); border-inline-end: 1px solid var(--border-default); background: var(--surface-1); color: var(--text-on-surface-1); }
 .workspace { min-inline-size: 0; display: flex; flex-direction: column; }
@@ -531,4 +546,22 @@ summary { cursor: pointer; font-weight: 600; padding-block: var(--space-2); }
     main { padding: 0; }
     .table-scroll { overflow: visible; }
     .process-drawer { margin: 0 0 var(--space-6); box-shadow: none; }
+}
+
+/* Native role-layout editing: keyboard/native forms first, scoped to this screen. */
+.layout-editor { display: grid; gap: var(--space-4); min-width: 0; }
+.layout-editor-add, .layout-editor-row, .layout-editor-reset { min-width: 0; padding: var(--space-4); border: 1px solid var(--border-default); }
+.layout-editor-row legend { font-weight: 600; overflow-wrap: anywhere; max-width: 100%; }
+.layout-editor-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
+.layout-editor-fields label { display: grid; gap: var(--space-1); min-width: 0; }
+.layout-editor :is(input, select) { max-width: 100%; min-width: 0; }
+.layout-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block: var(--space-3); }
+.layout-editor-reset { margin-block-start: var(--space-6); }
+
+/* Saved screen geometry is scoped to widget containers, never static Razor content. */
+.screen-region-widgets { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
+.screen-region-widgets > section { min-width: 0; }
+@media (max-width: 40rem) {
+  .screen-region-widgets { grid-template-columns: minmax(0, 1fr); }
+  .screen-region-widgets > section { grid-column: 1 / -1 !important; grid-row: auto !important; }
 }

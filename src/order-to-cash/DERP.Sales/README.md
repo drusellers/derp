@@ -1,5 +1,7 @@
 # DERP.Sales
 
+`CustomerOpenOrdersInquiry` is a read-only, no-tracking customer-scoped summary requiring `ReadCustomerSalesOrders` on the customer UUID. It returns number/date/status for the latest 20 non-Closed/non-Cancelled orders (plus a more-results flag), including draft/rejected/pending approval. This is neither an outstanding-fulfillment nor unpaid-balance inquiry, and it creates no records. The Web Sales widget owns presentation and request-read reuse; role choice never grants this permission.
+
 > Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
 > Focused document/editor/approval pages supplement the retained single-page process workspaces.
 > See [order documents and approval](../../../docs/order-approvals.md) for commands, concurrency and deployment notes.

@@ -12,12 +12,15 @@
     const milliseconds = value => value > 0 && value < 0.001 ? '<0.001 ms' : number(value) + ' ms';
     const labels = {
         'screen.execute': 'Screen execute', 'screen.resolve': 'Screen resolve',
-        'context.resolve': 'Context resolve', 'db.customer.get': 'Customer.Get', 'screen.render': 'Razor render'
+        'context.resolve': 'Context resolve', 'db.customer.get': 'Customer.Get', 'screen.render': 'Razor render',
+        'screen.compose': 'Screen compose', 'widget.discover': 'Widget discover', 'widget.authorize': 'Widget authorize',
+        'widget.load': 'Widget load', 'region.render': 'Region render', 'widget.render': 'Widget render',
+        'layout.resolve': 'Layout resolve', 'db.command': 'EF command', 'data.read': 'Data read'
     };
     function kind(span, rootId) {
         if (span.status === 'Error') return 'error';
         if (span.spanId === rootId) return 'request';
-        return span.name.startsWith('db.') ? 'data' : 'screen';
+        return span.name.startsWith('db.') || span.name === 'data.read' ? 'data' : 'screen';
     }
     function timeline(trace) {
         const spans = trace.spans;
@@ -70,6 +73,18 @@
         throw new Error('Trace is still pending. Reload with ?debug to try again.');
     }
 
+    function metrics(trace) {
+        const sql = trace.sql;
+        const reads = trace.dataReads;
+        const parts = sql
+            ? [sql.commandCount + ' EF commands', milliseconds(sql.durationMs) + ' EF execute', sql.potentialDuplicates + ' potential repeats']
+            : ['EF commands not collected'];
+        if (sql?.truncated || sql?.incompleteCount) parts.push('SQL detail incomplete');
+        if (reads) parts.push(reads.hits + ' read cache hit' + (reads.hits === 1 ? '' : 's'), reads.misses + ' miss' + (reads.misses === 1 ? '' : 'es'));
+        if (reads?.capacityExceeded) parts.push('Read cache capacity reached');
+        return parts.join(' · ');
+    }
+
     function render(shell, trace, document) {
         const find = selector => shell.querySelector(selector);
         const make = (tag, className, text) => {
@@ -86,6 +101,26 @@
         find('[data-diagnostic-status]').textContent = trace.truncated ? 'Completed trace · span limit reached' : 'Completed trace';
         find('[data-diagnostic-summary]').textContent = trace.screenKey + ' · ' + rows.length + ' spans';
         find('[data-diagnostic-trace-id]').textContent = trace.traceId;
+        find('[data-diagnostic-metrics]').textContent = metrics(trace);
+        find('[data-diagnostic-composition]').hidden = false;
+        find('[data-diagnostic-layout]').textContent = (trace.layoutKey ? 'Layout · ' + trace.layoutKey : 'Layout not recorded')
+            + (trace.tabKey ? ' · View ' + trace.tabKey : '')
+            + (trace.workspaceRole ? ' · Work as ' + trace.workspaceRole : '')
+            + (trace.layoutSource ? ' · Source ' + trace.layoutSource : '')
+            + (trace.layoutVersion ? ' · Revision ' + trace.layoutVersion : '')
+            + (trace.layoutKey?.startsWith('database.') ? ' · Payload cache ' + (trace.layoutCacheHit === true ? 'hit' : trace.layoutCacheHit === false ? 'miss' : 'not recorded') : '')
+            + (trace.decisionsTruncated ? ' · Decision details limited' : '');
+        const decisions = find('[data-diagnostic-decisions]');
+        decisions.replaceChildren();
+        for (const decision of trace.decisions || []) {
+            const item = make('li', 'diagnostics-decision');
+            item.dataset.code = decision.code;
+            item.append(make('strong', '', decision.code), make('code', '', decision.widgetKey),
+                make('span', '', '#' + decision.placementIndex + ' · Region ' + decision.regionKey + ' · Module ' + decision.moduleKey
+                    + (decision.featureKey ? ' · Feature ' + decision.featureKey : '')));
+            decisions.append(item);
+        }
+        if (!trace.decisions?.length) decisions.append(make('li', '', 'No composition decisions recorded.'));
         find('[data-diagnostic-waterfall]').hidden = false;
         const axis = find('[data-diagnostic-axis]');
         const grid = find('[data-diagnostic-grid]');
@@ -110,7 +145,9 @@
             const row = make('button', 'diagnostics-row');
             row.type = 'button';
             row.dataset.kind = kind(span, trace.rootSpanId);
-            const name = labels[span.name] || span.name;
+            const operationName = labels[span.name] || span.name;
+            const identity = span.tags?.['widget.key'] || span.tags?.['region.key'] || span.tags?.['data.query.key'];
+            const name = identity ? operationName + ' · ' + identity : operationName;
             row.title = span.name + ' · start +' + milliseconds(span.offset) + ' · duration ' + milliseconds(span.durationMs) + ' · status ' + span.status;
             row.setAttribute('aria-label', name + ', start +' + milliseconds(span.offset) + ', duration ' + milliseconds(span.durationMs) + (span.status === 'Error' ? ', error' : '') + '. Inspect span');
             row.setAttribute('aria-expanded', 'false');
@@ -149,6 +186,10 @@
         copy.hidden = false;
         copy.onclick = async () => {
             const text = ['Screen: ' + trace.screenKey, 'Trace ID: ' + trace.traceId, 'Server: ' + total,
+                metrics(trace), 'Layout: ' + (trace.layoutKey || 'not recorded'),
+                ...(trace.workspaceRole ? ['Work as: ' + trace.workspaceRole] : []),
+                ...(trace.layoutSource ? ['Layout source: ' + trace.layoutSource] : []),
+                ...(trace.decisions || []).map(d => '#' + d.placementIndex + ' ' + d.widgetKey + ' → ' + d.regionKey + ': ' + d.code),
                 ...rows.map(s => '  '.repeat(s.depth) + s.name + ' · +' + milliseconds(s.offset) + ' · ' + milliseconds(s.durationMs))].join('\n');
             try {
                 await document.defaultView.navigator.clipboard.writeText(text);
@@ -180,7 +221,7 @@
             window.removeEventListener('pagehide', stop);
         }
     }
-    if (typeof module !== 'undefined') module.exports = { timeline, waterfall, poll, render };
+    if (typeof module !== 'undefined') module.exports = { timeline, waterfall, poll, render, metrics };
     if (typeof document !== 'undefined') {
         const start = () => {
             const shell = document.getElementById('derp-diagnostics');

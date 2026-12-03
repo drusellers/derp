@@ -9,7 +9,8 @@ namespace DERP.Web.Controllers;
 
 public sealed class CustomersController(CustomersDbContext db, IOperationAuthorizer authorizer) : Controller
 {
-    [HttpGet("/master-data/customers/{id:guid}/detail", Name = "customer.detail")]
+    [HttpGet("/master-data/customers/{id:guid}", Name = "customer.detail")]
+    [HttpGet("/master-data/customers/{id:guid}/detail")] // Existing bookmarks remain an alias of the same screen.
     [Screen(ScreenKeys.CustomerDetail)]
     public async Task<IActionResult> Detail(Guid id, CancellationToken ct)
     {

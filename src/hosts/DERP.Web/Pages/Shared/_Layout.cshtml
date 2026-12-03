@@ -1,3 +1,4 @@
+@inject DERP.Web.Diagnostics.DiagnosticAccess DiagnosticAccess
 <!DOCTYPE html>
 <html lang="en" data-density="compact">
 <head>
@@ -8,10 +9,15 @@
     <script src="~/js/theme.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/entity-screen.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/roles.css" asp-append-version="true" />
     @if (Context.Features.Get<DERP.Web.Diagnostics.DiagnosticCapture>() is not null)
     {
         <link rel="stylesheet" href="~/css/diagnostics.css" asp-append-version="true" />
+    }
+    @if (Context.Features.Get<DERP.Web.Diagnostics.CompositionGrid>() is not null)
+    {
+        <link rel="stylesheet" href="~/css/composition-grid.css" asp-append-version="true" />
     }
 </head>
 <body>
@@ -20,6 +26,7 @@
     <a class="brand" asp-page="/Index">DERP <span>Learning ERP</span></a>
     <div class="header-tools">
         <form method="post" asp-page="/OpenWork" asp-page-handler="SelectRole" id="workspace-role-form" class="workspace-role-form" autocomplete="off">
+            <input type="hidden" name="returnUrl" value="@(ViewData["WorkspaceReturnUrl"] as string ?? Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request))" data-canonical-return-url="@(ViewData["WorkspaceReturnUrl"] is string ? "true" : null)" />
             <label for="workspace-role">Work as</label>
             <select id="workspace-role" name="workspaceRole" autocomplete="off" aria-describedby="workspace-role-help">
                 @foreach (var role in DERP.Abstractions.ErpRoles.All)
@@ -27,9 +34,13 @@
                     <option value="@role.Id" selected="@(role.Id == DERP.Web.Processes.WorkspaceRole.Resolve(Context.Request).Id)">@role.Name</option>
                 }
             </select>
-            <button type="submit">Open work</button>
-            <span id="workspace-role-help" class="sr-only">Changes the workspace view, not permissions. Opens Open Work.</span>
+            <button type="submit">Apply role</button>
+            <span id="workspace-role-help" class="sr-only">Changes this view, not permissions. Reloads this screen; unsaved edits may be lost.</span>
         </form>
+        @if (DiagnosticAccess.Allowed(Context))
+        {
+            <partial name="/Pages/Shared/_DiagnosticToggles.cshtml" />
+        }
         <span class="environment-label">Dev/test workspace</span>
         <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false" hidden>Dark mode</button>
     </div>
@@ -49,7 +60,17 @@
             {
                 <partial name="_ProcessDrawer" model="process" />
             }
-            @RenderBody()
+            @if (Context.Features.Get<DERP.Web.Diagnostics.CompositionGrid>() is { } grid)
+            {
+                <div class="composition-grid-screen" data-screen-grid="@grid.ScreenKey">
+                    <span class="composition-grid-label">Screen · @grid.ScreenKey</span>
+                    @RenderBody()
+                </div>
+            }
+            else
+            {
+                @RenderBody()
+            }
             @if (Model is DERP.Web.Pages.WritePageModel writePage && writePage.BlockedDecision is { } decision)
             {
                 <details open class="blocked-operation"><summary>Blocked operation · @decision.GraphId v@decision.DefinitionVersion · @decision.Outcome</summary>

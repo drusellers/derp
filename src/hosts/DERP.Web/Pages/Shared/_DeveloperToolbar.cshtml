@@ -10,6 +10,7 @@
             <p data-diagnostic-summary></p>
             <p role="status" data-diagnostic-status>Waiting for the completed request trace…</p>
         </div>
+        <p class="diagnostics-metrics" data-diagnostic-metrics></p>
         <div data-diagnostic-waterfall hidden>
             <div class="diagnostics-legend" aria-label="Span categories">
                 <span data-kind="request">Request</span>
@@ -35,12 +36,17 @@
                 <dl data-diagnostic-detail-values></dl>
             </section>
         </div>
+        <section class="diagnostics-composition" data-diagnostic-composition hidden aria-labelledby="derp-diagnostic-composition-heading">
+            <h3 id="derp-diagnostic-composition-heading">Composition decisions</h3>
+            <p data-diagnostic-layout></p>
+            <ul class="diagnostics-decisions" data-diagnostic-decisions></ul>
+        </section>
         <div class="diagnostics-footer">
             <span>Trace ID: <code data-diagnostic-trace-id>@Model.TraceId</code></span>
             <button type="button" class="diagnostics-copy" data-diagnostic-copy hidden>Copy summary</button>
         </div>
         <p class="diagnostics-copy-status" role="status" data-diagnostic-copy-status></p>
-        <p class="diagnostics-note">Composition, widgets and SQL query counts are not measured in this slice.</p>
+        <p class="diagnostics-note">EF totals cover observed screen-scope command execution, not raw Npgsql, connection/transaction time or result streaming. Matching fingerprints indicate potential repeated SQL templates, not necessarily identical reads.</p>
         <noscript>Enable JavaScript to retrieve the completed trace.</noscript>
     </div>
 </details>

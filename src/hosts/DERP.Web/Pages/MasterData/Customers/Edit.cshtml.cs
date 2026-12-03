@@ -92,7 +92,7 @@ public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations a
         if (ModelState.IsValid && await TryWriteAsync(async () => await addresses.Save(id, shipTo, Address.Request(), ct)))
         {
             Confirmation = shipTo ? "Ship-to address saved." : "Bill-to address saved.";
-            return Redirect(Url.Content($"~/master-data/customers/{id}") + $"#customer-{ActiveTab}");
+            return Redirect(Url.Content($"~/master-data/customers/{id}/edit") + $"#customer-{ActiveTab}");
         }
         await LoadRelatedSetup(ct);
         return Page();
@@ -116,7 +116,7 @@ public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations a
         }))
         {
             Confirmation = "Terms and credit saved.";
-            return Redirect(Url.Content($"~/master-data/customers/{id}") + "#customer-terms");
+            return Redirect(Url.Content($"~/master-data/customers/{id}/edit") + "#customer-terms");
         }
         await LoadRelatedSetup(ct);
         return Page();

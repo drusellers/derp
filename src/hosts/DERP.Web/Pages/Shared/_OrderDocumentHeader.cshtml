@@ -1,0 +1,11 @@
+@model OrderDocument
+<p><a asp-page="./Index">Order register</a> · <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Continue the full process →</a></p>
+<h1>@ViewData["Title"]</h1>
+<dl>
+    <dt>Party</dt><dd><a asp-page="@Model.PartnerPage" asp-route-id="@Model.PartnerId">@Model.Partner</a></dd>
+    <dt>Date</dt><dd>@Model.Date.ToString("yyyy-MM-dd")</dd>
+    <dt>Lifecycle</dt><dd>@Model.LifecycleLabel</dd>
+    @if (Model.CustomerReference is not null) { <dt>Customer PO reference</dt><dd>@Model.CustomerReference</dd> }
+    <dt>Total</dt><dd>@Model.Total.ToString("N2")</dd>
+</dl>
+@if (Model.Status == "Draft") { <p><a asp-page="./Edit" asp-route-id="@Model.Id">Edit draft header and lines</a></p> }

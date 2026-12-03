@@ -1,15 +1,22 @@
 @model CustomerScreenContext
 @{ ViewData["Title"] = Model.Customer.Name; }
-<p><a asp-page="/MasterData/Customers/Index">← All customers</a></p>
-<header class="workspace-intro">
-    <p class="eyebrow">Customer</p>
-    <h1>@Model.Customer.Name</h1>
-</header>
-<dl>
-    <dt>Number</dt><dd>@Model.Customer.Number</dd>
-    <dt>Status</dt><dd>@(Model.Customer.IsActive ? "Active" : "Inactive")</dd>
-    <dt>Primary contact</dt><dd>@(Model.Customer.ContactName ?? "Not recorded")</dd>
-    <dt>Email</dt><dd>@(Model.Customer.Email ?? "Not recorded")</dd>
-    <dt>Phone</dt><dd>@(Model.Customer.Phone ?? "Not recorded")</dd>
-</dl>
-<p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Customer.Id">Edit customer</a></p>
+<entity-screen template="Master">
+    <div class="entity-screen-toolbar">
+        <entity-breadcrumb>
+            <ol><li>Master data</li><li><a asp-page="/MasterData/Customers/Index">Customers</a></li><li aria-current="page">@Model.Customer.Number</li></ol>
+        </entity-breadcrumb>
+        <partial name="/Pages/Shared/_EntityLayoutSettings.cshtml" model="@(Url.Page("/MasterData/Customers/Layout", new { id = Model.Customer.Id }) ?? "")" />
+    </div>
+    <entity-identity title="@Model.Customer.Name" identifier="@Model.Customer.Number" kind="Customer" status="@(Model.Customer.IsActive ? "Active" : "Inactive")" />
+    <entity-actions>
+        <a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Customer.Id">Edit customer</a>
+    </entity-actions>
+    <screen-region name="summary" aria-label="Customer summary" />
+    <entity-tabs />
+    <entity-view>
+        <screen-region name="main" aria-label="Customer information" />
+        <screen-region name="aside" aria-label="Supporting customer information">
+            <partial name="/Pages/Shared/_EntityRecordMetadata.cshtml" model="@(new DERP.Web.Pages.EntityRecordMetadata(Model.Customer.CreatedAt, Model.Customer.ModifiedAt))" />
+        </screen-region>
+    </entity-view>
+</entity-screen>

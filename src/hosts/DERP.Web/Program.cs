@@ -5,6 +5,10 @@ using DERP.Email;
 using DERP.Abstractions;
 using DERP.Web.Development;
 using DERP.Web.Diagnostics;
+using DERP.Web.UiComposition;
+using DERP.Web.Widgets.Customers;
+using DERP.Web.Widgets.Receivables;
+using DERP.Web.Widgets.Sales;
 using DERP.Data;
 using DERP.GL;
 using DERP.Onboarding;
@@ -98,6 +102,10 @@ builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout
     .RemoveAllLoggers();
 builder.Services.AddProblemDetails();
 builder.Services.AddLocalDiagnostics(databaseBootstrap);
+builder.Services.AddScreenComposition();
+builder.Services.AddCustomerScreenWidgets();
+builder.Services.AddReceivablesScreenWidgets();
+builder.Services.AddSalesScreenWidgets();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<ResourceCatalog>();
 // Keep malformed/missing JSON and query values as 400s in Development too.
@@ -134,7 +142,8 @@ builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
 });
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.Add<DERP.Web.UiComposition.ScreenRenderFilter>();
+    options.Filters.Add<ScreenRenderFilter>();
+    options.Filters.Add<ScreenCompositionFilter>();
     options.Conventions.Add(new TraceEndpointConvention());
 });
 builder.Services.AddRazorPages(options =>
@@ -143,6 +152,24 @@ builder.Services.AddRazorPages(options =>
         model.Filters.Add(new DERP.Web.Pages.Edi.EdiAuthorizationFilter()));
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
     options.Conventions.AddPageRoute("/MasterData/Customers/Edit", "/master-data/customers/new");
+    options.Conventions.AddPageRouteModelConvention("/MasterData/Customers/Edit", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/{id:guid}/edit", StringComparison.Ordinal) == true))
+        {
+            selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+            selector.AttributeRouteModel.Order = -2; // Prefer existing-record maintenance over the /new creation alias.
+        }
+    });
+    options.Conventions.AddPageRoute("/MasterData/Customers/Layout", "/master-data/customers/{id:guid}/detail/layout");
+    options.Conventions.AddPageRouteModelConvention("/MasterData/Customers/Layout", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template == "master-data/customers/{id:guid}/layout"
+            || s.AttributeRouteModel?.Template == "/master-data/customers/{id:guid}/layout"))
+        {
+            selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+            selector.AttributeRouteModel.Order = -2; // Generate the canonical layout URL, retaining the old alias for existing forms.
+        }
+    });
     options.Conventions.AddPageRoute("/MasterData/Vendors/Edit", "/master-data/vendors/new");
     options.Conventions.AddPageRoute("/MasterData/Items/Edit", "/master-data/items/new");
     options.Conventions.AddPageRoute("/Warehouse/Warehouses/Edit", "/warehouse/warehouses/new");
@@ -211,6 +238,10 @@ builder.Services.AddOptions<DerpDataOptions>()
 //
 // Configure the HTTP request pipeline.
 var app = builder.Build();
+// Validate immutable UI definitions/defaults before serving any request.
+app.Services.GetRequiredService<WidgetRegistry>();
+app.Services.GetRequiredService<ScreenTabRegistry>();
+app.Services.GetRequiredService<IUiFeatureAvailability>();
 
 app.UseSerilogRequestLogging(options =>
 {
@@ -266,6 +297,7 @@ app.UseStaticFiles();
 app.MapRazorPages();
 app.MapControllers();
 app.MapDerpApi();
+app.MapScreenLayoutApi();
 app.MapPlanningApi();
 app.MapWarehouseApi();
 app.MapOrderApprovalApi();

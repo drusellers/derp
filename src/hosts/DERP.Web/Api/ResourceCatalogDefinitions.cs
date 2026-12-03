@@ -98,6 +98,9 @@ public static class ResourceCatalogDefinitions
 
     public static IReadOnlyDictionary<string, string> StorageExclusions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["ui.screen_layouts"] = "DERP.UI owns technical presentation configuration, not ERP business resources.",
+        ["ui.widget_placements"] = "Owned UI presentation metadata; no business fields or entity snapshots.",
+        ["ui.role_layout_overrides"] = "Public workspace presentation assignments, not identity/permission roles or business data.",
         ["planning.proposal_scopes"] = "Internal concurrency fences, not buyer-maintained business records.",
         ["llm.catalog_state"] = "Technical synchronization health/hash state, not approval policy or business evidence."
     }.AsReadOnly();

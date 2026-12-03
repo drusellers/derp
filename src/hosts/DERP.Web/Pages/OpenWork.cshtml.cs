@@ -1,6 +1,7 @@
 using DERP.Abstractions;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace DERP.Web.Pages;
@@ -45,7 +46,7 @@ public sealed class OpenWorkModel(OpenWorkQuery work) : PageModel
         return values;
     }
 
-    public IActionResult OnPostSelectRole(string? workspaceRole)
+    public IActionResult OnPostSelectRole(string? workspaceRole, string? returnUrl = null)
     {
         var role = WorkspaceRole.Find(workspaceRole);
         if (role is null) return BadRequest();
@@ -54,6 +55,23 @@ public sealed class OpenWorkModel(OpenWorkQuery work) : PageModel
             HttpOnly = true, Secure = Request.IsHttps, SameSite = SameSiteMode.Lax,
             Path = "/", MaxAge = TimeSpan.FromDays(365), IsEssential = true
         });
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            var target = Url.Content(returnUrl);
+            var fragmentAt = target.IndexOf('#');
+            var fragment = fragmentAt >= 0 ? target[fragmentAt..] : "";
+            var pathAndQuery = fragmentAt >= 0 ? target[..fragmentAt] : target;
+            var queryAt = pathAndQuery.IndexOf('?');
+            var path = queryAt >= 0 ? pathAndQuery[..queryAt] : pathAndQuery;
+            // Open Work's explicit query overrides its cookie; update it to match the new selection.
+            if (string.Equals(path.TrimEnd('/'), Url.Content("~/open-work").TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+            {
+                var query = QueryHelpers.ParseQuery(queryAt >= 0 ? pathAndQuery[queryAt..] : "");
+                query["role"] = role.Id;
+                target = QueryHelpers.AddQueryString(path, query) + fragment;
+            }
+            return LocalRedirect(target);
+        }
         return RedirectToPage("/OpenWork", new { role = role.Id });
     }
 }

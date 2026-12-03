@@ -104,6 +104,9 @@
     --trace-screen-bar: light-dark(var(--blue-600), var(--blue-300));
     --trace-data-bar: light-dark(var(--green-700), var(--green-300));
     --trace-error-bar: var(--feedback-error-fg);
+    --composition-grid-screen-accent: var(--text-secondary);
+    --composition-grid-region-accent: var(--feedback-info-accent);
+    --composition-grid-widget-accent: var(--trace-data-bar);
 }
 [data-density="compact"] {
     --space-stack: var(--space-3);

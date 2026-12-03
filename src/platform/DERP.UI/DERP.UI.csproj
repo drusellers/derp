@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <Description>Audited shared screen layouts, versioned JSONB widgets and public workspace-role overrides.</Description>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../DERP.Data/DERP.Data.csproj" /></ItemGroup>
+</Project>

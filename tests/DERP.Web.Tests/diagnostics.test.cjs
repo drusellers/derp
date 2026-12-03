@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { timeline, waterfall, poll, render } = require('../../src/hosts/DERP.Web/wwwroot/js/diagnostics.js');
+const { timeline, waterfall, poll, render, metrics } = require('../../src/hosts/DERP.Web/wwwroot/js/diagnostics.js');
 const span = (spanId, parentSpanId, ms, durationMs = 1) =>
     ({ spanId, parentSpanId, startTimeUtc: new Date(ms).toISOString(), durationMs, name: spanId, status: 'Unset' });
 
@@ -97,6 +97,53 @@ test('selection exposes exact raw span metadata, switches between spans, and can
     app.document.defaultView.navigator.clipboard = undefined;
     await app.get('copy').onclick();
     assert.match(app.get('copy-status').textContent, /Copy unavailable/);
+});
+test('composition spans display stable widget/region identity without interpreting it as markup', () => {
+    const app = renderer();
+    render(app.shell, { screenKey: 'screen', traceId: 'trace', spans: [
+        { ...span('load', null, 0), name: 'widget.load', tags: { 'widget.key': 'sales.customer-details' } },
+        { ...span('region', null, 0), name: 'region.render', tags: { 'region.key': '<main>' } }
+    ] }, app.document);
+    const buttons = app.nodes.filter(n => n.className === 'diagnostics-row');
+    assert.match(buttons[0].attributes['aria-label'], /Widget load · sales.customer-details/);
+    assert.match(buttons[1].attributes['aria-label'], /Region render · <main>/);
+    assert.ok(app.nodes.every(n => !Object.hasOwn(n, 'innerHTML')));
+});
+test('SQL and cache summaries report only measured data and flag incomplete details', () => {
+    assert.match(metrics({}), /not collected/);
+    const text = metrics({ sql: { commandCount: 3, durationMs: 12.5, potentialDuplicates: 1, truncated: true },
+        dataReads: { hits: 2, misses: 1, capacityExceeded: true } });
+    assert.match(text, /3 EF commands/);
+    assert.match(text, /12.5 ms EF execute/);
+    assert.match(text, /1 potential repeats/);
+    assert.match(text, /SQL detail incomplete/);
+    assert.match(text, /2 read cache hits/);
+    assert.match(text, /capacity reached/);
+});
+test('composition decisions are rendered as text, including excluded features and partial explanations', () => {
+    const app = renderer();
+    render(app.shell, { screenKey: 'screen', traceId: 'trace', spans: [], layoutKey: 'code.default', decisionsTruncated: true,
+        decisions: [{ placementIndex: 1, widgetKey: '<script>', regionKey: '<main>', moduleKey: 'ar', featureKey: 'ar', code: 'FeatureDisabled' }] }, app.document);
+    assert.equal(app.get('composition').hidden, false);
+    assert.match(app.get('layout').textContent, /Decision details limited/);
+    const item = app.get('decisions').children[0];
+    assert.equal(item.dataset.code, 'FeatureDisabled');
+    assert.ok(item.children.some(n => n.textContent === '<script>'));
+    assert.ok(app.nodes.every(n => !Object.hasOwn(n, 'innerHTML')));
+});
+test('role selection is shown and copied as presentation metadata, and refreshes between renders', async () => {
+    const app = renderer();
+    const trace = { screenKey: 'screen', traceId: 'trace', spans: [], layoutKey: 'database.example',
+        workspaceRole: 'accounting', layoutSource: 'role', layoutCacheHit: true };
+    render(app.shell, trace, app.document);
+    assert.match(app.get('layout').textContent, /Work as accounting · Source role/);
+    assert.match(app.get('layout').textContent, /Payload cache hit/);
+    await app.get('copy').onclick();
+    assert.match(app.copied(), /Work as: accounting\nLayout source: role/);
+    render(app.shell, { ...trace, workspaceRole: 'sales', layoutSource: 'global', layoutCacheHit: null }, app.document);
+    assert.match(app.get('layout').textContent, /Work as sales · Source global/);
+    assert.doesNotMatch(app.get('layout').textContent, /accounting/);
+    assert.match(app.get('layout').textContent, /Payload cache not recorded/);
 });
 test('one nice time domain covers the longest span, including children extending beyond the root', () => {
     const trace = { rootSpanId: 'root', spans: [span('root', null, 0, 84), span('late', 'root', 80, 30)] };

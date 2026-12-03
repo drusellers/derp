@@ -1,0 +1,13 @@
+@model string
+@inject DERP.Abstractions.IOperationAuthorizer LayoutAuthorizer
+@if (!string.IsNullOrWhiteSpace(Model) && Url.IsLocalUrl(Model)
+    && await LayoutAuthorizer.IsAllowed("ReadScreenLayouts", Guid.Empty, Context.RequestAborted)
+    && await LayoutAuthorizer.IsAllowed("ManageScreenLayouts", Guid.Empty, Context.RequestAborted))
+{
+    <a href="@Model" class="entity-layout-settings" data-layout-settings aria-label="Edit role layout" title="Edit role layout">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path stroke-linejoin="round" d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.03 2.34 2.34 0 0 0 0 3.84 2.34 2.34 0 0 1-2.33 4.03 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.03 2.34 2.34 0 0 0 0-3.84 2.34 2.34 0 0 1 2.33-4.03 2.34 2.34 0 0 0 3.32-1.91Z" />
+            <circle cx="12" cy="12" r="3" />
+        </svg>
+    </a>
+}

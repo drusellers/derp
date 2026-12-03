@@ -1,0 +1,41 @@
+/* Opt-in local tooling. Only real composition containers within the selected screen are outlined. */
+[data-screen-grid] {
+    --grid-accent: var(--composition-grid-screen-accent);
+    border: 2px solid var(--grid-accent);
+    border-radius: var(--radius-control);
+    padding: var(--space-3);
+    min-inline-size: 0;
+}
+[data-screen-grid] [data-region-key] {
+    --grid-accent: var(--composition-grid-region-accent);
+    border: 2px dashed var(--grid-accent);
+    border-radius: var(--radius-control);
+    margin-block: var(--space-4);
+    padding: var(--space-3);
+    min-inline-size: 0;
+}
+[data-screen-grid] [data-widget-key] {
+    --grid-accent: var(--composition-grid-widget-accent);
+    border: 1px solid var(--grid-accent);
+    border-radius: var(--radius-control);
+    margin-block: var(--space-3);
+    padding: var(--space-3);
+    min-inline-size: 0;
+}
+[data-screen-grid] .composition-grid-label {
+    display: table;
+    max-inline-size: 100%;
+    margin-block-end: var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    border-inline-start: 3px solid var(--grid-accent);
+    background: var(--surface-1);
+    color: var(--grid-accent);
+    font: 600 var(--text-sm)/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+/* Labels occupy their own space rather than covering headings, fields or action targets. */
+[data-screen-grid] [data-widget-key] > :last-child { margin-block-end: 0; }
+@media (max-width: 40rem) {
+    [data-screen-grid], [data-screen-grid] [data-region-key], [data-screen-grid] [data-widget-key] { padding: var(--space-2); }
+}

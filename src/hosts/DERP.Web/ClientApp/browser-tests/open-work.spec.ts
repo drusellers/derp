@@ -10,14 +10,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(select).toHaveValue('sales');
       const roles = ['purchasing', 'planning', 'warehouse', 'receivables', 'payables', 'accounting', 'setup', 'sales'];
       for (const role of roles) {
-        await select.selectOption(role);
-        await expect(page).toHaveURL(new RegExp('/open-work\\?role=' + role + '$'));
+        await page.goto('/');
+        await Promise.all([
+          page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
+          select.selectOption(role)
+        ]);
+        await expect(select).toHaveValue(role);
+        await expect(page).toHaveURL(/\/$/);
+        await page.goto('/open-work?role=' + role);
         await expect(page.getByRole('heading', { name: 'Open Work', exact: true })).toBeVisible();
         await expect(page.locator('.open-work-section')).not.toHaveCount(0);
         await expect(page.getByText('Work unavailable.', { exact: false })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
-      await select.selectOption('warehouse');
+      await Promise.all([
+        page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
+        select.selectOption('warehouse')
+      ]);
       await expect(page).toHaveURL(/role=warehouse$/);
       await page.reload();
       await expect(select).toHaveValue('warehouse');
@@ -39,9 +48,12 @@ test('keyboard role selection navigates without submitting a document form', asy
   const posts: string[] = [];
   page.on('request', request => { if (request.method() === 'POST') posts.push(new URL(request.url()).pathname); });
   await page.getByLabel('Work as', { exact: true }).focus();
+  const reload = page.waitForEvent('framenavigated', frame => frame === page.mainFrame());
   await page.keyboard.press('p');
   await page.keyboard.press('Tab');
-  await expect(page).toHaveURL(/open-work\?role=purchasing$/);
+  await reload;
+  await expect(page).toHaveURL(/order-to-cash\/orders\/new$/);
+  await expect(page.getByLabel('Work as', { exact: true })).toHaveValue('purchasing');
   expect(posts).toEqual(['/open-work']);
 });
 
@@ -51,8 +63,13 @@ test('native role form works without JavaScript and explicit links work without 
   await page.goto(baseURL + '/');
   await page.getByLabel('Work as', { exact: true }).selectOption('payables');
   await expect(page).toHaveURL(baseURL + '/');
-  await page.getByRole('button', { name: 'Open work', exact: true }).click();
-  await expect(page).toHaveURL(/open-work\?role=payables$/);
+  await Promise.all([
+    page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
+    page.getByRole('button', { name: 'Apply role', exact: true }).click()
+  ]);
+  await expect(page).toHaveURL(baseURL + '/');
+  await expect(page.getByLabel('Work as', { exact: true })).toHaveValue('payables');
+  await page.goto(baseURL + '/open-work?role=payables');
   await expect(page.locator('.open-work-section')).not.toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.clearCookies();

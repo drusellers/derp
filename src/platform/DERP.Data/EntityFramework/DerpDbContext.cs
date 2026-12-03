@@ -24,6 +24,12 @@ public abstract class DerpDbContext : DbContext
     /// </summary>
     protected virtual IEnumerable<Assembly> ModelConfigurationAssemblies => [GetType().Assembly];
 
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+        optionsBuilder.AddInterceptors(DerpCommandInterceptor.Instance);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

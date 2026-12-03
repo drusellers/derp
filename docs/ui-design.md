@@ -2,9 +2,25 @@
 
 DERP uses `/Users/drusellers/dev/acm/design` as a design reference, not a runtime dependency. Keep existing Razor Pages and native CSS; the approved additive MVC customer detail pilot shares the same layout/theme without migrating editors (see [composable UI](composable-ui.md)); do not import the workbench's React stack or copy its specimen content. The decision-graph viewer is a deliberate, isolated React Flow + ELK.js island; it does not own routing, forms or business rules.
 
+## Entity screen anatomy
+
+Customer detail, its role layout editor, and the sales-order document establish the first native Razor anatomy pilot. Other entity pages are not yet converted. A screen has seven named structural areas: breadcrumb, identity, actions, summary, navigation, main and aside. Breadcrumb/identity remain code-controlled; widget placement initially supports Main/Aside and AR Summary. Do not make every structural area user-editable merely because it is named.
+
+**Templates** express families: Master uses a primary column and supporting aside, Editor keeps configuration prominent with guidance alongside, and Transaction gives lines/totals/commands full available width. At narrow widths the aside stacks below main; tables scroll inside their section rather than widening the page. Do not invent a sidebar on transaction documents.
+
+**Regions place; sections group; widgets function.** The optional `entity-section` helper renders encoded headings/descriptions, native collapsible details, and explicit ready/empty/loading/error states. Section kinds provide code-defined fields, metrics, related collection, timeline, chart and document-content slots. Chart/files/tasks/notes are not implemented capabilities simply because a slot name exists. Sections never query, authorize business reads or suppress business failures. Presentation visibility is not permission.
+
+**Tabs are views, not hide/show containers over eagerly loaded data.** Customer Overview uses existing role layouts. Sales independently registers the customer Orders tab; native GET links with aria-current select it before composition. The active view alone prepares its data, with feature/context/permission checks. Customer owner code knows neither the Sales partial nor its query. Tabs and sections remain code-defined and are not persisted. Existing Overview layouts remain compatible.
+
+Pages with a role layout editor place its permission-gated gear link at the upper right of an `entity-screen-toolbar`, directly opposite the breadcrumbs—not among business actions. Use `_EntityLayoutSettings` with a supported local editor URL; the shared partial checks layout read/manage permission and provides an inline SVG, accessible name, tooltip and a 44px target without JavaScript or icon-font dependencies. Unsupported pages do not show a gear.
+
+Use the `entity-screen`, `entity-breadcrumb`, `entity-identity`, `entity-actions`, `entity-summary`, `entity-tabs`, `entity-view` and `entity-section` helpers and scoped entity-screen.css. Do not force every level on simple pages. Use real record numbers, actual status/dates and implemented actions; no specimen balances, customer class/currency/territory or unimplemented hold buttons. Summary can be empty until real contributions exist.
+
 ## Screen inspector
 
 The opt-in local inspector uses a trace waterfall, not per-row progress bars: all spans share a millisecond ruler and continuous gridlines, hierarchy comes from parent span IDs, and actual offsets/durations position each bar. Request/screen/data colors describe categories; error color is separate, and a short duration is not automatically success. Preserve tiny spans as visible markers. Rows support keyboard inspection of exact span metadata. Keep one horizontally scrollable chart on small screens so labels and timing never lose alignment. Show only measured metrics and available capabilities, not placeholder SQL/widget counts or empty Context/Composition tabs. See [composable UI](composable-ui.md).
+
+For structural inspection, the local-only `?grid` flag labels/outlines the actual Screen → Region → Widget containers using their stable keys. Labels stay in normal flow, not over interactive controls; empty regions are still visible. Omitted/denied widgets remain omitted. `?grid&debug` combines outlines and the trace inspector. No identities are invented for ordinary HTML sections or currently unregistered fields/controls.
 
 ## Record references: links, not UUIDs
 

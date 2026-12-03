@@ -1,0 +1,20 @@
+using DERP.Sales;
+using DERP.Web.UiComposition;
+
+namespace DERP.Web.Widgets.Sales;
+
+public static class SalesScreenWidgets
+{
+    public static IServiceCollection AddSalesScreenWidgets(this IServiceCollection services, bool enabled = true)
+    {
+        services.AddSingleton(new UiFeature("sales", enabled));
+        services.AddScoped<CustomerOpenOrdersInquiry>();
+        services.AddScoped<CustomerOpenOrdersWidget>();
+        services.AddSingleton(CustomerOpenOrdersWidget.Definition);
+        services.AddSingleton(ScreenTabDefinition.Create<ICustomerContext>(ScreenKeys.CustomerDetail, "orders", "Orders",
+            "ReadCustomerSalesOrders", c => c.Customer.Id, feature: "sales", order: 100,
+            placements: [new(ScreenKeys.CustomerDetail, "main", CustomerOpenOrdersWidget.Definition.Key)]));
+        // Opt in through a saved placement; do not change unassigned screens' code defaults.
+        return services;
+    }
+}

@@ -29,7 +29,7 @@
     new("Unapplied balance", Model.Remaining.ToString("N2")),
     new("Invoice date", Model.Invoice.InvoiceDate.ToString("yyyy-MM-dd")),
     new("Due", Model.Invoice.DueDate.ToString("yyyy-MM-dd"))))' />
-<p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Invoice.CustomerId">@Model.Invoice.CustomerName</a> · <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Invoice.SalesOrderId">Source order @Model.SourceOrderNumber</a></p>
+<p><a asp-route="customer.detail" asp-route-id="@Model.Invoice.CustomerId">@Model.Invoice.CustomerName</a> · <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Invoice.SalesOrderId">Source order @Model.SourceOrderNumber</a></p>
 @if (Model.Invoice.JournalEntryId is { } journalId)
 {
     <p><a asp-page="/Finance/Journals/Details" asp-route-id="@journalId">Posted GL journal</a></p>

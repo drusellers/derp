@@ -7,6 +7,8 @@ using DERP.Web.Controllers;
 using DERP.Web.Diagnostics;
 using DERP.Web.Models.Customers;
 using DERP.Migrations;
+using DERP.Web.UiComposition;
+using DERP.Web.Widgets.Customers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -76,10 +78,32 @@ public sealed partial class WebWriteTests
         Assert.That(trace.ScreenKey, Is.EqualTo("sales.customers.detail"));
         Assert.That(trace.Spans.Select(s => s.Name), Is.EquivalentTo(new[]
         {
-            "HTTP request", "screen.execute", "screen.resolve", "context.resolve", "db.customer.get", "screen.render"
+            "HTTP request", "screen.execute", "screen.resolve", "context.resolve", "db.customer.get", "screen.compose",
+            "widget.discover", "widget.authorize", "widget.load", "widget.discover", "widget.authorize", "widget.load",
+            "screen.render", "region.render", "region.render", "region.render", "widget.render", "widget.render", "layout.resolve", "data.read", "db.command", "db.command", "db.command"
         }));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
+        Assert.That(trace.Sql.IncompleteCount, Is.Zero);
+        Assert.That(trace.Sql.DurationMs, Is.GreaterThanOrEqualTo(0));
+        Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
+        Assert.That(trace.Decisions.Select(d => d.Code), Is.All.EqualTo("Included"));
+        Assert.That(trace.Decisions, Has.Count.EqualTo(2));
+        Assert.That(trace.LayoutKey, Is.EqualTo("code.default"));
         var render = trace.Spans.Single(s => s.Name == "screen.render");
         Assert.That(render.ParentSpanId, Is.EqualTo(trace.Spans.Single(s => s.Name == "screen.execute").SpanId));
+        var composition = trace.Spans.Single(s => s.Name == "screen.compose");
+        Assert.That(trace.Spans.Where(s => s.Name == "widget.load").Select(s => s.ParentSpanId), Is.All.EqualTo(composition.SpanId));
+        var region = trace.Spans.Single(s => s.Name == "region.render" && s.Tags["region.key"]?.ToString() == "main");
+        var widget = trace.Spans.Single(s => s.Name == "widget.render"
+            && s.Tags["widget.key"]?.ToString() == "sales.customer-details");
+        var arWidget = trace.Spans.Single(s => s.Name == "widget.render"
+            && s.Tags["widget.key"]?.ToString() == "receivables.customer-terms");
+        Assert.That(arWidget.ParentSpanId, Is.EqualTo(region.SpanId));
+        Assert.That(region.ParentSpanId, Is.EqualTo(render.SpanId));
+        Assert.That(widget.ParentSpanId, Is.EqualTo(region.SpanId));
+        Assert.That(widget.Tags["widget.key"]?.ToString(), Is.EqualTo("sales.customer-details"));
+        Assert.That(widget.Tags["region.key"]?.ToString(), Is.EqualTo("main"));
+        Assert.That(html, Does.Contain("data-region-key=\"main\"").And.Contain("data-widget-key=\"sales.customer-details\""));
         Assert.That(global::System.Text.Json.JsonSerializer.Serialize(trace), Does.Not.Contain("secret@example.test"));
         using var stranger = debugFactory.CreateClient();
         Assert.That((await stranger.GetAsync(endpoint)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
@@ -87,7 +111,7 @@ public sealed partial class WebWriteTests
         var secondNormal = await browser.GetStringAsync(path);
         Assert.That(secondNormal, Does.Not.Contain("derp-diagnostics")); // Cookie is not activation.
         Assert.That((await browser.GetAsync("/master-data/customers/" + Guid.NewGuid() + "/detail")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-        Assert.That(await Get(editor), Does.Contain("View customer details")); // Original editor remains.
+        Assert.That(await Get(editor + "/edit"), Does.Contain("View customer details")); // Original editor remains.
         using var db = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString));
         var allowedController = new CustomersController(db, new DERP.Web.Development.DevWorkflowAuthorizer());
         var resolved = (ViewResult)await allowedController.Detail(Guid.Parse(editor.Split('/').Last()), default);
@@ -104,6 +128,31 @@ public sealed partial class WebWriteTests
         var result = await controller.Detail(Guid.NewGuid(), default);
         Assert.That(result, Is.TypeOf<StatusCodeResult>());
         Assert.That(((StatusCodeResult)result).StatusCode, Is.EqualTo(403));
+    }
+
+    private sealed class AllowContextButDenyWidget : IOperationAuthorizer
+    {
+        private int customerReads;
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(operation != "ReadCustomer" || ++customerReads == 1);
+    }
+
+    [Test]
+    public async Task Customer_widget_permission_is_independent_and_denial_never_resolves_its_loader()
+    {
+        var editor = CustomerTabPath(await Master("customers", null, "Authorized screen"));
+        await using var restrictedFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IOperationAuthorizer>();
+            services.AddScoped<IOperationAuthorizer, AllowContextButDenyWidget>();
+            services.RemoveAll<CustomerDetailsWidget>();
+            services.AddScoped<CustomerDetailsWidget>(_ => throw new InvalidOperationException("Denied loader must not be constructed."));
+        }));
+        using var browser = restrictedFactory.CreateClient();
+        var html = await browser.GetStringAsync(editor + "/detail");
+        Assert.That(html, Does.Contain("Authorized screen").And.Contain("Edit customer").And.Contain("data-region-key=\"main\""));
+        Assert.That(html, Does.Not.Contain("data-widget-key=\"sales.customer-details\"").And.Not.Contain("Primary contact"));
+        Assert.That(html, Does.Contain("data-widget-key=\"receivables.customer-terms\""));
     }
 
     [Test]

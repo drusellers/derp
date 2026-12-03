@@ -4,6 +4,23 @@ namespace DERP.Web.Tests;
 
 public sealed class FormAutocompleteTests
 {
+    [TestCase("MasterData/Customers/Edit.cshtml")]
+    [TestCase("Shared/_CustomerAddressEditor.cshtml")]
+    public void Customer_maintenance_forms_and_fields_explicitly_discourage_1password(string page)
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "derp.slnx"))) root = root.Parent;
+        Assert.That(root, Is.Not.Null);
+        var source = File.ReadAllText(Path.Combine(root!.FullName, "src", "hosts", "DERP.Web", "Pages", page));
+        var fields = Regex.Matches(source, """<(?:form|input|select)\b(?:"[^"]*"|'[^']*'|[^'">])*>""")
+            .Select(m => m.Value)
+            .Where(tag => !tag.Contains("type=\"hidden\"", StringComparison.Ordinal)
+                && !tag.Contains("Input.IsActive", StringComparison.Ordinal)).ToArray();
+        Assert.That(fields, Is.Not.Empty);
+        foreach (var field in fields)
+            Assert.That(field, Does.Contain("data-1p-ignore=\"true\""), page + ": " + field);
+    }
+
     [Test]
     public void All_business_forms_explicitly_disable_saved_profile_autofill()
     {

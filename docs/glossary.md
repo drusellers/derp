@@ -2,23 +2,32 @@
 
 ## UI composition vocabulary
 
-These terms describe the incremental architecture, not a claim that all capabilities exist. Phase 1 implements screen identity, a resolved customer context and diagnostics; widgets and configurable layouts are later work. See [composable UI](composable-ui.md).
+These terms describe the incremental architecture, not a claim that all capabilities exist. Phase 1 implemented screen identity, a resolved customer context and diagnostics. Phase 2 adds named regions, capability-based widgets, authorization and code-defined default composition. Phase 3 adds code-defined UI availability, composition explanations, scoped read reuse and EF command diagnostics; Phase 4 adds persisted global layouts, typed/versioned presentation options and revision-checked metadata caching. The first Phase 5 slice assigns public layouts to the existing Work as roles. Customer-detail role editing is implemented; authenticated/private assignments remain later work. See [composable UI](composable-ui.md).
 
 | Term | Meaning |
 | --- | --- |
 | Workspace | A curated collection of screens, outside the rendering hierarchy. |
 | Screen | A logical unit of user interaction, identified independently of its URL. |
-| Region | A named structural area within a screen. |
+| Region | A named structural placement area within a screen or active entity view. |
+| Section | A semantic content group with a title, optional description/actions/collapse and explicit presentation states; it does not own queries. |
+| Tab | A distinct entity view, selected by native navigation; only its applicable widgets are loaded. |
+| Screen template | A code-defined anatomy for a screen family, such as master data or a full-width transaction, not a persisted business entity. |
 | Widget | A reusable functional UI component. |
 | Control | An individual interactive UI element. |
 | Field | A representation of a business data element. |
 | Action | An executable business operation; hiding it never replaces authorization. |
 | Context | Resolved, authorized business objects available to a screen during a request. |
-| Layout | The arrangement of widgets within regions. |
+| Layout | The arrangement of widgets within regions; a selected saved global layout replaces code-default placements. |
+| Open sales orders (customer widget) | Latest customer orders not Closed or Cancelled; includes drafts/rejected/pending approval and does not imply remaining shipment or payment. |
+| Role layout editor | An authorized presentation editor. Saving forks a new profile and atomically assigns it to the selected Work as role, without changing shared/global templates. |
+| Role layout override | A per-screen Work as presentation-role assignment to a saved shared layout; takes precedence over the global default but grants no permissions. |
+| Global default layout | The one explicitly selected database-wide layout for a screen; no selection means code defaults. |
 | Contribution | A UI capability supplied by a module. |
-| Placement | A configured occurrence of a widget within a layout. |
+| Placement | A configured occurrence of a widget within a layout, with its own stable UUID, visibility, geometry and typed/versioned options. |
 
-The future rendering hierarchy is Screen → Region → Widget → Control/Field, with actions also appearing in regions. There is no separate Surface abstraction.
+The flexible anatomy is Screen → optional Tab → Region → optional Section → Widget / Control / Field, with controlled identity/breadcrumb and actions/summary/navigation alongside the content views. Widgets may live directly in regions, and sections may contain fields without widgets. Master-data and transaction templates share conventions without forcing the same geometry. There is no separate Surface abstraction.
+
+A **context capability** (such as `ICustomerContext`) describes resolved business objects available to a widget. A **UI feature** describes explicit contribution availability; it is not module installation, permission or business-command enablement. A **potential repeated SQL template** is a diagnostic hint, not proof that two reads with different parameters are redundant.
 
 ## Configuration data
 

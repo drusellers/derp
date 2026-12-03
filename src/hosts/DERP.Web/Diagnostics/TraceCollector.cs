@@ -12,7 +12,7 @@ public sealed class TraceCollector(TraceStore store) : IHostedService, IDisposab
     {
         listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name is "DERP.UI" or "Microsoft.AspNetCore",
+            ShouldListenTo = source => source.Name is "DERP.UI" or "DERP.Data" or "Microsoft.AspNetCore",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
             SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllData,
             ActivityStarted = activity =>
