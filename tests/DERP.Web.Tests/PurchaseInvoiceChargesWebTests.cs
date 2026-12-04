@@ -50,7 +50,7 @@ public sealed partial class WebWriteTests
         Assert.That(entries.Single(e => e.Key == "Unrelated:PurchaseInvoiceTest").Value, Is.EqualTo("keep"));
         using var stale = await Post(path, Values(version, freight));
         Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-        Assert.That(await Get("/"), Does.Contain("/settings/purchase-invoices"));
+        Assert.That(await Get("/settings"), Does.Contain("/settings/purchase-invoices"));
     }
 
     [Test]

@@ -40,9 +40,33 @@ main > p, main > h1 + p { max-inline-size: var(--content-reading); }
 .diagnostic-toggles button:disabled { background: var(--surface-2); color: var(--text-secondary); }
 .diagnostic-toggles button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .app-shell { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 5fr); min-block-size: calc(100dvh - 4rem); }
-.app-sidebar { position: sticky; inset-block-start: 0; align-self: start; max-block-size: calc(100dvh - 4rem); overflow-y: auto; padding: var(--space-6) var(--space-3); border-inline-end: 1px solid var(--border-default); background: var(--surface-1); color: var(--text-on-surface-1); }
+.app-sidebar { position: sticky; inset-block-start: 0; align-self: start; block-size: 100dvh; min-block-size: 0; overflow: hidden; padding: var(--space-3); border-inline-end: 1px solid var(--border-default); background: var(--surface-1); color: var(--text-on-surface-1); }
+.desktop-navigation { block-size: 100%; min-block-size: 0; }
+/* A running pre-workspace Razor build can still load this stylesheet from disk. */
+.desktop-navigation:has(> .workspace-nav > .nav-group) { overflow-y: auto; }
+.sidebar-header { min-inline-size: 0; }
+.sidebar-global-links { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.sidebar-content { min-block-size: 0; min-inline-size: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-5); padding-block: var(--space-2); }
+.sidebar-footer { border-block-start: 1px solid var(--border-default); padding-block-start: var(--space-2); }
+.workspace-editor { min-inline-size: 0; }
+.workspace-editor fieldset { min-inline-size: 0; }
+.workspace-editor-workspace { border-block-start: 1px solid var(--border-default); padding-block: var(--space-4); }
+.workspace-editor-group { margin-block: var(--space-4); padding: var(--space-3); border: 1px solid var(--border-default); }
+.workspace-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-block: var(--space-2); }
+.workspace-editor li { margin-block: var(--space-3); overflow-wrap: anywhere; }
 .workspace { min-inline-size: 0; display: flex; flex-direction: column; }
-.workspace-nav { display: grid; gap: var(--space-6); }
+/* The sidebar spans the header and content rows: its footer is visible from the first frame,
+   without guessing the wrapping header's height or measuring it with JavaScript. */
+@media (min-width: 60.001rem) {
+    body { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 5fr); grid-template-rows: auto 1fr; min-block-size: 100dvh; }
+    .app-shell { display: contents; }
+    .app-header { grid-column: 2; grid-row: 1; min-inline-size: 0; }
+    .app-sidebar { grid-column: 1; grid-row: 1 / span 2; }
+    .workspace { grid-column: 2; grid-row: 2; }
+}
+.workspace-nav { display: grid; align-content: start; gap: var(--space-6); min-inline-size: 0; }
+/* Only the new three-part shell gets constrained header/content/footer tracks. */
+.workspace-nav:has(> .sidebar-content) { grid-template-rows: auto minmax(0, 1fr) auto; block-size: 100%; gap: var(--space-3); }
 .nav-heading { margin: 0; padding-inline: var(--space-3); font-size: var(--text-md); color: var(--text-on-surface-1); font-weight: 800; }
 .nav-divider { grid-column: 1 / -1; inline-size: 100%; margin: 0; border: 0; border-block-start: 1px solid var(--border-strong); }
 .nav-group ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
@@ -182,33 +206,40 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .decision-action__fields:has(> .stock-warehouse) { align-items: start; }
 /* Native customizable select: rich options in Chromium, text fallback elsewhere. */
 @supports (appearance: base-select) and selector(::picker(select)) {
-    .item-picker, .item-picker::picker(select) { appearance: base-select; }
-    .item-picker { align-items: center; gap: var(--space-2); text-align: start; }
-    .item-picker > button, .item-picker > button:hover {
+    :is(.item-picker, .role-picker), :is(.item-picker, .role-picker)::picker(select) { appearance: base-select; }
+    :is(.item-picker, .role-picker) { align-items: center; gap: var(--space-2); text-align: start; }
+    :is(.item-picker, .role-picker) > button, :is(.item-picker, .role-picker) > button:hover {
         display: block; min-inline-size: 0; inline-size: 100%; min-block-size: 0; padding: 0;
         border: 0; border-radius: 0; background: transparent; color: inherit; font-weight: inherit; text-align: start;
     }
-    .item-picker selectedcontent { display: block; min-inline-size: 0; }
+    :is(.item-picker, .role-picker) selectedcontent { display: block; min-inline-size: 0; }
     .item-picker selectedcontent .item-picker__details { display: none; }
     .item-picker selectedcontent .item-picker__identity { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .item-picker::picker-icon { color: var(--text-secondary); flex-shrink: 0; }
-    .item-picker:open::picker-icon { rotate: 180deg; }
-    .item-picker::picker(select) {
+    :is(.item-picker, .role-picker)::picker-icon { color: var(--text-secondary); flex-shrink: 0; }
+    :is(.item-picker, .role-picker):open::picker-icon { rotate: 180deg; }
+    :is(.item-picker, .role-picker)::picker(select) {
         inline-size: min(46rem, calc(100vw - 2rem)); min-inline-size: anchor-size(width); max-inline-size: calc(100vw - 2rem);
         max-block-size: min(28rem, 60dvh); overflow: auto; margin-block: var(--space-1);
         border: 1px solid var(--field-border); border-radius: var(--radius-control);
         background: var(--field-bg); color: var(--field-fg); padding: 0;
     }
-    .item-picker option {
+    :is(.item-picker, .role-picker) option {
         display: flex; align-items: start; gap: var(--space-3); min-block-size: var(--control-min-block);
         padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--border-default);
         white-space: normal; overflow-wrap: anywhere; font-size: var(--text-sm); font-weight: 400;
     }
-    .item-picker option:last-child { border-block-end: 0; }
-    .item-picker option:hover, .item-picker option:focus, .item-picker option:checked {
+    :is(.item-picker, .role-picker) option:last-child { border-block-end: 0; }
+    :is(.item-picker, .role-picker) option:hover, :is(.item-picker, .role-picker) option:focus, :is(.item-picker, .role-picker) option:checked {
         background: var(--action-selected-bg); color: var(--action-selected-fg);
     }
-    .item-picker option::checkmark { order: 1; margin-inline-start: auto; flex-shrink: 0; }
+    :is(.item-picker, .role-picker) option::checkmark { order: 1; margin-inline-start: auto; flex-shrink: 0; }
+    .role-picker::picker(select) { inline-size: min(32rem, calc(100vw - 2rem)); }
+    .role-picker__option { display: grid; gap: var(--space-1); min-inline-size: 0; flex: 1; }
+    .role-picker__name { display: block; font-weight: 650; }
+    .role-picker__description { display: block; color: var(--text-secondary); line-height: 1.45; }
+    .role-picker option:is(:hover, :focus, :checked) .role-picker__description { color: inherit; }
+    .role-picker selectedcontent .role-picker__description { display: none; }
+    .role-picker selectedcontent .role-picker__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .item-picker__option { display: grid; gap: var(--space-2); min-inline-size: 0; flex: 1; }
     .item-picker__identity { display: block; }
     .item-picker__details { display: grid; gap: var(--space-1); }
@@ -331,7 +362,7 @@ label { display: grid; gap: var(--space-2); font-family: var(--font-ui); font-we
 input, select, textarea, button, .button { font: inherit; min-block-size: var(--control-min-block); padding: var(--space-control-y) var(--space-control-x); border: 1px solid var(--field-border); border-radius: var(--radius-control); max-inline-size: 100%; }
 input, select, textarea { background: var(--field-bg); color: var(--field-fg); }
 /* Inset the chevron independently of the platform's native select chrome. */
-select:not([multiple], [size], .item-picker) {
+select:not([multiple], [size], .item-picker, .role-picker) {
     appearance: none;
     padding-inline-end: calc(var(--space-control-x) * 2 + .6em);
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -339,11 +370,11 @@ select:not([multiple], [size], .item-picker) {
     background-position: right calc(var(--space-control-x) + .3em) center, right var(--space-control-x) center;
     background-repeat: no-repeat;
 }
-select:not([multiple], [size], .item-picker):dir(rtl) {
+select:not([multiple], [size], .item-picker, .role-picker):dir(rtl) {
     background-position: left var(--space-control-x) center, left calc(var(--space-control-x) + .3em) center;
 }
 @media (forced-colors: active) {
-    select:not([multiple], [size], .item-picker) { appearance: auto; background-image: none; }
+    select:not([multiple], [size], .item-picker, .role-picker) { appearance: auto; background-image: none; }
 }
 input:hover, select:hover, textarea:hover { border-color: var(--text-on-surface-1); }
 textarea { min-block-size: 8rem; resize: vertical; }
@@ -535,14 +566,16 @@ summary { cursor: pointer; font-weight: 600; padding-block: var(--space-2); }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 @media (max-width: 60rem) {
     .app-shell { grid-template-columns: minmax(0, 1fr); }
-    .app-sidebar { position: static; max-block-size: none; overflow: visible; padding: var(--space-2) var(--page-gutter); border-inline-end: 0; border-bottom: 1px solid var(--border-default); }
+    .app-sidebar { position: static; block-size: auto; overflow: visible; padding: var(--space-2) var(--page-gutter); border-inline-end: 0; border-bottom: 1px solid var(--border-default); }
     .desktop-navigation { display: none; }
     .mobile-navigation { display: block; margin: 0; }
-    .mobile-navigation .workspace-nav { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); padding-block: var(--space-4); }
+    .mobile-navigation .workspace-nav { grid-template-rows: auto; block-size: auto; padding-block: var(--space-4); }
+    .mobile-navigation .sidebar-content { overflow: visible; }
+    .mobile-navigation .sidebar-footer { margin-block-start: var(--space-3); }
 }
 @media print {
     .app-header, .app-sidebar, .dev-banner, .skip-link, .app-footer { display: none; }
-    .app-shell { display: block; }
+    body, .app-shell { display: block; }
     main { padding: 0; }
     .table-scroll { overflow: visible; }
     .process-drawer { margin: 0 0 var(--space-6); box-shadow: none; }

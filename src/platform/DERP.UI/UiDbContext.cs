@@ -11,8 +11,20 @@ public sealed class UiDbContext(DbContextOptions<UiDbContext> options) : DerpDbC
     public DbSet<ScreenLayout> Layouts => Set<ScreenLayout>();
     public DbSet<WidgetPlacement> Placements => Set<WidgetPlacement>();
     public DbSet<RoleLayoutOverride> RoleOverrides => Set<RoleLayoutOverride>();
+    public DbSet<WorkspaceNavigation> WorkspaceNavigation => Set<WorkspaceNavigation>();
     protected override void ConfigureModel(ModelBuilder model)
     {
+        var navigation = model.Entity<WorkspaceNavigation>();
+        navigation.ToTable("workspace_navigation", Schema, t =>
+        {
+            t.HasCheckConstraint("ck_workspace_navigation_singleton", "id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid");
+            t.HasCheckConstraint("ck_workspace_navigation_payload", "format_version = 1 AND jsonb_typeof(payload) = 'object' AND octet_length(payload::text) <= 262144");
+        });
+        navigation.HasKey(n => n.Id); navigation.Property(n => n.Id).ValueGeneratedNever();
+        navigation.Property(n => n.Payload).HasColumnType("jsonb").IsRequired();
+        var navigationVersion = navigation.Property(n => n.Version).HasDefaultValueSql("gen_random_uuid()").ValueGeneratedOnAddOrUpdate();
+        navigationVersion.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+        navigationVersion.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
         var layout = model.Entity<ScreenLayout>();
         layout.ToTable("screen_layouts", Schema, t =>
         {

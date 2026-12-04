@@ -218,6 +218,56 @@ namespace DERP.Migrations.Migrations.UI
                         });
                 });
 
+            modelBuilder.Entity("DERP.UI.WorkspaceNavigation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("FormatVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("format_version");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("workspace_navigation", "ui", t =>
+                        {
+                            t.HasCheckConstraint("ck_workspace_navigation_payload", "format_version = 1 AND jsonb_typeof(payload) = 'object' AND octet_length(payload::text) <= 262144");
+
+                            t.HasCheckConstraint("ck_workspace_navigation_singleton", "id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid");
+                        });
+                });
+
             modelBuilder.Entity("DERP.UI.RoleLayoutOverride", b =>
                 {
                     b.HasOne("DERP.UI.ScreenLayout", null)

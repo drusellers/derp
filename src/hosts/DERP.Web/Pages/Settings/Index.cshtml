@@ -1,0 +1,17 @@
+@page "/settings"
+@model DERP.Web.Pages.Settings.IndexModel
+@{ ViewData["Title"] = "Settings"; }
+<h1>Settings</h1>
+<p>Maintain shared presentation and business settings. Changing navigation does not change permissions.</p>
+@foreach (var group in Model.Links.GroupBy(l => l.Destination.Id is "workspaces" or "screens" ? "Presentation" : l.Destination.Id == "configuration" ? "Diagnostics" : "Business settings"))
+{
+    <section class="task-section">
+        <h2>@group.Key</h2>
+        <ul>
+        @foreach (var link in group)
+        {
+            <li><a href="@link.Url">@link.Destination.Label</a></li>
+        }
+        </ul>
+    </section>
+}

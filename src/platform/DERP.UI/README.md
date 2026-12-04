@@ -14,3 +14,7 @@ Owns global presentation configuration in PostgreSQL `ui.screen_layouts`, `ui.wi
 - Migrations live in DERP.Migrations/Migrations/UI. No runtime installation/seeding or automatic deployment migration occurs. Down refuses to remove populated layout storage.
 
 See [composable UI](../../../docs/composable-ui.md) for the HTTP contract, examples, cache semantics and diagnostic costs. NUnit coverage lives in ScreenLayoutTests/ScreenLayoutWebTests/RoleLayoutOverrideWebTests in DERP.Web.Tests and the migration suite.
+
+## Workspace navigation
+
+`ui.workspace_navigation` owns shared navigation definitions separately from screen layouts: one bounded versioned JSONB aggregate, audited revision trigger, atomic expected-version saves, and ReadWorkspaceNavigation/ManageWorkspaceNavigation management gates. Public shell reads require no management permission. Optional workspace roleIds bind each Work as role to at most one workspace; SaveWorkspace atomically moves selected bindings and merges one detail edit under aggregate CAS. Old documents without bindings use starter fallbacks. No row means code defaults; there is no runtime seeding. See [workspace navigation](../../../docs/workspace-navigation.md).

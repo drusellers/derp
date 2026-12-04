@@ -60,7 +60,7 @@ public sealed partial class WebWriteTests
         Assert.That(rendered.Html, Does.Contain("screen-region-widgets").And.Contain("grid-column: 7 / span 6").And.Contain(ar.Id.ToString()));
         Assert.That(rendered.Traces[0].LayoutKey, Is.EqualTo("database." + id.ToString("N")));
         Assert.That(rendered.Traces[0].LayoutCacheHit, Is.False); Assert.That(rendered.Traces[1].LayoutCacheHit, Is.True);
-        Assert.That(rendered.Traces[0].Sql!.CommandCount, Is.EqualTo(4)); Assert.That(rendered.Traces[1].Sql!.CommandCount, Is.EqualTo(3));
+        Assert.That(rendered.Traces[0].Sql!.CommandCount, Is.EqualTo(5)); Assert.That(rendered.Traces[1].Sql!.CommandCount, Is.EqualTo(4));
         Assert.That(rendered.Traces[1].LayoutVersion, Is.EqualTo(saved.Version.ToString()));
         Assert.That(rendered.Traces[1].Decisions.Select(d => d.PlacementId), Is.EquivalentTo(new[] { customer.Id.ToString(), ar.Id.ToString() }));
 
@@ -234,7 +234,7 @@ public sealed partial class WebWriteTests
         await LayoutSql("UPDATE ui.widget_placements SET configuration = '{\"showCreditLimit\":\"not-a-boolean\"}'::jsonb WHERE id = @id", placements[6].Id);
         var rendered = await CapturePhaseThree(_ => { }); var trace = rendered.Traces.Single();
         Assert.That(trace.Decisions.Select(d => d.Code), Is.EqualTo(new[] { "Included", "Included", "DefinitionMissing", "ConfigurationInvalid", "RegionMismatch", "HiddenByLayout", "ConfigurationInvalid" }));
-        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4)); Assert.That(trace.DataReads!.Misses, Is.EqualTo(1)); Assert.That(trace.DataReads.Hits, Is.EqualTo(1));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(5)); Assert.That(trace.DataReads!.Misses, Is.EqualTo(1)); Assert.That(trace.DataReads.Hits, Is.EqualTo(1));
         var denied = await CapturePhaseThree(s => { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyArTerms>(); }, requests: 2);
         Assert.That(denied.Traces[1].LayoutCacheHit, Is.True);
         Assert.That(denied.Traces[1].Decisions.Count(d => d.Code == "PermissionDenied"), Is.EqualTo(2));

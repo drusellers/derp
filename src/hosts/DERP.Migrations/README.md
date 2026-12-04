@@ -16,3 +16,5 @@ dotnet run --project src/hosts/DERP.Migrations -- update
 `UiDbContext` owns `ui.screen_layouts`, `ui.widget_placements` and `ui.role_layout_overrides`, with separate history and no seeded layouts. Parent/placement revision triggers support cross-host metadata-cache invalidation; Down refuses to drop populated layout storage. Work as overrides assign existing shared layouts through audited, same-screen foreign keys; they introduce no business permissions/policies or private personal assignments. Their migration preserves Phase 4 records and refuses downgrade while override records remain. See [composable UI](../../../docs/composable-ui.md).
 
 See [database migrations](../../../docs/database-migrations.md) for SQL inspection, EF commands, migration history, existing-database cautions and tests.
+
+Workspace navigation adds `ui.workspace_navigation`, a singleton JSONB presentation aggregate with audit/revision triggers and bounded payload. It seeds no rows, preserves existing screen layouts, and refuses populated downgrade. See [workspace navigation](../../../docs/workspace-navigation.md).

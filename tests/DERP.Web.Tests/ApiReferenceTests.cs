@@ -12,6 +12,7 @@ public sealed class ApiReferenceTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var provider = factory.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>();
         var model = new ApiModel(provider, factory.Services.GetRequiredService<DERP.Web.Api.ResourceCatalog>());
         model.OnGet(null);

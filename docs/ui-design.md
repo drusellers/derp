@@ -1,5 +1,9 @@
 # Web UI direction
 
+## Workspace navigation shell
+
+Use a workspace title and persistent Overview/Open Work/All pages links above independently scrolling contextual navigation, with Settings alone anchored at the sidebar bottom. Work as selects navigation via shared role bindings; there is no separate workspace picker. Mobile retains normal-flow native disclosure. Workspace management is a list at `/settings/workspaces`, with per-workspace detail editors for navigation and bindings. Workspaces configure presentation, not permissions. The directory is a conventional page, not a record-screen composition. See [workspace navigation](workspace-navigation.md).
+
 DERP uses `/Users/drusellers/dev/acm/design` as a design reference, not a runtime dependency. Keep existing Razor Pages and native CSS; the approved additive MVC customer detail pilot shares the same layout/theme without migrating editors (see [composable UI](composable-ui.md)); do not import the workbench's React stack or copy its specimen content. The decision-graph viewer is a deliberate, isolated React Flow + ELK.js island; it does not own routing, forms or business rules.
 
 ## Entity screen anatomy

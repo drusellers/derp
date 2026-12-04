@@ -42,7 +42,12 @@ public sealed class WorkspaceRoleTests
         var html = await client.GetStringAsync("/");
         var form = Regex.Match(html, """<form[^>]*id="workspace-role-form".*?</form>""", RegexOptions.Singleline).Value;
         Assert.That(form, Does.Contain("handler=SelectRole").And.Contain("method=\"post\""));
-        foreach (var role in ErpRoles.All) Assert.That(form, Does.Contain($"value=\"{role.Id}\""));
+        Assert.That(form, Does.Contain("class=\"role-picker\"").And.Contain("<selectedcontent>").And.Contain("data-role-apply"));
+        foreach (var role in ErpRoles.All)
+        {
+            Assert.That(form, Does.Contain($"value=\"{role.Id}\"").And.Contain($"label=\"{role.Name}\""));
+            Assert.That(form, Does.Contain(WebUtility.HtmlEncode(role.Responsibility)));
+        }
         var token = Regex.Match(form, """name="__RequestVerificationToken" type="hidden" value="([^"]+)""").Groups[1].Value;
         Assert.That(token, Is.Not.Empty);
         using var response = await client.PostAsync("/open-work?handler=SelectRole", new FormUrlEncodedContent(new Dictionary<string, string>

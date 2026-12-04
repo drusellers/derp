@@ -14,12 +14,10 @@ test('Configuration contains one LLM Settings link and management reflows in bot
         await expect(page.locator('h1')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${route} ${width} ${colorScheme}`).toBe(true);
         const navigation = page.locator('nav.workspace-nav').first();
-        const configuration = navigation.locator('.nav-group').filter({ has: page.locator('.nav-heading', { hasText: /^Configuration$/ }) });
-        const llmSettings = configuration.getByRole('link', { name: 'LLM Settings', exact: true, includeHidden: true });
-        await expect(llmSettings).toHaveAttribute('href', '/llm');
-        await expect(llmSettings).toHaveAttribute('aria-current', route === '/llm' ? 'page' : 'location');
-        await expect(configuration.locator('a[href^="/llm"]')).toHaveCount(1);
-        await expect(configuration.locator('summary')).toHaveCount(0);
+        const settings = navigation.locator('.sidebar-footer a');
+        await expect(settings).toHaveAttribute('href', '/settings');
+        await expect(settings).toHaveAttribute('aria-current', 'location');
+        await expect(navigation.locator('.sidebar-footer a')).toHaveCount(1);
         if (route === '/llm/profiles') {
           const select = await page.locator('#profileId').boundingBox();
           const button = await page.getByRole('button', { name: 'Set default', exact: true }).boundingBox();

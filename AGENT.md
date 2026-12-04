@@ -2,6 +2,10 @@
 
 This repository is a toy / learning ERP named `derp`. It exists to capture and model lessons from working with systems like Microsoft Great Plains and IQMS in a codebase that can be explored, reviewed, and improved over time.
 
+## Workspace navigation
+
+Shared navigation definitions belong in DERP.UI (`ui.workspace_navigation`); code-owned destination IDs and typed route metadata belong in DERP.Web/Navigation. Work as drives navigation through shared workspace role bindings, never authorization. Settings → Workspace navigation lists shared definitions; detail pages edit one workspace and its bindings; All pages includes conventional and composed-screen destinations without extending RecordScreenCatalog. See docs/workspace-navigation.md.
+
 ## Project Intent
 
 - Build an ERP-shaped system for learning, not a production ERP.

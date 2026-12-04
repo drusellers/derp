@@ -80,9 +80,9 @@ public sealed partial class WebWriteTests
         {
             "HTTP request", "screen.execute", "screen.resolve", "context.resolve", "db.customer.get", "screen.compose",
             "widget.discover", "widget.authorize", "widget.load", "widget.discover", "widget.authorize", "widget.load",
-            "screen.render", "region.render", "region.render", "region.render", "widget.render", "widget.render", "layout.resolve", "data.read", "db.command", "db.command", "db.command"
+            "screen.render", "region.render", "region.render", "region.render", "widget.render", "widget.render", "layout.resolve", "data.read", "db.command", "db.command", "db.command", "db.command"
         }));
-        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4));
         Assert.That(trace.Sql.IncompleteCount, Is.Zero);
         Assert.That(trace.Sql.DurationMs, Is.GreaterThanOrEqualTo(0));
         Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));

@@ -1,0 +1,79 @@
+@page "/settings/workspaces/{id}"
+@model DERP.Web.Pages.Settings.WorkspaceDetailModel
+@{ ViewData["Title"] = Model.IsNew ? "New workspace" : Model.Input.Name; }
+<p><a asp-page="/Settings/Workspaces">Workspaces</a> / @(Model.IsNew ? "New workspace" : Model.Input.Name)</p>
+<h1>@(Model.IsNew ? "New workspace" : Model.Input.Name)</h1>
+<p>Shared navigation configuration. Binding a Work as role changes its navigation, not its permissions or record layouts.</p>
+<p>Source: @(Model.Input.ExpectedVersion is null ? "Code defaults (not yet saved)" : "Shared saved configuration") · Revision: @(Model.Input.ExpectedVersion?.ToString() ?? "none")</p>
+@if (Model.Snapshot.Diagnostic is not null) { <p role="alert">@Model.Snapshot.Diagnostic</p> }
+@if (Model.SavedMessage is not null) { <p role="status">@Model.SavedMessage</p> }
+<form method="post" autocomplete="off" class="workspace-editor">
+    <div asp-validation-summary="All" role="alert"></div>
+    <input asp-for="Input.Id" type="hidden" />
+    <input asp-for="Input.ExpectedVersion" type="hidden" />
+    <fieldset disabled="@(!Model.CanManage)">
+        <legend>Workspace details</legend>
+        <label asp-for="Input.Name">Workspace name</label>
+        <input asp-for="Input.Name" maxlength="200" required />
+        <label><input asp-for="Input.Active" /> Active</label>
+        <label asp-for="Input.Position">Position in workspace list</label>
+        <input asp-for="Input.Position" type="number" min="1" max="@(Model.Snapshot.Document.Workspaces.Count + (Model.IsNew ? 1 : 0))" required />
+        <fieldset class="workspace-editor-group">
+            <legend>Bind Work as roles</legend>
+            <p>A workspace can serve several roles. Selecting a role moves its binding here when you save. Unassigned roles use their starter workspace; bindings to inactive workspaces fall back to an active workspace.</p>
+            @foreach (var role in DERP.Abstractions.ErpRoles.All)
+            {
+                <div>
+                    <label><input type="checkbox" name="Input.RoleIds" value="@role.Id" checked="@Model.Input.RoleIds.Contains(role.Id)" /> @role.Name</label>
+                    @if (Model.Binding(role.Id) is { } bound) { <span class="muted">Currently bound to @bound; selecting moves it here.</span> }
+                </div>
+            }
+        </fieldset>
+        <h2>Navigation groups</h2>
+        <p>Add, remove and move controls change only this draft. Save explicitly to publish the workspace and its role bindings.</p>
+        @for (var g = 0; g < Model.Input.Groups.Count; g++)
+        {
+            var group = Model.Input.Groups[g];
+            <fieldset class="workspace-editor-group">
+                <legend>Group @(g + 1)</legend>
+                <label asp-for="Input.Groups[g].Name">Group name</label>
+                <input asp-for="Input.Groups[g].Name" maxlength="200" required />
+                <div class="workspace-editor-actions">
+                    <button type="submit" asp-page-handler="Draft" name="command" value="group-up:@g" disabled="@(g == 0)">Move group up</button>
+                    <button type="submit" asp-page-handler="Draft" name="command" value="group-down:@g" disabled="@(g == Model.Input.Groups.Count - 1)">Move group down</button>
+                    <button type="submit" asp-page-handler="Draft" name="command" value="remove-group:@g">Remove group from draft</button>
+                </div>
+                <ol>
+                @for (var l = 0; l < group.Destinations.Count; l++)
+                {
+                    <li>
+                        <input asp-for="Input.Groups[g].Destinations[l]" type="hidden" />
+                        <span>@Model.Label(group.Destinations[l])</span>
+                        <div class="workspace-editor-actions">
+                            <button type="submit" asp-page-handler="Draft" name="command" value="link-up:@g:@l" disabled="@(l == 0)">Move link up</button>
+                            <button type="submit" asp-page-handler="Draft" name="command" value="link-down:@g:@l" disabled="@(l == group.Destinations.Count - 1)">Move link down</button>
+                            <button type="submit" asp-page-handler="Draft" name="command" value="remove-link:@g:@l">Remove link</button>
+                        </div>
+                    </li>
+                }
+                </ol>
+                <label asp-for="Input.Groups[g].AddDestination">Add a destination</label>
+                <select asp-for="Input.Groups[g].AddDestination">
+                    <option value="">Choose a page</option>
+                    @foreach (var category in Model.Destinations.GroupBy(d => d.Category))
+                    {
+                        <optgroup label="@category.Key">
+                        @foreach (var destination in category) { <option value="@destination.Id">@destination.Label</option> }
+                        </optgroup>
+                    }
+                </select>
+                <button type="submit" asp-page-handler="Draft" name="command" value="add-link:@g">Add link to draft</button>
+            </fieldset>
+        }
+        <div class="workspace-editor-actions">
+            <button type="submit" asp-page-handler="Draft" name="command" value="add-group">Add group to draft</button>
+            <button type="submit" asp-page-handler="Save">Save workspace</button>
+            <a asp-page="/Settings/WorkspaceDetail" asp-route-id="@Model.RouteId">Discard draft / reload</a>
+        </div>
+    </fieldset>
+</form>

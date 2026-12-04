@@ -35,7 +35,7 @@ public sealed partial class WebWriteTests
         var html = await Get(EmailPath);
         Assert.That(html, Does.Contain("Email settings").And.Contain("Development").And.Contain("not implemented"));
         Assert.That(html, Does.Contain("autocomplete=\"off\""));
-        Assert.That(await Get("/"), Does.Contain("href=\"/settings/email\""));
+        Assert.That(await Get("/settings"), Does.Contain("href=\"/settings/email\""));
         using (var noCsrf = await client.PostAsync(EmailPath, new FormUrlEncodedContent(EmailForm(html, "filesystem", directory))))
             Assert.That(noCsrf.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var saved = await Post(EmailPath, EmailForm(html, "filesystem", directory))) await AssertRedirect(saved);

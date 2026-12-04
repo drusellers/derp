@@ -13,6 +13,7 @@ public sealed class DecisionGraphPageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var html = await client.GetStringAsync("/setup/decision-graphs");
         Assert.That(Regex.Matches(html, "href=\"/setup/decision-graphs\"").Count, Is.EqualTo(2));
         Assert.That(html, Does.Contain("SubmitOrder").And.Contain("Mermaid source").And.Contain("Text alternative"));

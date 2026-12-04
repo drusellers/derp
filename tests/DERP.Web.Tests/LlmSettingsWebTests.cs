@@ -43,7 +43,7 @@ public sealed partial class WebWriteTests
         var html = await Get(LlmPath);
         Assert.That(html, Does.Not.Contain(secret));
         Assert.That(html, Does.Contain("Set (hidden)").And.Contain("plaintext").And.Contain("Development"));
-        Assert.That(await Get("/"), Does.Contain("href=\"/llm\""));
+        Assert.That(await Get("/settings"), Does.Contain("href=\"/llm\""));
         using (var noCsrf = await client.PostAsync(LlmPath, new FormUrlEncodedContent(LlmForm(html))))
             Assert.That(noCsrf.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var saved = await Post(LlmPath, LlmForm(html))) await AssertRedirect(saved);

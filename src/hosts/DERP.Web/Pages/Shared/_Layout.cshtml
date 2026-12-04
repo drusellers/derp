@@ -28,14 +28,20 @@
         <form method="post" asp-page="/OpenWork" asp-page-handler="SelectRole" id="workspace-role-form" class="workspace-role-form" autocomplete="off">
             <input type="hidden" name="returnUrl" value="@(ViewData["WorkspaceReturnUrl"] as string ?? Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request))" data-canonical-return-url="@(ViewData["WorkspaceReturnUrl"] is string ? "true" : null)" />
             <label for="workspace-role">Work as</label>
-            <select id="workspace-role" name="workspaceRole" autocomplete="off" aria-describedby="workspace-role-help">
+            <select id="workspace-role" name="workspaceRole" class="role-picker" autocomplete="off" aria-describedby="workspace-role-help">
+                <button type="button"><selectedcontent></selectedcontent></button>
                 @foreach (var role in DERP.Abstractions.ErpRoles.All)
                 {
-                    <option value="@role.Id" selected="@(role.Id == DERP.Web.Processes.WorkspaceRole.Resolve(Context.Request).Id)">@role.Name</option>
+                    <option value="@role.Id" selected="@(role.Id == DERP.Web.Processes.WorkspaceRole.Resolve(Context.Request).Id)" label="@role.Name" aria-label="@role.Name" aria-description="@role.Responsibility">
+                        <span class="role-picker__option">
+                            <span class="role-picker__name">@role.Name</span>
+                            <span class="role-picker__description">@role.Responsibility</span>
+                        </span>
+                    </option>
                 }
             </select>
-            <button type="submit">Apply role</button>
-            <span id="workspace-role-help" class="sr-only">Changes this view, not permissions. Reloads this screen; unsaved edits may be lost.</span>
+            <button type="submit" data-role-apply>Apply role</button>
+            <span id="workspace-role-help" class="sr-only">Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.</span>
         </form>
         @if (DiagnosticAccess.Allowed(Context))
         {
@@ -49,9 +55,9 @@
     <aside class="app-sidebar">
         <details class="mobile-navigation">
             <summary>Workspace navigation</summary>
-            <partial name="_Navigation" />
+            <partial name="_Navigation" model='@("mobile")' />
         </details>
-        <div class="desktop-navigation"><partial name="_Navigation" /></div>
+        <div class="desktop-navigation"><partial name="_Navigation" model='@("desktop")' /></div>
     </aside>
     <div class="workspace">
         <p class="dev-banner"><strong>Dev/test mode</strong> · writes audited as web-dev · no login</p>

@@ -101,6 +101,7 @@ public static class ResourceCatalogDefinitions
         ["ui.screen_layouts"] = "DERP.UI owns technical presentation configuration, not ERP business resources.",
         ["ui.widget_placements"] = "Owned UI presentation metadata; no business fields or entity snapshots.",
         ["ui.role_layout_overrides"] = "Public workspace presentation assignments, not identity/permission roles or business data.",
+        ["ui.workspace_navigation"] = "Shared technical navigation presentation configuration, not ERP business data or permissions.",
         ["planning.proposal_scopes"] = "Internal concurrency fences, not buyer-maintained business records.",
         ["llm.catalog_state"] = "Technical synchronization health/hash state, not approval policy or business evidence."
     }.AsReadOnly();

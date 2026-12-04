@@ -35,6 +35,27 @@ test('canonical editor return target does not replay a POST handler query when c
     submit();
     assert.equal(target.value, '/customer/detail/layout#widgets');
 });
+test('uses rich option children only for customizable rendering and keeps native labels elsewhere', () => {
+    for (const appearance of ['base-select', 'auto']) {
+        let removed = 0;
+        const form = { requestSubmit() {}, addEventListener() {} };
+        const select = { addEventListener() {}, options: [{ removeAttribute(name) { assert.equal(name, 'label'); removed++; } }] };
+        runInNewContext(source, {
+            document: { getElementById: id => id === 'workspace-role-form' ? form : select },
+            getComputedStyle: () => ({ appearance })
+        });
+        assert.equal(removed, appearance === 'base-select' ? 1 : 0);
+    }
+});
+test('hides Apply only after change submission is wired', () => {
+    const apply = { hidden: false }; let wired = false;
+    const form = { requestSubmit() {}, addEventListener() {}, querySelector(selector) {
+        assert.equal(selector, '[data-role-apply]'); assert.equal(wired, true); return apply;
+    } };
+    const select = { addEventListener(name) { assert.equal(name, 'change'); wired = true; } };
+    runInNewContext(source, { document: { getElementById: id => id === 'workspace-role-form' ? form : select } });
+    assert.equal(apply.hidden, true);
+});
 test('leaves native submit usable without enhancement', () => {
     for (const value of [null, {}]) {
         runInNewContext(source, { document: { getElementById: () => value } });

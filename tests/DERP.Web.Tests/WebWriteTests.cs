@@ -38,6 +38,7 @@ public sealed partial class WebWriteTests
         factory = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Derp"] = connectionString,
+            ["Test:PersistedWorkspaceNavigation"] = "true",
             ["Sales:Accounts:Receivables"] = "1100", ["Sales:Accounts:Revenue"] = "4000", ["Sales:Accounts:Cash"] = "1000",
             ["Purchasing:Accounts:Inventory"] = "1200", ["Purchasing:Accounts:ReceivedNotInvoiced"] = "2100",
             ["Purchasing:Accounts:Payables"] = "2000", ["Purchasing:Accounts:Cash"] = "1000",

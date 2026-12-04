@@ -83,9 +83,9 @@ public sealed partial class WebWriteTests
         Assert.That(accounting.Trace.WorkspaceRole, Is.EqualTo("accounting")); Assert.That(accounting.Trace.LayoutSource, Is.EqualTo("role"));
         Assert.That(accounting.Trace.LayoutKey, Is.EqualTo("database." + accountingId.ToString("N")));
         Assert.That(accounting.Trace.Decisions.Select(d => d.WidgetKey), Is.EqualTo(new[] { "receivables.customer-terms" }));
-        Assert.That(accounting.Trace.Sql!.CommandCount, Is.EqualTo(4));
+        Assert.That(accounting.Trace.Sql!.CommandCount, Is.EqualTo(5));
         var warm = await RoleTrace(browser, editor);
-        Assert.That(warm.Trace.LayoutCacheHit, Is.True); Assert.That(warm.Trace.Sql!.CommandCount, Is.EqualTo(3));
+        Assert.That(warm.Trace.LayoutCacheHit, Is.True); Assert.That(warm.Trace.Sql!.CommandCount, Is.EqualTo(4));
         await SelectWorkRole(browser, "warehouse");
         var warehouse = await RoleTrace(browser, editor);
         Assert.That(warehouse.Trace.LayoutSource, Is.EqualTo("global")); Assert.That(warehouse.Trace.LayoutCacheHit, Is.True);
@@ -235,7 +235,7 @@ public sealed partial class WebWriteTests
         using var tiny = RoleBrowser(tinyHost); await SelectWorkRole(tiny, "accounting");
         var limited = (await RoleTrace(tiny, editor)).Trace;
         Assert.That(limited.WorkspaceRole, Is.EqualTo("accounting")); Assert.That(limited.LayoutSource, Is.EqualTo("role"));
-        Assert.That(limited.Sql!.CommandCount, Is.EqualTo(4)); Assert.That(limited.DataReads!.Misses, Is.EqualTo(1));
+        Assert.That(limited.Sql!.CommandCount, Is.EqualTo(5)); Assert.That(limited.DataReads!.Misses, Is.EqualTo(1));
     }
 
     [Test]

@@ -41,7 +41,7 @@ public static class DesignBindings
         "ship-via" => [DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey, DERP.OrderToCash.FreightCatalog.Key],
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey, DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
-        "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" => [],
+        "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" or "workspace-navigation" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -289,7 +289,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup" or "workspace-navigation"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

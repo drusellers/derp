@@ -309,3 +309,7 @@ curl -X POST http://localhost:5263/api/system/logs \
   -H 'Content-Type: application/json' \
   -d '{"source":"DERP","level":"debug"}'
 ```
+
+## Workspace navigation
+
+The shell uses a code-owned destination catalog and shared configurable workspaces selected by Work as role bindings. `/settings/workspaces` lists definitions; `/settings/workspaces/{id}` edits one workspace and its roles; `/pages` lists all available destinations; `/settings` collects existing settings links. The anchored sidebar footer contains Settings only. See [workspace navigation](../../../docs/workspace-navigation.md).

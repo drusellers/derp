@@ -1,45 +1,37 @@
-@inject DERP.Abstractions.IOperationAuthorizer NavigationAuthorizer
+@model string
+@inject DERP.Web.Navigation.WorkspaceNavigationResolver Navigation
 @{
-    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
-    var groups = new[]
-    {
-        (Title: "Workspace", Links: new[] { ("/Index", "Overview"), ("/OpenWork", "Open Work") }),
-        (Title: "General Ledger", Links: new[] { ("/Finance/Index", "Ledger overview"), ("/Finance/Accounts/Index", "Chart of accounts"), ("/Finance/Journals/Index", "Journals"), ("/Finance/TrialBalance", "Trial balance"), ("/Finance/Periods/Index", "Accounting periods") }),
-        (Title: "Order documents", Links: new[] { ("/Sales/Orders/Index", "Sales orders"), ("/Sales/Orders/Approvals", "Sales order approvals"), ("/Purchasing/Orders/Index", "Purchase orders"), ("/Purchasing/Orders/Approvals", "Purchase order approvals") }),
-        (Title: "Order to Cash", Links: new[] { ("/OrderToCash/Orders/Index", "Sales orders"), ("/OrderToCash/Invoices/Index", "Customer invoices"), ("/OrderToCash/Receipts/Index", "Customer receipts") }),
-        (Title: "Procure to Pay", Links: new[] { ("/ProcureToPay/Orders/Index", "Purchase orders"), ("/ProcureToPay/Invoices/Index", "Vendor invoices"), ("/ProcureToPay/Payments/Index", "Vendor payments") }),
-        (Title: "Planning", Links: new[] { ("/Inventory/Index", "Inventory"), ("/Planning/Proposals/Index", "Purchase proposals"), ("/Planning/Shortages", "Shortage inquiry"), ("/ProcureToPay/SupplierItems", "Vendor items and prices") }),
-        (Title: "Warehouse", Links: new[] { ("/Warehouse/Warehouses/Index", "Warehouses and bins"), ("/Warehouse/Stock", "Bin stock"), ("/Warehouse/Allocations", "Allocations") }),
-        (Title: "Shared masters", Links: new[] { ("/MasterData/Customers/Index", "Customers"), ("/MasterData/Vendors/Index", "Vendors"), ("/MasterData/Items/Index", "Items") }),
-        (Title: "EDI", Links: new[] { ("/Edi/Index", "EDI setup"), ("/Edi/Partners/Index", "Trading partners"), ("/Edi/Upload", "Upload and view X12"), ("/Edi/Documents", "X12 document support") }),
-        (Title: "Setup", Links: new[] { ("/Onboarding/Index", "Company onboarding"), ("/FunctionalDesign/Index", "Functional design") }),
-        (Title: "Configuration", Links: new[] { ("/Settings/PaymentTerms", "Payment terms"), ("/Settings/SalesPosting", "Sales posting accounts"), ("/Settings/PurchasePosting", "Purchasing posting accounts"), ("/Settings/PurchaseInvoices", "Purchase invoice settings"), ("/Settings/Tax", "Tax settings"), ("/Settings/ShipVia", "Ship Via"), ("/Settings/Freight", "Freight settings"), ("/Settings/Email", "Email settings"), ("/Llm/Index", "LLM Settings"), ("/Configuration/Index", "Configuration"), ("/ScreenManagement/Index", "Screen Management") }),
-        (Title: "Documentation", Links: new[] { ("/Setup/Modules", "Modules"), ("/Setup/Erd", "ERD"), ("/Setup/Api", "API") }),
-        (Title: "Learning", Links: new[] { ("/Setup/DecisionGraphs", "Decision graphs"), ("/Setup/Roles", "ERP roles") })
-    };
+    var navigation = await Navigation.Resolve();
 }
 <nav class="workspace-nav" aria-label="Main navigation">
-    @foreach (var group in groups)
-    {
-        @if (group.Title == "Setup")
+    <div class="sidebar-header">
+        <p class="nav-heading">@navigation.Selected.Name</p>
+        <ul class="sidebar-global-links">
+            @foreach (var link in navigation.Global)
+            {
+                <li><a href="@link.Url" aria-current="@link.Current">@link.Destination.Label</a></li>
+            }
+        </ul>
+    </div>
+    <div class="sidebar-content" role="region" tabindex="0" aria-label="Workspace pages">
+        @foreach (var group in navigation.Groups)
         {
-            <hr class="nav-divider" />
+            @if (group.Links.Count > 0)
+            {
+                <div class="nav-group">
+                    <p class="nav-heading">@group.Name</p>
+                    <ul>
+                    @foreach (var link in group.Links)
+                    {
+                        <li><a href="@link.Url" aria-current="@link.Current">@link.Destination.Label</a></li>
+                    }
+                    </ul>
+                </div>
+            }
         }
-        <div class="nav-group">
-            <p class="nav-heading">@group.Title</p>
-            <ul>
-                @foreach (var (page, label) in group.Links)
-                {
-                    if (page == "/ScreenManagement/Index" && !await NavigationAuthorizer.IsAllowed("ReadScreenLayouts", Guid.Empty, Context.RequestAborted)) { continue; }
-                    var exact = string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
-                    var section = page.EndsWith("/Index", StringComparison.Ordinal) && page != "/Index" && page != "/Finance/Index" && page != "/Edi/Index"
-                        && currentPage.StartsWith(page[..^5], StringComparison.OrdinalIgnoreCase)
-                        || page == "/Setup/Erd" && currentPage.StartsWith("/Setup/Erd/", StringComparison.OrdinalIgnoreCase);
-                    string? current = exact ? "page" : section ? "location" : null;
-                    if (page == "/Setup/Erd" && exact && ViewContext.RouteData.Values["assemblyName"] is not null) current = "location";
-                    <li><a asp-page="@(page)" asp-route-assemblyName="@(page == "/Setup/Erd" ? "" : null)" aria-current="@current">@label</a></li>
-                }
-            </ul>
-        </div>
-    }
+        @if (!navigation.Groups.Any(g => g.Links.Count > 0)) { <p>No workspace pages. Use All pages to find a destination.</p> }
+    </div>
+    <div class="sidebar-footer">
+        <a href="@navigation.Settings.Url" aria-current="@navigation.Settings.Current">Settings</a>
+    </div>
 </nav>

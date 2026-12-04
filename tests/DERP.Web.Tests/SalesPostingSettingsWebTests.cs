@@ -29,7 +29,7 @@ public sealed partial class WebWriteTests
         ]);
         var html = await Get(SalesPostingPath);
         Assert.That(html, Does.Contain("Currently loaded account").IgnoreCase.And.Contain("Development").And.Contain("Input.Cash"));
-        Assert.That(await Get("/"), Does.Contain("href=\"/settings/sales-posting\""));
+        Assert.That(await Get("/settings"), Does.Contain("href=\"/settings/sales-posting\""));
         using (var noCsrf = await client.PostAsync(SalesPostingPath, new FormUrlEncodedContent(SalesPostingForm(html))))
             Assert.That(noCsrf.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var saved = await Post(SalesPostingPath, SalesPostingForm(html))) await AssertRedirect(saved);

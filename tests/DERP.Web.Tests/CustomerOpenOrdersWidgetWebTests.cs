@@ -28,7 +28,7 @@ public sealed partial class WebWriteTests
         await using var host = RoleTraceHost(); using var browser = RoleBrowser(host);
         var sales = await RoleTrace(browser, editor);
         Assert.That(sales.Html, Does.Contain("data-section-key=\"open-orders\"").And.Contain(order.Number).And.Contain($"/sales/orders/{order.Id}").And.Not.Contain("AR terms and credit"));
-        Assert.That(sales.Trace.Sql!.CommandCount, Is.EqualTo(4));
+        Assert.That(sales.Trace.Sql!.CommandCount, Is.EqualTo(5));
         var target = editor + "/detail?debug&grid&filter=a&filter=b#orders";
         await LayoutToken(browser);
         using (var changed = await browser.PostAsync("/open-work?handler=SelectRole", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -50,7 +50,7 @@ public sealed partial class WebWriteTests
         var repeated = await RoleTrace(browser, editor);
         Assert.That(repeated.Trace.DataReads!.Hits, Is.EqualTo(1));
         Assert.That(repeated.Trace.DataReads.Misses, Is.EqualTo(1));
-        Assert.That(repeated.Trace.Sql!.CommandCount, Is.EqualTo(4));
+        Assert.That(repeated.Trace.Sql!.CommandCount, Is.EqualTo(5));
     }
 
     [Test]

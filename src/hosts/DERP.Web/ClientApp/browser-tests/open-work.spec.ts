@@ -36,8 +36,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const nav = page.locator(width <= 960 ? '.mobile-navigation' : '.desktop-navigation');
       if (width <= 960) await nav.locator(':scope > summary').click();
       await expect(nav.locator('a[href="/"]')).toHaveAttribute('aria-current', 'page');
-      const labels = await nav.locator('.nav-group').first().locator('a').allTextContents();
-      expect(labels).toEqual(['Overview', 'Open Work']);
+      const labels = await nav.locator('.sidebar-global-links a').allTextContents();
+      expect(labels).toEqual(['Overview', 'Open Work', 'All pages']);
     });
   }
 }

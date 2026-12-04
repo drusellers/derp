@@ -1,0 +1,81 @@
+using DERP.Web.Navigation;
+
+namespace DERP.Web.Tests;
+
+public sealed class NavigationCatalogTests
+{
+    [Test]
+    public void Catalog_covers_the_previous_sidebar_and_starters_use_only_known_destinations()
+    {
+        var catalog = new NavigationCatalog();
+        // Previous sidebar: 49 links, plus All pages, Settings and workspace management.
+        Assert.That(catalog.All.Count, Is.EqualTo(52));
+        var previousPages = new[]
+        {
+            "/Index",
+            "/OpenWork",
+            "/Finance/Index",
+            "/Finance/Accounts/Index",
+            "/Finance/Journals/Index",
+            "/Finance/TrialBalance",
+            "/Finance/Periods/Index",
+            "/Sales/Orders/Index",
+            "/Sales/Orders/Approvals",
+            "/Purchasing/Orders/Index",
+            "/Purchasing/Orders/Approvals",
+            "/OrderToCash/Orders/Index",
+            "/OrderToCash/Invoices/Index",
+            "/OrderToCash/Receipts/Index",
+            "/ProcureToPay/Orders/Index",
+            "/ProcureToPay/Invoices/Index",
+            "/ProcureToPay/Payments/Index",
+            "/Inventory/Index",
+            "/Planning/Proposals/Index",
+            "/Planning/Shortages",
+            "/ProcureToPay/SupplierItems",
+            "/Warehouse/Warehouses/Index",
+            "/Warehouse/Stock",
+            "/Warehouse/Allocations",
+            "/MasterData/Customers/Index",
+            "/MasterData/Vendors/Index",
+            "/MasterData/Items/Index",
+            "/Edi/Index",
+            "/Edi/Partners/Index",
+            "/Edi/Upload",
+            "/Edi/Documents",
+            "/Onboarding/Index",
+            "/FunctionalDesign/Index",
+            "/Settings/PaymentTerms",
+            "/Settings/SalesPosting",
+            "/Settings/PurchasePosting",
+            "/Settings/PurchaseInvoices",
+            "/Settings/Tax",
+            "/Settings/ShipVia",
+            "/Settings/Freight",
+            "/Settings/Email",
+            "/Llm/Index",
+            "/Configuration/Index",
+            "/ScreenManagement/Index",
+            "/Setup/Modules",
+            "/Setup/Erd",
+            "/Setup/Api",
+            "/Setup/DecisionGraphs",
+            "/Setup/Roles"
+        };
+        Assert.That(catalog.All.Where(d => d.Id is not ("all-pages" or "settings" or "workspaces"))
+            .Select(d => ((PageTarget)d.Target).Page), Is.EquivalentTo(previousPages));
+        Assert.That(catalog.All.Select(d => d.Id).Distinct().Count(), Is.EqualTo(catalog.All.Count));
+        Assert.That(catalog.Starters, Has.Count.EqualTo(5));
+        foreach (var workspace in catalog.Starters)
+        {
+            var ids = workspace.Groups.SelectMany(g => g.Destinations).ToArray();
+            Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Length));
+            Assert.That(ids.All(id => catalog.Find(id) is not null), Is.True);
+        }
+        foreach (var id in new[] { "sales-orders", "sales-process", "purchase-orders", "purchase-process" })
+            Assert.That(catalog.Find(id), Is.Not.Null);
+        Assert.That(catalog.Find("sales-orders")!.Label, Is.Not.EqualTo(catalog.Find("sales-process")!.Label));
+        Assert.That(catalog.Find("customers")!.ScreenKey, Is.EqualTo("sales.customers.detail"));
+        Assert.That(catalog.Find("journals")!.ScreenKey, Is.Null);
+    }
+}

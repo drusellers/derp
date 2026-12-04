@@ -1,0 +1,49 @@
+# Role-driven workspace navigation
+
+Workspaces are shared presentation configuration owned by `DERP.UI`. **Work as** selects the workspace, work queues and record-layout role. Workspace bindings never grant permissions or assign IAM roles.
+
+## Everyday use
+
+Use the Work as selector in the application header. In browsers supporting native customizable selects, the enhanced menu shows each role's name and responsibility; the closed control shows only its name. Descriptions come from `ErpRoles`, with name-only labels as a standard-select fallback. With JavaScript, `change` submits only the role form and hides **Apply role**; without JavaScript (or when enhancement cannot initialize), that button remains usable. It stays on the current page/query and preserves the fragment with JavaScript. Save business edits first: role selection reloads the page.
+
+There is no separate workspace picker. Navigation resolves the same `WorkspaceRole.Resolve` value as queues/layouts, including Open Work's explicit `?role=` query ahead of the role cookie. The old `derp.navigation-workspace` cookie is ignored; its selection endpoint and script are removed.
+
+Overview, Open Work and All pages remain available. `/pages` searches code-owned page metadata across workspaces, not business records. The anchored sidebar footer contains Settings only.
+
+## Manage workspaces
+
+**Settings → Workspace navigation** (`/settings/workspaces`) is a read-only list with workspace names, status, bound roles, order and group/page counts. Open a row for `/settings/workspaces/{id}`, or choose **New workspace** (`/settings/workspaces/new`).
+
+The detail editor maintains one workspace: name, active state, position, groups/links and Work as role bindings. A workspace can serve multiple roles; each role can have at most one explicit workspace binding. Selecting roles and pressing **Save workspace** atomically moves their bindings from other workspaces. The page names the current binding before you select it. Unchecking a role removes its explicit binding. Bindings and navigation changes use one shared aggregate revision; stale editors return a conflict, preserving submitted inputs and the old revision. Reload and reconcile explicitly.
+
+Add/Remove/Move controls change only the posted group/link draft. Save is explicit and authorized. Changing a detail does not post or overwrite other workspace definitions; the owner store merges it against the current snapshot and checks the aggregate CAS. A position changes list order. Deactivate instead of deleting; at least one workspace must remain active. Bindings on inactive workspaces are retained but do not select inactive navigation.
+
+### Starter fallback
+
+| Work as roles | Starter workspace |
+| --- | --- |
+| Sales, Accounts receivable | Sales & Receivables |
+| Purchasing, Accounts payable | Purchasing & Payables |
+| Planning, Warehouse | Inventory & Warehouse |
+| Accounting | Finance |
+| Implementation lead | Administration |
+
+An active explicit binding wins. Otherwise use the role's active starter workspace, then the first active workspace in configured order if its starter is unavailable. An intentionally empty workspace stays empty; All pages remains available.
+
+## Persistence and boundaries
+
+- `ui.workspace_navigation` remains a singleton audited JSONB presentation aggregate. `roleIds` is an optional additive field on format-1 workspace definitions. Existing saved definitions without it are preserved and use starter fallbacks. No additional database migration, reset or automatic seeding is required for role bindings.
+- With no row, code starter definitions include role bindings. The first explicit detail save persists the effective document. All changes affect other browsers on their next request; definitions are database-wide, not private or environment overrides.
+- Management uses ReadWorkspaceNavigation / ManageWorkspaceNavigation. Shell reads expose public presentation metadata, without requiring setup permissions. Endpoint authorization remains authoritative.
+- Limits remain 32 workspaces, 12 groups and 64 unique destinations per workspace, 200-character names and 256 KiB serialized configuration. Roles must be known, unique within a workspace and unique across the aggregate.
+- The typed catalog in `DERP.Web/Navigation` owns destination IDs/labels/categories/targets/known permission gates. A destination can optionally reference a composed screen; it does not make conventional pages dynamic record screens.
+- One immutable metadata snapshot is shared per request; the query appears in request SQL diagnostics. No cross-request cache exists. Other workspaces' retired destination IDs are preserved safely during detail edits; the edited workspace must remove unknown destinations before saving. Runtime skips retired destinations.
+- Invalid stored metadata uses starter navigation with an editor diagnostic. Repair corrupt storage explicitly before individual detail saves; do not silently overwrite it from fallback defaults.
+- Desktop uses a header/title, independently scrolling navigation and anchored Settings footer. Mobile uses native disclosure and normal flow. CSS scopes the three-row layout to the new structure, preserving readability for an older running Razor build loading the current stylesheet.
+- FDD workspace-navigation v1 is retained as historical reviewed intent. Version 2 adds reviewed role-binding intent. Neither version applies configuration or writes business settings.
+
+## Verification
+
+Run `mise run test tests/DERP.Web.Tests` (or a focused Workspace filter), FunctionalDesign and migration tests using isolated databases. Browser coverage is in `ClientApp/browser-tests/workspace-navigation.spec.ts`, `sidebar.spec.ts`, `open-work.spec.ts` and `llm-management.spec.ts`. Browser editor tests require `ConnectionStrings__Derp` pointing at a migrated disposable database, never working company data.
+
+Role-binding change verification: solution/client builds passed; 78 focused web/regression tests, 103 FunctionalDesign tests and 34 browser checks passed. Checks cover list/detail/create routes, multi-role moves, aggregate concurrency, draft retention, legacy documents/cookies, permission denial, role-query precedence, both themes, four widths and no-JavaScript use. The full web suite was not rerun for this follow-up; its previously reported unrelated proposal-link and sales-tax failures are not represented as fixed. Only disposable test databases were migrated or changed.

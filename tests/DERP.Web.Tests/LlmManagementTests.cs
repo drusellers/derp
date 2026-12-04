@@ -208,7 +208,7 @@ public sealed partial class WebWriteTests
         Assert.That((await profiles.Resolve("Development")).ProfileId, Is.EqualTo(profileId));
         var overview = await Get("/llm");
         Assert.That(overview, Does.Contain("UI " + suffix));
-        Assert.That(overview, Does.Contain(">LLM Settings</a>"));
+        Assert.That(await Get("/settings"), Does.Contain(">LLM Settings</a>"));
         Assert.That(overview, Does.Not.Contain("<summary>LLM management</summary>"));
         var profileList = await Get("/llm/profiles");
         Assert.That(profileList, Does.Match("""(?s)<form[^>]*class="filters"[^>]*>.*?<label for="profileId">.*?<select[^>]*id="profileId".*?</select>\s*</label>\s*<button type="submit">Set default</button>"""));

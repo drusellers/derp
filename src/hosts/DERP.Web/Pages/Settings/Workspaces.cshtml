@@ -1,0 +1,29 @@
+@page "/settings/workspaces"
+@model DERP.Web.Pages.Settings.WorkspacesModel
+@{ ViewData["Title"] = "Workspaces"; }
+<h1>Workspaces</h1>
+<p>Work as selects the workspace bound to that role. These are shared presentation settings, not permissions.</p>
+<p>Source: @(Model.Snapshot.Version is null ? "Code defaults (not yet saved)" : "Shared saved configuration")</p>
+@if (Model.Snapshot.Diagnostic is not null) { <p role="alert">@Model.Snapshot.Diagnostic</p> }
+@if (Model.CanManage) { <p><a asp-page="/Settings/WorkspaceDetail" asp-route-id="new">New workspace</a></p> }
+<div class="table-scroll">
+<table>
+    <thead><tr><th scope="col">Order</th><th scope="col">Workspace</th><th scope="col">Status</th><th scope="col">Bound roles</th><th scope="col">Groups</th><th scope="col">Pages</th></tr></thead>
+    <tbody>
+    @for (var i = 0; i < Model.Snapshot.Document.Workspaces.Count; i++)
+    {
+        var workspace = Model.Snapshot.Document.Workspaces[i];
+        var roles = DERP.Web.Pages.Settings.WorkspacesModel.Roles(workspace);
+        <tr>
+            <td>@(i + 1)</td>
+            <td><a asp-page="/Settings/WorkspaceDetail" asp-route-id="@workspace.Id">@workspace.Name</a></td>
+            <td>@(workspace.Active ? "Active" : "Inactive")</td>
+            <td>@(roles.Length == 0 ? "Unassigned" : roles)</td>
+            <td>@workspace.Groups.Count</td>
+            <td>@workspace.Groups.Sum(g => g.Destinations.Count)</td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<p>Open a workspace to edit its links and bind roles. A role can have one workspace; a workspace can serve several roles. Unassigned roles use their starter workspace, or the first active workspace if that starter is unavailable.</p>

@@ -61,7 +61,7 @@ public sealed partial class WebWriteTests
             new DefaultWidgetPlacement(ScreenKeys.CustomerDetail, "main", "receivables.customer-terms", 101)), requests: 2);
         foreach (var trace in result.Traces)
         {
-            Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3), "Customer, layout-selection probe and AR read, despite two AR occurrences.");
+            Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4), "Customer, layout-selection probe, AR read and one shared navigation read, despite two AR occurrences.");
             Assert.That(trace.Sql.PotentialDuplicates, Is.Zero);
             Assert.That(trace.DataReads!.Hits, Is.EqualTo(1));
             Assert.That(trace.DataReads.Misses, Is.EqualTo(1));
@@ -84,7 +84,7 @@ public sealed partial class WebWriteTests
             services.AddSingleton<IOperationAuthorizer, ArMustNotBeAuthorized>();
         });
         var trace = result.Traces.Single();
-        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(2));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
         Assert.That(trace.DataReads!.Misses, Is.Zero);
         Assert.That(trace.Decisions.Single(d => d.WidgetKey == "receivables.customer-terms").Code, Is.EqualTo("FeatureDisabled"));
         Assert.That(result.Html, Does.Not.Contain("AR terms and credit").And.Not.Contain("data-widget-key=\"receivables.customer-terms\""));
@@ -98,7 +98,7 @@ public sealed partial class WebWriteTests
         var trace = result.Traces.Single();
         Assert.That(trace.Truncated, Is.True);
         Assert.That(trace.Spans, Has.Count.EqualTo(1));
-        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4));
         Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
         Assert.That(trace.DecisionsTruncated, Is.True);
     }
@@ -112,7 +112,7 @@ public sealed partial class WebWriteTests
             services.AddSingleton<IOperationAuthorizer, DenyArTerms>();
         });
         var trace = result.Traces.Single();
-        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(2));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
         Assert.That(trace.DataReads!.Hits, Is.Zero);
         Assert.That(trace.DataReads.Misses, Is.Zero);
         Assert.That(trace.Decisions.Single(d => d.WidgetKey == "receivables.customer-terms").Code, Is.EqualTo("PermissionDenied"));

@@ -104,6 +104,7 @@ builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout
 builder.Services.AddProblemDetails();
 builder.Services.AddLocalDiagnostics(databaseBootstrap);
 builder.Services.AddScreenComposition();
+DERP.Web.Navigation.WorkspaceNavigationServices.AddWorkspaceNavigation(builder.Services);
 builder.Services.AddCustomerScreenWidgets();
 builder.Services.AddMasterRecordWidgets();
 builder.Services.AddReceivablesScreenWidgets();

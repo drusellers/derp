@@ -6,7 +6,7 @@ These terms describe the incremental architecture, not a claim that all capabili
 
 | Term | Meaning |
 | --- | --- |
-| Workspace | A curated collection of screens, outside the rendering hierarchy. |
+| Workspace | A shared named arrangement of navigation links and groups, outside the rendering hierarchy. Selected through its Work as role binding; the binding never grants permissions or changes record layouts. See [Workspace navigation](workspace-navigation.md). |
 | Screen | A logical unit of user interaction, identified independently of its URL. |
 | Region | A named structural placement area within a screen or active entity view. |
 | Section | A semantic content group with a title, optional description/actions/collapse and explicit presentation states; it does not own queries. |

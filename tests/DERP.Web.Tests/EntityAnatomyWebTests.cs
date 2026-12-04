@@ -19,12 +19,12 @@ public sealed partial class WebWriteTests
             .And.Contain("data-region-key=\"navigation\"").And.Contain("data-region-key=\"main\"").And.Contain("data-region-key=\"aside\"")
             .And.Contain("data-section-key=\"general-information\"").And.Contain("data-section-key=\"record-information\""));
         Assert.That(overview.Trace.TabKey, Is.EqualTo("overview"));
-        Assert.That(overview.Trace.Sql!.CommandCount, Is.EqualTo(3));
+        Assert.That(overview.Trace.Sql!.CommandCount, Is.EqualTo(4));
         Assert.That(overview.Trace.Decisions.Select(d => d.WidgetKey), Does.Not.Contain("sales.customer-open-orders"));
         // Selecting Sales' tab composes only its contribution; no AR or saved-layout probe is performed.
         var orders = await RoleTrace(browser, path, "&tab=orders&filter=a&filter=b");
         Assert.That(orders.Trace.TabKey, Is.EqualTo("orders")); Assert.That(orders.Trace.LayoutKey, Is.EqualTo("code.tab.orders"));
-        Assert.That(orders.Trace.Sql!.CommandCount, Is.EqualTo(2));
+        Assert.That(orders.Trace.Sql!.CommandCount, Is.EqualTo(3));
         Assert.That(orders.Trace.Decisions.Select(d => d.WidgetKey), Is.EqualTo(new[] { "sales.customer-open-orders" }));
         Assert.That(orders.Html, Does.Contain("No open sales orders for this customer.").And.Not.Contain("AR terms and credit")
             .And.Contain("tab=overview").And.Contain("filter=a&amp;filter=b").And.Not.Contain("role=\"tablist\""));

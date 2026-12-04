@@ -28,7 +28,7 @@ public sealed partial class WebWriteTests
         {
             using var blocked = await Post(path, new() { ["CommandId"] = command, ["Date"] = "2026-01-15" });
             var html = await blocked.Content.ReadAsStringAsync();
-            Assert.That(html, Does.Contain("Configure purchasing posting accounts").And.Contain("href=\"/settings/purchase-posting\""));
+            Assert.That(html, Does.Match("""<a href="/settings/purchase-posting#?">Configure purchasing posting accounts"""));
             Assert.That(html, Does.Not.Contain(">Configure sales posting accounts"));
             Assert.That(Hidden(html, "CommandId"), Is.EqualTo(command));
             Assert.That(Hidden(html, "Date"), Is.EqualTo("2026-01-15"));

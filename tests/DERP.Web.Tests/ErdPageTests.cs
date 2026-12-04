@@ -49,6 +49,7 @@ public sealed class ErdPageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var list = await client.GetStringAsync("/documentation/erd/tables?q=CUSTOMERS");
         Assert.That(list, Does.Contain("/documentation/erd/tables/customers.customers")
             .And.Not.Contain("/documentation/erd/tables/sales.sales_orders"));
@@ -68,6 +69,7 @@ public sealed class ErdPageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var html = await client.GetStringAsync("/documentation/erd");
         Assert.That(html, Does.Contain("<h1>ERD</h1>").And.Contain("Overview shows table names only")
             .And.Contain("erd-source").And.Contain("/dist/erd.js").And.Contain("aria-current=\"page\""));

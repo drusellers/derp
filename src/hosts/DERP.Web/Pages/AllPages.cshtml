@@ -1,0 +1,29 @@
+@page "/pages"
+@model DERP.Web.Pages.AllPagesModel
+@{ ViewData["Title"] = "All pages"; }
+<h1>All pages</h1>
+<p>Find a screen across every workspace. This directory searches page descriptions, not business records.</p>
+<form method="get" autocomplete="off">
+    <label asp-for="Search">Find a page</label>
+    <input asp-for="Search" type="search" maxlength="200" />
+    <label asp-for="Category">Category</label>
+    <select asp-for="Category">
+        <option value="">All categories</option>
+        @foreach (var category in Model.Categories) { <option value="@category">@category</option> }
+    </select>
+    <button type="submit">Find pages</button>
+    <a asp-page="/AllPages">Reset</a>
+</form>
+@if (Model.Links.Count == 0) { <p role="status">No pages match. Change your search or reset the filters.</p> }
+@foreach (var category in Model.Links.GroupBy(l => l.Destination.Category))
+{
+    <section class="task-section">
+        <h2>@category.Key</h2>
+        <ul>
+        @foreach (var link in category)
+        {
+            <li><a href="@link.Url">@link.Destination.Label</a> <span>— @link.Destination.Description</span></li>
+        }
+        </ul>
+    </section>
+}

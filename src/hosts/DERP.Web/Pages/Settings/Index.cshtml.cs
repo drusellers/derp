@@ -1,0 +1,13 @@
+using DERP.Web.Navigation;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace DERP.Web.Pages.Settings;
+
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class IndexModel(WorkspaceNavigationResolver navigation) : PageModel
+{
+    public IReadOnlyList<NavigationLink> Links { get; private set; } = [];
+    public async Task OnGetAsync() => Links = (await navigation.Resolve()).All
+        .Where(l => l.Destination.Category == "Configuration" && l.Destination.Id != "settings").ToArray();
+}
