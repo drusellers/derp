@@ -90,7 +90,7 @@ public sealed partial class SalesAccounting
 
     private async Task<DecisionEvaluation> EvaluateShipment(AccountingSession s, SalesOrder order,
         ShippingSelection[] selected, DateOnly date, bool permitted, CancellationToken ct,
-        string operation = "ShipOrder", bool plannedGrant = false)
+        string operation = "ShipOrder", bool plannedGrant = false, Guid? workId = null)
     {
         if (!permitted) return OperationGraph(operation).Evaluate(_ => false);
         var lines = order.Lines.ToDictionary(l => l.Id);
@@ -119,16 +119,24 @@ public sealed partial class SalesAccounting
             if (plannedGrant) allocations = (await EvaluateAllocation(s, order, selected, true, ct)).Outcome == "allocated";
             else
             {
-                var grants = await s.Warehouses.OutstandingAllocations().Where(a => a.OrderId == order.Id).ToListAsync(ct);
+                var grants = await s.Warehouses.OutstandingAllocations().Where(a => a.OrderId == order.Id && a.WorkId == workId).ToListAsync(ct);
                 allocations = selected.All(l => grants.Where(g => g.OrderLineId == l.OrderLineId && g.BinId == l.BinId).Sum(g => g.Outstanding) >= l.Quantity);
             }
+        }
+        var execution = true;
+        if (workId is null)
+        {
+            var binIds = selected.Select(l => l.BinId).ToArray();
+            var warehouseIds = s.Warehouses.Bins.Where(b => binIds.Contains(b.Id)).Select(b => b.WarehouseId);
+            execution = !await s.Warehouses.Warehouses.AnyAsync(w => warehouseIds.Contains(w.Id)
+                && (w.RequirePicking || w.RequirePacking), ct);
         }
         return OperationGraph(operation).Evaluate(id => id switch
         {
             "permitted" => permitted, "state" => order.Status == OrderStatus.Accepted,
             "selection" => valid, "remaining" => remaining,
             "date" => date != default && date >= order.OrderDate, "stock" => stock,
-            "credit" => credit?.ReleaseAllowed ?? false, "allocations" => allocations,
+            "credit" => credit?.ReleaseAllowed ?? false, "allocations" => allocations, "execution" => execution,
             _ => throw new InvalidOperationException("Unknown shipment decision.")
         });
     }
@@ -146,11 +154,16 @@ public sealed partial class SalesAccounting
     private Task<Shipment> ShipCore(Guid shipmentId, Guid orderId, DateOnly date,
         IReadOnlyList<ShippingSelection> lines, bool allocate, CancellationToken ct, string? freightProvider)
     {
+        return Run(s => ShipInTransaction(s, shipmentId, orderId, date, lines, allocate, ct, freightProvider), ct, shipping: true);
+    }
+
+    // WMS dispatch enlists the existing immutable commercial fulfillment result in its transaction.
+    internal async Task<Shipment> ShipInTransaction(AccountingSession s, Guid shipmentId, Guid orderId, DateOnly date,
+        IReadOnlyList<ShippingSelection> lines, bool allocate, CancellationToken ct, string? freightProvider = null, Guid? workId = null)
+    {
         freightProvider = string.IsNullOrWhiteSpace(freightProvider) ? null : freightProvider.Trim();
         if (freightProvider is { Length: > 100 }) throw new ArgumentException("Freight provider must be at most 100 characters.");
         var selected = ShippingLines(lines);
-        return Run(async s =>
-        {
             var verb = allocate ? "AllocateAndShip" : "ShipOrder";
             await RequirePermission(verb, orderId, ct);
             await FenceCommand(s, shipmentId, ct);
@@ -158,8 +171,9 @@ public sealed partial class SalesAccounting
             await AuthorizeShipment(order, selected, ct);
             await AuthorizeAllocation(order, selected, "ConsumeAllocation", s, ct);
             if (allocate) await AuthorizeAllocation(order, selected, "AllocateStock", s, ct);
-            var request = JsonSerializer.Serialize(new { date, Lines = selected.Select(l =>
-                new { l.OrderLineId, l.BinId, Quantity = Normalize(l.Quantity) }), FreightProvider = freightProvider });
+            var request = workId is null
+                ? JsonSerializer.Serialize(new { date, Lines = selected.Select(l => new { l.OrderLineId, l.BinId, Quantity = Normalize(l.Quantity) }), FreightProvider = freightProvider })
+                : JsonSerializer.Serialize(new { date, Lines = selected.Select(l => new { l.OrderLineId, l.BinId, Quantity = Normalize(l.Quantity) }), FreightProvider = freightProvider, WorkId = workId });
             if (await Previous(s, shipmentId, orderId, verb, request, ct) is not null)
             {
                 var grantIds = await s.Warehouses.AllocationEvents.Where(e => e.CommandId == shipmentId)
@@ -170,11 +184,11 @@ public sealed partial class SalesAccounting
             await FenceCredit(s, order.CustomerId, ct);
             await LockAllocationStock(s, order, selected, ct);
             // Match the read-only preview before provisional grants exist. Item/order locks keep these predicates stable.
-            var evaluation = RequireReady(verb, await EvaluateShipment(s, order, selected, date, true, ct, verb, plannedGrant: allocate));
+            var evaluation = RequireReady(verb, await EvaluateShipment(s, order, selected, date, true, ct, verb, plannedGrant: allocate, workId: workId));
             if (allocate) await GrantInTransaction(s, order, shipmentId, selected, ct);
             var shipment = new Shipment(shipmentId, orderId, date, freightProvider);
             var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer);
-            var outstanding = await s.Warehouses.OutstandingAllocations().Where(g => g.OrderId == orderId && (!allocate || g.CommandId == shipmentId))
+            var outstanding = await s.Warehouses.OutstandingAllocations().Where(g => g.OrderId == orderId && g.WorkId == workId && (!allocate || g.CommandId == shipmentId))
                 .OrderBy(g => g.Id).ToListAsync(ct);
             foreach (var selection in selected.OrderBy(l => order.Lines.Single(ol => ol.Id == l.OrderLineId).ItemId).ThenBy(l => l.BinId))
             {
@@ -191,7 +205,7 @@ public sealed partial class SalesAccounting
                 if (remaining != 0) throw new InvalidOperationException("Allocate the selected bin stock before shipping.");
                 var movement = await stock.IssueAllocatedInTransaction(new StockRequest(Guid.NewGuid(), StockMovementKind.Issue,
                     line.ItemId, selection.BinId, null, selection.Quantity, date, $"Shipment {shipmentId}"),
-                    shipmentId, orderId, line.Id, consumption, s.Inventory, s.Warehouses, s.Stock, ct);
+                    shipmentId, orderId, line.Id, consumption, s.Inventory, s.Warehouses, s.Stock, ct, workId);
                 var item = await s.Inventory.Items.SingleAsync(i => i.Id == line.ItemId, ct);
                 var warehouseId = await s.Warehouses.Bins.Where(b => b.Id == selection.BinId).Select(b => b.WarehouseId).SingleAsync(ct);
                 shipment.AddLine(line.Id, line.ItemId, warehouseId, selection.BinId, movement.Id, selection.Quantity, item.Name, movement.StockingUnit);
@@ -201,7 +215,6 @@ public sealed partial class SalesAccounting
             await RecordAllocationCommand(s, order, shipmentId, verb, request, evaluation, ct);
             await Record(s, shipmentId, orderId, verb, request, order.Status, order.Status, evaluation, ct, await Credit(s, order, ct, date));
             return shipment;
-        }, ct, shipping: true);
     }
 
     public Task<OperationPreview> ExplainShipment(Guid orderId, DateOnly date, IReadOnlyList<ShippingSelection> lines, CancellationToken ct = default) =>

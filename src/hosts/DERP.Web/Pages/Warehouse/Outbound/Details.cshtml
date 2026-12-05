@@ -1,0 +1,83 @@
+@page "/warehouse/outbound/{id:guid}"
+@using DERP.WarehouseManagement
+@model DERP.Web.Pages.Warehouse.Outbound.DetailsModel
+@{ ViewData["Title"] = (Model.PackingSlip ? "Packing slip · " : "Outbound shipment · ") + Model.Shipment.Number; }
+<p><a asp-page="/Warehouse/Work" asp-route-warehouseId="@Model.Shipment.WarehouseId">Warehouse execution · @Model.WarehouseCode</a> · <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Shipment.OrderId">Sales order @Model.OrderNumber</a></p>
+<h1>@ViewData["Title"]</h1>
+<p>Status: <strong>@Model.Shipment.Status</strong> · Picking @(Model.Shipment.PickingRequired ? "required" : "optional") · Packing @(Model.Shipment.PackingRequired ? "required" : "optional")</p>
+@if (Model.Detail.PickTicket is { } ticket)
+{ <p>Pick ticket @ticket.Number · @ticket.Status · Assigned to @(ticket.AssignedTo ?? "nobody")</p> }
+@if (Model.Shipment.Status != OutboundStatus.Dispatched)
+{ <p>This is preparation work, not proof of dispatch. A packing slip does not record a shipment, invoice or carrier acceptance.</p> }
+<table><caption>Shipment quantities · item descriptions and units retained when work was created</caption>
+<thead><tr><th>Item</th><th>Source bin</th><th>Planned</th><th>Picked</th><th>Shorted</th><th>Unit</th></tr></thead><tbody>
+@foreach (var line in Model.Shipment.Lines)
+{
+    <tr><td><a href="/master-data/items/@line.ItemId">@line.ItemNumber · @line.Description</a></td><td>@Model.BinLabels[line.SourceBinId]</td><td>@line.Planned.ToString("0.####")</td><td>@line.Picked.ToString("0.####")</td><td>@line.Shorted.ToString("0.####")</td><td>@line.StockingUnit</td></tr>
+}
+</tbody></table>
+<h2>Cartons and contents</h2>
+@foreach (var carton in Model.Shipment.Cartons.Where(c => !Model.PackingSlip || c.Contents.Count > 0))
+{
+    <h3>@carton.Label · @(carton.IsClosed ? "Closed" : "Open")</h3>
+    <ul>@foreach (var content in carton.Contents)
+    { var line = Model.Shipment.Lines.Single(l => l.Id == content.LineId); <li>@line.ItemNumber · @line.Description · @content.Quantity.ToString("0.####") @line.StockingUnit</li> }</ul>
+}
+@if (!Model.PackingSlip)
+{
+    <p><a asp-page="Details" asp-route-id="@Model.Shipment.Id" asp-route-packingSlip="true">View printable packing slip</a></p>
+    <partial name="_WriteValidation" model="Model" />
+    @if (Model.Shipment.Status is not (OutboundStatus.Dispatched or OutboundStatus.Cancelled))
+    {
+        <form method="post" asp-route-id="@Model.Shipment.Id" autocomplete="off">
+            <input asp-for="Input.CommandId" type="hidden" /><input asp-for="Input.ExpectedVersion" type="hidden" /><input asp-for="Input.NewCartonId" type="hidden" />
+            @if (Model.Shipment.Status == OutboundStatus.Draft)
+            { <button name="Input.Action" value="Release">Release work</button> }
+            @if (Model.Shipment.Status is OutboundStatus.Released or OutboundStatus.InProgress)
+            {
+                @if (Model.Detail.PickTicket is not null)
+                {
+                    <h2>Picking work</h2>
+                    <button name="Input.Action" value="Claim">Claim pick ticket</button>
+                    <label>Worker <input asp-for="Input.Worker" /></label><button name="Input.Action" value="Assign">Assign pick ticket</button>
+                }
+                <button name="Input.Action" value="Start">Start work</button>
+                <label>Shipment line <select asp-for="Input.LineId">
+                    @foreach (var line in Model.Shipment.Lines) { <option value="@line.Id">@line.ItemNumber · @Model.BinLabels[line.SourceBinId]</option> }
+                </select></label>
+                <label>Quantity <input asp-for="Input.Quantity" type="number" min="0" step="0.0001" /></label>
+                @if (Model.Detail.PickTicket is not null)
+                {
+                    <label>Reservation <select asp-for="Input.GrantId">@foreach (var grant in Model.Detail.Allocations) { <option value="@grant.Id">@Model.ReservationLabel(grant)</option> }</select></label>
+                    <label>Confirmation <select asp-for="Input.Kind" asp-items="Html.GetEnumSelectList<PickConfirmationKind>()"></select></label>
+                    <p>Pick and short use a source-bin reservation. Unpick uses a staging reservation. Enter a positive quantity to confirm; stock is rechecked when you submit. A short returns its reservation to unassigned commercial demand, not free stock.</p>
+                    <button name="Input.Action" value="Confirm">Confirm picking work</button>
+                }
+                <h2>Packing work</h2>
+                <label>New carton label <input asp-for="Input.CartonLabel" /></label><button name="Input.Action" value="AddCarton">Add carton</button>
+                <label>Carton <select asp-for="Input.CartonId">@foreach (var carton in Model.Shipment.Cartons) { <option value="@carton.Id">@carton.Label</option> }</select></label>
+                <p>Set the selected line's total quantity in this carton using the quantity field above. Zero removes its contents. Open the carton before changing it.</p>
+                <button name="Input.Action" value="Pack">Set packed quantity</button>
+                <button name="Input.Action" value="CloseCarton">Close carton</button><button name="Input.Action" value="OpenCarton">Open carton</button>
+                <button name="Input.Action" value="Ready">Mark ready for dispatch</button>
+            }
+            @if (Model.Shipment.Status == OutboundStatus.Ready)
+            {
+                <p>Dispatch issues stock and records commercial fulfillment atomically. Dispatched history cannot be edited or cancelled here.</p>
+                <button name="Input.Action" value="Dispatch">Dispatch shipment</button><button name="Input.Action" value="Reopen">Reopen preparation</button>
+            }
+            <label>Business date <input asp-for="Input.Date" type="date" /></label>
+            <label>Reason (required for confirmations and cancellation) <input asp-for="Input.Reason" /></label>
+            <button name="Input.Action" value="Cancel">Cancel work</button>
+            <p>Unpack and unpick before cancellation. Cancellation returns reservations to the sales order; release them separately if demand is no longer needed.</p>
+        </form>
+    }
+    <h2>Pick confirmations</h2>
+    <table><thead><tr><th>Date</th><th>Item</th><th>Kind</th><th>Quantity</th><th>Worker</th><th>Reason</th></tr></thead><tbody>
+    @foreach (var confirmation in Model.Detail.Confirmations)
+    {
+        var line = Model.Shipment.Lines.Single(l => l.Id == confirmation.LineId);
+        <tr><td>@confirmation.Date</td><td>@line.ItemNumber</td><td>@confirmation.Kind</td><td>@confirmation.Quantity.ToString("0.####") @line.StockingUnit</td><td>@confirmation.CreatedBy</td><td>@confirmation.Reason</td></tr>
+    }
+    </tbody></table>
+}

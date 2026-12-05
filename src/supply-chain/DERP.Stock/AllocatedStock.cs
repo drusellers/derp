@@ -11,7 +11,7 @@ public sealed partial class StockOperations
     // No public override flag. Only the trusted shipment coordinator can consume exact retained grants.
     internal async Task<StockMovement> IssueAllocatedInTransaction(StockRequest request, Guid commandId,
         Guid orderId, Guid lineId, IReadOnlyList<AllocationConsumption> consumption,
-        InventoryDbContext inventory, WarehouseDbContext warehouses, StockDbContext stock, CancellationToken ct)
+        InventoryDbContext inventory, WarehouseDbContext warehouses, StockDbContext stock, CancellationToken ct, Guid? workId = null)
     {
         request = request.Canonical();
         if (request.Kind != StockMovementKind.Issue || commandId == Guid.Empty || consumption.Count == 0
@@ -32,7 +32,7 @@ public sealed partial class StockOperations
         var ids = consumption.Select(c => c.GrantId).ToArray();
         var grants = await warehouses.AllocationGrants.Where(g => ids.Contains(g.Id)).ToListAsync(ct);
         if (grants.Count != ids.Length || grants.Any(g => g.OrderId != orderId || g.OrderLineId != lineId
-            || g.ItemId != request.ItemId || g.BinId != request.SourceBinId))
+            || g.ItemId != request.ItemId || g.BinId != request.SourceBinId || g.WorkId != workId))
             throw new InvalidOperationException("Allocation does not belong to this shipment line/item/bin.");
         var existing = await stock.Movements.SingleOrDefaultAsync(m => m.Id == request.CommandId, ct);
         if (existing is not null)

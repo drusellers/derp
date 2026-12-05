@@ -9,6 +9,7 @@ using DERP.GL;
 using DERP.IAM;
 using DERP.Inventory;
 using DERP.Warehouse;
+using DERP.WarehouseManagement;
 using DERP.Stock;
 using DERP.Sales;
 using DERP.Receivables;
@@ -57,7 +58,13 @@ public static class ModuleContexts
         new PlanningDbContext(Options<PlanningDbContext>(PlanningDbContext.Schema, connectionString)),
         new FunctionalDesignDbContext(Options<FunctionalDesignDbContext>(FunctionalDesignDbContext.Schema, connectionString)),
         new OnboardingDbContext(Options<OnboardingDbContext>(OnboardingDbContext.Schema, connectionString)),
+        new WarehouseManagementDbContext(Options<WarehouseManagementDbContext>(WarehouseManagementDbContext.Schema, connectionString)),
     ];
+}
+
+public sealed class WarehouseManagementContextFactory : IDesignTimeDbContextFactory<WarehouseManagementDbContext>
+{
+    public WarehouseManagementDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<WarehouseManagementDbContext>(WarehouseManagementDbContext.Schema));
 }
 
 public sealed class UiContextFactory : IDesignTimeDbContextFactory<UiDbContext>

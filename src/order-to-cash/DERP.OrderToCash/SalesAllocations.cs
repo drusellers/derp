@@ -207,6 +207,8 @@ public sealed partial class SalesAccounting
             if (await Previous(s, commandId, orderId, operation, request, ct) is { } prior) return prior;
             await StockAvailability.LockItems(s.Inventory, grants.Select(g => g.ItemId), ct);
             var outstanding = await s.Warehouses.OutstandingAllocations().Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id, ct);
+            if (grants.Any(g => g.WorkId is not null))
+                throw new InvalidOperationException("Cancel or short the warehouse work before releasing its allocations.");
             var evaluation = Decide(operation, ("grants", grants.Count == selected.Length),
                 ("quantity", selected.All(r => r.Quantity <= outstanding.GetValueOrDefault(r.GrantId)?.Outstanding)));
             foreach (var release in selected)

@@ -16,6 +16,11 @@ public static class ResourceCatalogDefinitions
         R("warehouse.warehouses", "DERP.Warehouse", "Warehouses", Master, "Facilities, postal data and owned default-bin selection", "UUID; unique warehouse code", [], "Default-bin selection does not move stock; deactivate rather than delete."),
         R("warehouse.bins", "DERP.Warehouse", "Bins", Master, "Stock-holding positions within a warehouse", "UUID; warehouse-scoped code", ["warehouse.warehouses"], "Warehouse membership is immutable; default must be an active owned bin.", "warehouse.warehouses"),
         R("warehouse.allocations", "DERP.Warehouse", "Physical allocations", Transaction, "Grants, release/consumption events and command history", "Grant and command UUIDs", ["sales.orders", "inventory.items", "warehouse.bins"], "Allocation does not move stock; retained events protect all supported withdrawals."),
+        R("wms.execution-policy", "DERP.WarehouseManagement", "Warehouse execution policy", DataClass.Configuration, "Independent picking and packing requirements per warehouse", "Warehouse UUID and expected version", ["warehouse.warehouses"], "Domain-owned fields; no environment override; fresh reviewed FDD checks existing policy."),
+        R("wms.outbound", "DERP.WarehouseManagement", "Outbound shipments", Transaction, "Physical execution intent and shipment lines", "UUID; OUT document number; caller command UUID", ["sales.orders", "warehouse.warehouses", "warehouse.allocations"], "Draft through dispatch; dispatch atomically creates immutable Sales fulfillment and Stock issues."),
+        R("wms.picking", "DERP.WarehouseManagement", "Picking work", Transaction, "Durable tickets, assignments and immutable confirmations", "Ticket UUID/PICK number; confirmation command UUID", ["wms.outbound", "warehouse.allocations", "stock.movements"], "Pick and unpick relocate stock and its reservation atomically; shortages return work reservations to demand."),
+        R("wms.cartons", "DERP.WarehouseManagement", "Cartons", Transaction, "Physical cartons and exact shipment-line contents", "UUID; label unique within shipment", ["wms.outbound"], "Packing creates no stock balance; closed cartons must be reopened before edits; dispatched contents are immutable."),
+        R("wms.history", "DERP.WarehouseManagement", "Warehouse execution evidence", Transaction, "Immutable command receipts and result snapshots", "Command UUID", ["wms.outbound", "wms.execution-policy"], "Changed request or actor cannot reuse a command UUID; no history CRUD."),
         R("gl.accounts", "DERP.GL", "Chart of accounts", Master, "Stable posting-account identities", "UUID; unique account number", [], "An account is master data even when loaded as setup; posting restrictions still apply."),
         R("gl.periods", "DERP.GL", "Accounting periods", DataClass.Configuration, "Calendar-month definitions and posting locks", "UUID; fiscal year/month", [], "Closing is a command, not arbitrary period editing; does not change balances."),
         R("gl.period-history", "DERP.GL", "Period operation history", Transaction, "Retained create/close/reopen evidence", "Command UUID", ["gl.periods"], "Immutable evidence is distinct from current period configuration.", "gl.periods"),
@@ -77,6 +82,9 @@ public static class ResourceCatalogDefinitions
         ["vendors.vendors"] = "vendors.vendors", ["inventory.items"] = "inventory.items", ["inventory.item_measurement_profiles"] = "inventory.measurements",
         ["warehouse.warehouses"] = "warehouse.warehouses", ["warehouse.bins"] = "warehouse.bins",
         ["warehouse.allocation_grants"] = "warehouse.allocations", ["warehouse.allocation_events"] = "warehouse.allocations", ["warehouse.allocation_commands"] = "warehouse.allocations",
+        ["wms.outbound_shipments"] = "wms.outbound", ["wms.outbound_lines"] = "wms.outbound",
+        ["wms.pick_tickets"] = "wms.picking", ["wms.pick_confirmations"] = "wms.picking",
+        ["wms.cartons"] = "wms.cartons", ["wms.carton_contents"] = "wms.cartons", ["wms.commands"] = "wms.history",
         ["gl.accounts"] = "gl.accounts", ["gl.accounting_periods"] = "gl.periods", ["gl.period_operations"] = "gl.period-history",
         ["gl.journal_entries"] = "gl.journals", ["gl.postings"] = "gl.postings",
         ["payment_terms.terms"] = "payment-terms.definitions",
@@ -108,6 +116,7 @@ public static class ResourceCatalogDefinitions
 
     public static IReadOnlyList<ResourceProjectionDefinition> Projections { get; } = Array.AsReadOnly<ResourceProjectionDefinition>(
     [
+        new("wms.work", "Warehouse work queue", ["wms.outbound", "wms.picking"], "Bounded released/active pick work; presentation and assignment are not authorization."),
         new("planning.shortages", "Shortages", ["inventory.items", "warehouse.warehouses", "stock.movements", "sales.orders", "sales.schedules", "purchasing.orders", "purchasing.schedules", "purchasing.supplier-items"], "Current advisory snapshot; inspect completeness and issues."),
         new("planning.inventory", "Inventory planning", ["inventory.items", "warehouse.warehouses", "stock.movements", "sales.orders", "sales.schedules", "purchasing.orders", "purchasing.schedules", "planning.proposals"], "Read-only inquiry, not persisted balances or automatic buying."),
         new("planning.atp", "Available to promise", ["inventory.items", "warehouse.warehouses", "stock.movements", "sales.orders", "sales.schedules", "purchasing.orders", "purchasing.schedules"], "Draft item-picker inquiry; no new HTTP endpoint."),

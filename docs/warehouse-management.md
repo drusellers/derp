@@ -1,5 +1,7 @@
 # Warehouse management
 
+For the first-class WMS outbound lifecycle, pick tickets, protected staging, cartons, dispatch, independent policies and work queues, see [warehouse execution](warehouse-execution.md). This page describes shared facilities, allocations and the retained direct execution interfaces.
+
 ## Ownership and quantities
 
 `DERP.Warehouse` replaces the generic Locations capability. A **warehouse** is a facility, with an optional postal origin and a required active owned default bin. A **bin** is a stock-holding position inside exactly one warehouse. Warehouse codes are globally unique; bin codes are unique within their warehouse. Identities use stable UUIDs, not editable codes. Bin membership cannot change.
@@ -27,7 +29,7 @@ DataLoader uses `warehouses.json`, with optional nested `bins` (`code`, `name`, 
 - **Receiving:** `/warehouse/purchase-orders/{purchaseOrderId}`. Receive into active bins of the PO line's scheduled warehouse. One PO line can split over bins. Keep one commercial receipt line, extension and invoice-match target per PO line, with child bin/movement links. Round the extension once, not once per bin. Receipt, movements, accrual journal and evidence commit together.
 - **Inquiry:** `/warehouse/stock`, `/warehouse/allocations`, and Open Work with role Warehouse. These displays are advisory; posting rechecks current eligibility and quantities.
 
-Scheduling does not reserve. Allocation does not move stock. Shipping reduces stock but does not invoice the customer. Receiving records goods and accrual, not the vendor bill or payment. No waves, scanners, pick/putaway tasks, replenishment, lots/serials or reserved-stock override is implemented.
+Scheduling does not reserve. Allocation does not move stock. Shipping reduces stock but does not invoice the customer. Receiving records goods and accrual, not the vendor bill or payment. Managed outbound pick tickets, confirmations, protected staging transfers and cartons are implemented through WMS. No waves, scanner-device integration, putaway/replenishment tasks, lots/serials or public reserved-stock override is implemented. Work-owned grants cannot use direct shipping/release; required picking/packing policy also blocks direct shipping.
 
 ## Concurrency, history and authorization
 

@@ -31,6 +31,10 @@ public static class ResourceCatalogSurfaces
         Cli("inventory.items", "item", "list show", "create update");
         Cli("warehouse.warehouses", "warehouse", "list show", "create update activate deactivate");
         Cli("warehouse.bins", "warehouse bin", "list show", "create update default", "Owned active-bin/default and warehouse version checks apply; no stock movement.");
+        Cli("wms.outbound", "warehouse-work", "get outbound-queue", "create release ready reopen cancel dispatch");
+        Cli("wms.picking", "warehouse-work", "queue", "claim assign start confirm-pick");
+        Cli("wms.cartons", "warehouse-work", "", "add-carton pack close-carton");
+        Cli("wms.execution-policy", "warehouse-work", "", "set-policy");
         Cli("gl.accounts", "gl account", "list show", "create update activate deactivate");
         Cli("gl.journals", "gl journal", "list show validate", "create add-line post", "Only drafts can change; posting must balance and satisfy period rules.");
         Cli("gl.periods", "gl period", "list show", "create-year close reopen", "Close/reopen requires a reason and retains operation history; no balance changes.");
@@ -83,6 +87,7 @@ public static class ResourceCatalogSurfaces
             ("customers.customers", "/master-data/customers"), ("customers.addresses", "/master-data/customers/{id:guid}/addresses"),
             ("vendors.vendors", "/master-data/vendors"), ("inventory.items", "/master-data/items"), ("inventory.measurements", "/master-data/items/{id:guid}/edit"),
             ("warehouse.warehouses", "/warehouse/warehouses"), ("warehouse.bins", "/warehouse/warehouses/{id:guid}/bins"), ("warehouse.allocations", "/warehouse/allocations"),
+            ("wms.outbound", "/warehouse/work"), ("wms.picking", "/warehouse/work"), ("wms.cartons", "/warehouse/outbound/{id:guid}"), ("wms.execution-policy", "/warehouse/work"),
             ("gl.accounts", "/finance/accounts"), ("gl.journals", "/finance/journals"), ("gl.periods", "/finance/periods"), ("gl.period-history", "/finance/periods/{id:guid}"),
             ("payment-terms.definitions", "/settings/payment-terms"), ("sales.posting-settings", "/settings/sales-posting"), ("sales.tax-settings", "/settings/tax"),
             ("sales.freight-settings", "/settings/freight"), ("sales.ship-via", "/settings/ship-via"), ("sales.orders", "/sales/orders"),

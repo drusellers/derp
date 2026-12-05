@@ -313,6 +313,7 @@ app.MapDerpApi();
 app.MapScreenLayoutApi();
 app.MapPlanningApi();
 app.MapWarehouseApi();
+app.MapWarehouseExecutionApi();
 app.MapOrderApprovalApi();
 app.MapSalesTaxApi();
 app.MapFunctionalDesignApi();

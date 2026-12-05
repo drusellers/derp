@@ -13,7 +13,8 @@ public static class ShipmentFailure
                 "permitted" => "You do not have permission to ship this order. Ask an administrator to review access.",
                 "state" => $"Only accepted orders can be shipped. This order is {status.ToString().ToLowerInvariant()}.",
                 "selection" => "Choose an order line, a stock bin and a positive quantity with no more than four decimal places.",
-                "allocations" => "Allocate enough stock in the selected bin before shipping, or use allocate and ship.",
+                "allocations" => "Allocate enough unclaimed stock in the selected bin. Work-owned reservations must ship through their outbound shipment.",
+                "execution" => "This warehouse requires picking or packing. Create an outbound shipment from allocations and complete the required work before dispatch.",
                 "schedule" => "Schedule the order line to the selected bin’s warehouse before shipping.",
                 "remaining" => "Reduce the shipment quantity to the quantity still to ship on this order line.",
                 "date" => shipmentDate is { } date && date != default

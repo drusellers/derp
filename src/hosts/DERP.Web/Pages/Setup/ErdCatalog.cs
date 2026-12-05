@@ -25,6 +25,7 @@ public static class ErdCatalog
         Add<DERP.Vendors.VendorsDbContext>("purchasing", o => new(o));
         Add<DERP.Inventory.InventoryDbContext>("warehouse", o => new(o));
         Add<DERP.Warehouse.WarehouseDbContext>("warehouse", o => new(o));
+        Add<DERP.WarehouseManagement.WarehouseManagementDbContext>("warehouse", o => new(o));
         Add<DERP.Stock.StockDbContext>("warehouse", o => new(o));
         Add<DERP.Sales.SalesDbContext>("sales", o => new(o));
         Add<DERP.Receivables.ReceivablesDbContext>("receivables", o => new(o));

@@ -13,6 +13,7 @@ DERP is organized by shared ERP capabilities and end-to-end business processes, 
 | [configuration-data](configuration-data/README.md) | Domain-owned setup guide; FunctionalDesign owns Markdown interviews, decisions, prerequisites and reviewed configuration application |
 | [procure-to-pay](procure-to-pay/) | Purchasing owns POs/receipts; Payables owns vendor invoices/payments; ProcureToPay coordinates lifecycle, receiving, billing and settlement |
 | [order-to-cash](order-to-cash/) | Sales owns SOs/shipments/tax evidence; Receivables owns invoices/receipts/charge allocations; OrderToCash coordinates lifecycle, shipping, billing and settlement |
+| [warehouse-management](warehouse-management/) | WarehouseManagement owns physical execution: outbound preparation, pick work, protected staging, cartons, dispatch and work queues; Warehouse/Stock retain shared identities and quantity ledgers |
 | [finance](finance/) | GL owns accounts, journals and postings |
 | [supply-chain](supply-chain/) | Stock owns bin quantity movements; Planning owns shortage previews and buyer-reviewed purchase proposals |
 | [platform](platform/) | Abstractions, Data, Configuration and IAM: common contracts and runtime capabilities |
@@ -24,6 +25,7 @@ DERP is organized by shared ERP capabilities and end-to-end business processes, 
 - Shared customer/vendor/item and warehouse/bin identities belong in master data, not process-specific copies.
 - Document modules retain their entities, invariants, schemas and migrations. A grouping folder is not a new dependency boundary or database schema.
 - `DERP.OrderToCash.SalesAccounting` and `DERP.ProcureToPay.PurchasingAccounting` own cross-module transactions. Neither process coordinator depends on the other or the other process's document modules.
+- WMS owns physical execution intent, separate from commercial commitments and posted quantity/financial results. Its first integration enlists the existing internal OrderToCash fulfillment boundary in one transaction; Sales/Stock do not reference WMS. See [warehouse execution](../docs/warehouse-execution.md).
 - GL, Stock and master data are shared capabilities; do not place them exclusively inside either commercial process.
 - Business setup stays with its domain owner; technical application settings remain in `DERP.Configuration`. See the [setup guide](configuration-data/README.md).
 - Shared contracts belong in `DERP.Abstractions`; shared infrastructure belongs in platform modules. Do not introduce generic frameworks just to connect folders.

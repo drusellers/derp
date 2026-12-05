@@ -11,6 +11,9 @@ namespace DERP.Web.Processes;
 public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configuration, GlDbContext gl,
     TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider, IFreightProvider freightProvider)
 {
+    public async Task<DERP.WarehouseManagement.WarehouseExecutionOperations> Warehouse(CancellationToken ct) =>
+        new(source, actor, clock, authorizer, await Sales(false, ct));
+
     public async Task<SalesAccounting> Sales(bool posting, CancellationToken ct)
     {
         var accounts = posting

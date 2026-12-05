@@ -11,13 +11,13 @@ public sealed class AllocationGrant : Entity<Guid>
 {
     private AllocationGrant() { }
     internal AllocationGrant(Guid id, Guid commandId, Guid orderId, Guid lineId, Guid itemId,
-        Guid warehouseId, Guid binId, decimal quantity, string evidence)
+        Guid warehouseId, Guid binId, decimal quantity, string evidence, Guid? workId = null)
     {
         AllocationPolicy.RequireQuantity(quantity);
         if (new[] { id, commandId, orderId, lineId, itemId, warehouseId, binId }.Contains(Guid.Empty))
             throw new ArgumentException("Allocation identities are required.");
         Id = id; CommandId = commandId; OrderId = orderId; OrderLineId = lineId; ItemId = itemId;
-        WarehouseId = warehouseId; BinId = binId; Quantity = quantity; EvidenceJson = evidence;
+        WarehouseId = warehouseId; BinId = binId; Quantity = quantity; EvidenceJson = evidence; WorkId = workId;
     }
     public Guid CommandId { get; private set; }
     public Guid OrderId { get; private set; }
@@ -27,6 +27,7 @@ public sealed class AllocationGrant : Entity<Guid>
     public Guid BinId { get; private set; }
     public decimal Quantity { get; private set; }
     public string EvidenceJson { get; private set; } = "";
+    public Guid? WorkId { get; private set; }
 }
 
 /// <summary>Partial release or consumption of a grant, never a mutable allocation balance.</summary>
@@ -98,6 +99,7 @@ public sealed class OutstandingAllocation
     public Guid ItemId { get; init; }
     public Guid WarehouseId { get; init; }
     public Guid BinId { get; init; }
+    public Guid? WorkId { get; init; }
     public decimal Granted { get; init; }
     public decimal Outstanding { get; init; }
 }
@@ -109,7 +111,7 @@ public static class AllocationQueries
         db.AllocationGrants.AsNoTracking().Select(g => new OutstandingAllocation
         {
             Id = g.Id, CommandId = g.CommandId, OrderId = g.OrderId, OrderLineId = g.OrderLineId, ItemId = g.ItemId,
-            WarehouseId = g.WarehouseId, BinId = g.BinId, Granted = g.Quantity,
+            WarehouseId = g.WarehouseId, BinId = g.BinId, WorkId = g.WorkId, Granted = g.Quantity,
             Outstanding = g.Quantity - (db.AllocationEvents.Where(e => e.GrantId == g.Id).Sum(e => (decimal?)e.Quantity) ?? 0)
         }).Where(g => g.Outstanding > 0);
 }

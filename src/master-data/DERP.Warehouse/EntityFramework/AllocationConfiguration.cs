@@ -30,10 +30,12 @@ internal sealed class AllocationGrantConfiguration : IEntityTypeConfiguration<Al
         b.Property(e => e.ItemId).HasColumnName("item_id");
         b.Property(e => e.WarehouseId).HasColumnName("warehouse_id");
         b.Property(e => e.BinId).HasColumnName("bin_id");
+        b.Property(e => e.WorkId).HasColumnName("work_id");
         b.Property(e => e.Quantity).HasColumnName("quantity").HasPrecision(19, 4);
         b.Property(e => e.EvidenceJson).HasColumnName("evidence").HasColumnType("jsonb");
         b.HasIndex(e => new { e.CommandId, e.OrderLineId, e.BinId }).IsUnique();
         b.HasIndex(e => new { e.ItemId, e.BinId });
+        b.HasIndex(e => e.WorkId);
         b.HasIndex(e => new { e.OrderId, e.OrderLineId });
         b.HasOne<Bin>().WithMany().HasForeignKey(e => new { e.WarehouseId, e.BinId })
             .HasPrincipalKey(e => new { e.WarehouseId, e.Id }).OnDelete(DeleteBehavior.Restrict);

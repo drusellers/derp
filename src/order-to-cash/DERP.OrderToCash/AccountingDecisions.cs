@@ -12,7 +12,7 @@ public sealed partial class SalesAccounting
             return DraftEditGraph;
         }
         if (operation is "SubmitOrder" or "ReviseOrder" or "CancelOrder" or "CloseOrder" or "ApproveOrder" or "ReturnOrder" or "WithdrawOrder") return OrderGraph(operation, version);
-        var currentVersion = operation is "ShipOrder" or "QuoteOrderFreight" ? 3 : operation == "AssignOrderPayment" ? 2 : operation is "PostInvoice" or "PrepareInvoice" or "ScheduleOrderLine" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" ? 2 : 1;
+        var currentVersion = operation == "ShipOrder" ? 4 : operation == "QuoteOrderFreight" ? 3 : operation is "AssignOrderPayment" or "AllocateAndShip" ? 2 : operation is "PostInvoice" or "PrepareInvoice" or "ScheduleOrderLine" or "AddOrderLine" or "ChangeOrderLine" or "SetOrderDelivery" ? 2 : 1;
         if (version is not null && (version < 1 || version > currentVersion)) throw new ArgumentException("Unknown sales graph version.", nameof(version));
         (string Id, string Label)[] checks = operation switch
         {
@@ -60,6 +60,8 @@ public sealed partial class SalesAccounting
             checks = checks.Append(("credit", "Current credit permits release or this PREPAY order is fully funded?")).ToArray();
         if (operation is "ShipOrder" or "AllocateAndShip" && (operation == "AllocateAndShip" || (version ?? currentVersion) >= 3))
             checks = checks.Append(("allocations", "Outstanding grants for these order lines and bins cover every selected quantity?")).ToArray();
+        if (operation == "ShipOrder" && (version ?? currentVersion) >= 4 || operation == "AllocateAndShip" && (version ?? currentVersion) >= 2)
+            checks = checks.Append(("execution", "Required warehouse picking and packing controls are satisfied by the execution path?")).ToArray();
         if (operation == "ScheduleOrderLine" && (version ?? currentVersion) >= 2)
             checks = checks.Append(("allocations", "Warehouse is unchanged or outstanding allocations were explicitly released?")).ToArray();
         if (operation == "PostInvoice" && (version ?? currentVersion) >= 2)

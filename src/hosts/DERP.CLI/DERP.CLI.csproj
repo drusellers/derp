@@ -26,5 +26,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\configuration-data\DERP.FunctionalDesign\DERP.FunctionalDesign.csproj" />
+    <ProjectReference Include="..\..\warehouse-management\DERP.WarehouseManagement\DERP.WarehouseManagement.csproj" />
   </ItemGroup>
 </Project>

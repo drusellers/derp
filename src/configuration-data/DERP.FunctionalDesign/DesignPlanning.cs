@@ -7,7 +7,7 @@ using DERP.Tax;
 
 namespace DERP.FunctionalDesign;
 
-public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null, bool AddressComplete = false, string? AddressFingerprint = null, Guid? WarehouseId = null, Guid? DefaultBinId = null);
+public sealed record DesignReference(string Kind, string Number, Guid Id, Guid Version, bool IsActive, AccountType? AccountType = null, Guid? CustomerId = null, bool AddressComplete = false, string? AddressFingerprint = null, Guid? WarehouseId = null, Guid? DefaultBinId = null, bool RequirePicking = false, bool RequirePacking = false);
 public sealed record DesignFacts(string Database, IReadOnlyList<ConfigurationEntry> Configuration, IReadOnlyList<DesignReference> References, IReadOnlyList<string> UsedArAccounts, string Server = "")
 {
     public IReadOnlyDictionary<string, IReadOnlyList<string>> UsedPurchaseControls { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
@@ -41,7 +41,7 @@ public static class DesignBindings
         "ship-via" => [DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey, DERP.OrderToCash.FreightCatalog.Key],
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey, DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
-        "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" or "workspace-navigation" => [],
+        "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -51,11 +51,11 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
-        "warehouse-facility" or "warehouse-default-bin" => kind == "reference",
-        "warehouse-allocation-policy" or "warehouse-receiving-policy" => kind == "single",
+        "warehouse-facility" or "warehouse-default-bin" or "warehouse-staging-bin" => kind == "reference",
+        "warehouse-allocation-policy" or "warehouse-receiving-policy" or "warehouse-picking-policy" or "warehouse-packing-policy" => kind == "single",
         "accounting-calendar" => kind == "single", "accounting-year" => kind == "text",
         "ship-via-catalog" => kind == "json", "ship-via-default" => kind == "text",
         "freight-catalog" => kind == "json", "freight-catalog-default" => kind == "text",
@@ -147,6 +147,28 @@ public static class DesignBindings
                         ? "The selected bin is the active owned default. Applying this review does not move stock or change that default."
                         : "Choose the selected warehouse's actual active default bin as WAREHOUSE/BIN. Change the default in bin maintenance, not in this interview.",
                         null, selectedFacility is null ? "/warehouse/warehouses" : $"/warehouse/warehouses/{selectedFacility.Id}/bins"));
+                    break;
+                case "warehouse-picking-policy":
+                case "warehouse-packing-policy":
+                    var executionFacilityQuestion = definition.Questions.Single(p => p.Binding == "warehouse-facility");
+                    var executionCode = answers.TryGetValue(executionFacilityQuestion.Id, out var executionAnswer) ? executionAnswer.Value.GetString() : null;
+                    var executionFacility = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == executionCode);
+                    var desiredRequired = answer.Value.GetString() == "required";
+                    var supportedPolicy = answer.Value.GetString() is "required" or "optional";
+                    var matchesPolicy = executionFacility is { IsActive: true } && supportedPolicy
+                        && (q.Binding == "warehouse-picking-policy" ? executionFacility.RequirePicking : executionFacility.RequirePacking) == desiredRequired;
+                    items.Add(new(q.Id, matchesPolicy ? "ready" : "blocked",
+                        matchesPolicy ? "The warehouse's current execution policy matches this answer. No policy change is inferred."
+                            : "Save the selected picking and packing requirements in warehouse execution policy, then refresh this review.",
+                        q.Binding == "warehouse-picking-policy" ? "warehouse.warehouses.require_picking" : "warehouse.warehouses.require_packing", "/warehouse/work"));
+                    break;
+                case "warehouse-staging-bin":
+                    var stagingFacilityQuestion = definition.Questions.Single(p => p.Binding == "warehouse-facility");
+                    var stagingCode = answers.TryGetValue(stagingFacilityQuestion.Id, out var stagingAnswer) ? stagingAnswer.Value.GetString() : null;
+                    var stagingFacility = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == stagingCode);
+                    var stagingBin = facts.References.SingleOrDefault(r => r.Kind == "warehouse-bin" && r.Number == answer.Value.GetString());
+                    items.Add(new(q.Id, stagingFacility is { IsActive: true } && stagingBin is { IsActive: true } && stagingBin.WarehouseId == stagingFacility.Id ? "ready" : "blocked",
+                        "Choose an active bin owned by the selected warehouse. Each pick shipment chooses its staging bin explicitly; this review creates no default.", null, "/warehouse/work"));
                     break;
                 case "warehouse-allocation-policy":
                     items.Add(new(q.Id, answer.Value.GetString() == "manual" ? "decision" : "blocked",
@@ -289,7 +311,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup" or "workspace-navigation"))
+        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

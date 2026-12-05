@@ -88,7 +88,7 @@ public static class DesignDocuments
             if (q.Kind is "single" or "multiple" && (q.Options is null || q.Options.Count == 0 || q.Options.Any(o => o is null || !Id(o.Id) || string.IsNullOrWhiteSpace(o.Label))
                 || q.Options.Select(o => o.Id).Distinct().Count() != q.Options.Count)) throw new ArgumentException("Choice questions require distinct stable option IDs and labels.");
             if (q.Kind == "reference" && q.Reference != (q.Binding switch
-                { "customer-ship-to" => "customer", "freight-origin" or "warehouse-facility" => "warehouse", "warehouse-default-bin" => "warehouse-bin", _ => "gl-account" }))
+                { "customer-ship-to" => "customer", "freight-origin" or "warehouse-facility" => "warehouse", "warehouse-default-bin" or "warehouse-staging-bin" => "warehouse-bin", _ => "gl-account" }))
                 throw new ArgumentException("Unknown reference kind.");
             questions.Add(q with { Markdown = body.Remove(blocks[0].Index, blocks[0].Length).Trim() });
         }

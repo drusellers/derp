@@ -383,3 +383,32 @@ Related: [Application](#application), [Fulfillment](#fulfillment).
 A record of goods sent against a sales order. DERP's sales shipment operation records the quantity movement through Stock. It does not itself post a customer invoice or record payment.
 
 Related: [Fulfillment](#fulfillment), [Invoice](#invoice). See [fulfillment and planning](fulfillment-and-planning.md).
+
+
+## Warehouse management system (WMS)
+
+The subsystem that manages the work needed to execute physical warehouse transactions. Sales and Purchasing own commercial commitments; Stock owns posted quantities. WMS owns execution intent, assignments and confirmations. See [warehouse execution](warehouse-execution.md).
+
+## Outbound shipment
+
+A warehouse-owned plan and execution document for goods leaving one warehouse to satisfy one sales order. It can be prepared, picked and packed before dispatch. The posted Sales shipment remains separate immutable evidence that dispatch happened.
+
+## Pick ticket
+
+A durable request to retrieve allocated goods for an outbound shipment. Releasing, assigning and starting the ticket organize work; only a successful pick confirmation moves stock.
+
+## Pick confirmation
+
+A retained record of completed picking work. A pick transfers protected stock into staging; an unpick reverses that transfer; a short records unperformed work and returns its reservation to the order. A work shortage does not itself adjust physical stock.
+
+## Outbound staging
+
+A bin used to hold goods retrieved for dispatch. Staged goods remain on-hand and reserved until dispatch issues them from Stock.
+
+## Carton
+
+A labeled physical packing container with recorded shipment-line contents. Packing describes where goods are packed; it does not add stock or post another movement.
+
+## Packing slip
+
+A printable list of cartons and their recorded contents for an outbound shipment. Before dispatch it describes preparation, not proof of shipping, customer invoicing or carrier acceptance.

@@ -117,7 +117,7 @@ See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
 
 ## Warehouses
 
-`DERP.Warehouse` owns the flat inventory warehouse master in `warehouse.warehouses`: stable UUID, editable unique code, name and active status, with shared auditing/concurrency. DERP.Stock owns stock quantities and movements; warehouse hierarchies remain deferred. See [DERP.Warehouse](src/master-data/DERP.Warehouse/README.md).
+`DERP.Warehouse` owns shared facilities and bins, default-bin selection and immutable allocation history. `DERP.WarehouseManagement` is the first-class physical execution subsystem: durable outbound preparation, pick tickets and protected staging transfers, cartons/packing slips, independent picking/packing requirements and atomic dispatch. Start at `/warehouse/work` or CLI `warehouse-work`. Stock remains authoritative for quantities; Sales retains commercial demand and immutable fulfillment results. Waves, directed putaway and automated replenishment remain deferred. See [warehouse execution](docs/warehouse-execution.md) and [DERP.Warehouse](src/master-data/DERP.Warehouse/README.md).
 
 ## Stock
 

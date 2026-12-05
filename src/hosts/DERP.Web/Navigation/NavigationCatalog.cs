@@ -47,6 +47,7 @@ public sealed class NavigationCatalog
         Page("warehouses", "Warehouses and bins", "Inventory & Warehouse", "/Warehouse/Warehouses/Index", "/Warehouse/Warehouses/", controller: "MasterRecords:Warehouse", screen: "warehouse.warehouses.detail"),
         Page("bin-stock", "Bin stock", "Inventory & Warehouse", "/Warehouse/Stock"),
         Page("allocations", "Allocations", "Inventory & Warehouse", "/Warehouse/Allocations"),
+        Page("warehouse-work", "Warehouse execution", "Inventory & Warehouse", "/Warehouse/Work", "/Warehouse/Outbound/"),
         Page("customers", "Customers", "Shared masters", "/MasterData/Customers/Index", "/MasterData/Customers/", controller: "Customers", screen: "sales.customers.detail"),
         Page("vendors", "Vendors", "Shared masters", "/MasterData/Vendors/Index", "/MasterData/Vendors/", controller: "MasterRecords:Vendor", screen: "purchasing.vendors.detail"),
         Page("items", "Items", "Shared masters", "/MasterData/Items/Index", "/MasterData/Items/", controller: "MasterRecords:Item", screen: "inventory.items.detail"),
@@ -91,7 +92,7 @@ public sealed class NavigationCatalog
     {
         new StarterWorkspace(SalesWorkspaceId, "Sales & Receivables", [new("Sales", ["sales-orders", "sales-approvals", "sales-process"]), new("Receivables", ["customer-invoices", "customer-receipts"]), new("Masters", ["customers"])]),
         new StarterWorkspace(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Purchasing & Payables", [new("Purchasing", ["purchase-orders", "purchase-approvals", "purchase-process"]), new("Payables", ["vendor-invoices", "vendor-payments"]), new("Masters", ["vendors", "vendor-items"])]),
-        new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations"])]),
+        new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations", "warehouse-work"])]),
         new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Ledger", ["ledger", "accounts", "journals", "trial-balance", "periods"])]),
         new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Documentation", ["modules", "erd", "api"]), new("Learning", ["decision-graphs", "roles"])])
     });

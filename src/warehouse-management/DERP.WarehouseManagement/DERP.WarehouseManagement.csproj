@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Description>Warehouse execution: outbound shipments, pick tickets, protected staging, cartons and work queues.</Description><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+  </ItemGroup>
+</Project>

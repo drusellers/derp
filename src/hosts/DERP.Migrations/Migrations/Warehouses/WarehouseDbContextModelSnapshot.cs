@@ -239,9 +239,15 @@ namespace DERP.Migrations.Migrations.Warehouses
                         .HasColumnType("uuid")
                         .HasColumnName("warehouse_id");
 
+                    b.Property<Guid?>("WorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId", "BinId");
+
+                    b.HasIndex("WorkId");
 
                     b.HasIndex("OrderId", "OrderLineId");
 
@@ -368,6 +374,18 @@ namespace DERP.Migrations.Migrations.Warehouses
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
+
+                    b.Property<bool>("RequirePacking")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasColumnName("require_packing")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("RequirePicking")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasColumnName("require_picking")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()

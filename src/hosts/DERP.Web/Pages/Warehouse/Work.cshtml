@@ -1,0 +1,39 @@
+@page "/warehouse/work"
+@model DERP.Web.Pages.Warehouse.WorkModel
+@{ ViewData["Title"] = "Warehouse execution"; }
+<h1>Warehouse execution</h1>
+<p>Choose a warehouse to review outbound shipments and released picking work. Create shipments from an allocated sales order's warehouse workspace.</p>
+<form method="get">
+    <label>Warehouse <select asp-for="WarehouseId"><option value="">Choose a warehouse</option>
+        @foreach (var warehouse in Model.Warehouses) { <option value="@warehouse.Id">@warehouse.Code · @warehouse.Name</option> }
+    </select></label>
+    <button type="submit">Show work</button>
+</form>
+<partial name="_WriteValidation" model="Model" />
+@if (Model.Facility is { } facility)
+{
+    <h2>Outbound shipments</h2>
+    <p>Picking moves protected stock into staging. Packing records carton contents. Dispatch reduces stock and records fulfillment; it does not invoice the customer.</p>
+    <table><thead><tr><th>Shipment</th><th>Sales order</th><th>Status</th></tr></thead><tbody>
+    @foreach (var shipment in Model.Shipments)
+    {
+        <tr><td><a asp-page="/Warehouse/Outbound/Details" asp-route-id="@shipment.Id">@shipment.Number</a></td>
+        <td><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@shipment.OrderId">@Model.OrderNumbers[shipment.OrderId]</a></td><td>@shipment.Status</td></tr>
+    }
+    </tbody></table>
+    <h2>Released picking work</h2>
+    <table><thead><tr><th>Shipment</th><th>Assigned worker</th><th>Status</th></tr></thead><tbody>
+    @foreach (var ticket in Model.Tickets)
+    {
+        <tr><td><a asp-page="/Warehouse/Outbound/Details" asp-route-id="@ticket.ShipmentId">@(Model.Shipments.SingleOrDefault(s => s.Id == ticket.ShipmentId)?.Number ?? "Open picking work")</a></td><td>@(ticket.AssignedTo ?? "Unassigned")</td><td>@ticket.Status</td></tr>
+    }
+    </tbody></table>
+    <h2>Execution policy</h2>
+    <p>Picking and packing are independent requirements. Existing work keeps its controls. Newly required controls can block dispatch of older work; cancel and recreate it rather than bypassing the policy. Saving requires separate policy-maintenance permission.</p>
+    <form method="post">
+        <input asp-for="WarehouseId" type="hidden" /><input asp-for="CommandId" type="hidden" /><input asp-for="ExpectedVersion" type="hidden" />
+        <label><input asp-for="RequirePicking" /> Require directed picking</label>
+        <label><input asp-for="RequirePacking" /> Require closed cartons</label>
+        <button type="submit">Save execution policy</button>
+    </form>
+}

@@ -48,6 +48,9 @@
     <Project Path="src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
     <Project Path="src/hosts/DERP.Web/DERP.Web.csproj" />
   </Folder>
+  <Folder Name="/src/warehouse-management/">
+    <Project Path="src/warehouse-management/DERP.WarehouseManagement/DERP.WarehouseManagement.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DERP.Accounting.Tests/DERP.Accounting.Tests.csproj" />
     <Project Path="tests/DERP.CLI.Tests/DERP.CLI.Tests.csproj" />

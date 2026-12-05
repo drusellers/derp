@@ -1,5 +1,8 @@
 # DERP.CLI
 
+Warehouse execution is available through `warehouse-work`: outbound creation/lifecycle, pick assignment/confirmations, cartons, protected staging, dispatch and independent execution policies. See [warehouse execution](../../../docs/warehouse-execution.md) for commands, JSON payloads and safety boundaries.
+
+
 ## Shared payment-term starter
 
 `mise run starter:payment-terms` ensures PREPAY and NET30 configuration definitions. `terms create --id <UUID> --code NET30 --description "Net 30" --kind NetDays --days 30` supports retry-safe definition creation; omit `--id` for a generated UUID. Exact replays retain the original definition; changed payloads or duplicate codes are rejected. The starter preserves matching existing codes and never changes customer/vendor defaults. `starter:v23` applies Rebecca (0002) NET30 / $500 separately through company loading. See [payment-terms starter](../../../test-data/payment-terms/README.md).

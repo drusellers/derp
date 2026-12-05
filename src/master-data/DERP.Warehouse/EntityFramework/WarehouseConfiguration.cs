@@ -22,6 +22,8 @@ internal sealed class WarehouseConfiguration : IEntityTypeConfiguration<Warehous
         builder.HasIndex(c => c.Code).IsUnique().HasDatabaseName("ux_warehouses_code");
         builder.Property(c => c.Name).HasColumnName("name").HasMaxLength(WarehouseFacility.NameMaxLength).IsRequired();
         builder.Property(c => c.IsActive).HasColumnName("is_active");
+        builder.Property(c => c.RequirePicking).HasColumnName("require_picking").HasDefaultValue(false);
+        builder.Property(c => c.RequirePacking).HasColumnName("require_packing").HasDefaultValue(false);
         builder.Property(c => c.AddressJson).HasColumnName("address").HasColumnType("jsonb");
         builder.Property(c => c.DefaultBinId).HasColumnName("default_bin_id").IsRequired();
         builder.Navigation(c => c.Bins).UsePropertyAccessMode(PropertyAccessMode.Field);

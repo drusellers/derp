@@ -53,6 +53,15 @@ public sealed class WarehouseFacility : Entity<Guid>
         DefaultBinId = bin.Id;
     }
 
+    public bool RequirePicking { get; private set; }
+    public bool RequirePacking { get; private set; }
+    internal void SetExecutionPolicy(bool requirePicking, bool requirePacking)
+    {
+        RequirePicking = requirePicking;
+        RequirePacking = requirePacking;
+        Version = Guid.NewGuid();
+    }
+
     public string? AddressJson { get; private set; }
     public WarehouseAddressData? Address() => AddressJson is null ? null
         : global::System.Text.Json.JsonSerializer.Deserialize<WarehouseAddressData>(AddressJson);

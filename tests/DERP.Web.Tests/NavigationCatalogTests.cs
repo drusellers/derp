@@ -9,7 +9,7 @@ public sealed class NavigationCatalogTests
     {
         var catalog = new NavigationCatalog();
         // Previous sidebar: 49 links, plus All pages, Settings and workspace management.
-        Assert.That(catalog.All.Count, Is.EqualTo(52));
+        Assert.That(catalog.All.Count, Is.EqualTo(53));
         var previousPages = new[]
         {
             "/Index",
@@ -36,6 +36,7 @@ public sealed class NavigationCatalogTests
             "/Warehouse/Warehouses/Index",
             "/Warehouse/Stock",
             "/Warehouse/Allocations",
+            "/Warehouse/Work",
             "/MasterData/Customers/Index",
             "/MasterData/Vendors/Index",
             "/MasterData/Items/Index",

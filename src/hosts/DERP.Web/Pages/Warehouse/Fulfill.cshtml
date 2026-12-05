@@ -3,6 +3,7 @@
 @{ ViewData["Title"] = $"Warehouse work · {Model.Order.Number}"; }
 <p><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Order.Id">Sales order @Model.Order.Number</a> · <a asp-page="/Warehouse/Allocations">Outstanding allocations</a> · <a asp-page="/Warehouse/Stock">Bin stock</a></p>
 <h1>@ViewData["Title"]</h1>
+<p><a asp-page="/Warehouse/Outbound/New" asp-route-orderId="@Model.Order.Id">Create outbound shipment from allocations</a> · <a asp-page="/Warehouse/Work">Warehouse execution queue</a></p>
 <p>Schedule each sales line to a warehouse first. Enter quantities against its bins. Allocation reserves physical stock without moving it; shipment consumes allocations and reduces stock. Every command checks availability and permissions again.</p>
 @if (Model.Confirmation is not null) { <p role="status">@Model.Confirmation</p> }
 <partial name="_WriteValidation" model="Model" />
@@ -54,7 +55,7 @@
     <button type="submit" name="Input.Action" value="AllocateAndShip">Allocate &amp; ship</button>
 </form>
 <h2>Release allocations</h2>
-<p>Release only the quantities no longer needed. Release all outstanding allocations before cancelling the order or changing its scheduled warehouse. Release never changes physical stock.</p>
+<p>Release only the quantities no longer needed. Release all outstanding allocations before cancelling the order or changing its scheduled warehouse. Release never changes physical stock. Work-owned allocations must be returned by cancelling or shorting their warehouse work first.</p>
 <form method="post" asp-route-id="@Model.Order.Id" autocomplete="off">
     <input asp-for="Input.CommandId" type="hidden" />
     <table>

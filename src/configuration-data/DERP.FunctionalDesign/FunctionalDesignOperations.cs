@@ -227,9 +227,9 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
             await Require("ReadWarehouse", warehouse.Id, ct);
             facts.Add(new("warehouse", warehouse.Code, warehouse.Id, warehouse.Version, warehouse.IsActive,
                 AddressComplete: DERP.OrderToCash.FreightOptions.Ready(warehouse),
-                AddressFingerprint: DesignDocuments.Hash(warehouse.AddressJson ?? ""), DefaultBinId: warehouse.DefaultBinId));
+                AddressFingerprint: DesignDocuments.Hash(warehouse.AddressJson ?? ""), DefaultBinId: warehouse.DefaultBinId, RequirePicking: warehouse.RequirePicking, RequirePacking: warehouse.RequirePacking));
         }
-        if (definition.Header.Id == "warehouse-setup")
+        if (definition.Header.Id is "warehouse-setup" or "warehouse-execution")
         {
             var warehouseIds = warehouses.Select(w => w.Id).ToArray();
             var defaults = warehouses.Select(w => w.DefaultBinId).ToArray();
