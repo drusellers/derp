@@ -3,7 +3,7 @@
 ## Delivered
 
 - [x] Establish WMS ownership separately from commercial commitments, warehouse masters and quantity/financial ledgers.
-- [x] Add `src/warehouse-management/DERP.WarehouseManagement`, schema `wms`; do not create empty assemblies for future capabilities.
+- [x] Add `src/subsystems/wms/DERP.WarehouseManagement`, schema `wms`; do not create empty assemblies for future capabilities.
 - [x] Independent outbound preparation lifecycle, with immutable Sales fulfillment retained as a posted result.
 - [x] Durable numbered pick tickets, assignment/claim/start, partial pick/unpick/short confirmations.
 - [x] Stock-owned atomic protected transfers; work-owned reservations cannot be consumed by direct shipping or ordinary release.

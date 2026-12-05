@@ -41,7 +41,7 @@
 
 ## Files to modify
 New filenames below are proposed, following existing module placement.
-- `src/supply-chain/DERP.Planning/`: new `PlanningFactReader.cs`, `InventoryPlanningInquiry.cs`, `ProposalIntentPolicy.cs`, `BulkProposalRefresh.cs`; adapt `PlanningOperations.cs`, `PurchaseProposalOperations.cs` and service registration in `src/hosts/DERP.Web/Program.cs` plus CLI composition as needed.
+- `src/subsystems/ims/DERP.Planning/`: new `PlanningFactReader.cs`, `InventoryPlanningInquiry.cs`, `ProposalIntentPolicy.cs`, `BulkProposalRefresh.cs`; adapt `PlanningOperations.cs`, `PurchaseProposalOperations.cs` and service registration in `src/hosts/DERP.Web/Program.cs` plus CLI composition as needed.
 - `src/hosts/DERP.Web/Pages/Inventory/Index.cshtml` and `.cshtml.cs` (new); shared inventory/planning table/filter partials; `Pages/Planning/Shortages.cshtml` and `.cshtml.cs` (overview plus retained pair detail).
 - `src/hosts/DERP.Web/Processes/PlanningWorkspace.cs`; `Pages/Shared/_Navigation.cshtml`, `Pages/Index.cshtml`, `Processes/OpenWorkQuery.cs`; contextual links on `Pages/MasterData/Items/Details.cshtml` and location maintenance.
 - `src/hosts/DERP.Web/Api/PlanningApiEndpoints.cs`, `PurchaseProposalApiEndpoints.cs`, and discovery in `DerpApiEndpoints.cs`: additive `GET /api/planning/inventory`, `POST /api/planning/proposals/refresh/bulk/preview`, and `/refresh/bulk`. Keep existing pair endpoint contracts unchanged. Use the existing envelope, operation filter, no-store and antiforgery.
@@ -52,9 +52,9 @@ New filenames below are proposed, following existing module placement.
 ## Reuse
 - `PlanningOperations.PreviewShortages` / `PreviewInTransaction`: current facts, authorization, completeness semantics.
 - `ShortagePolicy.Calculate`: pure time-phased netting.
-- `src/supply-chain/DERP.Planning/PurchaseProposalOperations.cs`: `Preview`, `Refresh`, `ExplainRefresh`, linked draft intent, scope fences, serializable retries and command receipts.
+- `src/subsystems/ims/DERP.Planning/PurchaseProposalOperations.cs`: `Preview`, `Refresh`, `ExplainRefresh`, linked draft intent, scope fences, serializable retries and command receipts.
 - `src/hosts/DERP.Web/Pages/Planning/Proposals/Index.cshtml.cs`: issue titles, batch record-label resolution, stable command IDs and proposal workflow links.
-- `src/supply-chain/DERP.Stock/StockOperations.cs`: `OnHand` signed movement semantics (including negative adjustments and balanced transfers).
+- `src/subsystems/wms/DERP.Stock/StockOperations.cs`: `OnHand` signed movement semantics (including negative adjustments and balanced transfers).
 - `docs/purchase-proposals.md`: real supply versus draft buying intent; conversion remains single-scope.
 
 ## Steps

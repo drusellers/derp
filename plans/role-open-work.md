@@ -56,8 +56,8 @@ All queues are company-wide, read-only suggestions. Show a concrete action, reco
 - New `src/hosts/DERP.Web/Processes/OpenWorkQuery.cs` and `WorkspaceRole.cs` (typed query results and preference resolution).
 - `src/hosts/DERP.Web/Program.cs`: scoped query registration.
 - New `src/hosts/DERP.Web/wwwroot/js/workspace-role.js`; `wwwroot/css/site.css` for header and queues.
-- `src/supply-chain/DERP.Planning/PurchaseProposalOperations.cs`: authorized cross-scope outstanding summary query.
-- `src/configuration-data/DERP.FunctionalDesign/FunctionalDesignOperations.cs`: authorized filtered draft summary query.
+- `src/subsystems/ims/DERP.Planning/PurchaseProposalOperations.cs`: authorized cross-scope outstanding summary query.
+- `src/business-configuration/DERP.FunctionalDesign/FunctionalDesignOperations.cs`: authorized filtered draft summary query.
 - New `tests/DERP.Web.Tests/OpenWorkTests.cs`, role-selection JS tests and browser checks; extend `WorkspaceLayoutTests.cs` and relevant owner read tests.
 - `docs/ui-design.md` and `src/hosts/DERP.Web/README.md`: role lens, ownership and queue limits.
 

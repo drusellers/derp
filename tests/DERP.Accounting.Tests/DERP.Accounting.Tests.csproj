@@ -12,9 +12,9 @@
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <Using Include="NUnit.Framework" />
     <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
-    <ProjectReference Include="../../src/order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
-    <ProjectReference Include="../../src/procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
-    <ProjectReference Include="../../src/supply-chain/DERP.Planning/DERP.Planning.csproj" />
+    <ProjectReference Include="../../src/processes/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <ProjectReference Include="../../src/processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../src/subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../AccountingPeriodTestSetup.cs" Link="AccountingPeriodTestSetup.cs" />

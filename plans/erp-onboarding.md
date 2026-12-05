@@ -61,19 +61,19 @@
 
 ## Files to modify
 - New `src/platform/DERP.Abstractions/Onboarding/{Definitions,Contracts,Authorization,References,Attachments}.cs`.
-- New `src/configuration-data/DERP.Onboarding/DERP.Onboarding.csproj`, `Domain/*`, `EntityFramework/{OnboardingDbContext,OnboardingModelConfiguration,OnboardingServiceCollectionExtensions}.cs`, `OnboardingCatalog.cs`, `OnboardingService.cs`, `OnboardingQueries.cs`, `OnboardingGraphs.cs`, `README.md`.
-- New `src/finance/DERP.GL/Onboarding/{GeneralLedgerOnboarding,GeneralLedgerDiscoveryRecorder,GeneralLedgerOnboardingExtensions}.cs`.
+- New `src/business-configuration/DERP.Onboarding/DERP.Onboarding.csproj`, `Domain/*`, `EntityFramework/{OnboardingDbContext,OnboardingModelConfiguration,OnboardingServiceCollectionExtensions}.cs`, `OnboardingCatalog.cs`, `OnboardingService.cs`, `OnboardingQueries.cs`, `OnboardingGraphs.cs`, `README.md`.
+- New `src/subsystems/fms/DERP.GL/Onboarding/{GeneralLedgerOnboarding,GeneralLedgerDiscoveryRecorder,GeneralLedgerOnboardingExtensions}.cs`.
 - New `src/hosts/DERP.Web/Onboarding/{LocalCompanyBinding,LocalOnboardingAuthorizer,GlOnboardingReferences,FunctionalDesignOnboardingReferences}.cs`, `Api/OnboardingApiEndpoints.cs`, `Pages/Onboarding/{Index,Details,Item}.cshtml` and page models.
 - Modify `src/hosts/DERP.Web/{Program.cs,DERP.Web.csproj}`, `Pages/Shared/_Navigation.cshtml`; extend existing CSS only if needed.
 - Modify `src/hosts/DERP.Migrations/{ModuleContexts.cs,DERP.Migrations.csproj}`; new onboarding initial migration/designer/snapshot under its existing `Migrations/` layout, including retention triggers.
 - New `tests/DERP.Onboarding.Tests/` project with catalog/domain/service/PostgreSQL tests; new `tests/DERP.Web.Tests/OnboardingWebTests.cs`; extend `tests/DERP.Migrations.Tests/MigrationTests.cs` table/schema expectations and add onboarding retention tests.
-- Modify `derp.slnx`, `src/README.md`, `src/configuration-data/README.md`, `README.md`, `docs/{glossary,web-routes,database-migrations,functional-design}.md`; add `docs/onboarding.md`. Document the bootstrap binding in the Web README rather than inventing ordinary business settings/FDD questions.
+- Modify `derp.slnx`, `src/README.md`, `src/business-configuration/README.md`, `README.md`, `docs/{glossary,web-routes,database-migrations,functional-design}.md`; add `docs/onboarding.md`. Document the bootstrap binding in the Web README rather than inventing ordinary business settings/FDD questions.
 
 ## Reuse
 - `src/platform/DERP.Data/EntityFramework/{DerpDbContext,DerpModelBuilderExtensions,DerpDataServiceCollectionExtensions}.cs`: EF configuration discovery, PostgreSQL registration, shared audit/concurrency conventions.
 - `src/platform/DERP.Data/Auditing/AuditingSaveChangesInterceptor.cs`, `Abstractions/IAuditedEntities.cs`: actor/time/version stamping; do not soft-delete historical onboarding records.
 - `src/platform/DERP.Abstractions/BusinessOperations.cs`: `IOperationAuthorizer`, `DecisionGraph`, `DecisionEvaluation`, `OperationPreview`; `Identity/` actor contracts.
-- `src/configuration-data/DERP.FunctionalDesign/{FunctionalDesignOperations,FunctionalDesignDbContext,DesignSession}.cs`: established snapshot, authorized transaction/retry/receipt and guarded-write patterns, without referencing implementation from core or reusing configuration bindings.
+- `src/business-configuration/DERP.FunctionalDesign/{FunctionalDesignOperations,FunctionalDesignDbContext,DesignSession}.cs`: established snapshot, authorized transaction/retry/receipt and guarded-write patterns, without referencing implementation from core or reusing configuration bindings.
 - `src/hosts/DERP.Web/Api/PlanningApiEndpoints.cs`: `OperationHttpFilter`; `Pages/WritePageModel.cs`, `Pages/FunctionalDesign/*`: existing errors, antiforgery, command/version forms and adapter conventions.
 - `src/hosts/DERP.Migrations/ModuleContexts.cs`, `tests/DERP.Migrations.Tests/MigrationTests.cs`: per-schema migrations and all-module model/SQL verification.
 - `tests/DERP.FunctionalDesign.Tests/FunctionalDesignOperationsTests.cs`, `tests/DERP.Web.Tests/FunctionalDesignWebTests.cs`: GUID-isolated migrated databases, actor/authorizer fakes, HTTP form/antiforgery helpers.

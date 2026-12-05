@@ -8,7 +8,7 @@ Published `warehouse-setup` v1 checks an active warehouse and its exact active o
 
 ## Opening fiscal year
 
-[Accounting-periods v2](../src/configuration-data/DERP.FunctionalDesign/Definitions/accounting-periods-v2.md) retains the calendar/year prerequisites and adds a human-reviewed opening-period policy question. `starter:v23` explicitly initializes the current UTC year (elapsed empty months closed; current/future months open) using existing GL commands. The interview only checks existing periods and records review; applying it never creates/closes/reopens months or writes opening balances. Version 1 is retained unchanged. See [v23 starter behavior](../test-data/test-companies/v23/README.md).
+[Accounting-periods v2](../src/business-configuration/DERP.FunctionalDesign/Definitions/accounting-periods-v2.md) retains the calendar/year prerequisites and adds a human-reviewed opening-period policy question. `starter:v23` explicitly initializes the current UTC year (elapsed empty months closed; current/future months open) using existing GL commands. The interview only checks existing periods and records review; applying it never creates/closes/reopens months or writes opening balances. Version 1 is retained unchanged. See [v23 starter behavior](../test-data/test-companies/v23/README.md).
 
 ## Relationship to onboarding
 
@@ -21,7 +21,7 @@ Onboarding neither creates/applies an interview implicitly nor treats its answer
 
 ## Freight and warehouse-address setup
 
-The supplemental [simulated-freight v1](../src/configuration-data/DERP.FunctionalDesign/Definitions/simulated-freight.md)
+The supplemental [simulated-freight v1](../src/business-configuration/DERP.FunctionalDesign/Definitions/simulated-freight.md)
 covers fixed outbound freight, default origin/service, sample customer ship-to readiness and freight revenue.
 It leaves existing sales-tax-and-posting v1/v2 interviews unchanged. Origin references use exact normalized
 warehouse codes and resolve to stable UUIDs. An origin must be active and have a complete postal address;
@@ -48,7 +48,7 @@ Published Markdown questionnaire
     → retained answers, source definition and execution evidence
 ```
 
-The subsystem is `DERP.FunctionalDesign` under `src/configuration-data`. It owns interviews and decision/application
+The module is `DERP.FunctionalDesign` under `src/business-configuration`; it is a supporting coordinator, not an operational subsystem. It owns interviews and decision/application
 history in PostgreSQL schema `functional_design`. Configuration still belongs to `DERP.Configuration`; GL,
 customer addresses and other business setup remain owned by their existing modules.
 
@@ -79,7 +79,7 @@ external kit cannot load. Graph success/blocked colors remain independent from r
 
 ## Email sending questionnaire
 
-[How do you send email?](../src/configuration-data/DERP.FunctionalDesign/Definitions/email-sending.md)
+[How do you send email?](../src/business-configuration/DERP.FunctionalDesign/Definitions/email-sending.md)
 (`email-sending` v1) selects deliberate discard (`null`) or local `.eml` output (`filesystem`).
 It maps only `Email:Provider` and the conditional absolute `Email:Directory` in DERP.Configuration;
 SMTP is a recorded unsupported intention that blocks apply. Existing directory values/answers remain
@@ -89,7 +89,7 @@ for runtime reload, overrides, filesystem permissions and usage.
 
 ## Sales tax questionnaire
 
-Current source: [`Definitions/sales-tax-and-posting-v2.md`](../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting-v2.md).
+Current source: [`Definitions/sales-tax-and-posting-v2.md`](../src/business-configuration/DERP.FunctionalDesign/Definitions/sales-tax-and-posting-v2.md).
 Version 2 has fourteen questions covering:
 
 - Business assumptions (essay, optional; explicit human review when supplied).
@@ -107,7 +107,7 @@ It reuses binding v1 validation. Exemptions zero merchandise and shipping taxabl
 and customer/reason evidence; they are simulation assumptions, not verified certificates. No jurisdiction lookup,
 certificate expiry/validation, filing, remittance or purchase tax is implemented.
 
-[Version 1](../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md) remains unchanged
+[Version 1](../src/business-configuration/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md) remains unchanged
 with thirteen questions. Existing interviews are not upgraded. The supplemental `simulated-tax-exemptions` v1
 remains available for exemption-only setup, including alongside an existing sales v1 interview.
 

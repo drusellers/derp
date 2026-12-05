@@ -71,23 +71,23 @@ mise run web
 ## Files to modify
 - New `src/integrations/DERP.DataLoader/`: `.csproj`, DTOs, directory reader/validator, mode/change planner, session/orchestrator/results and README.
 - New `tests/DERP.DataLoader.Tests/` NUnit project, fixtures and validation/load tests; reference existing migration tooling only from tests.
-- New `src/procure-to-pay/DERP.ProcureToPay/SupplierItemSetup.cs`; refactor `PurchasingSchedules.cs` to delegate existing setup to the shared rule implementation. Update relevant module docs/tests. No migration or public bypass in PurchasingDbContext.
+- New `src/processes/DERP.ProcureToPay/SupplierItemSetup.cs`; refactor `PurchasingSchedules.cs` to delegate existing setup to the shared rule implementation. Update relevant module docs/tests. No migration or public bypass in PurchasingDbContext.
 - New `src/hosts/DERP.CLI/DataLoadCommands.cs`; update `CliApp.cs`, `DERP.CLI.csproj`, CLI README and new `tests/DERP.CLI.Tests/DataLoadCommandTests.cs`.
-- `derp.slnx`, `src/README.md`, root `README.md`, `AGENT.md`, `test-data/test-companies/README.md`, `test-data/test-companies/v23/README.md`, `src/configuration-data/README.md` and affected schema descriptions that still say initial-load only. Retain JSON v1 shapes; document patch/mode/config-persistence semantics explicitly.
+- `derp.slnx`, `src/README.md`, root `README.md`, `AGENT.md`, `test-data/test-companies/README.md`, `test-data/test-companies/v23/README.md`, `src/business-configuration/README.md` and affected schema descriptions that still say initial-load only. Retain JSON v1 shapes; document patch/mode/config-persistence semantics explicitly.
 - Existing worktree test wrapper: reuse `DERP_MIGRATIONS_TEST_POSTGRES_CONNECTION_STRING` for newly GUID-named loader-test databases and fixture-owned cleanup; no new fixed database or wrapper variable needed.
 
 ## Reuse
 - `test-data/test-companies/README.md`: authoritative version-1 shapes, constraints, references and loading boundaries.
 - `test-data/schemas/v1/`: trusted, versioned editor schemas; never fetch schemas from input `$schema` URLs.
 - `test-data/test-companies/v23/data/`: first end-to-end fixture.
-- `src/configuration-data/README.md`: business setup ownership.
-- `src/procure-to-pay/DERP.ProcureToPay/PurchasingSchedules.cs`: supported supplier-item maintenance.
+- `src/business-configuration/README.md`: business setup ownership.
+- `src/processes/DERP.ProcureToPay/PurchasingSchedules.cs`: supported supplier-item maintenance.
 - `src/hosts/DERP.CLI/CliApp.cs`: `BindHost`, `Failure`, shared options, write actor checks and exit conventions. Offline validation must bind without `BindHost`'s connection requirement; follow `EdiCommands`' offline-host pattern.
 - `src/hosts/DERP.CLI/WorkflowCliHelpers.cs`: existing trusted-local authorizer; `CliOutput.cs`: camelCase/string-enum JSON and human-readable rendering.
 - `src/master-data/DERP.{Customers,Vendors,Inventory,Locations}/Entities/`: constructors, rename/contact/state/description/price methods and key/unit constants. Do not import EF entity dumps.
-- `src/finance/DERP.GL/Entities/Account.cs`: creation, rename/activate/deactivate; no type mutation.
+- `src/subsystems/fms/DERP.GL/Entities/Account.cs`: creation, rename/activate/deactivate; no type mutation.
 - `src/platform/DERP.Configuration/Store/DerpConfigurationStore.cs`: transaction-participating writes/restoration; `ConfigurationKeys` for exact environment and key normalization.
-- `src/procure-to-pay/DERP.ProcureToPay/PurchasingSession.cs`: fresh multi-context/audit/enlistment pattern. `src/supply-chain/DERP.Stock/StockOperations.cs`: precedent for transaction-aware domain composition, not a reason to extend friend-assembly privileges.
+- `src/processes/DERP.ProcureToPay/PurchasingSession.cs`: fresh multi-context/audit/enlistment pattern. `src/subsystems/wms/DERP.Stock/StockOperations.cs`: precedent for transaction-aware domain composition, not a reason to extend friend-assembly privileges.
 - `src/platform/DERP.Data/Auditing/AuditingSaveChangesInterceptor.cs`, EF `UseTransactionAsync` and ParadeDB registration for shared audit/concurrency and PostgreSQL behavior.
 - `src/hosts/DERP.Migrations/ModuleContexts.cs`, existing CLI integration tests and `scripts/local-db.sh test`: migrated disposable PostgreSQL verification.
 

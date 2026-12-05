@@ -69,6 +69,8 @@ test('module graph renders, zooms and includes hosts only on request', async ({ 
   await page.getByRole('button', { name: 'Update catalog' }).click();
   await expect(page.locator('#modules-diagram svg')).toBeVisible();
   await page.getByRole('tab', { name: 'Modules', exact: true }).click();
+  await expect(page.locator('article[id="DERP.Web"]')).toHaveCount(1);
+  await page.locator("#module-category-hosts > summary").click();
   await expect(page.locator('article[id="DERP.Web"]')).toBeVisible();
   await expect(page.locator('#modules-graph')).toBeHidden();
   await page.getByRole('tab', { name: 'Modules', exact: true }).press('ArrowLeft');
@@ -81,12 +83,49 @@ test('module graph renders, zooms and includes hosts only on request', async ({ 
   await page.goto('/documentation/modules#DERP.IAM');
   await expect(page.getByRole('tab', { name: 'Modules', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();
-  await expect(page.locator('#module-category-master-data article[id="DERP.Warehouse"]')).toHaveCount(1);
-  await expect(page.locator('#module-category-supply-chain article[id="DERP.Warehouse"]')).toHaveCount(0);
+  await expect(page.locator('#module-category-wms article[id="DERP.Warehouse"]')).toHaveCount(1);
+  await expect(page.locator('#module-category-ims article[id="DERP.Warehouse"]')).toHaveCount(0);
   const categoryLink = page.getByRole('navigation', { name: 'Module categories' }).getByRole('link').first();
   await categoryLink.click();
   await expect(page.locator('.module-category').first()).toBeInViewport();
   await expect(page.getByRole('tab', { name: 'Modules', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('directory starts collapsed with subsystems first and reveals linked groups', async ({ page }) => {
+  await page.goto('/documentation/modules#modules-list');
+  await expect(page.getByRole('tab', { name: 'Modules', exact: true })).toHaveAttribute('aria-selected', 'true');
+  const groups = page.locator('details.module-category');
+  const count = await groups.count();
+  expect((await groups.evaluateAll(elements => elements.map(element => element.id))).slice(0, 6)).toEqual([
+    'module-category-fms', 'module-category-ims', 'module-category-mdm',
+    'module-category-oms', 'module-category-pms', 'module-category-wms',
+  ]);
+  await expect(page.locator('details.module-category[open]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Subsystems', exact: true })).toBeVisible();
+  const wms = page.locator('#module-category-wms');
+  await wms.locator(':scope > summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(wms).toHaveAttribute('open', '');
+  await expect(wms.locator('article[id="DERP.Warehouse"]')).toBeVisible();
+  const dependency = wms.locator('article[id="DERP.WarehouseManagement"] a[href="#DERP.OrderToCash"]');
+  await dependency.click();
+  await expect(page.locator('#module-category-processes')).toHaveAttribute('open', '');
+  await expect(page.locator('article[id="DERP.OrderToCash"]')).toBeInViewport();
+  await page.getByRole('button', { name: 'Collapse all groups', exact: true }).click();
+  await expect(page.locator('details.module-category[open]')).toHaveCount(0);
+  // The fragment is already current; reopening a linked group must not rely solely on hashchange.
+  await wms.locator(':scope > summary').click();
+  await dependency.click();
+  await expect(page.locator('article[id="DERP.OrderToCash"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Expand all groups', exact: true }).click();
+  await expect(page.locator('details.module-category[open]')).toHaveCount(count);
+  await page.getByRole('button', { name: 'Collapse all groups', exact: true }).click();
+  await expect(page.locator('details.module-category[open]')).toHaveCount(0);
+  await page.goto('/documentation/modules#DERP.WarehouseManagement');
+  await expect(page.locator('article[id="DERP.WarehouseManagement"]')).toBeVisible();
+  await expect(page.locator('details.module-category[open]')).toHaveCount(1);
   await page.setViewportSize({ width: 375, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -96,6 +135,9 @@ test('module directory remains available without JavaScript', async ({ browser }
   const page = await context.newPage();
   await page.goto('/documentation/modules');
   await page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true }).click();
+  await expect(page.locator("#modules-directory-controls")).toBeHidden();
+  await expect(page.locator('article[id="DERP.IAM"]')).toBeHidden();
+  await page.locator("#module-category-platform > summary").click();
   await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();
   await context.close();
 });

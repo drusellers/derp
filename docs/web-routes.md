@@ -205,4 +205,4 @@ No reservations or automatic buying.
 - Standalone supply-chain on-hand/movement inquiry pages.
 - Production authentication/authorization; no login work is a prerequisite for current local modeling.
 
-See [source organization](../src/README.md) and [business setup](../src/configuration-data/README.md).
+See [source organization](../src/README.md) and [business setup](../src/business-configuration/README.md).

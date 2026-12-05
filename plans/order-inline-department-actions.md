@@ -49,10 +49,10 @@ Paths below are relative to the repo root; new filenames are proposed.
 - `src/hosts/DERP.Web/Pages/ProcureToPay/Payments/New.cshtml.cs` and `Pages/OrderToCash/Receipts/New.cshtml.cs` to retain supplied source-order origin.
 
 **Owned persistence and process boundaries**
-- `src/procure-to-pay/DERP.Payables/Entities/Payment.cs`, `EntityFramework/PayablesDbContext.cs`.
-- `src/order-to-cash/DERP.Receivables/Entities/Receipt.cs`, `EntityFramework/ReceivablesDbContext.cs`.
-- `src/procure-to-pay/DERP.ProcureToPay/VendorSettlement.cs` and new `OrderFinanceWorkspace.cs`.
-- `src/order-to-cash/DERP.OrderToCash/{SalesAccounting,SalesProcess}.cs` and new `OrderFinanceWorkspace.cs`.
+- `src/subsystems/fms/DERP.Payables/Entities/Payment.cs`, `EntityFramework/PayablesDbContext.cs`.
+- `src/subsystems/fms/DERP.Receivables/Entities/Receipt.cs`, `EntityFramework/ReceivablesDbContext.cs`.
+- `src/processes/DERP.ProcureToPay/VendorSettlement.cs` and new `OrderFinanceWorkspace.cs`.
+- `src/processes/DERP.OrderToCash/{SalesAccounting,SalesProcess}.cs` and new `OrderFinanceWorkspace.cs`.
 - `src/hosts/DERP.Migrations/Migrations/`: new Payables/Receivables origin migrations and their existing context snapshots.
 
 **Tests and documentation**

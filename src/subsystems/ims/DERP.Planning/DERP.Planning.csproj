@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Shortage inquiries, available-to-promise calculations and buyer-reviewed purchase proposals.</Description>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../oms/DERP.Sales/DERP.Sales.csproj" />
+    <ProjectReference Include="../../pms/DERP.Purchasing/DERP.Purchasing.csproj" />
+    <ProjectReference Include="../../wms/DERP.Stock/DERP.Stock.csproj" />
+    <ProjectReference Include="../../mdm/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../wms/DERP.Warehouse/DERP.Warehouse.csproj" />
+  </ItemGroup>
+</Project>

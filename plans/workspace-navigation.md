@@ -74,7 +74,7 @@ Document scope, defaults, validation, immediate next-request visibility and inde
 - `src/hosts/DERP.Web/wwwroot/css/site.css`; minimal selection enhancement JS only if needed for return fragments, modeled after `workspace-role.js`.
 - New workspace/catalog/store/web tests in `tests/DERP.Web.Tests/`; update `WorkspaceLayoutTests.cs`, navigation-dependent assertions in other web tests, and migration tests.
 - `src/hosts/DERP.Web/ClientApp/browser-tests/sidebar.spec.ts`; new workspace navigation/editor/directory browser coverage and affected existing sidebar assertions.
-- New `src/configuration-data/DERP.FunctionalDesign/Definitions/workspace-navigation.md`; definition allowlists in `DesignPlanning.cs` and FunctionalDesign tests.
+- New `src/business-configuration/DERP.FunctionalDesign/Definitions/workspace-navigation.md`; definition allowlists in `DesignPlanning.cs` and FunctionalDesign tests.
 - `docs/ui-design.md`, new `docs/workspace-navigation.md`, `src/hosts/DERP.Web/README.md`, `docs/glossary.md` and `AGENT.md` guidance as necessary.
 
 ## Reuse

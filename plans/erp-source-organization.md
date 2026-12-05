@@ -74,7 +74,7 @@ Preserve database schemas, migration IDs/snapshots/history, graph IDs/versions, 
 
 ### Configuration-data ownership
 
-Add `src/configuration-data/README.md` distinguishing:
+Add `src/business-configuration/README.md` distinguishing:
 - Shared master identities: Customers, Vendors, item master, Locations.
 - Current posting setup: `AccountingAccounts` in OrderToCash and `PurchasingAccounts` in ProcureToPay; currently explicit constructor inputs, not persisted setup tables.
 - Existing supplier/item lead times: Purchasing-owned inputs maintained through `PurchasingAccounting.SetSupplierItem`; document actual entity paths discovered during implementation.
@@ -97,7 +97,7 @@ Business setup lives with its owner; the guide provides a single place to discov
 - `tests/DERP.Web.Tests/DerpWebApiTests.cs`: `GetWebProjectPath` currently hardcodes `src/DERP.Web`; update to `src/hosts/DERP.Web`.
 - `mise.toml`: Web, CLI, migration task paths.
 - `README.md`, `AGENT.md`, module READMEs, and active `docs/` references/commands, including `docs/cli-purchase-to-pay.md` and database migration guides. Relocation adds a directory level to module-to-root links.
-- New `src/README.md`: source map and dependency/placement rules; new `src/configuration-data/README.md`: setup map.
+- New `src/README.md`: source map and dependency/placement rules; new `src/business-configuration/README.md`: setup map.
 - Inspect tracked/untracked tooling and build inputs for additional path dependencies before moving. Historical plans may retain old paths when clearly historical; do not rewrite prior planning work blindly.
 
 ## Reuse

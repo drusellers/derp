@@ -10,7 +10,7 @@ Direct edits must not rewrite FDD history, and both paths must detect stale conf
 ## Required deliverables
 
 - [ ] Identify the domain that owns each setting/master/prerequisite; do not move it into FunctionalDesign.
-- [ ] Add/update a published Markdown questionnaire under `src/configuration-data/DERP.FunctionalDesign/Definitions/`.
+- [ ] Add/update a published Markdown questionnaire under `src/business-configuration/DERP.FunctionalDesign/Definitions/`.
 - [ ] Ask business-readable questions, not unexplained implementation keys. Include guidance, options and examples.
 - [ ] Give every question/option a stable ID and an explicit type: single, multiple, boolean, reference, essay or structured JSON.
 - [ ] Distinguish unanswered, explicit no, zero, empty array, inactive branch, unsupported capability and incomplete data.
@@ -32,7 +32,7 @@ Direct edits must not rewrite FDD history, and both paths must detect stale conf
 ## Question shape
 
 Use ordinary Markdown for the question and notes, with a typed `fdd-question` JSON block, as in the published
-[sales setup questionnaire](../../src/configuration-data/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md).
+[sales setup questionnaire](../../src/business-configuration/DERP.FunctionalDesign/Definitions/sales-tax-and-posting.md).
 Bindings are stable handler IDs, not arbitrary configuration paths. Choice labels can change only through an
 explicit definition version when their meaning changes; never reuse option IDs for different decisions.
 

@@ -48,7 +48,7 @@
 - `derp.slnx`; `src/hosts/DERP.Web/{DERP.Web.csproj,Program.cs}`; `src/hosts/DERP.Migrations/{DERP.Migrations.csproj,ModuleContexts.cs,Migrations/Edi/}`.
 - `src/hosts/DERP.Web/Pages/Edi/Index.cshtml{,.cs}` (new), `Partners/{Index,Edit}.cshtml{,.cs}`, `Partners/Import.cshtml{,.cs}` (new), `PurchaseOrders/X12.cshtml{,.cs}` (new), `Documents.cshtml`.
 - `src/hosts/DERP.Web/Pages/Shared/_Navigation.cshtml`; `Pages/ProcureToPay/Orders/Details.cshtml{,.cs}` and `_Edi.cshtml`; `Pages/MasterData/Vendors/Edit.cshtml{,.cs}`.
-- `src/configuration-data/DERP.FunctionalDesign/Definitions/edi-partner-enrollment-v2.md` (new); preserve existing v1. Update FDD catalog/binding tests as required by version discovery.
+- `src/business-configuration/DERP.FunctionalDesign/Definitions/edi-partner-enrollment-v2.md` (new); preserve existing v1. Update FDD catalog/binding tests as required by version discovery.
 - New `tests/DERP.EdiIntegration.Tests/`; `tests/DERP.Web.Tests/EdiWebTests.cs`, PO/vendor tests and database fixtures; `tests/DERP.Migrations.Tests/`; FDD tests; browser test under `src/hosts/DERP.Web/ClientApp/browser-tests/`.
 - `src/integrations/DERP.EDI/README.md`, `src/README.md`, `AGENT.md`, `docs/{database-migrations,glossary,settings-screens,purchase-to-pay}.md`. No change to generic CLI serialization contracts.
 
@@ -56,9 +56,9 @@
 - `TradingPartner.Validate` in `src/integrations/DERP.EDI/TradingPartner.cs`.
 - Existing partner enrollment/edit/export UI in `src/hosts/DERP.Web/Pages/Edi/Partners/`.
 - Existing X12 support checklist in `src/integrations/DERP.EDI/README.md` and `/edi/documents`.
-- PO `OrderDate`, stable vendor reference, ordered lines and retained `VendorItemNumber` in `src/procure-to-pay/DERP.Purchasing/Entities/PurchaseOrder.cs`; no ship-to or currency fields to fabricate.
+- PO `OrderDate`, stable vendor reference, ordered lines and retained `VendorItemNumber` in `src/subsystems/pms/DERP.Purchasing/Entities/PurchaseOrder.cs`; no ship-to or currency fields to fabricate.
 - Separate-context migration runner in `src/hosts/DERP.Migrations/ModuleContexts.cs`; schema must run after Vendors.
-- Versioned review-only enrollment definition at `src/configuration-data/DERP.FunctionalDesign/Definitions/edi-partner-enrollment.md`; add a new version rather than rewriting answered v1.
+- Versioned review-only enrollment definition at `src/business-configuration/DERP.FunctionalDesign/Definitions/edi-partner-enrollment.md`; add a new version rather than rewriting answered v1.
 - `tests/DERP.Web.Tests/EdiWebTests.cs` already covers save/export/staleness/deactivation/antiforgery; port it to database-backed setup.
 
 ## Steps

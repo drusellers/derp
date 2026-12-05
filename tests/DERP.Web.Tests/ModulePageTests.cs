@@ -8,13 +8,64 @@ public sealed class ModulePageTests
     public void Embedded_catalog_contains_descriptions_and_direct_project_dependencies_including_unhosted_modules()
     {
         var modules = ModuleCatalog.Current;
+        Assert.That(modules, Has.Count.EqualTo(31));
         Assert.That(modules.Select(module => module.Name), Is.Unique);
+        Assert.That(modules.Select(module => module.Key), Is.Unique);
+        Assert.That(modules.All(module => !string.IsNullOrWhiteSpace(module.Key)), Is.True);
         Assert.That(modules.All(module => !string.IsNullOrWhiteSpace(module.Description)), Is.True);
         Assert.That(modules.Single(module => module.Name == "DERP.Sales").Dependencies, Is.EqualTo(new[] { "DERP.Data" }));
         Assert.That(modules.Single(module => module.Name == "DERP.IAM").Category, Is.EqualTo("platform"));
         Assert.That(modules.Single(module => module.Name == "DERP.Data").Description,
             Is.EqualTo("Common PostgreSQL and EF Core infrastructure, auditing and optimistic concurrency."));
         Assert.That(modules.SelectMany(module => module.Dependencies).Except(modules.Select(module => module.Name)), Is.Empty);
+    }
+
+    [Test]
+    public void Six_subsystems_group_all_operational_modules_without_reclassifying_processes_or_supporting_modules()
+    {
+        var expected = new Dictionary<string, string[]>
+        {
+            ["oms"] = ["DERP.Sales"],
+            ["wms"] = ["DERP.Stock", "DERP.Warehouse", "DERP.WarehouseManagement"],
+            ["fms"] = ["DERP.GL", "DERP.Payables", "DERP.PaymentTerms", "DERP.Receivables"],
+            ["pms"] = ["DERP.Purchasing"],
+            ["ims"] = ["DERP.Inventory", "DERP.Planning"],
+            ["mdm"] = ["DERP.Customers", "DERP.Vendors"]
+        };
+        var operational = ModuleCatalog.Current.Where(module => module.Subsystem is not null).ToArray();
+        Assert.That(operational, Has.Length.EqualTo(13));
+        Assert.That(operational.All(module => module.Category == "subsystems"), Is.True);
+        Assert.That(operational.Select(module => module.Subsystem!.Key).Distinct(), Is.EquivalentTo(expected.Keys));
+        foreach (var (key, modules) in expected)
+            Assert.That(operational.Where(module => module.Subsystem!.Key == key).Select(module => module.Name), Is.EquivalentTo(modules));
+        var execution = operational.Single(module => module.Name == "DERP.WarehouseManagement");
+        Assert.That(execution.Key, Is.EqualTo("warehouse-execution"));
+        Assert.That(execution.Subsystem!.Name, Is.EqualTo("Warehouse Management System"));
+        Assert.That(execution.Dependencies, Does.Contain("DERP.OrderToCash"), "Preserve the documented transaction-boundary exception.");
+        Assert.That(operational.Single(module => module.Name == "DERP.Stock").Dependencies, Does.Contain("DERP.Inventory"));
+        Assert.That(operational.Single(module => module.Name == "DERP.Planning").Dependencies, Does.Contain("DERP.ProcureToPay"));
+        var process = ModuleCatalog.Current.Single(module => module.Name == "DERP.OrderToCash");
+        Assert.That(process.Category, Is.EqualTo("processes"));
+        Assert.That(process.Subsystem, Is.Null);
+        Assert.That(ModuleCatalog.Current.Where(module => module.Category != "subsystems").All(module => module.Subsystem is null), Is.True);
+        var graph = ModuleCatalog.ToMermaid(ModuleCatalog.Select(false));
+        Assert.That(graph, Does.Contain("[\"Warehouse Management System\"]").And.Contain("DERP.WarehouseManagement"));
+        Assert.That(graph, Does.Not.Contain("[\"subsystems\"]"));
+    }
+
+    [Test]
+    public void Directory_puts_all_subsystems_before_support_groups_without_changing_catalog_or_graph_order()
+    {
+        var modules = ModuleCatalog.Select(true);
+        var original = modules.Select(module => module.Name).ToArray();
+        var groups = ModuleCatalog.DirectoryGroups(modules.Reverse().ToArray());
+        Assert.That(groups.Take(6).All(group => group.IsSubsystem), Is.True);
+        Assert.That(groups.Skip(6).All(group => !group.IsSubsystem), Is.True);
+        Assert.That(groups.Take(6).Select(group => group.Key), Is.EqualTo(new[] { "fms", "ims", "mdm", "oms", "pms", "wms" }));
+        Assert.That(groups.Single(group => group.Key == "wms").Modules.Select(module => module.Name),
+            Is.EqualTo(new[] { "DERP.Stock", "DERP.Warehouse", "DERP.WarehouseManagement" }));
+        Assert.That(groups.SelectMany(group => group.Modules).Select(module => module.Name), Is.EquivalentTo(original));
+        Assert.That(modules.Select(module => module.Name), Is.EqualTo(original));
     }
 
     [Test]
@@ -41,7 +92,13 @@ public sealed class ModulePageTests
         Assert.That(html, Does.Contain("<h1>Modules</h1>").And.Contain("Module directory")
             .And.Contain("DERP.IAM").And.Contain("href=\"#DERP.Data\"")
             .And.Contain("modules-source").And.Contain("/dist/modules.js")
+            .And.Contain("Warehouse Management System").And.Contain("module-category-wms")
+            .And.Contain("warehouse-execution").And.Contain("Order Management System")
             .And.Contain("aria-current=\"page\"").And.Not.Contain("id=\"DERP.Web\""));
+        Assert.That(html, Does.Contain("<details class=\"module-category\"").And.Contain("<summary class=\"module-category-header\">")
+            .And.Contain("Subsystems").And.Contain("Supporting modules").And.Contain("Collapse all groups"));
+        Assert.That(html.IndexOf("id=\"module-category-wms\"", StringComparison.Ordinal),
+            Is.LessThan(html.IndexOf("id=\"module-category-platform\"", StringComparison.Ordinal)));
         var all = await client.GetStringAsync("/documentation/modules?includeHosts=true");
         Assert.That(all, Does.Contain("id=\"DERP.Web\"").And.Contain("id=\"DERP.CLI\"")
             .And.Contain("id=\"DERP.Migrations\""));

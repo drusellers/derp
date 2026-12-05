@@ -12,7 +12,7 @@ The ERP determines commercial demand; WMS manages physical execution; ledgers re
 | Stock | Immutable physical receipts, issues, adjustments and balanced transfers |
 | GL / financial modules | Financial postings, settlement and future inventory valuation |
 
-WMS is first-class under `src/warehouse-management/DERP.WarehouseManagement`, schema `wms`. Facilities/bins and allocation primitives remain in `DERP.Warehouse` under shared master data for now. There is no duplicate item master, stock balance or commercial order. Capability folders/assemblies can be extracted when complexity warrants; eleven empty assemblies are not a prerequisite.
+WMS is first-class under `src/subsystems/wms/DERP.WarehouseManagement`, schema `wms`. Facilities/bins and allocation primitives remain in `DERP.Warehouse`, grouped with `DERP.Stock` and execution under WMS; the three modules retain their own schemas and authority. There is no duplicate item master, stock balance or commercial order. Capability folders/assemblies can be extracted when complexity warrants; eleven empty assemblies are not a prerequisite.
 
 The first integration reuses the existing internal OrderToCash transaction session and immutable fulfillment posting boundary. WMS owns its commands and dispatch transaction; `SalesAccounting.ShipInTransaction` rechecks accepted demand, credit, authorization and stock in that transaction. Sales/Stock do not reference WMS. A nullable allocation WorkId identifies the execution owner without copying WMS state into Sales.
 

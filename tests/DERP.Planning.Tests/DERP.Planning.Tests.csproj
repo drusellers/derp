@@ -11,6 +11,6 @@
     <PackageReference Include="NUnit.Analyzers" Version="4.15.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <Using Include="NUnit.Framework" />
-    <ProjectReference Include="../../src/supply-chain/DERP.Planning/DERP.Planning.csproj" />
+    <ProjectReference Include="../../src/subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
   </ItemGroup>
 </Project>

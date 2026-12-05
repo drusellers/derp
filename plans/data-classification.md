@@ -14,7 +14,7 @@ Define an explicit classification of ERP resources as configuration, master or t
 
 ## Findings
 - `src/README.md` already separates master data and configuration data from process modules, but folders are not semantic metadata.
-- `src/configuration-data/README.md` retains domain ownership of setup; `DERP.Configuration` is technical settings storage, not a universal ERP catalog.
+- `src/business-configuration/README.md` retains domain ownership of setup; `DERP.Configuration` is technical settings storage, not a universal ERP catalog.
 - Existing FunctionalDesign provides reviewed configuration application; DataLoader provides strict JSON setup loading. Prefer extending/reusing these boundaries over parallel mutation engines.
 - `src/hosts/DERP.Web/Api/DerpApiEndpoints.cs` exposes `/api/schema`, currently a manually curated list of API groups plus envelope conventions, not a resource catalog. Preserve that existing contract.
 - Many masters have Razor/CLI maintenance but no general HTTP CRUD. Discovery must advertise real surfaces rather than invent `/api/customers` or mark Parquet/YAML supported.
@@ -99,7 +99,7 @@ Existing:
 - `src/hosts/DERP.Web/Pages/Setup/Api.cshtml` and `.cshtml.cs` — display/search classification and resource references from existing endpoint metadata.
 - `tests/DERP.Web.Tests/{DerpWebApiTests,ApiReferenceTests}.cs` — compatibility and read-only reference regressions.
 - `tests/DERP.Web.Tests/DERP.Web.Tests.csproj` — test-only CLI reference if needed to validate advertised command paths through `CliApp --help`; never add a production Web→CLI dependency.
-- `docs/glossary.md`, `src/README.md`, `src/configuration-data/README.md`, `src/hosts/DERP.Web/README.md`, `src/integrations/DERP.DataLoader/README.md` — terminology, links and discovery/portability caveats.
+- `docs/glossary.md`, `src/README.md`, `src/business-configuration/README.md`, `src/hosts/DERP.Web/README.md`, `src/integrations/DERP.DataLoader/README.md` — terminology, links and discovery/portability caveats.
 
 No schema migrations, domain mutation changes, new ingestion endpoints, package installs or generated CRUD.
 

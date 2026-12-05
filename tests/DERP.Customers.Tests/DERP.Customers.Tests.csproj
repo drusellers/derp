@@ -14,6 +14,6 @@
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <Using Include="NUnit.Framework" />
     <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
-    <ProjectReference Include="../../src/master-data/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../src/subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />
   </ItemGroup>
 </Project>

@@ -7,14 +7,14 @@ Replace the flat generic location model with explicit warehouses and bins. DERP 
 ### Findings
 
 - `src/master-data/DERP.Locations` currently owns a flat Location identity, code, name, active flag and optional postal address.
-- `src/supply-chain/DERP.Stock` derives quantity per item/location from immutable movements and serializes supported quantity writers with item locks.
+- `src/subsystems/wms/DERP.Stock` derives quantity per item/location from immutable movements and serializes supported quantity writers with item locks.
 - Sales/Purchasing schedules and Planning currently use the same LocationId as physical stock movements. Separate facility-level intent from bin-level execution.
 - Warehouse role/open work already exists, but no dedicated warehouse module, bins, putaway, picking or reservations exist.
 - Roughly 137 source/test files reference LocationId or DERP.Locations; this is a coordinated refactor, not just a project rename.
 
 ## Approach
 
-- Replace Locations with `src/master-data/DERP.Warehouse` (namespace DERP.Warehouse, schema warehouse).
+- Replace Locations with `src/subsystems/wms/DERP.Warehouse` (namespace DERP.Warehouse, schema warehouse).
 - Warehouse owns Warehouse and Bin master records and physical allocation workflows. Keep Stock separate as the posted quantity ledger; Sales/Purchasing retain commercial documents.
 - Warehouse owns facility address; bins belong to exactly one warehouse, with codes unique within that warehouse.
 - Plan and schedule by warehouse; hold and move physical stock by bin. Display warehouse rollups derived from bin stock.
@@ -26,13 +26,13 @@ Replace the flat generic location model with explicit warehouses and bins. DERP 
 
 ## Files to modify
 
-- Replace `src/master-data/DERP.Locations/**`; add `src/master-data/DERP.Warehouse/**`.
+- Replace `src/master-data/DERP.Locations/**`; add `src/subsystems/wms/DERP.Warehouse/**`.
 - Stock, Planning, Sales, Purchasing and both process coordinators: persistence, operations, snapshots, locking and queries.
 - Web/CLI/Migrations composition, warehouse/bin pages, functional-design definitions, DataLoader and test-data.
 - `derp.slnx`, module project references, tests, `AGENT.md`, `src/README.md`, glossary and workflow documentation.
-- Critical integration files: `src/supply-chain/DERP.Stock/{StockOperations,StockMovement,StockMovementConfiguration}.cs`; `src/order-to-cash/DERP.OrderToCash/{SalesFulfillment,AccountingSession,SalesAccounting}.cs`; `src/procure-to-pay/DERP.ProcureToPay/{PurchaseReceiving,PurchasingSchedules,PurchasingSession}.cs`.
-- Commercial mappings: `src/order-to-cash/DERP.Sales/Entities/Fulfillment.cs`, `EntityFramework/FulfillmentConfiguration.cs`, and Purchasing's `EntityFramework/ReceivingConfiguration.cs` plus schedule models.
-- Queries: `src/supply-chain/DERP.Planning/{PlanningFactReader,AvailableToPromiseInquiry}.cs`, shortage/proposal queries, and `src/hosts/DERP.Web/Pages/InventoryWorkspaceModel.cs`.
+- Critical integration files: `src/subsystems/wms/DERP.Stock/{StockOperations,StockMovement,StockMovementConfiguration}.cs`; `src/processes/DERP.OrderToCash/{SalesFulfillment,AccountingSession,SalesAccounting}.cs`; `src/processes/DERP.ProcureToPay/{PurchaseReceiving,PurchasingSchedules,PurchasingSession}.cs`.
+- Commercial mappings: `src/subsystems/oms/DERP.Sales/Entities/Fulfillment.cs`, `EntityFramework/FulfillmentConfiguration.cs`, and Purchasing's `EntityFramework/ReceivingConfiguration.cs` plus schedule models.
+- Queries: `src/subsystems/ims/DERP.Planning/{PlanningFactReader,AvailableToPromiseInquiry}.cs`, shortage/proposal queries, and `src/hosts/DERP.Web/Pages/InventoryWorkspaceModel.cs`.
 - Interfaces: replace `Pages/MasterData/Locations/**` with warehouse/bin maintenance under a Warehouse navigation area; update `Pages/Shared/_Navigation.cshtml`, inventory workspace, order shipping/receiving forms, open-work query, freight settings and origins, onboarding/ERD/module catalogs, CLI `LocationCommands.cs`, `StockCommands.cs`, planning commands and host Program registrations.
 - Persistence/setup: `src/hosts/DERP.Migrations/ModuleContexts.cs`, migration runner, affected migration chains/snapshots and custom constraints; `src/integrations/DERP.DataLoader/{DataSet,DataSetValidator,DataDirectoryReader,LoadPlanner,DataLoader,LoadSession}.cs`; FunctionalDesign warehouse setup and affected freight/planning bindings.
 

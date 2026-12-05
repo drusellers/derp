@@ -24,28 +24,28 @@
 
   <ItemGroup>
     <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
-    <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
-    <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
-    <ProjectReference Include="../../order-to-cash/DERP.Sales/DERP.Sales.csproj" />
-    <ProjectReference Include="../../order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
-    <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
-    <ProjectReference Include="../../procure-to-pay/DERP.Purchasing/DERP.Purchasing.csproj" />
-    <ProjectReference Include="../../procure-to-pay/DERP.Payables/DERP.Payables.csproj" />
-    <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
+    <ProjectReference Include="../../subsystems/oms/DERP.Sales/DERP.Sales.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.Receivables/DERP.Receivables.csproj" />
+    <ProjectReference Include="../../processes/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <ProjectReference Include="../../subsystems/pms/DERP.Purchasing/DERP.Purchasing.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.Payables/DERP.Payables.csproj" />
+    <ProjectReference Include="../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Vendors/DERP.Vendors.csproj" />
     <ProjectReference Include="../../integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Warehouse/DERP.Warehouse.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Inventory/DERP.Inventory.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.Warehouse/DERP.Warehouse.csproj" />
     <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.UI/DERP.UI.csproj" />
-    <ProjectReference Include="..\..\configuration-data\DERP.FunctionalDesign\DERP.FunctionalDesign.csproj" />
-    <ProjectReference Include="../../configuration-data/DERP.Onboarding/DERP.Onboarding.csproj" />
-    <ProjectReference Include="..\..\warehouse-management\DERP.WarehouseManagement\DERP.WarehouseManagement.csproj" />
+    <ProjectReference Include="../../business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
+    <ProjectReference Include="../../business-configuration/DERP.Onboarding/DERP.Onboarding.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.WarehouseManagement/DERP.WarehouseManagement.csproj" />
   </ItemGroup>
 
   <ItemGroup>

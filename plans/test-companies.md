@@ -5,7 +5,7 @@ Add named example companies to reason about and test DERP. The first is `v23`, a
 
 ## Findings
 - `tests/` currently contains .NET test projects, not business datasets.
-- Domain setup belongs to owning modules; `src/configuration-data/README.md` documents that distinction.
+- Domain setup belongs to owning modules; `src/business-configuration/README.md` documents that distinction.
 - Master records use stable UUIDs plus editable public keys. Stock and accounting documents must use supported posting boundaries, not direct fixture inserts.
 - No company dataset convention has been selected yet.
 
@@ -39,16 +39,16 @@ New:
 - `test-data/test-companies/v23/data/supplier-items.json`
 Existing:
 - `README.md`: add a focused link to example companies without disturbing pending edits.
-- `src/configuration-data/README.md`: link domain-owned setup to the example dataset.
+- `src/business-configuration/README.md`: link domain-owned setup to the example dataset.
 No runtime code, projects, migrations or test-project changes.
 
 ## Reuse
-- `src/configuration-data/README.md`: business setup ownership.
+- `src/business-configuration/README.md`: business setup ownership.
 - `src/master-data/DERP.{Customers,Vendors,Inventory,Locations}/Entities/`: existing constructors, names, key normalization, contact fields and price/unit constraints.
-- `src/finance/DERP.GL/Entities/Account.cs`: account types and field limits.
-- `src/order-to-cash/DERP.OrderToCash/SalesAccounting.cs`: `AccountingAccounts(Receivables, Revenue, Cash)`.
-- `src/procure-to-pay/DERP.ProcureToPay/PurchasingAccounting.cs`: `PurchasingAccounts(Inventory, ReceivedNotInvoiced, Payables, Cash)`.
-- `src/procure-to-pay/DERP.Purchasing/Entities/PlanningInputs.cs`: supplier-item lead times, integer calendar days in 0–3650; future loading through `PurchasingAccounting.SetSupplierItem`.
+- `src/subsystems/fms/DERP.GL/Entities/Account.cs`: account types and field limits.
+- `src/processes/DERP.OrderToCash/SalesAccounting.cs`: `AccountingAccounts(Receivables, Revenue, Cash)`.
+- `src/processes/DERP.ProcureToPay/PurchasingAccounting.cs`: `PurchasingAccounts(Inventory, ReceivedNotInvoiced, Payables, Cash)`.
+- `src/subsystems/pms/DERP.Purchasing/Entities/PlanningInputs.cs`: supplier-item lead times, integer calendar days in 0–3650; future loading through `PurchasingAccounting.SetSupplierItem`.
 - `src/hosts/DERP.CLI/README.md`: camelCase JSON/string-enum conventions. Existing CLI does not load these datasets; do not imply otherwise.
 
 ## Steps

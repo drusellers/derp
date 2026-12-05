@@ -61,11 +61,15 @@ function setupTabs() {
       panels[i].hidden = i !== index;
     });
   };
+  const reveal = (target: HTMLElement) => {
+    for (let element: HTMLElement | null = target; element; element = element.parentElement)
+      if (element instanceof HTMLDetailsElement) element.open = true;
+  };
   const fromHash = () => {
     const target = document.getElementById(location.hash.slice(1));
     const index = panels.findIndex(panel => panel === target || (target !== null && panel.contains(target)));
     select(index < 0 ? 0 : index);
-    if (target && index >= 0) target.scrollIntoView();
+    if (target && index >= 0) { reveal(target); target.scrollIntoView(); }
   };
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', event => {
@@ -85,7 +89,30 @@ function setupTabs() {
       tabs[next].focus();
     });
   });
+  // Also handle a dependency link whose fragment is already current after its group was collapsed.
+  document.querySelector('#modules-list')?.addEventListener('click', event => {
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+    const target = link ? document.getElementById(link.hash.slice(1)) : null;
+    if (target) {
+      reveal(target);
+      const index = panels.findIndex(panel => panel.contains(target));
+      if (index >= 0) select(index);
+    }
+  });
   window.addEventListener('hashchange', fromHash);
   fromHash();
 }
+function setupDirectoryControls() {
+  const controls = document.querySelector<HTMLElement>('#modules-directory-controls');
+  if (!controls) return;
+  controls.hidden = false;
+  controls.addEventListener('click', event => {
+    const action = (event.target as HTMLElement).closest<HTMLElement>('[data-module-groups]')?.dataset.moduleGroups;
+    if (action !== 'expand' && action !== 'collapse') return;
+    document.querySelectorAll<HTMLDetailsElement>('details.module-category').forEach(group => {
+      group.open = action === 'expand';
+    });
+  });
+}
+setupDirectoryControls();
 void render().then(setupTabs);

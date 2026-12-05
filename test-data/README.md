@@ -21,7 +21,7 @@ then `starter:carriers`, `starter:ship-via` and `starter:tax` in sequence, stopp
 reset, migration or automatic seed. `init` creates/migrates only; it does not load data.
 Select a local database with `DERP_DB` as with the normal CLI.
 
-- [Test-company contract](test-companies/README.md) and [schemas](schemas/v1/)
+- [Test-company contract](test-companies/README.md) and [schemas](schemas/v1)
   cover version-1 company setup, not arbitrary configuration imports.
 - Each starter uses supported CLI/domain operations, not SQL balance writes.
 - The opening fiscal year starts elapsed months empty/closed and current/future months open. Reruns preserve its original opening cutoff and manual period decisions; operator-created years are untouched. Nonempty elapsed opening months require manual review; bootstrap is not an ongoing monthly-close job.

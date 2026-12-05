@@ -20,7 +20,7 @@ This is not intended to become a production ERP. It is a learning project for ex
 
 ## Source Organization
 
-Browse the [ERP source map](src/README.md): shared masters, procure-to-pay, order-to-cash, finance, supply chain, platform, integrations and hosts. The [business setup guide](src/configuration-data/README.md) distinguishes domain-owned setup from technical application configuration.
+Browse the [ERP source map](src/README.md): OMS, WMS, FMS, PMS, IMS and MDM under `src/subsystems`, cross-module workflows under `src/processes`, plus business configuration, integrations, platform and hosts. `/documentation/modules` exposes code-owned subsystem membership and actual direct dependencies; no namespace, schema or transaction boundary changes are implied. The [business setup guide](src/business-configuration/README.md) distinguishes domain-owned setup from technical application configuration.
 
 ## Test Companies
 
@@ -99,45 +99,45 @@ The initial implementation supports a local identity store. The model separates 
 
 `DERP.Customers` owns the shared customer master in PostgreSQL schema `customers`: stable UUID surrogate key, editable unique `customer_number` (sequence-generated and zero-padded by default), name, primary contact details and active/inactive status. Sales orders and Receivables documents reference this same customer identity. Billing terms, credit policy and balances belong in Receivables, not the customer master.
 
-See [DERP.Customers](src/master-data/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
+See [DERP.Customers](src/subsystems/mdm/DERP.Customers/README.md) for usage, validation and persistence limits, and [master-data identity](docs/master-data-identity.md) for the ERP-wide UUID + editable string public-key convention.
 
-Customer full-text search uses ParadeDB pg_search through the official EF Core provider. Start with `db.Customers.SearchCustomers(text).Take(20).ToListAsync(ct)`; it defaults to active customers and ranks matches across number/name/contact fields. For direct `EF.Functions.MatchAny/MatchAll/Score` examples and matching semantics, see [Customers search](src/master-data/DERP.Customers/README.md#search-with-pg_search).
+Customer full-text search uses ParadeDB pg_search through the official EF Core provider. Start with `db.Customers.SearchCustomers(text).Take(20).ToListAsync(ct)`; it defaults to active customers and ranks matches across number/name/contact fields. For direct `EF.Functions.MatchAny/MatchAll/Score` examples and matching semantics, see [Customers search](src/subsystems/mdm/DERP.Customers/README.md#search-with-pg_search).
 
 ## Vendors
 
 `DERP.Vendors` owns the supplier master in `vendors.vendors`: stable UUID, editable unique sequence-generated vendor number, name, primary contact details and active status. Purchase orders and Payables documents share `VendorId`. Payment terms, balances and payments belong in Payables, not this master.
 
-See [DERP.Vendors](src/master-data/DERP.Vendors/README.md). Purchasing, physical receiving and Payables are implemented; see [purchase-to-pay](docs/purchase-to-pay.md).
+See [DERP.Vendors](src/subsystems/mdm/DERP.Vendors/README.md). Purchasing, physical receiving and Payables are implemented; see [purchase-to-pay](docs/purchase-to-pay.md).
 
 ## Inventory
 
 `DERP.Inventory` owns the initial item master in schema `inventory`: UUID primary key, editable unique `item_number` with zero-padded sequence defaults, name, description and standard price. Sales order lines reference the item UUID and snapshot the agreed price. Each item has one immutable stocking unit (EA by default). Stock tracking is implemented in DERP.Stock; valuation remains deferred.
 
-See [DERP.Inventory](src/master-data/DERP.Inventory/README.md).
+See [DERP.Inventory](src/subsystems/ims/DERP.Inventory/README.md).
 
 ## Warehouses
 
-`DERP.Warehouse` owns shared facilities and bins, default-bin selection and immutable allocation history. `DERP.WarehouseManagement` is the first-class physical execution subsystem: durable outbound preparation, pick tickets and protected staging transfers, cartons/packing slips, independent picking/packing requirements and atomic dispatch. Start at `/warehouse/work` or CLI `warehouse-work`. Stock remains authoritative for quantities; Sales retains commercial demand and immutable fulfillment results. Waves, directed putaway and automated replenishment remain deferred. See [warehouse execution](docs/warehouse-execution.md) and [DERP.Warehouse](src/master-data/DERP.Warehouse/README.md).
+`DERP.Warehouse` owns shared facilities and bins, default-bin selection and immutable allocation history. `DERP.WarehouseManagement` is the first-class physical execution subsystem: durable outbound preparation, pick tickets and protected staging transfers, cartons/packing slips, independent picking/packing requirements and atomic dispatch. Start at `/warehouse/work` or CLI `warehouse-work`. Stock remains authoritative for quantities; Sales retains commercial demand and immutable fulfillment results. Waves, directed putaway and automated replenishment remain deferred. See [warehouse execution](docs/warehouse-execution.md) and [DERP.Warehouse](src/subsystems/wms/DERP.Warehouse/README.md).
 
 ## Stock
 
-`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic warehouse transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. Stock itself remains quantity-only; Accounting now integrates PO receiving and receipt accrual GL. Quantity-only sales fulfillment is implemented through SalesAccounting; full inventory costing/COGS remain deferred. See [DERP.Stock](src/supply-chain/DERP.Stock/README.md).
+`DERP.Stock` owns immutable quantity receipts, issues, signed adjustments and atomic warehouse transfers in `stock.movements`. On-hand is derived from posted movements. The posting boundary prevents negative stock, authorizes each resource and supports caller-ID idempotency with retained decision evidence. Stock itself remains quantity-only; Accounting now integrates PO receiving and receipt accrual GL. Quantity-only sales fulfillment is implemented through SalesAccounting; full inventory costing/COGS remain deferred. See [DERP.Stock](src/subsystems/wms/DERP.Stock/README.md).
 
 ## Fulfillment and planning
 
-Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. [Planning interfaces](docs/planning-interfaces.md) expose shortage inquiry, PO scheduling/previews and supplier lead-time setup through CLI, HTTP operations and Web. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/supply-chain/DERP.Planning/README.md) and [purchase proposals](docs/purchase-proposals.md): explicit refresh, buyer review and atomic draft PO conversion through API, UI and CLI.
+Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-item lead times and on-demand shortage previews are implemented. [Planning interfaces](docs/planning-interfaces.md) expose shortage inquiry, PO scheduling/previews and supplier lead-time setup through CLI, HTTP operations and Web. Planning pools stock/incoming receipts across SO demand without reservations or automatic buying. See [fulfillment and planning](docs/fulfillment-and-planning.md), [DERP.Planning](src/subsystems/ims/DERP.Planning/README.md) and [purchase proposals](docs/purchase-proposals.md): explicit refresh, buyer review and atomic draft PO conversion through API, UI and CLI.
 
 ## Sales
 
-`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/order-to-cash/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; quantity-only shipments and mutable logistics schedules are implemented. See the [decision-graph design guide](docs/decision-graphs.md) and [reusable workflow implementation/review prompt](docs/prompts/decision-graph-pattern.md). [DERP.OrderToCash](src/order-to-cash/DERP.OrderToCash/README.md) now prepares invoices and coordinates Receivables/GL posting.
+`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/subsystems/oms/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; quantity-only shipments and mutable logistics schedules are implemented. See the [decision-graph design guide](docs/decision-graphs.md) and [reusable workflow implementation/review prompt](docs/prompts/decision-graph-pattern.md). [DERP.OrderToCash](src/processes/DERP.OrderToCash/README.md) now prepares invoices and coordinates Receivables/GL posting.
 
 ## Purchasing
 
-`DERP.Purchasing` owns `purchasing.purchase_orders` and `purchasing.purchase_order_lines`: vendor/item UUID foreign keys, generated order numbers, order dates, quantities and agreed unit-cost snapshots. See [DERP.Purchasing](src/procure-to-pay/DERP.Purchasing/README.md). PO lifecycle and physical receipts are implemented, with atomic Stock/accrual posting through Accounting.
+`DERP.Purchasing` owns `purchasing.purchase_orders` and `purchasing.purchase_order_lines`: vendor/item UUID foreign keys, generated order numbers, order dates, quantities and agreed unit-cost snapshots. See [DERP.Purchasing](src/subsystems/pms/DERP.Purchasing/README.md). PO lifecycle and physical receipts are implemented, with atomic Stock/accrual posting through Accounting.
 
 ## Payables
 
-`DERP.Payables` owns receipt-matched vendor invoices, payments and applications. `PurchasingAccounting` coordinates receipt accruals, AP/GL posting, vendor settlement and as-of AP/received-not-invoiced reconciliation. See [DERP.Payables](src/procure-to-pay/DERP.Payables/README.md) and [purchase-to-pay](docs/purchase-to-pay.md). Full inventory costing, taxes, variances and corrective documents remain deferred.
+`DERP.Payables` owns receipt-matched vendor invoices, payments and applications. `PurchasingAccounting` coordinates receipt accruals, AP/GL posting, vendor settlement and as-of AP/received-not-invoiced reconciliation. See [DERP.Payables](src/subsystems/fms/DERP.Payables/README.md) and [purchase-to-pay](docs/purchase-to-pay.md). Full inventory costing, taxes, variances and corrective documents remain deferred.
 
 ## Common PGRest Capability
 
@@ -232,11 +232,11 @@ The first business module. General Ledger is the accounting foundation for most 
 
 The initial `DERP.GL` module owns PostgreSQL schema `gl`: chart of accounts, journal entries containing multiple debit/credit postings, Draft → Posted validation, audit columns and concurrency guards. CLI inquiry includes as-of balances, account ledgers and trial balance; fiscal periods and HTTP reporting remain future work.
 
-See [DERP.GL](src/finance/DERP.GL/README.md) and the [Sales → Receivables → GL design](docs/accounting-flow.md).
+See [DERP.GL](src/subsystems/fms/DERP.GL/README.md) and the [Sales → Receivables → GL design](docs/accounting-flow.md).
 
 ### 2. Sales and Receivables Management
 
-Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/order-to-cash/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/order-to-cash/DERP.OrderToCash/README.md) implements the order-to-cash loop with provider-backed sales tax and manual freight: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos and COGS remain deferred. Customer addresses, freight, tax provenance, split allocation and API/UI/CLI are described in [sales tax and shipping](docs/sales-tax-and-shipping.md).
+Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/subsystems/fms/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/processes/DERP.OrderToCash/README.md) implements the order-to-cash loop with provider-backed sales tax and manual freight: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos and COGS remain deferred. Customer addresses, freight, tax provenance, split allocation and API/UI/CLI are described in [sales tax and shipping](docs/sales-tax-and-shipping.md).
 
 Likely concepts:
 

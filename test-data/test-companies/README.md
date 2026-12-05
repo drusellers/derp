@@ -49,11 +49,11 @@ Use public keys in files, never preassigned database UUIDs. The loader batch-res
 - `orderToCash`: `receivables` (Asset), `revenue` (Revenue), `cash` (Asset); optional `shippingRevenue` (Revenue) and `taxPayable` (Liability). Optional roles cannot be null; omission leaves existing configuration untouched.
 - `procureToPay`: `inventory` (Asset), `receivedNotInvoiced` (Liability), `payables` (Liability), `cash` (Asset); optional `freightExpense` and `purchaseTaxExpense` (both Expense). Optional roles cannot be null; omission leaves existing configuration untouched.
 
-Every supplied role must resolve to an active account of the indicated type, distinct from other roles in the same process. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven required and up to four optional existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../../src/configuration-data/README.md).
+Every supplied role must resolve to an active account of the indicated type, distinct from other roles in the same process. Both cash roles must agree. These inputs map to `AccountingAccounts` and `PurchasingAccounts` constructor arguments after number-to-UUID resolution. They do not create persisted domain setup tables. Loading now explicitly writes the seven required and up to four optional existing `Sales:Accounts:*` / `Purchasing:Accounts:*` host-configuration keys with public account numbers (global by default, or an explicit environment scope), so CLI/Web can resolve the process constructor inputs. See [business setup ownership](../../src/business-configuration/README.md).
 
 ## Editor schemas and validation
 
-Versioned [JSON Schemas](../schemas/v1/) use Draft 2020-12. Every example includes a relative `$schema` reference, so schema-aware editors can offer completion, descriptions and validation without editor-specific configuration. Keep the `test-data/schemas/` and `test-data/test-companies/` layout when copying datasets.
+Versioned [JSON Schemas](../schemas/v1) use Draft 2020-12. Every example includes a relative `$schema` reference, so schema-aware editors can offer completion, descriptions and validation without editor-specific configuration. Keep the `test-data/schemas/` and `test-data/test-companies/` layout when copying datasets.
 
 Collection documents use this envelope (including items themselves):
 

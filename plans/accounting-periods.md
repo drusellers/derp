@@ -32,20 +32,20 @@
 - `GlJournalOperations.ValidateAsync` reuses the read-only period eligibility rule without locks. It is advisory; execution always rechecks. Preserve all existing balance, account, source uniqueness and immutability protections.
 
 ## Files to modify
-- **GL:** new `src/finance/DERP.GL/Entities/AccountingPeriod.cs`, period receipt entity, `GlPeriodOperations.cs`, `GlPeriodDecisions.cs`, and a small shared period eligibility helper; update `EntityFramework/GlDbContext.cs`, `GlModelConfiguration.cs`, `GlServiceCollectionExtensions.cs`, and `GlJournalOperations.cs`.
+- **GL:** new `src/subsystems/fms/DERP.GL/Entities/AccountingPeriod.cs`, period receipt entity, `GlPeriodOperations.cs`, `GlPeriodDecisions.cs`, and a small shared period eligibility helper; update `EntityFramework/GlDbContext.cs`, `GlModelConfiguration.cs`, `GlServiceCollectionExtensions.cs`, and `GlJournalOperations.cs`.
 - **Storage:** new accounting-period migration plus `src/hosts/DERP.Migrations/Migrations/GL/GlDbContextModelSnapshot.cs`. Keep existing migration history; no legacy-data backfill or automatic seed.
 - **Web:** new `src/hosts/DERP.Web/Pages/Finance/Periods/Index.cshtml{,.cs}` and `Details.cshtml{,.cs}`; update `Pages/Finance/Index.cshtml`, `Pages/Shared/_Navigation.cshtml`, and `Program.cs` as needed for registration. Reuse journal posting-preview feedback.
 - **CLI:** new `src/hosts/DERP.CLI/PeriodCommands.cs`, registered in `CliApp.cs`; update CLI usage documentation/output rendering only as needed.
-- **Setup:** new `src/configuration-data/DERP.FunctionalDesign/Definitions/accounting-periods.md`; update `DesignPlanning.cs`, `FunctionalDesignOperations.cs`, and catalog registration in `DesignDocuments.cs` as needed for a live setup prerequisite.
+- **Setup:** new `src/business-configuration/DERP.FunctionalDesign/Definitions/accounting-periods.md`; update `DesignPlanning.cs`, `FunctionalDesignOperations.cs`, and catalog registration in `DesignDocuments.cs` as needed for a live setup prerequisite.
 - **Tests:** new focused period tests under `tests/DERP.GL.Tests/`, `tests/DERP.Accounting.Tests/`, `tests/DERP.CLI.Tests/`, `tests/DERP.Web.Tests/`, `tests/DERP.FunctionalDesign.Tests/`, and `tests/DERP.Migrations.Tests/`; update existing posting fixtures to create their required years.
-- **Docs/demo:** `src/finance/DERP.GL/README.md`, `src/hosts/DERP.CLI/README.md`, `docs/glossary.md`, `docs/database-migrations.md`, and `test-data/test-companies/v23/README.md`.
+- **Docs/demo:** `src/subsystems/fms/DERP.GL/README.md`, `src/hosts/DERP.CLI/README.md`, `docs/glossary.md`, `docs/database-migrations.md`, and `test-data/test-companies/v23/README.md`.
 
 ## Reuse
-- `src/finance/DERP.GL/GlReports.cs`: keep posted-only date-based trial balance and ledgers unchanged; closing must not change their totals.
-- `src/finance/DERP.GL/GlJournalOperations.cs`: manual journal boundary and posting preview.
-- `src/finance/DERP.GL/EntityFramework/GlDbContext.cs`: shared save-time posting protections used by process-owned journals too.
+- `src/subsystems/fms/DERP.GL/GlReports.cs`: keep posted-only date-based trial balance and ledgers unchanged; closing must not change their totals.
+- `src/subsystems/fms/DERP.GL/GlJournalOperations.cs`: manual journal boundary and posting preview.
+- `src/subsystems/fms/DERP.GL/EntityFramework/GlDbContext.cs`: shared save-time posting protections used by process-owned journals too.
 
-- `src/procure-to-pay/DERP.ProcureToPay/PurchasingAccounting.cs` and `PurchasingSession.cs`: shared process transactions, existing account locks and bounded whole-command retries. Sales uses the same shared-transaction principle; avoid duplicating period checks across coordinators.
+- `src/processes/DERP.ProcureToPay/PurchasingAccounting.cs` and `PurchasingSession.cs`: shared process transactions, existing account locks and bounded whole-command retries. Sales uses the same shared-transaction principle; avoid duplicating period checks across coordinators.
 - `src/platform/DERP.Abstractions/BusinessOperations.cs`: authorization, decision graphs and operation previews.
 - `src/hosts/DERP.Web/Pages/WritePageModel.cs`: antiforgery-backed forms, stale-version responses and domain failure feedback.
 - `src/hosts/DERP.CLI/CliApp.cs`: trusted-local-host connection/actor handling and JSON output.

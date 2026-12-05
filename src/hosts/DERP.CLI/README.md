@@ -165,7 +165,7 @@ mise run cli -- customer search 'acme alice' --limit 10 --json
 mise run cli -- customer search 'acme' --inactive --offset 10 --limit 10
 ```
 
-Search is read-only and needs no actor. It returns customer identity/contact fields, active status and BM25 score, sorted by score descending then UUID. Any case-insensitive plain-text token can match number, name, contact name, email or phone; punctuation splits tokens, so this is not exact-number/contact lookup, substring matching or advanced parser syntax. Inactive customers are excluded unless `--inactive` is passed. Limit must be 1–1000 (default 20); offset must be nonnegative. No matches returns an empty result with exit code 0. Requires the pg_search-enabled server, System bootstrap and Customers search migration; the CLI does not install or migrate anything. See [Customers search](../../master-data/DERP.Customers/README.md#search-with-pg_search).
+Search is read-only and needs no actor. It returns customer identity/contact fields, active status and BM25 score, sorted by score descending then UUID. Any case-insensitive plain-text token can match number, name, contact name, email or phone; punctuation splits tokens, so this is not exact-number/contact lookup, substring matching or advanced parser syntax. Inactive customers are excluded unless `--inactive` is passed. Limit must be 1–1000 (default 20); offset must be nonnegative. No matches returns an empty result with exit code 0. Requires the pg_search-enabled server, System bootstrap and Customers search migration; the CLI does not install or migrate anything. See [Customers search](../../subsystems/mdm/DERP.Customers/README.md#search-with-pg_search).
 
 ## Database configuration
 
@@ -449,7 +449,7 @@ JSON also accepts `sourceModule` and `sourceDocumentId` together. `lines` defaul
 - `validate` is read-only and advisory; it reports balance/state/account blockers without changing the journal version. Posting rechecks rules through the domain and guarded `GlDbContext.SaveChanges`.
 - Writes use shared audit/concurrency interceptors. Draft lines are append-only. Posted journals cannot be modified or deleted. Correct drafts by creating replacements.
 - No automatic write retries: create/add-line are not idempotent. If a connection fails ambiguously, inspect stored documents before retrying. A repeated `post` fails rather than silently succeeding.
-- Domain limits still apply, including application-level posted immutability and the existing race against concurrent account deactivation; see [DERP.GL](../../finance/DERP.GL/README.md).
+- Domain limits still apply, including application-level posted immutability and the existing race against concurrent account deactivation; see [DERP.GL](../../subsystems/fms/DERP.GL/README.md).
 - Linked reversal, cancellation, draft line editing/removal, fiscal periods/closing, financial statements, CSV imports, batches, approvals and multiple companies/currencies remain deferred. There is intentionally no `unpost`, direct status update or delete command.
 
 ## Exit codes and streams

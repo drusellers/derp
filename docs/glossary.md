@@ -69,7 +69,7 @@ Current posted bin on-hand minus outstanding physical allocations. This is not a
 ## Accounting period
 
 A time window used to group financial activity. DERP uses one calendar month per period,
-chosen by a journal's accounting date, not when someone clicks Post. See [General Ledger](../src/finance/DERP.GL/README.md#accounting-periods).
+chosen by a journal's accounting date, not when someone clicks Post. See [General Ledger](../src/subsystems/fms/DERP.GL/README.md#accounting-periods).
 
 ## Fiscal year
 
@@ -412,3 +412,20 @@ A labeled physical packing container with recorded shipment-line contents. Packi
 ## Packing slip
 
 A printable list of cartons and their recorded contents for an outbound shipment. Before dispatch it describes preparation, not proof of shipping, customer invoicing or carrier acceptance.
+
+
+## Subsystem
+
+A coherent area of ERP responsibility that can contain several modules with distinct authorities and database schemas. WMS groups Warehouse, Stock and WarehouseManagement; it does not merge their records or posting boundaries. See the [source map](../src/README.md).
+
+## Module
+
+An independently named assembly that owns a specific set of responsibilities. Subsystem membership describes where it belongs, not what it is authorized to do. A supporting module such as OrderToCash can coordinate multiple subsystems without belonging to one operational subsystem.
+
+## Capability
+
+A business ability, such as Picking, implemented through one or more module operations. Capability is domain vocabulary here, not an automatically configured feature flag or a new project.
+
+## Operation
+
+A specific action within a capability, such as Confirm pick. Its own validation, authorization, concurrency and transaction rules govern execution; subsystem or module discovery does not execute it.

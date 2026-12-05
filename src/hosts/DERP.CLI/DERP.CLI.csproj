@@ -10,22 +10,22 @@
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
-    <ProjectReference Include="../../supply-chain/DERP.Planning/DERP.Planning.csproj" />
-    <ProjectReference Include="../../supply-chain/DERP.Stock/DERP.Stock.csproj" />
-    <ProjectReference Include="../../order-to-cash/DERP.OrderToCash/DERP.OrderToCash.csproj" />
-    <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.Stock/DERP.Stock.csproj" />
+    <ProjectReference Include="../../processes/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <ProjectReference Include="../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Warehouse/DERP.Warehouse.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Inventory/DERP.Inventory.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.Warehouse/DERP.Warehouse.csproj" />
     <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
     <ProjectReference Include="../../integrations/DERP.DataLoader/DERP.DataLoader.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\configuration-data\DERP.FunctionalDesign\DERP.FunctionalDesign.csproj" />
-    <ProjectReference Include="..\..\warehouse-management\DERP.WarehouseManagement\DERP.WarehouseManagement.csproj" />
+    <ProjectReference Include="../../business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.WarehouseManagement/DERP.WarehouseManagement.csproj" />
   </ItemGroup>
 </Project>

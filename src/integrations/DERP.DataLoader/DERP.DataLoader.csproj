@@ -6,13 +6,13 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../order-to-cash/DERP.Receivables/DERP.Receivables.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Customers/DERP.Customers.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Vendors/DERP.Vendors.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Inventory/DERP.Inventory.csproj" />
-    <ProjectReference Include="../../master-data/DERP.Warehouse/DERP.Warehouse.csproj" />
-    <ProjectReference Include="../../finance/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.Receivables/DERP.Receivables.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Inventory/DERP.Inventory.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.Warehouse/DERP.Warehouse.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
-    <ProjectReference Include="../../procure-to-pay/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
   </ItemGroup>
 </Project>

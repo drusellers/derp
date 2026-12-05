@@ -1,12 +1,12 @@
 @page "/documentation/modules"
 @model DERP.Web.Pages.Setup.ModulesModel
-@{ ViewData["Title"] = "Modules"; var groups = Model.Modules.GroupBy(module => module.Category).ToArray(); }
+@{ ViewData["Title"] = "Modules"; var groups = ModuleCatalog.DirectoryGroups(Model.Modules); }
 <link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
 <h1>Modules</h1>
 <p class="modules-intro">Explore the projects that make up DERP and how they depend on each other.</p>
 <details class="modules-about">
     <summary>About this catalog</summary>
-    <p>Generated at build time from evaluated MSBuild ProjectReference entries and each project's Description. Includes modules not referenced by the web host, grouped by source folder. This is a code dependency map—not a database relationship or business-process flow. External packages and transitive-only dependencies are omitted.</p>
+    <p>Generated at build time from evaluated MSBuild ProjectReference entries and each project's Description. Includes modules not referenced by the web host. Subsystem membership comes from the code-owned source catalog; processes, business configuration, integrations, platform and hosts remain separate groups. Membership is descriptive, not authorization, feature configuration or navigation policy. This is a code dependency map—not a database relationship or business-process flow. External packages and transitive-only dependencies are omitted.</p>
 </details>
 <form method="get">
     <label><input type="checkbox" name="includeHosts" value="true" checked="@Model.IncludeHosts" /> Include Web, CLI and Migrations hosts</label>
@@ -34,27 +34,37 @@
 <section id="modules-list" aria-labelledby="modules-list-tab">
 <header class="module-directory-header">
     <h2>Module directory</h2>
-    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Length source groups</p>
+    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules.</p>
+    <div id="modules-directory-controls" hidden>
+        <button type="button" data-module-groups="expand">Expand all groups</button>
+        <button type="button" data-module-groups="collapse">Collapse all groups</button>
+    </div>
 </header>
 <nav class="module-category-nav" aria-label="Module categories">
     @foreach (var group in groups)
     {
-        <a href="#module-category-@group.Key">@group.Key <span>(@group.Count())</span></a>
+        <a href="#module-category-@group.Key">@(group.IsSubsystem ? group.Key.ToUpperInvariant() : group.Name) <span>(@group.Modules.Count)</span></a>
     }
 </nav>
-@foreach (var group in groups)
+@foreach (var section in groups.GroupBy(group => group.IsSubsystem))
 {
-    <section class="module-category" id="module-category-@group.Key" aria-labelledby="module-category-heading-@group.Key">
-        <header class="module-category-header">
-            <h3 id="module-category-heading-@group.Key">@group.Key</h3>
-            <span>@group.Count() projects</span>
-        </header>
-        @foreach (var module in group)
+    <section class="module-directory-section" aria-labelledby="@(section.Key ? "modules-subsystems-heading" : "modules-supporting-heading")">
+    <h3 id="@(section.Key ? "modules-subsystems-heading" : "modules-supporting-heading")">@(section.Key ? "Subsystems" : "Supporting modules")</h3>
+    @foreach (var group in section)
+    {
+    <details class="module-category" id="module-category-@group.Key">
+        <summary class="module-category-header">
+            @if (group.IsSubsystem) { <span class="module-category-key">@group.Key.ToUpperInvariant()</span> }
+            <span class="module-category-name">@group.Name</span>
+            <span class="module-category-count">@group.Modules.Count @(group.Modules.Count == 1 ? "module" : "modules")</span>
+        </summary>
+        @foreach (var module in group.Modules)
         {
             <article id="@module.Name" class="module-entry">
                 <h4><a href="#@module.Name">@module.Name</a></h4>
                 <div class="module-entry-body">
                 <p class="module-description">@module.Description</p>
+                <p>Module key: <code>@module.Key</code>@if (module.Subsystem is { } subsystem) { <span> · Subsystem: <code>@subsystem.Key</code></span> }</p>
                 <p class="module-dependencies"><span class="module-dependencies-label">Direct dependencies</span>
                 @if (module.Dependencies.Count == 0)
                 {
@@ -71,6 +81,8 @@
                 </div>
             </article>
         }
+    </details>
+    }
     </section>
 }
 </section>

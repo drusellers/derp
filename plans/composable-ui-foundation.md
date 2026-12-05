@@ -56,7 +56,7 @@ New (grouped by capability, final file granularity kept small):
 
 ## Reuse
 - `Program.cs`: `AddDerpCustomers`, existing native DI/`UseRouting`, explicit bootstrap configuration; MCP loopback/Host checks as precedent, not a reusable browser policy (MCP rejects all browsers).
-- `src/master-data/DERP.Customers/Entities/Customer.cs`: actual resolved entity and existing private-set domain data.
+- `src/subsystems/mdm/DERP.Customers/Entities/Customer.cs`: actual resolved entity and existing private-set domain data.
 - `Pages/MasterData/Customers/Edit.cshtml.cs`: established no-tracking lookup and unchanged maintenance handlers.
 - `src/platform/DERP.Abstractions/BusinessOperations.cs`: `IOperationAuthorizer`; `ReadCustomer` is already used by Sales, EDI and FDD. Never use `DevWebActor` or workspace role selector as authority.
 - `Pages/Shared/_Layout.cshtml`, `wwwroot/css/tokens.css`: shared theme/navigation; existing `ProcessMap.Resolve` tolerates MVC models.

@@ -59,7 +59,7 @@ Register a `DERP.Abstractions.ICurrentActor` implementation in the web/API layer
 
 ## pg_search LINQ
 
-`UseDerpDatabase` registers `UseParadeDb()` on the Npgsql options builder. Module queries can use the official `EF.Functions.MatchAny`, `MatchAll` and `Score` methods from `ParadeDB.EntityFrameworkCore.Extensions`. See [Customers search](../../master-data/DERP.Customers/README.md#search-with-pg_search) for tested, bounded, parameterized examples. Do not implement duplicate SQL translators or treat these functions as client-side C# methods.
+`UseDerpDatabase` registers `UseParadeDb()` on the Npgsql options builder. Module queries can use the official `EF.Functions.MatchAny`, `MatchAll` and `Score` methods from `ParadeDB.EntityFrameworkCore.Extensions`. See [Customers search](../../subsystems/mdm/DERP.Customers/README.md#search-with-pg_search) for tested, bounded, parameterized examples. Do not implement duplicate SQL translators or treat these functions as client-side C# methods.
 
 Database-wide extension ownership belongs to the first `SystemDbContext` deployment migration, which enables vector before pg_search. `DerpDbContext` removes the provider's automatic pg_search extension annotation so ordinary module migrations do not repeatedly enable/drop a shared extension. A module owns its search index, not extension lifetime. Adding a search index requires both model configuration and a deployment migration. The server must already have the binaries and preload setting; EF cannot install them.
 

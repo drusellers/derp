@@ -58,7 +58,7 @@
 - `src/hosts/DERP.Migrations/ModuleContexts.cs`, `DERP.Migrations.csproj`, new `Migrations/Llm/` migration/snapshot, migration README.
 - `src/hosts/DERP.Web/Program.cs`, new `Pages/Llm/` Razor slices, `Pages/Settings/Llm.cshtml[.cs]`, `Pages/Shared/_Navigation.cshtml`, `Pages/Index.cshtml`.
 - `src/hosts/DERP.CLI/LlmCommands.cs` (new), `CliApp.cs`, `DERP.CLI.csproj`, `README.md`.
-- `src/configuration-data/DERP.FunctionalDesign/Definitions/llm-configuration-v3.md` (new), `DesignPlanning.cs` and definition registration/tests as required for versioned decision-only bindings.
+- `src/business-configuration/DERP.FunctionalDesign/Definitions/llm-configuration-v3.md` (new), `DesignPlanning.cs` and definition registration/tests as required for versioned decision-only bindings.
 - `tests/DERP.Web.Tests/Llm*Tests.cs`, new focused catalog/persistence/profile tests, `tests/DERP.CLI.Tests/` LLM command tests and existing migration/FDD test suites.
 - `docs/web-routes.md`, `docs/settings-screens.md`, `docs/database-migrations.md` and new `docs/llm-management.md` for ownership, compatibility and operational workflow.
 

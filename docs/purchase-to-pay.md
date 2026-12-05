@@ -166,7 +166,7 @@ Scope: one company, one two-decimal functional currency, exact-cost receipt matc
 
 **Receipt accrual values are not full inventory costing.** Stock still owns quantities only. Standalone issues, adjustments and transfers have no costing/GL effects. FIFO/average cost, valued issues and COGS remain future work; inventory GL must not be claimed to reconcile to all Stock activity.
 
-See [Purchasing](../src/procure-to-pay/DERP.Purchasing/README.md), [Payables](../src/procure-to-pay/DERP.Payables/README.md) and [Accounting](../src/procure-to-pay/DERP.ProcureToPay/README.md) for module usage. Tests create/drop only uniquely named disposable PostgreSQL databases; they never migrate/reset the configured application database.
+See [Purchasing](../src/subsystems/pms/DERP.Purchasing/README.md), [Payables](../src/subsystems/fms/DERP.Payables/README.md) and [Accounting](../src/processes/DERP.ProcureToPay/README.md) for module usage. Tests create/drop only uniquely named disposable PostgreSQL databases; they never migrate/reset the configured application database.
 
 
 ## Vendor EDI preview
