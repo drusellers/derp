@@ -104,6 +104,7 @@ builder.Services.AddHttpClient<DERP.Llm.LlmHealthCheck>(client => client.Timeout
 builder.Services.AddProblemDetails();
 builder.Services.AddLocalDiagnostics(databaseBootstrap);
 builder.Services.AddScreenComposition();
+builder.Services.AddGuidedProcesses();
 DERP.Web.Navigation.WorkspaceNavigationServices.AddWorkspaceNavigation(builder.Services);
 builder.Services.AddCustomerScreenWidgets();
 builder.Services.AddMasterRecordWidgets();
@@ -197,7 +198,7 @@ builder.Services.AddScoped<ICurrentActor, DevWebActor>();
 builder.Services.AddSingleton<IOperationAuthorizer, DevWorkflowAuthorizer>();
 builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
     sp.GetRequiredService<IConfiguration>().GetConnectionString("Derp") ?? string.Empty));
-builder.Services.AddScoped<WebProcesses>();
+builder.Services.AddScoped<WebBusinessOperations>();
 builder.Services.AddDerpSales(options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
 builder.Services.AddDerpReceivables(options =>
@@ -254,7 +255,11 @@ var app = builder.Build();
 // Validate immutable UI definitions/defaults before serving any request.
 app.Services.GetRequiredService<WidgetRegistry>();
 app.Services.GetRequiredService<ScreenTabRegistry>();
-app.Services.GetRequiredService<IUiFeatureAvailability>();
+app.Services.GetRequiredService<CodeUiFeatures>();
+var processRegistry = app.Services.GetRequiredService<DERP.Processes.ProcessRegistry>();
+foreach (var widget in app.Services.GetServices<WidgetDefinition>())
+    if (widget.ProcessKey is { } processKey && processRegistry.Find(processKey) is null)
+        throw new InvalidOperationException($"Instructional widget '{widget.Key}' references an unknown process.");
 
 app.UseSerilogRequestLogging(options =>
 {

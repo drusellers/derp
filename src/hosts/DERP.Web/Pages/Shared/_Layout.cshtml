@@ -1,4 +1,5 @@
 @inject DERP.Web.Diagnostics.DiagnosticAccess DiagnosticAccess
+@inject DERP.Processes.ProcessPresentation ProcessPresentation
 <!DOCTYPE html>
 <html lang="en" data-density="compact">
 <head>
@@ -62,7 +63,7 @@
     <div class="workspace">
         <p class="dev-banner"><strong>Dev/test mode</strong> · writes audited as web-dev · no login</p>
         <main id="main" tabindex="-1">
-            @if (DERP.Web.Pages.ProcessMap.Resolve(ViewContext.RouteData.Values["page"]?.ToString(), Model) is { } process)
+            @if (ProcessPresentation.Visible && DERP.Web.Pages.ProcessMap.Resolve(ViewContext.RouteData.Values["page"]?.ToString(), Model) is { } process)
             {
                 <partial name="_ProcessDrawer" model="process" />
             }
@@ -93,7 +94,10 @@
     </div>
 </div>
 <script src="~/js/workspace-role.js" asp-append-version="true" defer></script>
-<script src="~/js/process-drawer.js" asp-append-version="true" defer></script>
+@if (ProcessPresentation.Visible)
+{
+    <script src="~/js/process-drawer.js" asp-append-version="true" defer></script>
+}
 <script src="~/js/learning-panel.js" asp-append-version="true" defer></script>
 <script src="~/js/account-picker.js" asp-append-version="true" defer></script>
 @if (Context.Features.Get<DERP.Web.Diagnostics.DiagnosticCapture>() is { } capture)

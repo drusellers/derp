@@ -2,19 +2,31 @@
 @{
     var definition = Model.Definition;
     int Row(string lane) => definition.Lanes.ToList().FindIndex(l => l.Id == lane);
-    DERP.Abstractions.ErpRole Role(string lane) => DERP.Abstractions.ErpRoles.Get(lane == "commercial"
-        ? definition.Id == "procure-to-pay" ? "purchasing" : "sales" : lane);
+    var rows = definition.Lanes.Count;
+    var columns = definition.Stages.Max(stage => stage.Column) + 1;
+    var width = 112 + columns * 180;
+    var height = rows * 104;
+    var marker = "process-arrow-" + Guid.NewGuid().ToString("N");
 }
 <div class="process-map" role="region" aria-label="@definition.Label process map, scroll horizontally to explore" tabindex="0">
-    <div class="process-map__canvas">
+    <div class="process-map__canvas" style="--process-rows: @rows; --process-columns: @columns; --process-width: @(width)px; --process-height: @(height)px">
         @for (var row = 0; row < definition.Lanes.Count; row++)
         {
             <div class="process-map__lane" style="grid-row: @(row + 1)">
-                <span><partial name="_RoleBadge" model="Role(definition.Lanes[row].Id)" /></span>
+                <span>
+                    @if (DERP.Abstractions.ErpRoles.All.FirstOrDefault(role => role.Id == definition.Lanes[row].Role) is { } role)
+                    {
+                        <partial name="_RoleBadge" model="role" />
+                    }
+                    else
+                    {
+                        @definition.Lanes[row].Label
+                    }
+                </span>
             </div>
         }
-        <svg class="process-map__edges" viewBox="0 0 1192 312" aria-hidden="true" focusable="false">
-            <defs><marker id="process-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" /></marker></defs>
+        <svg class="process-map__edges" viewBox="0 0 @width @height" aria-hidden="true" focusable="false">
+            <defs><marker id="@marker" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" /></marker></defs>
             @foreach (var edge in definition.Edges)
             {
                 var from = definition.Stages.Single(s => s.Id == edge.From);
@@ -23,13 +35,17 @@
                 var y = 52 + Row(from.Lane) * 104;
                 var tx = 132 + to.Column * 180;
                 var ty = 52 + Row(to.Lane) * 104;
-                var path = to.IsBranch
-                    ? $"M{x + 70},{y + 32} V{ty - 36}"
-                    : $"M{x + 140},{y} H{x + 160} V{ty} H{tx - 4}";
-                <path class="@(to.IsBranch ? "process-map__branch" : null)" d="@path" marker-end="url(#process-arrow)" />
+                var path = from.Id == to.Id
+                    ? $"M{x + 100},{y - 32} C{x + 160},{y - 65} {x + 180},{y + 40} {x + 144},{y + 16}"
+                    : from.Column == to.Column
+                        ? $"M{x + 70},{y + (ty > y ? 32 : -32)} V{ty + (ty > y ? -36 : 36)}"
+                        : to.Column > from.Column
+                            ? $"M{x + 140},{y} H{x + 160} V{ty} H{tx - 4}"
+                            : $"M{x},{y} H{x - 20} V{ty} H{tx + 144}";
+                <path class="@(to.IsBranch ? "process-map__branch" : null)" d="@path" marker-end="url(#@marker)" />
             }
         </svg>
-        <ol class="process-map__stages" aria-label="Process stages; prepayment is an optional branch">
+        <ol class="process-map__stages" aria-label="Process orientation stages; branches are alternatives, not completion evidence">
             @foreach (var stage in definition.Stages)
             {
                 var current = stage.Id == Model.CurrentStage;

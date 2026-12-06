@@ -13,8 +13,8 @@
     <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
     <ProjectReference Include="../../subsystems/wms/DERP.Stock/DERP.Stock.csproj" />
-    <ProjectReference Include="../../processes/DERP.OrderToCash/DERP.OrderToCash.csproj" />
-    <ProjectReference Include="../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../operations/DERP.SalesOperations/DERP.SalesOperations.csproj" />
+    <ProjectReference Include="../../operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />

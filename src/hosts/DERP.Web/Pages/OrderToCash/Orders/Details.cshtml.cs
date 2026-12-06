@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Sales;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Orders;
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners, InventoryDbContext items,
-    WarehouseDbContext warehouses, DERP.Stock.StockDbContext stock, WebProcesses processes, TimeProvider clock,
+    WarehouseDbContext warehouses, DERP.Stock.StockDbContext stock, WebBusinessOperations processes, TimeProvider clock,
     CustomerAddressOperations addresses, DERP.PaymentTerms.PaymentTermOperations paymentTerms, OrderFreightForms freightForms,
     DERP.Planning.AvailableToPromiseInquiry availability) : WritePageModel
 {

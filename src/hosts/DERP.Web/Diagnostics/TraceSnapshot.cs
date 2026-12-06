@@ -11,7 +11,7 @@ public sealed record TraceSpan(string TraceId, string SpanId, string? ParentSpan
     DateTime StartTimeUtc, double DurationMs, IReadOnlyDictionary<string, object?> Tags,
     string Status, IReadOnlyList<TraceEvent> Events);
 public sealed record CompositionDecision(int PlacementIndex, string WidgetKey, string RegionKey, string ModuleKey,
-    string? FeatureKey, string Code, string? PlacementId = null);
+    string? FeatureKey, string Code, string? PlacementId = null, string? ProcessKey = null);
 public sealed record TraceSnapshot(string TraceId, string RootSpanId, string ScreenKey, bool Completed,
     bool Truncated, IReadOnlyList<TraceSpan> Spans)
 {
@@ -49,7 +49,7 @@ public sealed record TraceSnapshot(string TraceId, string RootSpanId, string Scr
             var code = Spans.Any(s => s.Name == "widget.render" && s.Status == "Error" && Int(s.Tags, "placement.index") == index
                 && Value(s.Tags, "widget.key") == key) ? "Failed" : Value(e.Tags, "decision.code") ?? "Failed";
             return new CompositionDecision(index, key, Value(e.Tags, "region.key") ?? "unknown",
-                Value(e.Tags, "module.key") ?? "unknown", Value(e.Tags, "feature.key"), code, Value(e.Tags, "placement.id"));
+                Value(e.Tags, "module.key") ?? "unknown", Value(e.Tags, "feature.key"), code, Value(e.Tags, "placement.id"), Value(e.Tags, "process.key"));
         }).ToArray());
 }
 
@@ -57,10 +57,10 @@ public static class TraceSanitizer
 {
     private static readonly HashSet<string> Names =
         ["screen.execute", "screen.resolve", "context.resolve", "db.customer.get", "screen.render",
-            "screen.compose", "layout.resolve", "widget.discover", "widget.authorize", "widget.load", "region.render", "widget.render",
+            "screen.compose", "layout.resolve", "widget.discover", "widget.applicability", "widget.authorize", "widget.load", "region.render", "widget.render",
             "db.command", "data.read"];
     private static readonly HashSet<string> TagNames =
-        ["screen.key", "widget.key", "region.key", "module.key", "feature.key", "placement.index", "http.response.status_code", "error.code", "decision.code",
+        ["screen.key", "widget.key", "region.key", "module.key", "process.key", "feature.key", "placement.index", "http.response.status_code", "error.code", "decision.code",
             "layout.key", "layout.version", "layout.cache_hit", "tab.key", "workspace.role", "layout.source", "placement.id", "composition.decision_count", "composition.decisions_truncated", "widget.included_count",
             "db.command.kind", "db.query.fingerprint", "db.duration_ms", "data.query.key", "data.cache_hit",
             "sql.command_count", "sql.duration_ms", "sql.potential_duplicates", "sql.failed_count", "sql.cancelled_count", "sql.truncated", "sql.incomplete_count",

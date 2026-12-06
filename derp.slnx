@@ -24,8 +24,11 @@
     <Project Path="src/platform/DERP.UI/DERP.UI.csproj" />
   </Folder>
   <Folder Name="/src/processes/">
-    <Project Path="src/processes/DERP.OrderToCash/DERP.OrderToCash.csproj" />
-    <Project Path="src/processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <Project Path="src/processes/DERP.Processes/DERP.Processes.csproj" />
+  </Folder>
+  <Folder Name="/src/operations/">
+    <Project Path="src/operations/DERP.SalesOperations/DERP.SalesOperations.csproj" />
+    <Project Path="src/operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
   </Folder>
   <Folder Name="/src/subsystems/fms/">
     <Project Path="src/subsystems/fms/DERP.GL/DERP.GL.csproj" />

@@ -22,6 +22,10 @@ The existing MVC customer detail screen now uses:
 
 Its code-defined default places `sales.customer-details` in `main`. The widget preserves the former details/contact fields; the screen still owns the heading, customer links and editing handoff. The maintenance editor remains conventional Razor Pages.
 
+### Optional instructional contributions
+
+Master record screens also declare `instructional`, rendered by the existing composer/region tag helper. Process-owned orientation widgets are gated by `Processes:Enabled` before applicability, authorization or loading; empty instruction emits no markup outside developer-grid mode. Typed `InstructionalConfiguration` and the existing layout editor support independently hiding contributions and showing learning objectives. Screens do not reference specific process implementations. See [guided processes](guided-processes.md) for feature switches, ownership diagnostics and the boundary from business operations.
+
 ### Boundaries and extension points
 
 - `CustomerScreenContext` implements `ICustomerContext`. Widgets depend on that small capability, not the customer-detail screen class. Context is still resolved/authorized once by the controller, no-tracking and request-local.
@@ -31,7 +35,7 @@ Its code-defined default places `sales.customer-details` in `main`. The widget p
 - The opt-in MVC `ScreenCompositionFilter` runs only for a successful ViewResult with Screen metadata and registered defaults. `ScreenComposer` checks required capability availability and context applicability, then `IOperationAuthorizer` for the resolved resource **before resolving or invoking a loader**. Mismatched/denied widgets are omitted, not loaded or rendered.
 - The first widget reuses `ReadCustomer`; there is no invented production IAM policy. Its data-loading step projects the already-authorized customer into `CustomerDetailsModel`, with no additional entity query. Future loaders making additional queries must independently enforce the authorization for that data.
 - All preparation finishes before Razor rendering. Loading is sequential, so shared scoped EF contexts are never used concurrently. Cancellation propagates. A load/render failure fails the request through the existing error pipeline, with sanitized diagnostic failure codes; there is no silent fallback showing partially authorized data.
-- `ScreenRegionTagHelper` preserves static child HTML and supplied attributes, then renders only prepared widgets for its screen/region through typed compiled partials. It does no data retrieval or authorization. An unconfigured region remains a container; conventional views/Pages need not opt in.
+- `ScreenRegionTagHelper` preserves static child HTML and supplied attributes, then renders only prepared widgets for its screen/region through typed compiled partials. It does no data retrieval or authorization. An unconfigured region remains a container except for empty `instructional`, which is suppressed; conventional views/Pages need not opt in.
 
 Code defaults still require zero layout records. Phase 4 can explicitly replace them with a selected global saved layout; it does not mutate registries or introduce personalization, database-defined routes or deferred loading.
 

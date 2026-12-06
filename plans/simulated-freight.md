@@ -42,21 +42,21 @@ Preserve existing uncommitted changes; this planning phase changes Markdown only
 ## Files to modify
 - Locations: `src/master-data/DERP.Locations/Entities/Location.cs`, new `LocationAddressData.cs`, `EntityFramework/LocationConfiguration.cs`; `src/hosts/DERP.Web/Pages/MasterData/Locations/Edit.cshtml{,.cs}`; `src/hosts/DERP.CLI/LocationCommands.cs`.
 - Data loading: `src/integrations/DERP.DataLoader/{DataSet,DataDirectoryReader,DataSetValidator,LoadPlanner}.cs` and README: optional location address object, omitted preserves/null clears, existing files remain valid. Extend representative `test-data/test-companies/` location data with clearly fictional postal addresses.
-- Freight owner (new): `src/processes/DERP.OrderToCash/{FreightProvider,FreightSettingsOperations,SalesOrderFreightWorkflow}.cs`; extend `SalesOrderTaxWorkflow.cs`, `AccountingDecisions.cs` and `SalesProcess.cs` for history/manual clearing/new graph verbs. New graph semantics receive new versions while old evidence remains renderable.
+- Freight owner (new): `src/operations/DERP.SalesOperations/{FreightProvider,FreightSettingsOperations,SalesOrderFreightWorkflow}.cs`; extend `SalesOrderTaxWorkflow.cs`, `AccountingDecisions.cs` and `SalesProcess.cs` for history/manual clearing/new graph verbs. New graph semantics receive new versions while old evidence remains renderable.
 - Sales persistence: `src/subsystems/oms/DERP.Sales/Entities/{SalesOrderCharges,SalesOrderFreightCalculation}.cs`, `EntityFramework/SalesDbContext.cs` and new freight EF mapping. Migrations/snapshots under `src/hosts/DERP.Migrations/Migrations/{Locations,Sales}/`; update runner dependencies only if needed.
-- UI: new `src/hosts/DERP.Web/Pages/Settings/Freight.cshtml{,.cs}` and `Pages/Shared/_FreightReceipt.cshtml`; extend `Pages/OrderDeliveryForm.cs`, `Pages/Shared/_OrderDeliveryActions.cshtml`, `Pages/OrderToCash/Orders/{Details,Charges}.cshtml{,.cs}`, setup navigation and `Processes/WebProcesses.cs`/`Program.cs` composition.
+- UI: new `src/hosts/DERP.Web/Pages/Settings/Freight.cshtml{,.cs}` and `Pages/Shared/_FreightReceipt.cshtml`; extend `Pages/OrderDeliveryForm.cs`, `Pages/Shared/_OrderDeliveryActions.cshtml`, `Pages/OrderToCash/Orders/{Details,Charges}.cshtml{,.cs}`, setup navigation and `Processes/WebBusinessOperations.cs`/`Program.cs` composition.
 - Adapters: `src/hosts/DERP.Web/Api/SalesTaxApiEndpoints.cs`, API discovery in `DerpApiEndpoints.cs`; `src/hosts/DERP.CLI/SalesTaxCommands.cs` and its sales workflow composition. Add simulated-freight command/read access without breaking manual delivery contracts.
 - FDD: `src/business-configuration/DERP.FunctionalDesign/Definitions/simulated-freight.md` (new), `DesignDocuments.cs`, `DesignPlanning.cs`, `FunctionalDesignOperations.cs`, project reference to Locations, and reference controls in `src/hosts/DERP.Web/Pages/FunctionalDesign/` where needed.
 - Documentation: `docs/{sales-tax-and-shipping,functional-design,settings-screens,database-migrations,glossary,web-routes}.md`, relevant CLI/module READMEs and `AGENT.md` location/current-scope notes.
 - Tests: extend Locations, Sales, Accounting, FunctionalDesign, DataLoader, CLI, Web and Migrations suites with focused freight/address coverage.
 
 ## Reuse
-- `src/processes/DERP.OrderToCash/SalesOrderTaxWorkflow.cs`: authorization, stable-command replay, address ownership, snapshots and compare-and-apply pattern.
-- `src/processes/DERP.OrderToCash/AccountingSession.cs`: already includes Locations in the shared transaction; no new transaction infrastructure.
+- `src/operations/DERP.SalesOperations/SalesOrderTaxWorkflow.cs`: authorization, stable-command replay, address ownership, snapshots and compare-and-apply pattern.
+- `src/operations/DERP.SalesOperations/AccountingSession.cs`: already includes Locations in the shared transaction; no new transaction infrastructure.
 - `src/subsystems/oms/DERP.Sales/Entities/SalesOrderCharges.cs`: `SetDelivery`, `Reprice`, tax invalidation.
-- `src/processes/DERP.OrderToCash/InvoiceChargeAllocation.cs`: retain current split-invoice behavior.
+- `src/operations/DERP.SalesOperations/InvoiceChargeAllocation.cs`: retain current split-invoice behavior.
 - `src/subsystems/mdm/DERP.Customers/Entities/CustomerAddresses.cs`: established postal shape/normalization conventions.
-- `src/processes/DERP.OrderToCash/TaxSettingsOperations.cs` and `src/hosts/DERP.Web/Pages/Settings/Email.cshtml.cs`: typed scoped settings, audited persistence and stale form pattern.
+- `src/operations/DERP.SalesOperations/TaxSettingsOperations.cs` and `src/hosts/DERP.Web/Pages/Settings/Email.cshtml.cs`: typed scoped settings, audited persistence and stale form pattern.
 - `src/business-configuration/DERP.FunctionalDesign/{DesignDocuments,DesignPlanning,FunctionalDesignOperations}.cs`: embedded catalog, exact references, reviewed fingerprints, apply locks and immutable evidence.
 - `src/hosts/DERP.Web/Pages/Shared/_OrderDeliveryActions.cshtml`: shared delivery form used on both order surfaces.
 

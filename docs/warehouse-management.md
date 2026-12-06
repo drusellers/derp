@@ -66,17 +66,17 @@ JSON bodies use UUIDs. All commands use the same module/coordinator boundaries a
 
 | Route under `/api` | Operation |
 | --- | --- |
-| GET `/sales/orders/{id}/allocations` | Outstanding grants |
-| POST `/sales/orders/{id}/allocations` and `/preview` | Allocate / inspect (commandId, lines) |
-| POST `/sales/orders/{id}/allocations/release` | Release (commandId, releases, reason) |
-| POST `/sales/orders/{id}/shipments` and `/preview` | Ship grants (commandId, date, lines, optional freightProvider) |
-| POST `/sales/orders/{id}/shipments/allocate-and-ship` and `/preview` | Grant and ship atomically / inspect |
-| POST `/purchasing/orders/{id}/receipts` and `/preview` | Receive split bins (commandId, date, lines) |
-| GET `/stock/on-hand?itemId=...&binId=...` | Current bin stock position |
-| POST `/stock/post` | Canonical StockRequest receipt/issue/adjustment/transfer command |
-| GET/POST `/warehouse/warehouses/{id}/bins` | Bounded bin inquiry / authorized versioned creation |
-| PUT `/warehouse/warehouses/{id}/default-bin` | Versioned owned-default selection |
-| PUT `/warehouse/bins/{id}` | Versioned bin maintenance |
+| GET `/wms/sales/orders/{id}/allocations` | Outstanding grants |
+| POST `/wms/sales/orders/{id}/allocations` and `/preview` | Allocate / inspect (commandId, lines) |
+| POST `/wms/sales/orders/{id}/allocations/release` | Release (commandId, releases, reason) |
+| POST `/oms/sales/orders/{id}/shipments` and `/preview` | Ship grants (commandId, date, lines, optional freightProvider) |
+| POST `/oms/sales/orders/{id}/shipments/allocate-and-ship` and `/preview` | Grant and ship atomically / inspect |
+| POST `/pms/purchasing/orders/{id}/receipts` and `/preview` | Receive split bins (commandId, date, lines) |
+| GET `/wms/stock/on-hand?itemId=...&binId=...` | Current bin stock position |
+| POST `/wms/stock/post` | Canonical StockRequest receipt/issue/adjustment/transfer command |
+| GET/POST `/wms/warehouse/warehouses/{id}/bins` | Bounded bin inquiry / authorized versioned creation |
+| PUT `/wms/warehouse/warehouses/{id}/default-bin` | Versioned owned-default selection |
+| PUT `/wms/warehouse/bins/{id}` | Versioned bin maintenance |
 
 Selection lines use `orderLineId`, `binId`, `quantity`. Planning query parameters use `warehouseId`, not the retired generic location identity.
 

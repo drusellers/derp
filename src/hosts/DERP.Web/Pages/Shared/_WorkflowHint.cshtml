@@ -1,5 +1,8 @@
 @model DERP.Web.Pages.WorkflowHint
-@{ var compact = ViewData["Compact"] is true; }
+@inject DERP.Processes.ProcessPresentation ProcessPresentation
+@if (ProcessPresentation.Visible)
+{
+    var compact = ViewData["Compact"] is true;
 <aside class="workflow-hint" aria-labelledby="@(compact ? null : "workflow-hint-title")" aria-label="@(compact ? Model.Title : null)">
     @if (!compact)
     {
@@ -16,3 +19,4 @@
         <p class="decision-action__help">A learning suggestion from current facts, not an approval. Other paths may be valid; commands always recheck the rules.</p>
     }
 </aside>
+}

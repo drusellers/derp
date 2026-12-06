@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using DERP.Abstractions;
 using DERP.OrderToCash;
 using DERP.ProcureToPay;
@@ -23,31 +24,31 @@ public static class WarehouseApiEndpoints
     {
         var api = endpoints.MapGroup("/api").WithTags("Warehouse");
         api.AddEndpointFilter<OperationHttpFilter>();
-        api.MapGet("/sales/orders/{orderId:guid}/allocations", async (Guid orderId, WebProcesses p, CancellationToken ct) =>
+        api.MapGet("/wms/sales/orders/{orderId:guid}/allocations", async (Guid orderId, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).OrderAllocations(orderId, ct)))).WithResource("warehouse.allocations", "list", "read");
-        api.MapPost("/sales/orders/{orderId:guid}/allocations", async (Guid orderId, AllocationRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/wms/sales/orders/{orderId:guid}/allocations", async (Guid orderId, AllocationRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).AllocateOrderStock(r.CommandId, orderId, r.Lines, ct)))).WithResource("warehouse.allocations", "allocate", "write", ["sales.orders", "warehouse.bins", "stock.movements"]);
-        api.MapPost("/sales/orders/{orderId:guid}/allocations/preview", async (Guid orderId, AllocationRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/wms/sales/orders/{orderId:guid}/allocations/preview", async (Guid orderId, AllocationRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).ExplainAllocation(orderId, r.Lines, ct)))).WithProjection("warehouse.allocation-preview", "preview");
-        api.MapPost("/sales/orders/{orderId:guid}/allocations/release", async (Guid orderId, ReleaseRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/wms/sales/orders/{orderId:guid}/allocations/release", async (Guid orderId, ReleaseRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).ReleaseOrderStock(r.CommandId, orderId, r.Releases, r.Reason, ct)))).WithResource("warehouse.allocations", "release", "write", ["sales.orders"]);
-        api.MapPost("/sales/orders/{orderId:guid}/shipments", async (Guid orderId, ShipmentRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/oms/sales/orders/{orderId:guid}/shipments", async (Guid orderId, ShipmentRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).ShipOrder(r.CommandId, orderId, r.Date, r.Lines, ct, r.FreightProvider)))).WithResource("sales.shipments", "ship", "write", ["sales.orders", "warehouse.allocations", "stock.movements"]);
-        api.MapPost("/sales/orders/{orderId:guid}/shipments/preview", async (Guid orderId, ShipmentRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/oms/sales/orders/{orderId:guid}/shipments/preview", async (Guid orderId, ShipmentRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).ExplainShipment(orderId, r.Date, r.Lines, ct)))).WithProjection("sales.shipment-preview", "preview");
-        api.MapPost("/sales/orders/{orderId:guid}/shipments/allocate-and-ship", async (Guid orderId, ShipmentRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/oms/sales/orders/{orderId:guid}/shipments/allocate-and-ship", async (Guid orderId, ShipmentRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).AllocateAndShipOrder(r.CommandId, orderId, r.Date, r.Lines, ct, r.FreightProvider)))).WithResource("sales.shipments", "allocate-and-ship", "write", ["sales.orders", "warehouse.allocations", "stock.movements"]);
-        api.MapPost("/sales/orders/{orderId:guid}/shipments/allocate-and-ship/preview", async (Guid orderId, ShipmentRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/oms/sales/orders/{orderId:guid}/shipments/allocate-and-ship/preview", async (Guid orderId, ShipmentRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).ExplainAllocateAndShip(orderId, r.Date, r.Lines, ct)))).WithProjection("sales.shipment-preview", "allocate-and-ship-preview");
-        api.MapPost("/purchasing/orders/{orderId:guid}/receipts", async (Guid orderId, ReceiptRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/pms/purchasing/orders/{orderId:guid}/receipts", async (Guid orderId, ReceiptRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(true, ct)).ReceivePurchaseOrder(r.CommandId, orderId, r.Date, r.Lines, ct)))).WithResource("purchasing.receipts", "receive", "write", ["purchasing.orders", "warehouse.bins", "stock.movements", "gl.journals"]);
-        api.MapPost("/purchasing/orders/{orderId:guid}/receipts/preview", async (Guid orderId, ReceiptRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/pms/purchasing/orders/{orderId:guid}/receipts/preview", async (Guid orderId, ReceiptRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(true, ct)).ExplainReceiving(orderId, r.Date, r.Lines, ct)))).WithProjection("purchasing.receipt-preview", "preview");
-        api.MapGet("/stock/on-hand", async (Guid itemId, Guid binId, StockOperations stock, CancellationToken ct) =>
+        api.MapGet("/wms/stock/on-hand", async (Guid itemId, Guid binId, StockOperations stock, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await stock.Availability(itemId, binId, ct)))).WithProjection("stock.on-hand", "inspect");
-        api.MapPost("/stock/post", async (StockRequest r, StockOperations stock, CancellationToken ct) =>
+        api.MapPost("/wms/stock/post", async (StockRequest r, StockOperations stock, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await stock.Post(r, ct)))).WithResource("stock.movements", "post", "write", ["inventory.items", "warehouse.bins", "warehouse.allocations"]);
-        api.MapGet("/warehouse/warehouses/{warehouseId:guid}/bins", async (Guid warehouseId, int? limit,
+        api.MapGet("/wms/warehouse/warehouses/{warehouseId:guid}/bins", async (Guid warehouseId, int? limit,
             WarehouseDbContext db, IOperationAuthorizer authorizer, CancellationToken ct) =>
         {
             if (limit is < 1 or > 1000) throw new ArgumentException("Limit must be 1–1000.");
@@ -56,14 +57,14 @@ public static class WarehouseApiEndpoints
             foreach (var bin in bins) await Require(authorizer, "ReadWarehouse", bin.Id, ct);
             return Results.Ok(ApiDocument<object>.Create(bins));
         }).WithResource("warehouse.bins", "list", "read");
-        api.MapPost("/warehouse/warehouses/{warehouseId:guid}/bins", async (Guid warehouseId, BinRequest r, WarehouseOperations operations, CancellationToken ct) =>
+        api.MapPost("/wms/warehouse/warehouses/{warehouseId:guid}/bins", async (Guid warehouseId, BinRequest r, WarehouseOperations operations, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await operations.AddBin(warehouseId, r.ExpectedWarehouseVersion, r.Code, r.Name, ct)))).WithResource("warehouse.bins", "create", "write", ["warehouse.warehouses"]);
-        api.MapPut("/warehouse/warehouses/{warehouseId:guid}/default-bin", async (Guid warehouseId, DefaultBinRequest r, WarehouseOperations operations, CancellationToken ct) =>
+        api.MapPut("/wms/warehouse/warehouses/{warehouseId:guid}/default-bin", async (Guid warehouseId, DefaultBinRequest r, WarehouseOperations operations, CancellationToken ct) =>
         {
             await operations.ChangeDefaultBin(warehouseId, r.ExpectedWarehouseVersion, r.BinId, ct);
             return Results.Ok(ApiDocument<object>.Create(new { warehouseId, r.BinId }));
         }).WithResource("warehouse.warehouses", "set-default-bin", "write", ["warehouse.bins"]);
-        api.MapPut("/warehouse/bins/{binId:guid}", async (Guid binId, BinEditRequest r, WarehouseDbContext db,
+        api.MapPut("/wms/warehouse/bins/{binId:guid}", async (Guid binId, BinEditRequest r, WarehouseDbContext db,
             WarehouseOperations operations, IOperationAuthorizer authorizer, CancellationToken ct) =>
         {
             await Require(authorizer, "MaintainWarehouse", binId, ct);

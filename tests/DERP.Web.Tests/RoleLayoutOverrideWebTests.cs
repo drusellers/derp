@@ -105,7 +105,8 @@ public sealed partial class WebWriteTests
         Assert.That(empty.Html, Does.Not.Contain("data-widget-key="));
         binding = await BindRole(null, binding.Version);
         var inherited = await RoleTrace(browser, editor);
-        Assert.That(inherited.Trace.LayoutSource, Is.EqualTo("code")); Assert.That(inherited.Trace.Decisions, Has.Count.EqualTo(2));
+        Assert.That(inherited.Trace.LayoutSource, Is.EqualTo("code")); Assert.That(inherited.Trace.Decisions, Has.Count.EqualTo(3));
+        Assert.That(inherited.Trace.Decisions.Single(d => d.ProcessKey == "order-to-cash").Code, Is.EqualTo("Included"));
         Assert.That(binding.Version, Is.Not.Null, "Clear retains a concurrency tombstone.");
         await BindRole(accountingId, role: "sales");
         using var invalidCookie = RoleBrowser(host);

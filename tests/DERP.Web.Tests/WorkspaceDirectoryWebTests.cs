@@ -11,7 +11,7 @@ public sealed class WorkspaceDirectoryWebTests
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
         var html = await client.GetStringAsync("/pages");
-        foreach (var destination in new NavigationCatalog().All)
+        foreach (var destination in new NavigationCatalog().All.Where(d => d.Feature is null))
             Assert.That(html, Does.Contain(WebUtility.HtmlEncode(destination.Label)), destination.Id);
         Assert.That(html, Does.Contain("/master-data/customers").And.Contain("/order-to-cash/orders").And.Contain("/sales/orders"));
         var filtered = await client.GetStringAsync("/pages?Search=vendor&Category=Purchasing%20%26%20Payables");

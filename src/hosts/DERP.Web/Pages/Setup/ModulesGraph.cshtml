@@ -1,0 +1,24 @@
+@page "/documentation/modules/graph"
+@model DERP.Web.Pages.Setup.ModulesGraphModel
+@{ ViewData["Title"] = "Module graph"; }
+<partial name="_ModuleCatalogHeader" model="new ModuleCatalog.ViewOptions(Model.IncludeHosts, true)" />
+<section id="modules-graph" aria-labelledby="modules-graph-heading">
+    <h2 id="modules-graph-heading">Dependency graph</h2>
+    <p id="modules-status" role="status">The diagram requires JavaScript. The Modules directory lists descriptions and direct dependencies.</p>
+    <p><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Browse the module directory</a></p>
+    <div id="modules-controls" hidden>
+        <button type="button" data-modules-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" data-modules-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-modules-zoom="fit">Fit diagram</button>
+    </div>
+    <div id="modules-viewport" class="modules-viewport" role="region" aria-label="Module dependency graph" tabindex="0" hidden>
+        <div id="modules-diagram"></div>
+    </div>
+    <details>
+        <summary>Mermaid source</summary>
+        <pre id="modules-source">@Model.Mermaid</pre>
+    </details>
+</section>
+@section Scripts {
+    <script type="module" src="~/dist/modules.js" asp-append-version="true"></script>
+}

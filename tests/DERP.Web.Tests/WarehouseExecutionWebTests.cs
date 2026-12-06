@@ -50,7 +50,7 @@ public sealed partial class WebWriteTests
         })) await AssertRedirect(created);
         var path = "/warehouse/outbound/" + shipmentId;
         Assert.That(await Get(path), Does.Contain("OUT").And.Contain("PICK").And.Contain("Release work"));
-        using (var rejected = await client.PostAsJsonAsync("/api/warehouse/outbound/" + shipmentId + "/release",
+        using (var rejected = await client.PostAsJsonAsync("/api/wms/warehouse/outbound/" + shipmentId + "/release",
             new { commandId = Guid.NewGuid(), expectedVersion = Guid.NewGuid() }))
             Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         async Task Action(string action)
@@ -69,12 +69,12 @@ public sealed partial class WebWriteTests
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         try
         {
-            using var detail = await client.GetFromJsonAsync<JsonDocument>("/api/warehouse/outbound/" + shipmentId);
+            using var detail = await client.GetFromJsonAsync<JsonDocument>("/api/wms/warehouse/outbound/" + shipmentId);
             var data = detail!.RootElement.GetProperty("data");
             var version = data.GetProperty("shipment").GetProperty("version").GetGuid();
             var lineId = data.GetProperty("shipment").GetProperty("lines")[0].GetProperty("id").GetGuid();
             var grantId = data.GetProperty("allocations")[0].GetProperty("id").GetGuid();
-            var root = "/api/warehouse/outbound/" + shipmentId;
+            var root = "/api/wms/warehouse/outbound/" + shipmentId;
             async Task<JsonElement> Command(string suffix, object request)
             {
                 using var response = await client.PostAsJsonAsync(root + suffix, request);

@@ -1,10 +1,11 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Vendors;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Payments;
-public sealed class NewModel(VendorsDbContext partners, DERP.Purchasing.PurchasingDbContext orders, WebProcesses processes, TimeProvider clock) : WritePageModel
+public sealed class NewModel(VendorsDbContext partners, DERP.Purchasing.PurchasingDbContext orders, WebBusinessOperations processes, TimeProvider clock) : WritePageModel
 {
     [BindProperty] public FundInput Input { get; set; } = new();
     [BindProperty(SupportsGet = true)] public Guid? SourceOrderId { get; set; }

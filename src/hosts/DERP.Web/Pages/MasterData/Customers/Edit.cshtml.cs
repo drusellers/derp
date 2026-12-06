@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Customers;
 using DERP.PaymentTerms;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.MasterData.Customers;
 
 public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations addresses,
-    PaymentTermOperations paymentTerms, WebProcesses processes) : WritePageModel
+    PaymentTermOperations paymentTerms, WebBusinessOperations processes) : WritePageModel
 {
     public Guid? Id { get; private set; }
     public MasterInput Input { get; set; } = new();

@@ -24,9 +24,9 @@ Both paths invalidate tax and feed existing `ShippingAmount`, tax-on-freight, sp
 shipping-revenue posting. Fixed freight is charged once across split invoices, not per shipment.
 Saving a quote creates no GL journal, stock movement, cash receipt or carrier bill.
 
-API: `POST /api/sales/orders/{id}/freight/quote` takes `commandId, originWarehouseId, shipToId, billToId,
+API: `POST /api/oms/sales/orders/{id}/freight/quote` takes `commandId, originWarehouseId, shipToId, billToId,
 serviceId, plannedShipDate` and optional `carrierId`; prices are server-derived and extra request properties are rejected.
-`GET /api/sales/orders/{id}/freight` reads retained evidence. Commands require antiforgery and stable UUIDs.
+`GET /api/oms/sales/orders/{id}/freight` reads retained evidence. Commands require antiforgery and stable UUIDs.
 
 ## Implemented flow
 
@@ -181,12 +181,12 @@ Successful responses use the shared `data/meta/links` envelope. HTTP writes requ
 
 | Method | Path | Inputs |
 | --- | --- | --- |
-| GET | `/api/customers/{customerId}/addresses` | Bounded ship-to/bill-to lists, including inactive records and versions |
-| PUT | `/api/customers/{customerId}/ship-tos/{id}` | Address request below; route ID must match body |
-| PUT | `/api/customers/{customerId}/bill-tos/{id}` | Same address request |
-| POST | `/api/sales/orders/{id}/delivery` | `commandId`, `shipToId`, optional `billToId`, required explicit `shippingAmount` |
-| POST | `/api/sales/orders/{id}/tax/calculate` | `commandId` (retain for retry) |
-| GET | `/api/sales/orders/{id}/tax` | Order totals plus retained calculation batches and all component results |
+| GET | `/api/mdm/customers/{customerId}/addresses` | Bounded ship-to/bill-to lists, including inactive records and versions |
+| PUT | `/api/mdm/customers/{customerId}/ship-tos/{id}` | Address request below; route ID must match body |
+| PUT | `/api/mdm/customers/{customerId}/bill-tos/{id}` | Same address request |
+| POST | `/api/oms/sales/orders/{id}/delivery` | `commandId`, `shipToId`, optional `billToId`, required explicit `shippingAmount` |
+| POST | `/api/oms/sales/orders/{id}/tax/calculate` | `commandId` (retain for retry) |
+| GET | `/api/oms/sales/orders/{id}/tax` | Order totals plus retained calculation batches and all component results |
 
 Address request (version omitted only for creation; include returned version to edit):
 

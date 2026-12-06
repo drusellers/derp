@@ -16,8 +16,8 @@ Warehouse navigation owns `/warehouse/warehouses`, `/warehouse/warehouses/{id}/b
 
 Freight setup: `/settings/freight` maintains carriers, service levels, active flags, charges and default origin/service; Warehouses maintenance captures origin
 postal addresses. Sales order details and `/order-to-cash/orders/{id}/charges` share carrier/service-level selection
-and readable freight receipts. JSON `GET /api/sales/orders/{id}/freight` reads history;
-`POST /api/sales/orders/{id}/freight/quote` saves configured service delivery with antiforgery. `GET /api/sales/freight/services` lists active offerings; the separate `/delivery` API still accepts external freight amounts.
+and readable freight receipts. JSON `GET /api/oms/sales/orders/{id}/freight` reads history;
+`POST /api/oms/sales/orders/{id}/freight/quote` saves configured service delivery with antiforgery. `GET /api/sales/freight/services` lists active offerings; the separate `/delivery` API still accepts external freight amounts.
 See [sales freight](sales-tax-and-shipping.md#simulated-freight).
 
 Razor Pages remain the default for browser routes from `/`. The composed MVC customer record is canonical at read-only `GET /master-data/customers/{id:guid}` (route name `customer.detail`, screen key `sales.customers.detail`). Customer maintenance and its POST handlers are explicit at `/{id}/edit`; creation remains `/master-data/customers/new`, and role layout editing is `/{id}/layout`. Old `/{id}/detail` and `/{id}/detail/layout` URLs remain aliases of the same views; generated links prefer the canonical routes. Canonical customer record POSTs return 405, never perform maintenance. `GET /api/_diagnostics/traces/{traceId}` is a no-store, session-owned, development-only local diagnostic read, activated on the pilot with `?debug` and explicit host opt-in. See [composable UI foundation](composable-ui.md). JSON HTTP APIs belong under `/api`, including system logging at
@@ -38,12 +38,34 @@ All three new masters follow the controlled Master anatomy and have a permission
 
 `GET /ui/screens` (Configuration → **Screen Management**) inventories registered composable screens only. Query `screen` selects a definition, `PageNumber` pages saved templates (50/page), and optional `Layout` inspects an authorized same-screen payload. The page requires global ReadScreenLayouts, is no-store and read-only; selected payload reads additionally authorize its UUID. Counts/defaults/role bindings are uncached metadata. Editor links go through owning record lists rather than inventing a sample entity UUID. Customer keeps `/{id}/layout`; the other record editors use `/ui/screens/{screenKey}/records/{id}/layout` with the same authorized native handlers.
 
+## Documentation views
+
+`/documentation` links to Modules, ERD and API reference. `/documentation/modules` defaults to the collapsible subsystem directory; `/documentation/modules/graph` is the separate dependency graph page. Ordinary GET navigation works without JavaScript and preserves `includeHosts` between the two views. Fragments within the directory still target a module/group, not a different view. Only the graph loads Mermaid; no JavaScript tabs or hidden duplicate directory/graph panels are used. Each directory module also lists **Contributed screens**: available context-free entry points from `NavigationCatalog`, using explicit module ownership and the existing feature/permission checks and typed route generation. This includes conventional and composed-page entry points, not every record/edit URL or cross-module widget. Modules with no available registered entries say so. Ownership is descriptive and does not change workspace membership or authorization.
+
+## Subsystem-scoped JSON API routes
+
+Operational APIs use `/api/{subsystem}/{existing-resource-path}`. The subsystem follows the primary resource owner (and explicit inquiry owner), not the adapter file or related transaction effects.
+
+| Subsystem | Implemented route families |
+| --- | --- |
+| OMS | `/api/oms/sales/orders/...`: approvals, drafts, delivery/tax/freight evidence and immutable commercial shipment results |
+| WMS | `/api/wms/warehouse/...`, `/api/wms/stock/...`, `/api/wms/sales/orders/{id}/allocations/...` |
+| FMS | `/api/fms/payables/...`: bill options, invoices, posting, payments, applications and statements |
+| PMS | `/api/pms/purchasing/...`: approvals, drafts, supplier items, schedules and commercial receipts |
+| IMS | `/api/ims/planning/...`: shortages, inventory inquiry and purchase proposals |
+| MDM | `/api/mdm/customers/...`: existing address operations, not new master CRUD |
+
+For example, `/api/payables/bill-options` is replaced by `/api/fms/payables/bill-options`. This is a breaking pre-production path relocation: old operational URLs are not aliases or redirects. Update callers, and retain the same request/body/command UUID and actor after an ambiguous result; domain receipts and transaction boundaries are unchanged. JSON envelopes, request types, permissions, antiforgery, version checks, ledger guards and idempotency are unchanged.
+
+Supporting APIs do not acquire a fictional operational subsystem. Root/status/schema/resource discovery, `/api/antiforgery`, `/api/ui/...`, `/api/system/logs`, FDD and company onboarding retain their existing routes. Process-owned demo offering catalogs (`/api/sales/freight/services` and `/api/sales/freight/ship-vias`) also remain unchanged; TMS extraction is deferred. Browser page routes, health probes and MCP routes are unchanged.
+
+`/api` and `/api/schema` publish canonical links. `/api/resources` and `/documentation/api` discover the actual registered canonical routes—no URL rewriting middleware or duplicate endpoint registration is used.
+
 ## API reference
 
 **Documentation → API** opens `/documentation/api`, a read-only Razor reference generated from ASP.NET
-API Explorer and endpoint metadata (`AddEndpointsApiExplorer`). It groups `/api` routes by tag
-and shows methods, paths, summaries, request parameters/content types and declared responses.
-GET search (`?q=`) matches paths, methods, groups and summaries without JavaScript.
+API Explorer and endpoint metadata (`AddEndpointsApiExplorer`). It groups `/api` routes into the six operational subsystems first, then business configuration, processes, integrations and other supporting interfaces. Within each group it lists owner modules, methods, paths, summaries, request parameters/content types and declared responses. Primary resource ownership and the module catalog determine subsystem membership; related effects and URL/adapter tags do not. Projections have explicit inquiry-owner declarations in `ApiOrganization`; this is reference organization only, not an API contract or permission change.
+GET search (`?q=`) matches subsystem keys/names, module names, paths, methods, resource/class labels, tags and summaries without JavaScript. Matching sections open automatically.
 Types are .NET contract names, not a full JSON schema; missing response metadata is called out
 rather than inferred from handler implementations. Health probes, Razor Pages and MCP are excluded.
 The page uses DERP theme tokens and native disclosures, with no endpoint execution controls
@@ -55,7 +77,7 @@ navigation and read-only rendering.
 - `/inventory`: combined physical quantities, dated demand/incoming supply, physical shortage and buying need; optional item/warehouse filters and independent unassigned-input paging.
 - `/planning/shortages`: company-wide exceptions by default; same filters and exact-pair time-phased detail.
 - Both workbenches offer current-page selection → refresh preview → explicit confirmation. Each scope commits independently. No automatic buying or cross-scope PO conversion.
-- `/api/planning/inventory` and `/api/planning/proposals/refresh/bulk[/preview]`: additive explicit operations; existing pair APIs remain unchanged. See [planning interfaces](planning-interfaces.md).
+- `/api/ims/planning/inventory` and `/api/ims/planning/proposals/refresh/bulk[/preview]`: additive explicit operations; existing pair APIs remain unchanged. See [planning interfaces](planning-interfaces.md).
 
 ## EDI
 

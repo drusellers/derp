@@ -1,9 +1,10 @@
+using DERP.Web.Operations;
 using DERP.Receivables;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Receipts;
-public sealed class DetailsModel(ReceivablesDbContext db, WebProcesses processes, TimeProvider clock,
+public sealed class DetailsModel(ReceivablesDbContext db, WebBusinessOperations processes, TimeProvider clock,
     DERP.Abstractions.IOperationAuthorizer authorizer) : WritePageModel
 {
     public Receipt Document { get; private set; } = null!;

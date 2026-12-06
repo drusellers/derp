@@ -68,16 +68,16 @@ still freezes order contents. No automatic repricing, shipment or GL posting occ
 ## API and CLI
 
 - `GET /api/sales/freight/services`: active runtime carrier/service offerings.
-- `POST /api/sales/orders/{id}/freight/quote`: `commandId, originWarehouseId,
+- `POST /api/oms/sales/orders/{id}/freight/quote`: `commandId, originWarehouseId,
   shipToId, billToId, serviceId, plannedShipDate`, and optional `carrierId`.
   If carrierId is supplied it must own the selected level. Omitting it derives
   the carrier from the unique service ID. Charges are server-derived; extra
   properties such as shippingAmount are rejected on the quote route.
-- `POST /api/sales/orders/{id}/delivery`: `commandId, shipToId, billToId,
+- `POST /api/oms/sales/orders/{id}/delivery`: `commandId, shipToId, billToId,
   shippingAmount`. This intentionally supports freight calculated elsewhere,
   including explicit zero, without pretending it was a catalog quote. It clears
   the current quote reference but retains prior immutable receipts.
-- `GET /api/sales/orders/{id}/freight`: retained/current quote history.
+- `GET /api/oms/sales/orders/{id}/freight`: retained/current quote history.
 
 Mutations retain existing authorization, antiforgery and idempotency requirements.
 The CLI `sales order quote-freight` supports `--service` and optional `--carrier`,

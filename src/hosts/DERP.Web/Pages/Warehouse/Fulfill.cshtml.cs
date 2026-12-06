@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Inventory;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Warehouse;
 
 public sealed class FulfillModel(SalesDbContext sales, WarehouseDbContext warehouses, StockDbContext stock,
-    InventoryDbContext inventory, WebProcesses processes, IOperationAuthorizer authorizer, TimeProvider clock, IConfiguration configuration) : WritePageModel
+    InventoryDbContext inventory, WebBusinessOperations processes, IOperationAuthorizer authorizer, TimeProvider clock, IConfiguration configuration) : WritePageModel
 {
     public SalesOrder Order { get; private set; } = null!;
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is "ShipOrder" or "AllocateAndShip"

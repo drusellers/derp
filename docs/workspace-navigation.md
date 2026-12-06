@@ -8,7 +8,7 @@ Use the Work as selector in the application header. In browsers supporting nativ
 
 There is no separate workspace picker. Navigation resolves the same `WorkspaceRole.Resolve` value as queues/layouts, including Open Work's explicit `?role=` query ahead of the role cookie. The old `derp.navigation-workspace` cookie is ignored; its selection endpoint and script are removed.
 
-Overview, Open Work and All pages remain available. `/pages` searches code-owned page metadata across workspaces, not business records. The anchored sidebar footer contains Settings only.
+Overview, Open Work and All pages remain available. `/pages` searches code-owned page metadata across workspaces, not business records. The anchored sidebar footer contains Settings and a book-icon Documentation link to `/documentation`, available across workspaces. The documentation hub links to Modules, ERD and API reference; both fixed footer destinations remain outside editable workspace groups.
 
 ## Manage workspaces
 
@@ -39,7 +39,7 @@ An active explicit binding wins. Otherwise use the role's active starter workspa
 - The typed catalog in `DERP.Web/Navigation` owns destination IDs/labels/categories/targets/known permission gates. A destination can optionally reference a composed screen; it does not make conventional pages dynamic record screens.
 - One immutable metadata snapshot is shared per request; the query appears in request SQL diagnostics. No cross-request cache exists. Other workspaces' retired destination IDs are preserved safely during detail edits; the edited workspace must remove unknown destinations before saving. Runtime skips retired destinations.
 - Invalid stored metadata uses starter navigation with an editor diagnostic. Repair corrupt storage explicitly before individual detail saves; do not silently overwrite it from fallback defaults.
-- Desktop uses a header/title, independently scrolling navigation and anchored Settings footer. Mobile uses native disclosure and normal flow. CSS scopes the three-row layout to the new structure, preserving readability for an older running Razor build loading the current stylesheet.
+- Desktop uses a header/title, independently scrolling navigation and anchored Settings/Documentation footer. Mobile uses native disclosure and normal flow. CSS scopes the three-row layout to the new structure, preserving readability for an older running Razor build loading the current stylesheet.
 - FDD workspace-navigation v1 is retained as historical reviewed intent. Version 2 adds reviewed role-binding intent. Neither version applies configuration or writes business settings.
 
 ## Verification

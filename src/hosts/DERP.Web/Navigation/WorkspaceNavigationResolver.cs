@@ -7,7 +7,8 @@ namespace DERP.Web.Navigation;
 public sealed record NavigationLink(NavigationDestination Destination, string Url, string? Current);
 public sealed record NavigationGroup(string Name, IReadOnlyList<NavigationLink> Links);
 public sealed record EffectiveNavigation(WorkspaceNavigationSnapshot Snapshot, WorkspaceDefinition Selected,
-    IReadOnlyList<NavigationLink> All, IReadOnlyList<NavigationLink> Global, IReadOnlyList<NavigationGroup> Groups, NavigationLink Settings);
+    IReadOnlyList<NavigationLink> All, IReadOnlyList<NavigationLink> Global, IReadOnlyList<NavigationGroup> Groups,
+    NavigationLink Settings, NavigationLink Documentation);
 
 /// <summary>One metadata read and one set of permission checks per request, shared by all shell copies.</summary>
 public sealed class WorkspaceNavigationResolver(IWorkspaceNavigationReader store, NavigationCatalog catalog,
@@ -60,13 +61,16 @@ public sealed class WorkspaceNavigationResolver(IWorkspaceNavigationReader store
         var all = Array.AsReadOnly(available.Select(l => l.Destination.Id == match.Link?.Destination.Id ? l with { Current = match.Match.Current } : l).ToArray());
         var byId = all.ToDictionary(l => l.Destination.Id, StringComparer.Ordinal);
         var groups = Array.AsReadOnly(selected.Groups.Select(g => new NavigationGroup(g.Name, Array.AsReadOnly(g.Destinations
-            .Where(id => id is not ("overview" or "open-work" or "all-pages" or "settings") && byId.ContainsKey(id)).Select(id => byId[id]).ToArray()))).ToArray());
+            .Where(id => id is not ("overview" or "open-work" or "all-pages" or "settings" or "documentation" or "processes") && byId.ContainsKey(id)).Select(id => byId[id]).ToArray()))).ToArray());
         var settings = byId["settings"];
         if (settings.Current is null && match.Link?.Destination.Category == "Configuration" && !groups.SelectMany(g => g.Links).Any(l => l.Current is not null))
             settings = settings with { Current = "location" };
+        var documentation = byId["documentation"];
+        if (documentation.Current is null && match.Link?.Destination.Category == "Documentation" && !groups.SelectMany(g => g.Links).Any(l => l.Current is not null))
+            documentation = documentation with { Current = "location" };
         return new(snapshot, selected, all,
-            Array.AsReadOnly(new[] { "overview", "open-work", "all-pages" }.Select(id => byId[id]).ToArray()),
-            groups, settings);
+            Array.AsReadOnly(new[] { "overview", "open-work", "all-pages", "processes" }.Where(byId.ContainsKey).Select(id => byId[id]).ToArray()),
+            groups, settings, documentation);
     }
 }
 public static class NavigationUrls

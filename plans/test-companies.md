@@ -46,8 +46,8 @@ No runtime code, projects, migrations or test-project changes.
 - `src/business-configuration/README.md`: business setup ownership.
 - `src/master-data/DERP.{Customers,Vendors,Inventory,Locations}/Entities/`: existing constructors, names, key normalization, contact fields and price/unit constraints.
 - `src/subsystems/fms/DERP.GL/Entities/Account.cs`: account types and field limits.
-- `src/processes/DERP.OrderToCash/SalesAccounting.cs`: `AccountingAccounts(Receivables, Revenue, Cash)`.
-- `src/processes/DERP.ProcureToPay/PurchasingAccounting.cs`: `PurchasingAccounts(Inventory, ReceivedNotInvoiced, Payables, Cash)`.
+- `src/operations/DERP.SalesOperations/SalesAccounting.cs`: `AccountingAccounts(Receivables, Revenue, Cash)`.
+- `src/operations/DERP.PurchasingOperations/PurchasingAccounting.cs`: `PurchasingAccounts(Inventory, ReceivedNotInvoiced, Payables, Cash)`.
 - `src/subsystems/pms/DERP.Purchasing/Entities/PlanningInputs.cs`: supplier-item lead times, integer calendar days in 0–3650; future loading through `PurchasingAccounting.SetSupplierItem`.
 - `src/hosts/DERP.CLI/README.md`: camelCase JSON/string-enum conventions. Existing CLI does not load these datasets; do not imply otherwise.
 

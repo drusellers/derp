@@ -65,9 +65,9 @@ public sealed partial class WebWriteTests
             Assert.That(trace.Sql.PotentialDuplicates, Is.Zero);
             Assert.That(trace.DataReads!.Hits, Is.EqualTo(1));
             Assert.That(trace.DataReads.Misses, Is.EqualTo(1));
-            Assert.That(trace.Decisions, Has.Count.EqualTo(3));
+            Assert.That(trace.Decisions, Has.Count.EqualTo(4));
             Assert.That(trace.Decisions.Select(d => d.Code), Is.All.EqualTo("Included"));
-            Assert.That(trace.Decisions.Select(d => d.PlacementIndex), Is.EquivalentTo(new[] { 1, 2, 3 }));
+            Assert.That(trace.Decisions.Select(d => d.PlacementIndex), Is.EquivalentTo(new[] { 1, 2, 3, 4 }));
         }
         Assert.That(result.Traces[0].TraceId, Is.Not.EqualTo(result.Traces[1].TraceId));
     }

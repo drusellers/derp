@@ -15,7 +15,7 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
     public bool IsNew => RouteId == "new";
     public bool CanManage { get; private set; }
     public WorkspaceNavigationSnapshot Snapshot { get; private set; } = null!;
-    public IReadOnlyList<NavigationDestination> Destinations => catalog.All.Where(d => d.Id is not ("overview" or "open-work" or "all-pages" or "settings")).ToArray();
+    public IReadOnlyList<NavigationDestination> Destinations => catalog.All.Where(d => d.Id is not ("overview" or "open-work" or "all-pages" or "settings" or "processes")).ToArray();
     public string Label(string id) => catalog.Find(id)?.Label ?? $"Unknown destination: {id} — remove before saving";
     public string? Binding(string roleId) => Snapshot.Document.Workspaces.FirstOrDefault(w => w.Id != Input.Id && w.RoleIds?.Contains(roleId) == true)?.Name;
     public sealed class WorkspaceInput

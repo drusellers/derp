@@ -12,7 +12,7 @@ public sealed class WorkspaceCatalog(NavigationCatalog catalog) : IWorkspaceNavi
         "setup" => "55555555-5555-4555-8555-555555555555",
         _ => "11111111-1111-4111-8111-111111111111"
     });
-    public bool Contains(string destinationId) => destinationId is not ("overview" or "open-work" or "all-pages" or "settings") && catalog.Find(destinationId) is not null;
+    public bool Contains(string destinationId) => destinationId is not ("overview" or "open-work" or "all-pages" or "settings" or "documentation" or "processes") && catalog.Find(destinationId) is not null;
     public WorkspaceDocument Defaults => new(1, Array.AsReadOnly(catalog.Starters.Select(w =>
         new WorkspaceDefinition(w.Id, w.Name, true, Array.AsReadOnly(w.Groups.Select(g => new WorkspaceGroup(g.Name, g.Destinations)).ToArray()),
             Array.AsReadOnly(DERP.Abstractions.ErpRoles.All.Where(r => StarterForRole(r.Id) == w.Id).Select(r => r.Id).ToArray()))).ToArray()));

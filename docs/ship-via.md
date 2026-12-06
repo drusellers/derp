@@ -68,7 +68,7 @@ older freight interviews/answers remain versioned and unchanged.
 ## Interfaces
 
 - `GET /api/sales/freight/ship-vias`: active runtime delivery requirements.
-- `POST /api/sales/orders/{id}/freight/quote`: send `commandId, originWarehouseId,
+- `POST /api/oms/sales/orders/{id}/freight/quote`: send `commandId, originWarehouseId,
   shipToId, billToId, shipViaId, plannedShipDate`. Do not also send carrierId/serviceId.
 - Existing API direct carrier/service and external/manual charge paths remain supported.
 - CLI: `sales order quote-freight <order-id> --ship-via standard --origin MAIN

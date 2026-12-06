@@ -30,7 +30,11 @@ public sealed class ScreenRegionTagHelper(IHtmlHelper html) : TagHelper
             if (grid) output.PreContent.AppendHtml(GridLabel("Region", Name));
             var composed = http.Features.Get<ComposedScreen>();
             if (screen is null || composed?.ScreenKey != screen.Key
-                || !composed.Regions.TryGetValue(Name, out var widgets)) return;
+                || !composed.Regions.TryGetValue(Name, out var widgets))
+            {
+                if (Name == "instructional" && !grid && output.Content.IsEmptyOrWhiteSpace) output.SuppressOutput();
+                return;
+            }
             ((IViewContextAware)html).Contextualize(ViewContext);
             var widgetGrid = composed.GridLayout ? new TagBuilder("div") : null;
             widgetGrid?.AddCssClass("screen-region-widgets");
@@ -38,7 +42,7 @@ public sealed class ScreenRegionTagHelper(IHtmlHelper html) : TagHelper
             {
                 http.RequestAborted.ThrowIfCancellationRequested();
                 using var rendering = UiDiagnostics.StartWidget("widget.render", screen.Key, widget.Key, Name)
-                    ?.SetTag("placement.index", widget.PlacementIndex);
+                    ?.SetTag("placement.index", widget.PlacementIndex).SetTag("process.key", widget.ProcessKey);
                 try
                 {
                     var container = new TagBuilder("section");

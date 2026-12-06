@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.MasterData.Vendors;
 public sealed class FinancialSettingsModel(DERP.Vendors.VendorsDbContext parties,
-    DERP.Payables.PayablesDbContext financial, WebProcesses processes) : WritePageModel
+    DERP.Payables.PayablesDbContext financial, WebBusinessOperations processes) : WritePageModel
 {
     [BindProperty] public SettingsInput Input { get; set; } = new();
     public string PartyName { get; private set; } = "";

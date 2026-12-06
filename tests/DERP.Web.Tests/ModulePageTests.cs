@@ -8,7 +8,7 @@ public sealed class ModulePageTests
     public void Embedded_catalog_contains_descriptions_and_direct_project_dependencies_including_unhosted_modules()
     {
         var modules = ModuleCatalog.Current;
-        Assert.That(modules, Has.Count.EqualTo(31));
+        Assert.That(modules, Has.Count.EqualTo(32));
         Assert.That(modules.Select(module => module.Name), Is.Unique);
         Assert.That(modules.Select(module => module.Key), Is.Unique);
         Assert.That(modules.All(module => !string.IsNullOrWhiteSpace(module.Key)), Is.True);
@@ -41,11 +41,12 @@ public sealed class ModulePageTests
         var execution = operational.Single(module => module.Name == "DERP.WarehouseManagement");
         Assert.That(execution.Key, Is.EqualTo("warehouse-execution"));
         Assert.That(execution.Subsystem!.Name, Is.EqualTo("Warehouse Management System"));
-        Assert.That(execution.Dependencies, Does.Contain("DERP.OrderToCash"), "Preserve the documented transaction-boundary exception.");
+        Assert.That(execution.Dependencies, Does.Contain("DERP.SalesOperations"), "Preserve the documented transaction-boundary exception.");
         Assert.That(operational.Single(module => module.Name == "DERP.Stock").Dependencies, Does.Contain("DERP.Inventory"));
-        Assert.That(operational.Single(module => module.Name == "DERP.Planning").Dependencies, Does.Contain("DERP.ProcureToPay"));
-        var process = ModuleCatalog.Current.Single(module => module.Name == "DERP.OrderToCash");
-        Assert.That(process.Category, Is.EqualTo("processes"));
+        Assert.That(operational.Single(module => module.Name == "DERP.Planning").Dependencies, Does.Contain("DERP.PurchasingOperations"));
+        var process = ModuleCatalog.Current.Single(module => module.Name == "DERP.SalesOperations");
+        Assert.That(process.Category, Is.EqualTo("operations"));
+        Assert.That(ModuleCatalog.Current.Single(module => module.Name == "DERP.Processes").Category, Is.EqualTo("processes"));
         Assert.That(process.Subsystem, Is.Null);
         Assert.That(ModuleCatalog.Current.Where(module => module.Category != "subsystems").All(module => module.Subsystem is null), Is.True);
         var graph = ModuleCatalog.ToMermaid(ModuleCatalog.Select(false));
@@ -83,6 +84,20 @@ public sealed class ModulePageTests
     }
 
     [Test]
+    public void Screen_ownership_references_known_modules_without_inferring_from_route_or_category()
+    {
+        var catalog = new DERP.Web.Navigation.NavigationCatalog();
+        Assert.That(catalog.All.Select(screen => screen.Module).Except(ModuleCatalog.Current.Select(module => module.Name)), Is.Empty);
+        Assert.That(catalog.All.Where(screen => screen.Module == "DERP.GL").Select(screen => screen.Id),
+            Is.EquivalentTo(new[] { "ledger", "accounts", "journals", "trial-balance", "periods" }));
+        Assert.That(catalog.Find("customers")!.Module, Is.EqualTo("DERP.Customers"));
+        Assert.That(catalog.Find("customer-invoices")!.Module, Is.EqualTo("DERP.Receivables"));
+        Assert.That(catalog.Find("sales-process")!.Module, Is.EqualTo("DERP.SalesOperations"));
+        Assert.That(catalog.Find("screens")!.Module, Is.EqualTo("DERP.UI"));
+        Assert.That(catalog.Find("overview")!.Module, Is.EqualTo("DERP.Web"));
+    }
+
+    [Test]
     public async Task Page_lists_descriptions_dependencies_and_optional_hosts_without_javascript()
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
@@ -91,7 +106,8 @@ public sealed class ModulePageTests
         var html = await client.GetStringAsync("/documentation/modules");
         Assert.That(html, Does.Contain("<h1>Modules</h1>").And.Contain("Module directory")
             .And.Contain("DERP.IAM").And.Contain("href=\"#DERP.Data\"")
-            .And.Contain("modules-source").And.Contain("/dist/modules.js")
+            .And.Not.Contain("modules-source").And.Contain("/dist/modules.js")
+            .And.Contain("href=\"/documentation/modules/graph\"")
             .And.Contain("Warehouse Management System").And.Contain("module-category-wms")
             .And.Contain("warehouse-execution").And.Contain("Order Management System")
             .And.Contain("aria-current=\"page\"").And.Not.Contain("id=\"DERP.Web\""));
@@ -99,6 +115,18 @@ public sealed class ModulePageTests
             .And.Contain("Subsystems").And.Contain("Supporting modules").And.Contain("Collapse all groups"));
         Assert.That(html.IndexOf("id=\"module-category-wms\"", StringComparison.Ordinal),
             Is.LessThan(html.IndexOf("id=\"module-category-platform\"", StringComparison.Ordinal)));
+        string Entry(string name)
+        {
+            var start = html.IndexOf($"<article id=\"{name}\"", StringComparison.Ordinal);
+            return html[start..html.IndexOf("</article>", start, StringComparison.Ordinal)];
+        }
+        Assert.That(Entry("DERP.GL"), Does.Contain("Contributed screens").And.Contain("Chart of accounts")
+            .And.Contain("href=\"/finance/accounts\"").And.Contain("Trial balance").And.Not.Contain("Sales orders"));
+        Assert.That(Entry("DERP.Customers"), Does.Contain("href=\"/master-data/customers\""));
+        Assert.That(Entry("DERP.Data"), Does.Contain("No registered screen entry points available."));
+        var graph = await client.GetStringAsync("/documentation/modules/graph?includeHosts=true");
+        Assert.That(graph, Does.Contain("id=\"modules-source\"").And.Contain("DERP.Web").And.Not.Contain("id=\"modules-list\"")
+            .And.Contain("href=\"/documentation/modules?includeHosts=true\""));
         var all = await client.GetStringAsync("/documentation/modules?includeHosts=true");
         Assert.That(all, Does.Contain("id=\"DERP.Web\"").And.Contain("id=\"DERP.CLI\"")
             .And.Contain("id=\"DERP.Migrations\""));

@@ -13,6 +13,6 @@
     <ProjectReference Include="../../subsystems/wms/DERP.Warehouse/DERP.Warehouse.csproj" />
     <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
-    <ProjectReference Include="../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
   </ItemGroup>
 </Project>

@@ -40,9 +40,9 @@ public sealed partial class WebWriteTests
         var binding = await store.GetRoleOverride(key, "sales", default);
         var saved = await store.Get(binding.LayoutId!.Value, default);
         Assert.That(saved.ScreenKey, Is.EqualTo(key));
-        Assert.That(saved.Placements.Single().WidgetKey, Is.EqualTo(widget));
-        Assert.That(saved.Placements.Single().RegionKey, Is.EqualTo("aside"));
-        Assert.That(saved.Placements.Single().ColumnSpan, Is.EqualTo(6));
+        Assert.That(saved.Placements.Single(p => p.WidgetKey == widget).WidgetKey, Is.EqualTo(widget));
+        Assert.That(saved.Placements.Single(p => p.WidgetKey == widget).RegionKey, Is.EqualTo("aside"));
+        Assert.That(saved.Placements.Single(p => p.WidgetKey == widget).ColumnSpan, Is.EqualTo(6));
         Assert.That((await store.GetRoleOverride("sales.customers.detail", "sales", default)).LayoutId, Is.Null);
         Assert.That(await Get(record), Does.Contain("Record rollout " + label).And.Contain("span 6"));
         Assert.That(await Get($"/ui/screens?screen={key}&Layout={saved.Id}"), Does.Contain("Saved widget placements").And.Contain(widget));

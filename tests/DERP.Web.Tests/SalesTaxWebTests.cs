@@ -21,6 +21,7 @@ public sealed partial class WebWriteTests
             ["ConnectionStrings:Derp"] = connectionString, ["Sales:Accounts:Receivables"] = "1100", ["Sales:Accounts:Revenue"] = "4000", ["Sales:Accounts:Cash"] = "1000",
             ["Sales:Accounts:TaxPayable"] = "2210", ["Sales:Accounts:ShippingRevenue"] = "4110",
             ["Tax:Stub:Rates"] = "[{\"jurisdiction\":\"Test\",\"taxType\":\"sales\",\"rate\":0.1}]",
+            ["Processes:Enabled"] = "true",
         });
         var previousClient = client;
         using var taxClient = taxFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -56,7 +57,7 @@ public sealed partial class WebWriteTests
             Assert.That(await Get(charges), Does.Contain("Simulated"));
             await AssertLearningHint(sale, "Review the draft, then submit", "Submit");
             var orderId = Guid.Parse(sale.Split('/').Last());
-            var api = $"/api/sales/orders/{orderId}/tax";
+            var api = $"/api/oms/sales/orders/{orderId}/tax";
             using (var denied = await client.PostAsJsonAsync(api + "/calculate", new { commandId = Guid.NewGuid() })) Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
                 client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
@@ -73,10 +74,10 @@ public sealed partial class WebWriteTests
                 Assert.That(data.GetProperty("calculations").GetArrayLength(), Is.EqualTo(2));
             }
             var billId = Guid.NewGuid();
-            using (var response = await client.PutAsJsonAsync($"/api/customers/{customerId}/bill-tos/{billId}",
+            using (var response = await client.PutAsJsonAsync($"/api/mdm/customers/{customerId}/bill-tos/{billId}",
                 new SaveCustomerAddress(billId, "HQ", new("Billing", "2 Main St", null, "Austin", "TX", "78701", "US"))))
                 Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
-            using (var response = await client.GetFromJsonAsync<JsonDocument>($"/api/customers/{customerId}/addresses"))
+            using (var response = await client.GetFromJsonAsync<JsonDocument>($"/api/mdm/customers/{customerId}/addresses"))
                 Assert.That(response!.RootElement.GetProperty("data").GetProperty("billTos").GetArrayLength(), Is.EqualTo(1));
             client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
             html = await Get(charges);

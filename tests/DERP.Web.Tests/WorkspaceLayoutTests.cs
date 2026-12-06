@@ -13,6 +13,9 @@ public sealed class WorkspaceLayoutTests
     [TestCase("/finance", "/finance", "page", 3)]
     [TestCase("/finance/journals/new", "/finance/journals", "location", 3)]
     [TestCase("/settings", "/settings", "page", 0)]
+    [TestCase("/documentation", "/documentation", "page", 0)]
+    [TestCase("/documentation/modules", "/documentation", "location", 0)]
+    [TestCase("/documentation/modules/graph", "/documentation", "location", 0)]
     public async Task Navigation_identifies_only_the_current_destination_in_each_responsive_copy(
         string path, string destination, string current, int workspace)
     {
@@ -35,8 +38,10 @@ public sealed class WorkspaceLayoutTests
         {
             Assert.That(navigation.Value, Does.Contain("sidebar-content").And.Contain("sidebar-footer").And.Contain("/pages"));
             var footer = Regex.Match(navigation.Value, """(?s)<div class="sidebar-footer">(.*?)</div>""").Value;
-            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(1));
-            Assert.That(footer, Does.Contain(">Settings</a>"));
+            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(2));
+            Assert.That(footer, Does.Contain(">Settings</a>").And.Contain("href=\"/documentation\"").And.Contain("aria-label=\"Documentation\"")
+                .And.Contain("<svg").And.Contain("aria-hidden=\"true\""));
+            Assert.That(footer.IndexOf(">Settings</a>", StringComparison.Ordinal), Is.LessThan(footer.IndexOf("class=\"documentation-link\"", StringComparison.Ordinal)));
             var activeLinks = Regex.Matches(navigation.Value, """<a\b[^>]*aria-current="[^"]+"[^>]*>""");
             Assert.That(activeLinks.Count, Is.EqualTo(1), navigation.Value);
             Assert.That(activeLinks[0].Value, Does.Contain($"href=\"{destination}\"").And.Contain($"aria-current=\"{current}\""));

@@ -1,8 +1,10 @@
 # DERP.Web
 
+Optional [guided process foundations](../../../docs/guided-processes.md) are enabled with `Processes:Enabled` (default false). `/processes` is orientation discovery, not yet a wizard. Customer/vendor instructional widgets use the existing composer and configurable `instructional` region. Conventional order/invoice/cash workspaces, queues and APIs remain available with the feature disabled. `Operations/WebBusinessOperations.cs` composes the relocated execution assemblies; their compatibility namespaces remain unchanged.
+
 ## Business resource discovery
 
-`GET /api/resources` returns the compiled, database-independent business inventory: configuration/master/transaction classifications, explicit ownership, implemented HTTP/CLI/UI/loader surfaces and derived inquiries. `/api` and `/api/schema` link to it; existing schema fields remain unchanged. `/documentation/api` displays/searches the same resource context. Metadata is not authorization, runtime readiness or record-state availability; UI entries are navigation only. No credential values or company rows are returned. See [data classification](../../../docs/data-classification.md).
+`GET /api/resources` returns the compiled, database-independent business inventory: configuration/master/transaction classifications, explicit ownership, implemented HTTP/CLI/UI/loader surfaces and derived inquiries. `/api` and `/api/schema` link to it; existing schema fields remain unchanged. `/documentation/api` displays/searches the same resource context, grouped by operational subsystem and owner module before supporting APIs. It uses the primary resource owner, not URL prefixes or secondary effects; inquiry owners are explicitly declared in `ApiOrganization`. Section search also matches subsystem keys/names and module names, opens matching groups, and works without JavaScript. Metadata is not authorization, runtime readiness or record-state availability; UI entries are navigation only. No credential values or company rows are returned. See [data classification](../../../docs/data-classification.md).
 
 ## Company onboarding bootstrap
 
@@ -21,11 +23,18 @@ The main customer record is the composed read-only `/master-data/customers/{id}`
 
 Customer detail and its role layout editor use the Master/Editor anatomy: controlled breadcrumbs/identity, actions, optional summary, native view navigation, primary content and supporting aside. Semantic sections group fields/related collections without owning queries. Main/Aside/Summary placement choices reuse existing storage. Sales independently contributes the customer Orders tab; only the selected view is composed. Overview retains role layouts; Orders is fixed code composition for now. `/sales/orders/{id}` proves the full-width Transaction template without sacrificing its line grid or command forms. Vendors/items/warehouses have not been converted. See [UI design](../../../docs/ui-design.md#entity-screen-anatomy).
 
+## Subsystem API paths
+
+Business JSON operations are canonical under `/api/{oms|wms|fms|pms|ims|mdm}/...`, retaining the existing resource path after that prefix. Example: `/api/fms/payables/bill-options`. Allocation routes with a sales-order context belong under `/api/wms/sales/orders/{id}/allocations`; commercial shipment results remain under `/api/oms/sales/orders/{id}/shipments`. Old operational paths are removed, not aliased or redirected. Supporting APIs, including antiforgery, keep their paths. See [route map](../../../docs/web-routes.md#subsystem-scoped-json-api-routes). This changes paths only, not command contracts, authorization or transaction behavior.
+
 ## Module documentation
 
-Documentation → Modules (`/documentation/modules`) shows the direct project dependency graph and a
-short module directory. Hosts are optional. The web build evaluates all projects under
-`src/<category>/<project>/<project>.csproj` with MSBuild and embeds the catalog; deployed
+Documentation → Modules (`/documentation/modules`) opens the subsystem-first, collapsible module directory.
+The dependency graph has its own GET page at `/documentation/modules/graph`; ordinary view links preserve
+`includeHosts` in both directions, and no hash-based view switching or JavaScript is required for navigation.
+The shared header keeps the host checkbox and Apply view button in a wrapping filter row. Only the graph
+page loads Mermaid. Hosts are optional. The web build recursively discovers source projects, evaluates
+MSBuild metadata and validates membership against `src/subsystems/catalog.json`, then embeds the catalog; deployed
 servers do not need the source tree. Dependencies come from evaluated `ProjectReference`
 items, not compiler-pruned assembly references. Descriptions come from each project's
 `<Description>` property. Add that property when adding a module; a missing description
@@ -252,7 +261,7 @@ flow, not a prerequisite for routine settings edits. See [settings screens](../.
 ## Standalone vendor bills and local MCP
 
 Vendor invoices now offers **Enter vendor bill** for expense-only bills without a PO/receipt.
-`/api/payables` supplies explicit draft/post/cancel/payment/application operations with the normal
+`/api/fms/payables` supplies explicit draft/post/cancel/payment/application operations with the normal
 JSON envelope and antiforgery protections. Development also exposes the official SDK’s stateless
 MCP endpoint at `/mcp` for trusted local non-browser clients, with explicit tool registration and
 Host/Origin/loopback restrictions. It is not production authentication or automatic posting.

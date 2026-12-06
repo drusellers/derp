@@ -44,11 +44,11 @@ public sealed class ScreenComposer(WidgetRegistry registry, IOperationAuthorizer
                     composition?.AddEvent(new ActivityEvent("composition.decision", tags: new ActivityTagsCollection
                     {
                         ["widget.key"] = placement.WidgetKey, ["region.key"] = placement.RegionKey, ["module.key"] = widget?.Module ?? "unknown",
-                        ["feature.key"] = widget?.RequiredFeature, ["placement.index"] = index, ["placement.id"] = placement.Id == Guid.Empty ? null : placement.Id.ToString(), ["decision.code"] = code
+                        ["feature.key"] = widget?.RequiredFeature, ["process.key"] = widget?.ProcessKey, ["placement.index"] = index, ["placement.id"] = placement.Id == Guid.Empty ? null : placement.Id.ToString(), ["decision.code"] = code
                     }));
                 }
                 Activity? Start(string name) => UiDiagnostics.StartWidget(name, screenKey, placement.WidgetKey, placement.RegionKey)
-                    ?.SetTag("placement.index", index);
+                    ?.SetTag("placement.index", index).SetTag("process.key", widget?.ProcessKey);
                 try
                 {
                     object configuration;
@@ -78,6 +78,13 @@ public sealed class ScreenComposer(WidgetRegistry registry, IOperationAuthorizer
                         }
                         discovery?.SetTag("decision.code", "Applicable");
                     }
+                    if (widget.IsApplicable is { } applies)
+                    {
+                        using var applicability = Start("widget.applicability");
+                        var applicable = applies(context);
+                        applicability?.SetTag("decision.code", applicable ? "Applicable" : "NotApplicable");
+                        if (!applicable) { Decide("NotApplicable"); continue; }
+                    }
                     using (var authorization = Start("widget.authorize"))
                     {
                         try
@@ -97,7 +104,7 @@ public sealed class ScreenComposer(WidgetRegistry registry, IOperationAuthorizer
                         if (!regions.TryGetValue(placement.RegionKey, out var region))
                             regions.Add(placement.RegionKey, region = []);
                         region.Add(new(widget.Key, widget.PartialView, model, index, placement.Id == Guid.Empty ? null : placement.Id,
-                            selected.Persisted ? new(placement.ColumnStart, placement.ColumnSpan, placement.RowStart, placement.RowSpan) : null));
+                            selected.Persisted ? new(placement.ColumnStart, placement.ColumnSpan, placement.RowStart, placement.RowSpan) : null, widget.ProcessKey));
                         Decide("Included");
                     }
                     catch (Exception exception) { UiDiagnostics.Failed(loading, exception); throw; }

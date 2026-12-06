@@ -106,19 +106,19 @@ write. MCP is a separate protocol endpoint, not an antiforgery exemption on thes
 
 | Method | Route | Purpose |
 | --- | --- | --- |
-| GET | `/api/payables/bill-options?vendorSearch=...&accountSearch=...&limit=50` | Active bounded vendor/expense choices |
-| GET | `/api/payables/invoices?limit=50&offset=0&vendorId=...&status=0` | Both invoice kinds; draft=0, posted=1, cancelled=2 |
-| POST | `/api/payables/invoices` | Create an expense bill draft |
-| GET | `/api/payables/invoices/{id}` | Header, lines, kind and version |
-| GET | `/api/payables/invoices/{id}/history` | Retained decision evidence |
-| GET | `/api/payables/invoices/{id}/posting-preview?accountingDate=2026-11-15` | Read-only posting preview |
-| POST | `/api/payables/invoices/{id}/post` | Explicit accounting posting |
-| POST | `/api/payables/invoices/{id}/cancel` | Cancel a draft with a reason |
-| POST | `/api/payables/payments` | Record a payment draft |
-| GET | `/api/payables/payments/{id}` | Payment state and version |
-| POST | `/api/payables/payments/{id}/post` | Explicit payment accounting |
-| POST | `/api/payables/invoices/{id}/applications` | Allocate posted payment |
-| GET | `/api/payables/vendors/{id}/statement?asOf=2026-11-15` | Open invoices and unapplied cash |
+| GET | `/api/fms/payables/bill-options?vendorSearch=...&accountSearch=...&limit=50` | Active bounded vendor/expense choices |
+| GET | `/api/fms/payables/invoices?limit=50&offset=0&vendorId=...&status=0` | Both invoice kinds; draft=0, posted=1, cancelled=2 |
+| POST | `/api/fms/payables/invoices` | Create an expense bill draft |
+| GET | `/api/fms/payables/invoices/{id}` | Header, lines, kind and version |
+| GET | `/api/fms/payables/invoices/{id}/history` | Retained decision evidence |
+| GET | `/api/fms/payables/invoices/{id}/posting-preview?accountingDate=2026-11-15` | Read-only posting preview |
+| POST | `/api/fms/payables/invoices/{id}/post` | Explicit accounting posting |
+| POST | `/api/fms/payables/invoices/{id}/cancel` | Cancel a draft with a reason |
+| POST | `/api/fms/payables/payments` | Record a payment draft |
+| GET | `/api/fms/payables/payments/{id}` | Payment state and version |
+| POST | `/api/fms/payables/payments/{id}/post` | Explicit payment accounting |
+| POST | `/api/fms/payables/invoices/{id}/applications` | Allocate posted payment |
+| GET | `/api/fms/payables/vendors/{id}/statement?asOf=2026-11-15` | Open invoices and unapplied cash |
 
 Creation body: `id`, `vendorId`, `vendorInvoiceNumber`, `invoiceDate`, `lines` of
 `{accountId, description, amount}`, plus optional `dueDate` and `paymentTermCode`.

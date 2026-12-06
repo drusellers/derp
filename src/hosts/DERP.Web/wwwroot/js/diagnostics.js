@@ -117,7 +117,8 @@
             item.dataset.code = decision.code;
             item.append(make('strong', '', decision.code), make('code', '', decision.widgetKey),
                 make('span', '', '#' + decision.placementIndex + ' · Region ' + decision.regionKey + ' · Module ' + decision.moduleKey
-                    + (decision.featureKey ? ' · Feature ' + decision.featureKey : '')));
+                    + (decision.featureKey ? ' · Feature ' + decision.featureKey : '')
+                    + (decision.processKey ? ' · Process ' + decision.processKey : '')));
             decisions.append(item);
         }
         if (!trace.decisions?.length) decisions.append(make('li', '', 'No composition decisions recorded.'));

@@ -43,6 +43,30 @@ public sealed partial class WebWriteTests
     }
 
     [Test]
+    public async Task Subsystem_bill_options_and_commands_replace_legacy_paths_without_redirects_or_duplicate_writes()
+    {
+        var setup = await BillSetup();
+        using (var choices = await client.GetAsync("/api/fms/payables/bill-options"))
+            Assert.That(choices.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        using (var legacy = await client.GetAsync("/api/payables/bill-options"))
+            Assert.That(legacy.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        var id = Guid.NewGuid();
+        var request = new { id, vendorId = setup.Vendor, vendorInvoiceNumber = "ROUTE-" + id, invoiceDate = "2026-01-15",
+            lines = new[] { new { accountId = setup.Expense, description = "Route boundary test", amount = 10m } } };
+        using (var legacyWrite = await BillApiPost("/api/payables/invoices", request))
+            Assert.That(legacyWrite.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        await using var db = new PayablesDbContext(ModuleContexts.Options<PayablesDbContext>("payables", connectionString));
+        Assert.That(await db.Invoices.CountAsync(), Is.Zero);
+        using (var noCsrf = await client.PostAsJsonAsync("/api/fms/payables/invoices", request))
+            Assert.That(noCsrf.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        using var created = await BillApiPost("/api/fms/payables/invoices", request);
+        var draft = await BillApiData(created);
+        using var retry = await BillApiPost("/api/fms/payables/invoices", request);
+        Assert.That((await BillApiData(retry)).GetProperty("id").GetGuid(), Is.EqualTo(draft.GetProperty("id").GetGuid()));
+        Assert.That(await db.Invoices.CountAsync(), Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task Expense_bill_API_creates_reviews_posts_pays_and_applies_with_CSRF_versions_and_retries()
     {
         var setup = await BillSetup();
@@ -51,39 +75,39 @@ public sealed partial class WebWriteTests
         var body = new { id, vendorId = setup.Vendor, vendorInvoiceNumber = "NET-" + id, invoiceDate = date,
             lines = new[] { new { accountId = setup.Expense, description = "Internet", amount = 50m },
                 new { accountId = setup.OtherExpense, description = "Service", amount = 25m } } };
-        using (var noCsrf = await client.PostAsJsonAsync("/api/payables/invoices", body))
+        using (var noCsrf = await client.PostAsJsonAsync("/api/fms/payables/invoices", body))
             Assert.That(noCsrf.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        using var created = await BillApiPost("/api/payables/invoices", body);
+        using var created = await BillApiPost("/api/fms/payables/invoices", body);
         var draft = await BillApiData(created);
         Assert.That(draft.GetProperty("kind").GetInt32(), Is.EqualTo(1));
         Assert.That(draft.GetProperty("status").GetInt32(), Is.Zero);
         Assert.That(draft.GetProperty("expenseLines").GetArrayLength(), Is.EqualTo(2));
         Assert.That(draft.TryGetProperty("purchaseOrderId", out _), Is.False);
-        using var replay = await BillApiPost("/api/payables/invoices", body);
+        using var replay = await BillApiPost("/api/fms/payables/invoices", body);
         Assert.That((await BillApiData(replay)).GetProperty("version").GetGuid(), Is.EqualTo(draft.GetProperty("version").GetGuid()));
-        using var preview = await client.GetAsync($"/api/payables/invoices/{id}/posting-preview?accountingDate={date}");
+        using var preview = await client.GetAsync($"/api/fms/payables/invoices/{id}/posting-preview?accountingDate={date}");
         Assert.That((await BillApiData(preview)).GetProperty("evaluation").GetProperty("outcome").GetString(), Is.EqualTo("posted"));
-        using var stale = await BillApiPost($"/api/payables/invoices/{id}/post", new { commandId = Guid.NewGuid(), expectedVersion = Guid.NewGuid(), accountingDate = date });
+        using var stale = await BillApiPost($"/api/fms/payables/invoices/{id}/post", new { commandId = Guid.NewGuid(), expectedVersion = Guid.NewGuid(), accountingDate = date });
         Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         var post = new { commandId = Guid.NewGuid(), expectedVersion = draft.GetProperty("version").GetGuid(), accountingDate = date };
-        using var posted = await BillApiPost($"/api/payables/invoices/{id}/post", post);
+        using var posted = await BillApiPost($"/api/fms/payables/invoices/{id}/post", post);
         var journal = (await BillApiData(posted)).GetProperty("journalEntryId").GetGuid();
-        using var repeatedPost = await BillApiPost($"/api/payables/invoices/{id}/post", post);
+        using var repeatedPost = await BillApiPost($"/api/fms/payables/invoices/{id}/post", post);
         Assert.That((await BillApiData(repeatedPost)).GetProperty("journalEntryId").GetGuid(), Is.EqualTo(journal));
         var paymentId = Guid.NewGuid();
-        using var paymentResponse = await BillApiPost("/api/payables/payments", new { id = paymentId, vendorId = setup.Vendor, paymentDate = date, amount = 25m, reference = "Bank transfer already sent" });
+        using var paymentResponse = await BillApiPost("/api/fms/payables/payments", new { id = paymentId, vendorId = setup.Vendor, paymentDate = date, amount = 25m, reference = "Bank transfer already sent" });
         var payment = await BillApiData(paymentResponse);
-        using var postedPayment = await BillApiPost($"/api/payables/payments/{paymentId}/post", new { commandId = Guid.NewGuid(), expectedVersion = payment.GetProperty("version").GetGuid(), accountingDate = date });
+        using var postedPayment = await BillApiPost($"/api/fms/payables/payments/{paymentId}/post", new { commandId = Guid.NewGuid(), expectedVersion = payment.GetProperty("version").GetGuid(), accountingDate = date });
         await BillApiData(postedPayment);
-        using var billRead = await client.GetAsync($"/api/payables/invoices/{id}");
-        using var paymentRead = await client.GetAsync($"/api/payables/payments/{paymentId}");
+        using var billRead = await client.GetAsync($"/api/fms/payables/invoices/{id}");
+        using var paymentRead = await client.GetAsync($"/api/fms/payables/payments/{paymentId}");
         var currentBill = await BillApiData(billRead); var currentPayment = await BillApiData(paymentRead);
-        using var application = await BillApiPost($"/api/payables/invoices/{id}/applications", new { id = Guid.NewGuid(), paymentId,
+        using var application = await BillApiPost($"/api/fms/payables/invoices/{id}/applications", new { id = Guid.NewGuid(), paymentId,
             invoiceVersion = currentBill.GetProperty("version").GetGuid(), paymentVersion = currentPayment.GetProperty("version").GetGuid(), amount = 25m, applicationDate = date });
         await BillApiData(application);
-        using var statement = await client.GetAsync($"/api/payables/vendors/{setup.Vendor}/statement?asOf={date}");
+        using var statement = await client.GetAsync($"/api/fms/payables/vendors/{setup.Vendor}/statement?asOf={date}");
         Assert.That((await BillApiData(statement)).GetProperty("balance").GetDecimal(), Is.EqualTo(50));
-        using var history = await client.GetAsync($"/api/payables/invoices/{id}/history");
+        using var history = await client.GetAsync($"/api/fms/payables/invoices/{id}/history");
         Assert.That((await BillApiData(history)).GetArrayLength(), Is.EqualTo(3));
         Assert.That(await Get($"/procure-to-pay/invoices/{id}"), Does.Contain("Expense bill lines").And.Not.Contain(">Source order</a>"));
     }
@@ -93,17 +117,17 @@ public sealed partial class WebWriteTests
     {
         var setup = await BillSetup();
         var id = Guid.NewGuid();
-        using var invalid = await BillApiPost("/api/payables/invoices", new {
+        using var invalid = await BillApiPost("/api/fms/payables/invoices", new {
             id, vendorId = setup.Vendor, vendorInvoiceNumber = "INVALID-" + id, invoiceDate = "2026-01-15",
             lines = new object?[] { null }
         });
         Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        using var missingCancel = await BillApiPost($"/api/payables/invoices/{Guid.NewGuid()}/cancel",
+        using var missingCancel = await BillApiPost($"/api/fms/payables/invoices/{Guid.NewGuid()}/cancel",
             new { commandId = Guid.NewGuid(), expectedVersion = Guid.NewGuid(), reason = "Unknown invoice" });
         Assert.That(missingCancel.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-        using var badPage = await client.GetAsync("/api/payables/invoices?limit=0");
+        using var badPage = await client.GetAsync("/api/fms/payables/invoices?limit=0");
         Assert.That(badPage.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        using var badLookup = await client.GetAsync("/api/payables/bill-options?limit=101");
+        using var badLookup = await client.GetAsync("/api/fms/payables/bill-options?limit=101");
         Assert.That(badLookup.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         await using var ap = new PayablesDbContext(ModuleContexts.Options<PayablesDbContext>("payables", connectionString));
         Assert.That(await ap.Invoices.AnyAsync(i => i.Id == id), Is.False);
@@ -204,7 +228,7 @@ public sealed partial class WebWriteTests
             lines = new[] { new { accountId = setup.Expense, description = "Internet", amount = 10m } } };
         using var tokens = JsonDocument.Parse(await denied.GetStringAsync("/api/antiforgery"));
         denied.DefaultRequestHeaders.Add("X-CSRF-TOKEN", tokens.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
-        using var api = await denied.PostAsJsonAsync("/api/payables/invoices", body);
+        using var api = await denied.PostAsJsonAsync("/api/fms/payables/invoices", body);
         Assert.That(api.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         var html = await denied.GetStringAsync("/procure-to-pay/invoices/new");
         using var ui = await denied.PostAsync("/procure-to-pay/invoices/new", new FormUrlEncodedContent(new Dictionary<string, string>

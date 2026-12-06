@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using DERP.Abstractions;
 using DERP.Sales;
 using DERP.Warehouse;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Warehouse.Outbound;
 
-public sealed class NewModel(WebProcesses processes, SalesDbContext sales, WarehouseDbContext warehouses,
+public sealed class NewModel(WebBusinessOperations processes, SalesDbContext sales, WarehouseDbContext warehouses,
     IOperationAuthorizer authorizer) : WritePageModel
 {
     public SalesOrder Order { get; private set; } = null!;

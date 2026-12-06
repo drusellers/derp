@@ -45,7 +45,7 @@ cash/retry, denial and movement-link tests cover these follow-ups.
 
 #### F01 · Completed follow-up: purchase posting setup and recovery lag Sales
 
-**Observed:** Sales has a typed posting-account screen and targeted recovery. `WebProcesses.Purchasing` requires Inventory, ReceivedNotInvoiced, Payables and Cash, but `/settings/purchase-invoices` maintains only FreightExpense and PurchaseTaxExpense. `WebProcesses.AccountFailure` produces a typed setup exception only for Sales keys. `_PostingValidation.cshtml` always links to sales posting setup. The data loader can supply the core Purchasing mappings, but that does not provide an equivalent routine setup screen.
+**Observed:** Sales has a typed posting-account screen and targeted recovery. `WebBusinessOperations.Purchasing` requires Inventory, ReceivedNotInvoiced, Payables and Cash, but `/settings/purchase-invoices` maintains only FreightExpense and PurchaseTaxExpense. `WebBusinessOperations.AccountFailure` produces a typed setup exception only for Sales keys. `_PostingValidation.cshtml` always links to sales posting setup. The data loader can supply the core Purchasing mappings, but that does not provide an equivalent routine setup screen.
 
 - [x] Add owner-validated maintenance for the four core Purchasing account roles, following Sales' settings pattern.
 - [x] Include FDD questions/mappings for those roles; current purchase-invoice-charges FDD covers the two expense roles, not the core four.
@@ -53,7 +53,7 @@ cash/retry, denial and movement-link tests cover these follow-ups.
 - [x] Preserve account types, distinctness, shared Cash compatibility, existing-control-account protections, scope, runtime overrides and stale-save checks.
 - [x] Test missing/inactive/wrong-type accounts, stale settings, denied saves, and successful retry without a duplicate document/journal.
 
-**Evidence:** `Processes/WebProcesses.cs`; `Pages/Settings/SalesPosting.cshtml`; `Pages/Settings/PurchaseInvoices.cshtml`; `Pages/Shared/_PostingValidation.cshtml`; `DERP.FunctionalDesign/Definitions/purchase-invoice-charges.md`.
+**Evidence:** `Processes/WebBusinessOperations.cs`; `Pages/Settings/SalesPosting.cshtml`; `Pages/Settings/PurchaseInvoices.cshtml`; `Pages/Shared/_PostingValidation.cshtml`; `DERP.FunctionalDesign/Definitions/purchase-invoice-charges.md`.
 
 #### F02 · Completed follow-up: customer receipt reads skip the explicit permission pattern
 

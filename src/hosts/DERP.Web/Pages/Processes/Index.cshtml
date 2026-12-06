@@ -1,0 +1,21 @@
+@page "/processes"
+@model DERP.Web.Pages.Processes.IndexModel
+@{ ViewData["Title"] = "Processes"; }
+<h1>Processes</h1>
+<p>Explore how business activities connect across departments. These maps are learning guides, not required execution sequences or document progress.</p>
+<p>Document-attached evaluation and guided wizards are not available yet. Standard ERP screens remain the place to execute operations.</p>
+@foreach (var process in Model.Processes)
+{
+    <section id="@process.Id" aria-labelledby="@(process.Id + "-title")">
+        <h2 id="@(process.Id + "-title")">@process.Label</h2>
+        <p>@process.Description</p>
+        <ul>
+        @foreach (var objective in process.Objectives ?? [])
+        {
+            <li>@objective</li>
+        }
+        </ul>
+        <partial name="/Pages/Shared/_ProcessDiagram.cshtml" model="@(new DERP.Web.Pages.ProcessPosition(process, ""))" />
+        <p>@process.OrientationNote</p>
+    </section>
+}

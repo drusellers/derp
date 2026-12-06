@@ -35,9 +35,9 @@ public sealed class PlanningHttpTests
         }
     }
 
-    [TestCase("/api/planning/shortages")]
-    [TestCase("/api/planning/shortages?itemId=invalid&warehouseId=invalid&planningDate=invalid")]
-    [TestCase("/api/planning/shortages?itemId=00000000-0000-0000-0000-000000000000&warehouseId=00000000-0000-0000-0000-000000000000&planningDate=2026-10-20")]
+    [TestCase("/api/ims/planning/shortages")]
+    [TestCase("/api/ims/planning/shortages?itemId=invalid&warehouseId=invalid&planningDate=invalid")]
+    [TestCase("/api/ims/planning/shortages?itemId=00000000-0000-0000-0000-000000000000&warehouseId=00000000-0000-0000-0000-000000000000&planningDate=2026-10-20")]
     public async Task Invalid_queries_are_problem_details_without_database_access(string path)
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
@@ -54,7 +54,7 @@ public sealed class PlanningHttpTests
         await using var denied = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.AddSingleton<IOperationAuthorizer>(new Deny())));
         using var client = denied.CreateClient();
-        using var response = await client.GetAsync($"/api/planning/shortages?itemId={Guid.NewGuid()}&warehouseId={Guid.NewGuid()}&planningDate=2026-10-20");
+        using var response = await client.GetAsync($"/api/ims/planning/shortages?itemId={Guid.NewGuid()}&warehouseId={Guid.NewGuid()}&planningDate=2026-10-20");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Not.Contain("\"data\""));
@@ -65,7 +65,7 @@ public sealed class PlanningHttpTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
-        using var response = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{Guid.NewGuid()}/{Guid.NewGuid()}", new { leadTimeDays = 3 });
+        using var response = await client.PutAsJsonAsync($"/api/pms/purchasing/supplier-items/{Guid.NewGuid()}/{Guid.NewGuid()}", new { leadTimeDays = 3 });
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 

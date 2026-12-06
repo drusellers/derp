@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.ProcureToPay;
 using DERP.Web.Processes;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.ProcureToPay;
 
-public sealed class SupplierItemsModel(PlanningWorkspace workspace, WebProcesses processes,
+public sealed class SupplierItemsModel(PlanningWorkspace workspace, WebBusinessOperations processes,
     DERP.Inventory.InventoryDbContext items, DERP.Vendors.VendorsDbContext vendors) : WritePageModel
 {
     [BindProperty(SupportsGet = true)] public string? ItemNumber { get; set; }

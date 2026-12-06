@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.Data;
 using DERP.Abstractions;
 using DERP.Inventory;
@@ -11,7 +12,7 @@ using Npgsql;
 namespace DERP.Web.Pages.MasterData.Items;
 
 public sealed class DetailsModel(InventoryDbContext items, NpgsqlDataSource source,
-    IOperationAuthorizer authorizer, WebProcesses processes) : PageModel
+    IOperationAuthorizer authorizer, WebBusinessOperations processes) : PageModel
 {
     public Item Item { get; private set; } = null!;
     [BindProperty(SupportsGet = true)] public int DemandPage { get; set; } = 1;

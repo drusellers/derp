@@ -62,7 +62,7 @@ public sealed partial class WebWriteTests
             Assert.That(postal.GetProperty("carrierId").GetString(), Is.EqualTo("demo-postal"));
             Assert.That(!postal.TryGetProperty("calendarDays", out var days) || days.ValueKind == JsonValueKind.Null, Is.True);
         }
-        using (var denied = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", new { commandId = Guid.NewGuid() }))
+        using (var denied = await client.PostAsJsonAsync($"/api/oms/sales/orders/{orderId}/freight/quote", new { commandId = Guid.NewGuid() }))
             Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
@@ -72,19 +72,19 @@ public sealed partial class WebWriteTests
             var request = new { commandId, originWarehouseId = locationId, shipToId = shipId, carrierId = "demo-express", serviceId = "one-day", plannedShipDate = "2026-10-23" };
             for (var i = 0; i < 2; i++)
             {
-                using var result = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote", request);
+                using var result = await client.PostAsJsonAsync($"/api/oms/sales/orders/{orderId}/freight/quote", request);
                 Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.OK), await result.Content.ReadAsStringAsync());
             }
-            using (var wrongCarrier = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
+            using (var wrongCarrier = await client.PostAsJsonAsync($"/api/oms/sales/orders/{orderId}/freight/quote",
                 new { commandId = Guid.NewGuid(), originWarehouseId = locationId, shipToId = shipId, carrierId = "demo-postal", serviceId = "one-day", plannedShipDate = "2026-10-23" }))
                 Assert.That(wrongCarrier.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            using var forged = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
+            using var forged = await client.PostAsJsonAsync($"/api/oms/sales/orders/{orderId}/freight/quote",
                 new { commandId = Guid.NewGuid(), originWarehouseId = locationId, shipToId = shipId, serviceId = "one-day", plannedShipDate = "2026-10-23", shippingAmount = 0 });
             Assert.That(forged.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            using (var via = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/freight/quote",
+            using (var via = await client.PostAsJsonAsync($"/api/oms/sales/orders/{orderId}/freight/quote",
                 new { commandId = Guid.NewGuid(), originWarehouseId = locationId, shipToId = shipId, shipViaId = "two-day", plannedShipDate = "2026-10-23" }))
                 Assert.That(via.StatusCode, Is.EqualTo(HttpStatusCode.OK), await via.Content.ReadAsStringAsync());
-            using var history = await client.GetFromJsonAsync<JsonDocument>($"/api/sales/orders/{orderId}/freight");
+            using var history = await client.GetFromJsonAsync<JsonDocument>($"/api/oms/sales/orders/{orderId}/freight");
             Assert.That(history!.RootElement.GetProperty("data").GetProperty("calculations").GetArrayLength(), Is.EqualTo(3));
         }
         finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
@@ -98,7 +98,7 @@ public sealed partial class WebWriteTests
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         try
         {
-            using var external = await client.PostAsJsonAsync($"/api/sales/orders/{orderId}/delivery",
+            using var external = await client.PostAsJsonAsync($"/api/oms/sales/orders/{orderId}/delivery",
                 new { commandId = Guid.NewGuid(), shipToId = shipId, shippingAmount = 0 });
             Assert.That(external.StatusCode, Is.EqualTo(HttpStatusCode.OK), await external.Content.ReadAsStringAsync());
         }

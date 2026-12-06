@@ -24,12 +24,12 @@ async function fixture(t) {
   await put('subsystems/catalog.json', registry);
   const paths = ['subsystems/wms/DERP.Warehouse', 'subsystems/wms/DERP.Stock',
     'subsystems/wms/DERP.WarehouseManagement', 'subsystems/ims/DERP.Inventory',
-    'processes/DERP.OrderToCash', 'platform/DERP.Data', 'hosts/DERP.Web'];
+    'operations/DERP.SalesOperations', 'platform/DERP.Data', 'hosts/DERP.Web'];
   for (const path of paths) await put(`${path}/${basename(path)}.csproj`, '<Project />');
   function evaluate(project) {
     const name = basename(project, '.csproj');
     const references = name === 'DERP.WarehouseManagement'
-      ? [join(root, 'processes/DERP.OrderToCash/DERP.OrderToCash.csproj')]
+      ? [join(root, 'operations/DERP.SalesOperations/DERP.SalesOperations.csproj')]
       : name === 'DERP.Stock' ? [join(root, 'subsystems/ims/DERP.Inventory/DERP.Inventory.csproj')] : [];
     return { name, description: `${name} description`, references };
   }
@@ -46,12 +46,12 @@ test('nested discovery exposes explicit membership, stable keys and unchanged di
   assert.deepEqual(execution.subsystem, { key: 'wms', name: 'Warehouse Management System' });
   assert.equal(execution.key, 'warehouse-execution');
   assert.equal(execution.category, 'subsystems');
-  assert.deepEqual(execution.dependencies, ['DERP.OrderToCash']);
+  assert.deepEqual(execution.dependencies, ['DERP.SalesOperations']);
   assert.deepEqual(modules.find(module => module.name === 'DERP.Stock').dependencies, ['DERP.Inventory']);
-  const process = modules.find(module => module.name === 'DERP.OrderToCash');
+  const process = modules.find(module => module.name === 'DERP.SalesOperations');
   assert.equal(process.subsystem, null);
-  assert.equal(process.category, 'processes');
-  assert.equal(process.key, 'order-to-cash');
+  assert.equal(process.category, 'operations');
+  assert.equal(process.key, 'sales-operations');
   assert.equal(modules.find(module => module.name === 'DERP.Web').subsystem, null);
 });
 

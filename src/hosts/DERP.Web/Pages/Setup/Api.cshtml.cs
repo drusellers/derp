@@ -8,26 +8,34 @@ namespace DERP.Web.Pages.Setup;
 
 public sealed class ApiModel(IApiDescriptionGroupCollectionProvider descriptions, ResourceCatalog catalog) : PageModel
 {
-    public IReadOnlyList<IGrouping<string, ApiDescription>> Groups { get; private set; } = [];
+    public IReadOnlyList<ApiOrganization.Section> Sections { get; private set; } = [];
 
     public void OnGet(string? q)
     {
         Search = q?.Trim();
-        Groups = descriptions.ApiDescriptionGroups.Items.SelectMany(g => g.Items)
-            .Where(a => a.RelativePath is { } path
+        Sections = descriptions.ApiDescriptionGroups.Items.SelectMany(group => group.Items)
+            .Where(api => api.RelativePath is { } path
                 && (path.Equals("api", StringComparison.OrdinalIgnoreCase)
                     || path.StartsWith("api/", StringComparison.OrdinalIgnoreCase)))
-            .Where(a => string.IsNullOrEmpty(Search)
-                || (a.RelativePath?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false)
-                || (a.HttpMethod?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false)
-                || (Summary(a)?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false)
-                || Group(a).Contains(Search, StringComparison.OrdinalIgnoreCase)
-                || ResourceLabels(a).Any(r => r.Contains(Search, StringComparison.OrdinalIgnoreCase))
-                || (Projection(a)?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false))
-            .OrderBy(a => a.RelativePath, StringComparer.Ordinal)
-            .ThenBy(a => a.HttpMethod, StringComparer.Ordinal)
-            .GroupBy(Group)
-            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(api => new { Api = api, Placement = ApiOrganization.Place(api, catalog.Current) })
+            .Where(entry => string.IsNullOrEmpty(Search)
+                || (entry.Api.RelativePath?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (entry.Api.HttpMethod?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (Summary(entry.Api)?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || Tag(entry.Api).Contains(Search, StringComparison.OrdinalIgnoreCase)
+                || entry.Placement.Key.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                || entry.Placement.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                || entry.Placement.Module.Contains(Search, StringComparison.OrdinalIgnoreCase)
+                || ResourceLabels(entry.Api).Any(resource => resource.Contains(Search, StringComparison.OrdinalIgnoreCase))
+                || (Projection(entry.Api)?.Contains(Search, StringComparison.OrdinalIgnoreCase) ?? false))
+            .GroupBy(entry => new { entry.Placement.Key, entry.Placement.Name, entry.Placement.IsSubsystem })
+            .Select(group => new ApiOrganization.Section(group.Key.Key, group.Key.Name, group.Key.IsSubsystem,
+                group.GroupBy(entry => entry.Placement.Module).OrderBy(module => module.Key, StringComparer.Ordinal)
+                    .Select(module => new ApiOrganization.ModuleGroup(module.Key, module.Select(entry => entry.Api)
+                        .OrderBy(api => api.RelativePath, StringComparer.Ordinal).ThenBy(api => api.HttpMethod, StringComparer.Ordinal).ToArray()))
+                    .ToArray()))
+            .OrderBy(section => section.IsSubsystem ? 0 : 1)
+            .ThenBy(section => section.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 
@@ -52,7 +60,7 @@ public sealed class ApiModel(IApiDescriptionGroupCollectionProvider descriptions
         api.ActionDescriptor.EndpointMetadata.OfType<IEndpointSummaryMetadata>().LastOrDefault()?.Summary;
     public static string? Description(ApiDescription api) =>
         api.ActionDescriptor.EndpointMetadata.OfType<IEndpointDescriptionMetadata>().LastOrDefault()?.Description;
-    private static string Group(ApiDescription api) =>
+    public static string Tag(ApiDescription api) =>
         api.ActionDescriptor.EndpointMetadata.OfType<ITagsMetadata>().LastOrDefault()?.Tags.FirstOrDefault()
         ?? "Other API endpoints";
 

@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Receivables;
 using DERP.Sales;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Invoices;
 public sealed record ApplicationRow(Guid ReceiptId, string ReceiptNumber, DateOnly Date, decimal Amount);
-public sealed class DetailsModel(ReceivablesDbContext db, SalesDbContext sales, WebProcesses processes, TimeProvider clock) : WritePageModel
+public sealed class DetailsModel(ReceivablesDbContext db, SalesDbContext sales, WebBusinessOperations processes, TimeProvider clock) : WritePageModel
 {
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
         ? OrderFinanceFailure.Describe(operation, decision) : null;

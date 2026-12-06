@@ -112,7 +112,7 @@ PostgreSQL enforces foreign keys, unique account numbers, unique journal line nu
 
 Initial deployment migrations and the shared runner live in `DERP.Migrations`; see [database migrations](../../../../docs/database-migrations.md) to review SQL and apply all module schemas together. Tests still use EnsureCreated in an isolated database. Do not apply initial migrations over existing EnsureCreated tables without a baseline plan.
 
-Not implemented yet: financial statements, year-end closing entries, permanent close, multiple companies or currencies, account hierarchies/segments, control-account restrictions, linked reversals, journal numbers/batches, approval workflows, balances/reporting endpoints. [DERP.OrderToCash](../../../processes/DERP.OrderToCash/README.md) now coordinates Sales/Receivables invoice and receipt posting with this GL context, including atomic transactions and as-of AR reconciliation.
+Not implemented yet: financial statements, year-end closing entries, permanent close, multiple companies or currencies, account hierarchies/segments, control-account restrictions, linked reversals, journal numbers/batches, approval workflows, balances/reporting endpoints. [DERP.OrderToCash](../../../operations/DERP.SalesOperations/README.md) now coordinates Sales/Receivables invoice and receipt posting with this GL context, including atomic transactions and as-of AR reconciliation.
 
 ## CLI and inquiry
 

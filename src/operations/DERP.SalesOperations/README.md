@@ -1,4 +1,6 @@
-# DERP.OrderToCash
+# DERP.SalesOperations
+
+Business execution, independent of optional guided processes. Public types retain the `DERP.OrderToCash` namespace for source compatibility; project/assembly references now use the name above. Transaction semantics, command/decision identities, schemas and retained evidence are unchanged. See [guided process boundaries](../../../docs/guided-processes.md).
 
 > Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
 > Focused document/editor/approval pages supplement the retained single-page process workspaces.
@@ -33,7 +35,7 @@ Order funding, invoice settlement and fulfillment remain independent. See
 
 Order-to-cash integration: Sales → Stock / Receivables → GL. Document modules retain ownership of their entities and tables; this assembly coordinates atomic single-database operations. No generic workflow runtime is introduced. Explicit allocation/shipment HTTP commands call this coordinator; see [warehouse management](../../../docs/warehouse-management.md).
 
-`SalesAccounting` takes an injected `NpgsqlDataSource`, `AccountingAccounts` (AR, revenue, cash UUIDs), `TimeProvider`, `ICurrentActor` and a required host-supplied `IOperationAuthorizer`. Audit identity is not authorization. The host owns/disposes the data source. DERP.Web composes this boundary through `WebProcesses`; Razor handlers do not post documents through entity CRUD.
+`SalesAccounting` takes an injected `NpgsqlDataSource`, `AccountingAccounts` (AR, revenue, cash UUIDs), `TimeProvider`, `ICurrentActor` and a required host-supplied `IOperationAuthorizer`. Audit identity is not authorization. The host owns/disposes the data source. DERP.Web composes this boundary through `WebBusinessOperations`; Razor handlers do not post documents through entity CRUD.
 
 ## Operations
 

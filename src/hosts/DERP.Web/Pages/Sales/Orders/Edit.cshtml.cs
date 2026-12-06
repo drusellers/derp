@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using DERP.Abstractions;
 using DERP.Sales;
 using DERP.Inventory;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Sales.Orders;
 
 public sealed class EditModel(SalesDbContext db, InventoryDbContext inventory,
-    WebProcesses processes, IOperationAuthorizer authorizer) : WritePageModel
+    WebBusinessOperations processes, IOperationAuthorizer authorizer) : WritePageModel
 {
     [BindProperty] public OrderEditorInput Input { get; set; } = new();
     public string Number { get; private set; } = "";

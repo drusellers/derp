@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Inventory;
@@ -11,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Warehouse;
 
 public sealed class ReceiveModel(PurchasingDbContext purchasing, WarehouseDbContext warehouses,
-    InventoryDbContext inventory, WebProcesses processes, IOperationAuthorizer authorizer, TimeProvider clock) : WritePageModel
+    InventoryDbContext inventory, WebBusinessOperations processes, IOperationAuthorizer authorizer, TimeProvider clock) : WritePageModel
 {
     public PurchaseOrder Order { get; private set; } = null!;
     public PurchaseFlow Flow { get; private set; } = null!;

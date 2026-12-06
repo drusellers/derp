@@ -27,7 +27,7 @@
 
 ## Files to modify
 - Purchasing entities/configuration: `src/subsystems/pms/DERP.Purchasing/Entities/{PlanningInputs,PurchaseOrder,PurchaseOrderLine}.cs`, `EntityFramework/{PlanningInputConfiguration,PurchasingModelConfiguration}.cs` and submission graph definitions in `PurchaseOrder.cs`.
-- Workflow: `src/processes/DERP.ProcureToPay/{SupplierItemSetup,PurchasingSchedules,PurchaseOrderWorkflow,PurchasingDecisions,ProposalDraftPurchasing}.cs`.
+- Workflow: `src/operations/DERP.PurchasingOperations/{SupplierItemSetup,PurchasingSchedules,PurchaseOrderWorkflow,PurchasingDecisions,ProposalDraftPurchasing}.cs`.
 - Persistence: new migration/designer under `src/hosts/DERP.Migrations/Migrations/Purchasing/` and its `PurchasingDbContextModelSnapshot.cs`.
 - Planning: `src/subsystems/ims/DERP.Planning/{PlanningOperations,ShortagePolicy,PurchaseProposalOperations}.cs` (supplier option contract only in ShortagePolicy; no arithmetic changes).
 - Web: `src/hosts/DERP.Web/Pages/ProcureToPay/SupplierItems.cshtml[.cs]`, `ProcureToPay/Orders/Details.cshtml[.cs]`, `Planning/Proposals/Index.cshtml[.cs]`; vendor/item edit pages and models for prefiltered catalog links. Preserve `/procure-to-pay/supplier-items`; support inquiry from either master, showing linked record labels rather than UUIDs.
@@ -39,11 +39,11 @@
 - Tests: Purchasing, Accounting, Web, CLI, DataLoader, FunctionalDesign and Migrations test projects (listed below).
 
 ## Reuse
-- `SupplierItemSetup.Apply/SetInTransaction` in `src/processes/DERP.ProcureToPay/SupplierItemSetup.cs`: shared guarded, authorized batch setup; no independent import CRUD.
+- `SupplierItemSetup.Apply/SetInTransaction` in `src/operations/DERP.PurchasingOperations/SupplierItemSetup.cs`: shared guarded, authorized batch setup; no independent import CRUD.
 - `SupplierItems/SetSupplierItem` in `PurchasingSchedules.cs`: existing bounded inquiry/upsert, inactive-vendor visibility and DTO version.
 - `PurchasingAccounting.Run`, `PreviousPurchase`, `RecordPurchase`, `PurchasingSession`: existing atomicity, retry, command replay and immutable evidence.
 - `CreateProposalDraftInTransaction` in `ProposalDraftPurchasing.cs`: preserve atomic proposal → draft PO/schedule conversion.
-- `AddOrderLine/ChangeOrderLine` in `src/processes/DERP.OrderToCash/OrderWorkflow.cs`: nullable price intent and replay-before-default-resolution pattern.
+- `AddOrderLine/ChangeOrderLine` in `src/operations/DERP.SalesOperations/OrderWorkflow.cs`: nullable price intent and replay-before-default-resolution pattern.
 - `PlanningWorkspace`, `WritePageModel.TryWriteAsync`, Razor validation/antiforgery, stable record links and current master-data Version patterns.
 - `sales-line-pricing-v2.md` in FunctionalDesign definitions: existing review-note questionnaire pattern, no new bindings/settings.
 

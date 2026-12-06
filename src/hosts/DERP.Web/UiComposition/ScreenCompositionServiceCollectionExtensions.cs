@@ -4,7 +4,8 @@ public static class ScreenCompositionServiceCollectionExtensions
 {
     public static IServiceCollection AddScreenComposition(this IServiceCollection services)
     {
-        services.AddSingleton<IUiFeatureAvailability, CodeUiFeatures>();
+        services.AddSingleton<CodeUiFeatures>();
+        services.AddScoped<IUiFeatureAvailability>(s => s.GetRequiredService<CodeUiFeatures>());
         services.AddScoped<RequestDataLoader>();
         services.AddSingleton<WidgetRegistry>();
         services.AddSingleton<ScreenTabRegistry>();

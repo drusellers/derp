@@ -34,7 +34,7 @@ public static class MasterRecordWidgets
         services.AddSingleton(new UiFeature("inventory", true));
         services.AddSingleton(new UiFeature("warehouse", true));
         foreach (var key in new[] { "purchasing.vendors.detail", "inventory.items.detail", "warehouse.warehouses.detail" })
-            services.AddSingleton(new ScreenDefinition(key, ["breadcrumb", "identity", "actions", "summary", "navigation", "main", "aside"]));
+            services.AddSingleton(new ScreenDefinition(key, ["breadcrumb", "identity", "instructional", "actions", "summary", "navigation", "main", "aside"]));
         services.AddScoped<VendorDetailsWidget>(); services.AddSingleton(VendorDetailsWidget.Definition);
         services.AddScoped<ItemDetailsWidget>(); services.AddSingleton(ItemDetailsWidget.Definition);
         services.AddScoped<WarehouseDetailsWidget>(); services.AddSingleton(WarehouseDetailsWidget.Definition);

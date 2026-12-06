@@ -91,11 +91,11 @@ These are development-host workflows, not a production scanner/authentication in
 
 All responses use the standard API document envelope. Get antiforgery at `/api/antiforgery` and send `X-CSRF-TOKEN` for mutations.
 
-- GET `/api/warehouse/work?warehouseId=<UUID>&worker=<optional>&limit=100` (1–500).
-- GET `/api/warehouse/outbound/{id}`: shipment, pick ticket, outstanding work grants and immutable confirmations.
-- POST `/api/warehouse/outbound`: commandId, shipmentId, orderId, warehouseId, allocations [{grantId,quantity}], picking, packing, stagingBinId.
-- POST `/api/warehouse/outbound/{id}/{operation}`: release, claim, assign, start, confirm-pick, cartons, pack, close-carton, ready, reopen, cancel, dispatch.
-- PUT `/api/warehouse/warehouses/{id}/execution-policy`: commandId, expectedVersion, requirePicking, requirePacking.
+- GET `/api/wms/warehouse/work?warehouseId=<UUID>&worker=<optional>&limit=100` (1–500).
+- GET `/api/wms/warehouse/outbound/{id}`: shipment, pick ticket, outstanding work grants and immutable confirmations.
+- POST `/api/wms/warehouse/outbound`: commandId, shipmentId, orderId, warehouseId, allocations [{grantId,quantity}], picking, packing, stagingBinId.
+- POST `/api/wms/warehouse/outbound/{id}/{operation}`: release, claim, assign, start, confirm-pick, cartons, pack, close-carton, ready, reopen, cancel, dispatch.
+- PUT `/api/wms/warehouse/warehouses/{id}/execution-policy`: commandId, expectedVersion, requirePicking, requirePacking.
 
 All update requests carry commandId and expectedVersion. Confirmations also carry lineId, grantId, kind (0 Pick / 1 Unpick / 2 Short), quantity, date and reason. Packing carries cartonId, lineId and absolute quantity; close-carton carries cartonId and closed. Dispatch carries date and optional freightProvider. API resource discovery describes implemented capabilities without granting permission or CRUD.
 

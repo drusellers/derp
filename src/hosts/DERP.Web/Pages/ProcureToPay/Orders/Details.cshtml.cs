@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Purchasing;
@@ -10,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Orders;
 public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partners, InventoryDbContext items,
-    WarehouseDbContext warehouses, WebProcesses processes, TimeProvider clock,
+    WarehouseDbContext warehouses, WebBusinessOperations processes, TimeProvider clock,
     DERP.PaymentTerms.PaymentTermOperations paymentTerms, DERP.EdiIntegration.PartnerOperations edi,
     IOperationAuthorizer authorizer) : WritePageModel
 {

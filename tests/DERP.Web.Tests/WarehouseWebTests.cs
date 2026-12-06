@@ -139,7 +139,7 @@ public sealed partial class WebWriteTests
         Assert.That(await stock.Availability(itemId, binId), Is.EqualTo(new BinStockPosition(8, 0)));
         using (var quick = await Post(path, Select("AllocateAndShip", 1))) await AssertRedirect(quick);
         Assert.That(await stock.OnHand(itemId, binId), Is.EqualTo(7));
-        var apiPath = $"/api/sales/orders/{orderId}/allocations";
+        var apiPath = $"/api/wms/sales/orders/{orderId}/allocations";
         var apiCommand = Guid.NewGuid();
         var request = new { commandId = apiCommand, lines = new[] { new { orderLineId = Guid.Parse(lineId), binId, quantity = 1m } } };
         using (var missingToken = await client.PostAsJsonAsync(apiPath, request))
@@ -157,7 +157,7 @@ public sealed partial class WebWriteTests
             using var release = await client.PostAsJsonAsync(apiPath + "/release",
                 new { commandId = Guid.NewGuid(), reason = "API release", releases = new[] { new { grantId, quantity = 1m } } });
             Assert.That(release.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-            using var position = await client.GetFromJsonAsync<JsonDocument>($"/api/stock/on-hand?itemId={itemId}&binId={binId}");
+            using var position = await client.GetFromJsonAsync<JsonDocument>($"/api/wms/stock/on-hand?itemId={itemId}&binId={binId}");
             Assert.That(position!.RootElement.GetProperty("data").GetProperty("allocated").GetDecimal(), Is.Zero);
         }
         finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }

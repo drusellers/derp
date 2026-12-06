@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Payables;
 using DERP.Web.Processes;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Invoices;
 public sealed record ApplicationRow(Guid PaymentId, DateOnly Date, decimal Amount);
-public sealed class DetailsModel(PayablesDbContext db, DERP.GL.GlDbContext gl, WebProcesses processes, TimeProvider clock,
+public sealed class DetailsModel(PayablesDbContext db, DERP.GL.GlDbContext gl, WebBusinessOperations processes, TimeProvider clock,
     DERP.Abstractions.IOperationAuthorizer authorizer) : WritePageModel
 {
     public Invoice Invoice { get; private set; } = null!;

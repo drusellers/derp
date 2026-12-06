@@ -1,10 +1,11 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Customers;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.OrderToCash.Receipts;
-public sealed class NewModel(CustomersDbContext partners, DERP.Sales.SalesDbContext orders, WebProcesses processes, TimeProvider clock) : WritePageModel
+public sealed class NewModel(CustomersDbContext partners, DERP.Sales.SalesDbContext orders, WebBusinessOperations processes, TimeProvider clock) : WritePageModel
 {
     [BindProperty] public FundInput Input { get; set; } = new();
     public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Customers { get; private set; } = [];

@@ -1,2 +1,2 @@
 using System.Runtime.CompilerServices;
-[assembly: InternalsVisibleTo("DERP.ProcureToPay")]
+[assembly: InternalsVisibleTo("DERP.PurchasingOperations")]

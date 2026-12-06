@@ -65,7 +65,7 @@ All queues are company-wide, read-only suggestions. Show a concrete action, reco
 - `src/platform/DERP.Abstractions/ErpRoles.cs`: role catalog.
 - `src/hosts/DERP.Web/Pages/Shared/_RoleBadge.cshtml`: visual role identity.
 - `Pages/OrderToCash/Orders/Details.cshtml.cs`, `Pages/ProcureToPay/Orders/Details.cshtml.cs`: existing `?operation=` GET forms and workflow distinctions; reuse destinations, not PageModels as services.
-- `Processes/WebProcesses.cs`: established Npgsql/module composition; no posting-account configuration required for work inquiry.
+- `Processes/WebBusinessOperations.cs`: established Npgsql/module composition; no posting-account configuration required for work inquiry.
 - `DERP.Planning/PurchaseProposalOperations.cs`: `Read`, `Require`, `AuthorizeEvidence` and retained proposal semantics; `PlanningDbContext` ignores computed `Remaining`, so filter mapped quantity fields explicitly.
 - `DERP.FunctionalDesign/FunctionalDesignOperations.cs`: authorized List/Detail query patterns and `DesignSummary`; Draft vs DatabaseConfigured status.
 - Module invoice/application, shipment/receipt and schedule entities: authoritative balances and remaining quantities.

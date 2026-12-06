@@ -21,7 +21,8 @@ public sealed partial class WebWriteTests
             ["Input.PartnerNumber"] = "DOC-API-P", ["Input.Date"] = "2026-01-15"
         });
         var id = Guid.Parse(document.Split('/').Last());
-        var api = $"/api/{area}/orders/{id}";
+        var subsystem = purchase ? "pms" : "oms";
+        var api = $"/api/{subsystem}/{area}/orders/{id}";
         using (var denied = await client.PostAsJsonAsync(api + "/submit", new { commandId = Guid.NewGuid(), expectedVersion = Guid.NewGuid() }))
             Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))

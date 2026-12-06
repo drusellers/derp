@@ -46,7 +46,7 @@ public sealed partial class WebWriteTests
             Assert.That(body,Does.Contain("Review recommendation").And.Contain("Retry original manifest"));
         }
         Assert.That(await db.Operations.CountAsync(),Is.EqualTo(1));
-        using var api=await client.GetAsync("/api/planning/inventory?planningDate=2026-01-15");
+        using var api=await client.GetAsync("/api/ims/planning/inventory?planningDate=2026-01-15");
         Assert.That(api.Headers.CacheControl?.NoStore,Is.True);
         using var json=JsonDocument.Parse(await api.Content.ReadAsStringAsync());
         Assert.That(json.RootElement.GetProperty("data").GetProperty("rows").GetArrayLength(),Is.EqualTo(1));
@@ -56,14 +56,14 @@ public sealed partial class WebWriteTests
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN",tokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         try
         {
-            using (var preview=await client.PostAsJsonAsync("/api/planning/proposals/refresh/bulk/preview",manifest))
+            using (var preview=await client.PostAsJsonAsync("/api/ims/planning/proposals/refresh/bulk/preview",manifest))
             {
                 Assert.That(preview.StatusCode,Is.EqualTo(HttpStatusCode.OK));
                 Assert.That(await preview.Content.ReadAsStringAsync(),Does.Contain("refreshed"));
             }
             for (var retry=0;retry<2;retry++)
             {
-                using var refreshed=await client.PostAsJsonAsync("/api/planning/proposals/refresh/bulk",manifest);
+                using var refreshed=await client.PostAsJsonAsync("/api/ims/planning/proposals/refresh/bulk",manifest);
                 Assert.That(refreshed.StatusCode,Is.EqualTo(HttpStatusCode.OK));
             }
             Assert.That(await db.Operations.CountAsync(),Is.EqualTo(2));

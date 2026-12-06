@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.GL;
 using DERP.ProcureToPay;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.ProcureToPay.Invoices;
 
-public sealed class NewModel(WebProcesses processes, VendorsDbContext vendors, GlDbContext gl, TimeProvider clock,
+public sealed class NewModel(WebBusinessOperations processes, VendorsDbContext vendors, GlDbContext gl, TimeProvider clock,
     DERP.Abstractions.IOperationAuthorizer authorizer) : WritePageModel
 {
     [BindProperty] public BillInput Input { get; set; } = new();

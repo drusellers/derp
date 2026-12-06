@@ -1,8 +1,23 @@
-.api-group { margin-block: var(--space-8); min-inline-size: 0; }
+.api-search-filter > div { flex: 1 1 24rem; min-inline-size: 0; max-inline-size: var(--content-reading); }
+.api-search-filter input { inline-size: 100%; }
+.api-about { margin-block: var(--space-4); color: var(--text-secondary); }
+.api-about p { max-inline-size: var(--content-reading); }
+.api-section-nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-block: var(--space-4); }
+.api-section { margin-block: var(--space-3); border: 1px solid var(--border-default); scroll-margin-block-start: var(--space-4); }
+.api-section-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); cursor: pointer; list-style: none; background: var(--surface-2); color: var(--text-on-surface-2); }
+.api-section-header::-webkit-details-marker { display: none; }
+.api-section-header::before { content: "›"; font-weight: 650; }
+.api-section[open] > .api-section-header::before { transform: rotate(90deg); }
+.api-section-header:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.api-subsystem-key { padding: var(--space-1) var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-1); color: var(--text-on-surface-1); font-size: var(--text-sm); font-weight: 650; white-space: nowrap; }
+.api-section-name { flex: 1; min-inline-size: min(100%, 12rem); font-weight: 650; }
+.api-section-count { font-size: var(--text-sm); color: var(--text-secondary); }
+.api-group { margin: 0; padding: var(--space-4); min-inline-size: 0; border-block-start: 1px solid var(--border-default); }
+.api-group > h3 { font-size: var(--text-lg); margin-block: 0 var(--space-3); overflow-wrap: anywhere; }
 .api-endpoint { margin-block: var(--space-3); border: 1px solid var(--border-default); background: var(--surface-1); color: var(--text-on-surface-1); }
 .api-endpoint > summary { padding: var(--space-4); overflow-wrap: anywhere; }
 .api-method { display: inline-block; margin-inline-end: var(--space-2); }
 .api-summary { display: block; margin-block-start: var(--space-2); }
 .api-definition { padding: var(--space-4); border-block-start: 1px solid var(--border-default); min-inline-size: 0; overflow-wrap: anywhere; }
-.api-definition h3:first-child { margin-block-start: 0; }
+.api-definition h4:first-child { margin-block-start: 0; }
 .api-definition code, .api-endpoint > summary code { white-space: normal; overflow-wrap: anywhere; }

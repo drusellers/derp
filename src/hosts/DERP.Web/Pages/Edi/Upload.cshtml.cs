@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -14,7 +15,7 @@ namespace DERP.Web.Pages.Edi;
 [RequestFormLimits(MultipartBodyLengthLimit = 1_000_000, ValueLengthLimit = 1_000_000)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class UploadModel(PartnerOperations partners, Inbound850Operations imports,
-    IDataProtectionProvider protection, WebProcesses processes, TimeProvider clock) : WritePageModel
+    IDataProtectionProvider protection, WebBusinessOperations processes, TimeProvider clock) : WritePageModel
 {
     private const int MaxBytes = 256_000;
     private IDataProtector Protector => protection.CreateProtector("EDI.Upload.Review.v1");

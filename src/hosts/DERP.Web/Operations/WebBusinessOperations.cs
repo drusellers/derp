@@ -5,10 +5,10 @@ using DERP.ProcureToPay;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace DERP.Web.Processes;
+namespace DERP.Web.Operations;
 
-/// <summary>Host composition only. Transaction and business rules remain in each process coordinator.</summary>
-public sealed class WebProcesses(NpgsqlDataSource source, IConfiguration configuration, GlDbContext gl,
+/// <summary>Host composition only. Business operations own transactions and rules, independently of guided processes.</summary>
+public sealed class WebBusinessOperations(NpgsqlDataSource source, IConfiguration configuration, GlDbContext gl,
     TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider, IFreightProvider freightProvider)
 {
     public async Task<DERP.WarehouseManagement.WarehouseExecutionOperations> Warehouse(CancellationToken ct) =>

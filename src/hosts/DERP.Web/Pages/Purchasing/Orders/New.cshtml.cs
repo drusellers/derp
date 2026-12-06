@@ -1,10 +1,11 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Vendors;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Purchasing.Orders;
-public sealed class NewModel(VendorsDbContext partners, WebProcesses processes, TimeProvider clock) : WritePageModel
+public sealed class NewModel(VendorsDbContext partners, WebBusinessOperations processes, TimeProvider clock) : WritePageModel
 {
     [BindProperty] public NewOrderInput Input { get; set; } = new();
     public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Vendors { get; private set; } = [];

@@ -21,7 +21,7 @@ public abstract class WritePageModel : PageModel
     protected async Task<bool> TryWriteAsync(Func<Task> action)
     {
         try { await action(); return true; }
-        catch (DERP.Web.Processes.PostingAccountSetupException ex)
+        catch (DERP.Web.Operations.PostingAccountSetupException ex)
         {
             PostingConfigurationKey = ex.ConfigurationKey;
             ModelState.AddModelError("", ex.Message);

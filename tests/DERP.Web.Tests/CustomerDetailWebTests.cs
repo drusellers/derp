@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Configuration;
 
 namespace DERP.Web.Tests;
 
@@ -40,12 +41,15 @@ public sealed partial class WebWriteTests
             Task.FromResult(false);
     }
 
-    [Test]
-    public async Task Customer_mvc_detail_renders_shared_layout_and_completed_owned_trace()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Customer_mvc_detail_renders_shared_layout_and_completed_owned_trace(bool processes)
     {
         var editor = CustomerTabPath(await Master("customers", null, "<Customer & secret@example.test>"));
         var path = editor + "/detail";
-        await using var debugFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        await using var debugFactory = factory.WithWebHostBuilder(builder => builder
+            .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["Processes:Enabled"] = processes.ToString() }))
+            .ConfigureServices(services =>
         {
             services.PostConfigure<DiagnosticOptions>(o => o.Enabled = true);
             services.AddTransient<IStartupFilter, LoopbackPeer>();
@@ -76,18 +80,25 @@ public sealed partial class WebWriteTests
         }
         Assert.That(trace!.Completed, Is.True);
         Assert.That(trace.ScreenKey, Is.EqualTo("sales.customers.detail"));
-        Assert.That(trace.Spans.Select(s => s.Name), Is.EquivalentTo(new[]
+        var expectedSpans = new List<string>
         {
             "HTTP request", "screen.execute", "screen.resolve", "context.resolve", "db.customer.get", "screen.compose",
             "widget.discover", "widget.authorize", "widget.load", "widget.discover", "widget.authorize", "widget.load",
-            "screen.render", "region.render", "region.render", "region.render", "widget.render", "widget.render", "layout.resolve", "data.read", "db.command", "db.command", "db.command", "db.command"
-        }));
+            "screen.render", "region.render", "region.render", "region.render", "widget.render", "widget.render", "layout.resolve", "data.read", "db.command", "db.command", "db.command", "db.command",
+            "region.render", "widget.discover"
+        };
+        if (processes) expectedSpans.AddRange(["widget.applicability", "widget.authorize", "widget.load", "widget.render"]);
+        Assert.That(trace.Spans.Select(s => s.Name), Is.EquivalentTo(expectedSpans));
         Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4));
         Assert.That(trace.Sql.IncompleteCount, Is.Zero);
         Assert.That(trace.Sql.DurationMs, Is.GreaterThanOrEqualTo(0));
         Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
-        Assert.That(trace.Decisions.Select(d => d.Code), Is.All.EqualTo("Included"));
-        Assert.That(trace.Decisions, Has.Count.EqualTo(2));
+        Assert.That(trace.Decisions.Where(d => d.ProcessKey is null).Select(d => d.Code), Is.All.EqualTo("Included"));
+        Assert.That(trace.Decisions, Has.Count.EqualTo(3));
+        var instruction = trace.Decisions.Single(d => d.ProcessKey == "order-to-cash");
+        Assert.That(instruction.Code, Is.EqualTo(processes ? "Included" : "FeatureDisabled"));
+        Assert.That(html.Contains("data-widget-key=\"processes.otc.orientation\"", StringComparison.Ordinal), Is.EqualTo(processes));
+        Assert.That(html.Contains("data-region-key=\"instructional\"", StringComparison.Ordinal), Is.EqualTo(processes));
         Assert.That(trace.LayoutKey, Is.EqualTo("code.default"));
         var render = trace.Spans.Single(s => s.Name == "screen.render");
         Assert.That(render.ParentSpanId, Is.EqualTo(trace.Spans.Single(s => s.Name == "screen.execute").SpanId));

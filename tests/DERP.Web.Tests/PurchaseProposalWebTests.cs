@@ -68,7 +68,7 @@ public sealed partial class WebWriteTests
         Assert.That(proposalHtml, Does.Contain($"href=\"{sale}\"").And.Contain("Review purchase planning workspace"));
         var request = new ProposalConversion(Guid.NewGuid(), itemId, locationId, new(2026, 1, 15), vendorId, new(2026, 1, 15),
             [new(proposalId, version, 3, 1.25m)]);
-        const string api = "/api/planning/proposals";
+        const string api = "/api/ims/planning/proposals";
         using (var noToken = await client.PostAsJsonAsync(api + "/convert", request)) Assert.That(noToken.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using (var tokens = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", tokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());

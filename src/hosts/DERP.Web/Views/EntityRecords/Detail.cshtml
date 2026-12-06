@@ -11,6 +11,7 @@
     </div>
     <entity-identity title="@Model.Name" identifier="@Model.Number" kind="@Model.Screen.Name" status="@Model.Status" />
     <entity-actions><a asp-page="@Model.Screen.EditPage" asp-route-id="@Model.Id">Edit @Model.Screen.Name.ToLowerInvariant()</a></entity-actions>
+    <screen-region name="instructional" aria-label="Contextual instruction" />
     <screen-region name="summary" aria-label="Record summary" />
     <entity-tabs />
     <entity-view>

@@ -17,7 +17,7 @@ Define an explicit classification of ERP resources as configuration, master or t
 - `src/business-configuration/README.md` retains domain ownership of setup; `DERP.Configuration` is technical settings storage, not a universal ERP catalog.
 - Existing FunctionalDesign provides reviewed configuration application; DataLoader provides strict JSON setup loading. Prefer extending/reusing these boundaries over parallel mutation engines.
 - `src/hosts/DERP.Web/Api/DerpApiEndpoints.cs` exposes `/api/schema`, currently a manually curated list of API groups plus envelope conventions, not a resource catalog. Preserve that existing contract.
-- Many masters have Razor/CLI maintenance but no general HTTP CRUD. Discovery must advertise real surfaces rather than invent `/api/customers` or mark Parquet/YAML supported.
+- Many masters have Razor/CLI maintenance but no general HTTP CRUD. Discovery must advertise real surfaces rather than invent `/api/mdm/customers` or mark Parquet/YAML supported.
 - DataLoader is trusted database administration, not a public upload API. Its existing format is version-1 JSON data directories, with preview/run, exact public-key matching, no implicit deletion and module validation. Surface those limitations in metadata.
 - DataLoader covers both setup/configuration and masters, confirming that import method must be independent of classification.
 - `Pages/Setup/Api.cshtml.cs` already uses ASP.NET API Explorer to discover real endpoint methods/routes; reuse that for HTTP discovery rather than maintaining another route inventory.

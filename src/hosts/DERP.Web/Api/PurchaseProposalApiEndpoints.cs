@@ -6,7 +6,7 @@ public static class PurchaseProposalApiEndpoints
 {
     public static IEndpointRouteBuilder MapPurchaseProposalApi(this IEndpointRouteBuilder endpoints)
     {
-        var api = endpoints.MapGroup("/api/planning/proposals").WithTags("Purchase proposals");
+        var api = endpoints.MapGroup("/api/ims/planning/proposals").WithTags("Purchase proposals");
         api.AddEndpointFilter<OperationHttpFilter>();
         api.MapGet("/", async (Guid itemId, Guid warehouseId, bool? includeSuperseded, int? limit, int? offset,
             PurchaseProposalOperations proposals, CancellationToken ct) =>

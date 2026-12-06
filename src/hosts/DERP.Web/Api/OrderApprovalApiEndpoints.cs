@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using DERP.OrderToCash;
 using DERP.ProcureToPay;
 using DERP.Web.Processes;
@@ -15,13 +16,13 @@ public static class OrderApprovalApiEndpoints
     {
         var api = endpoints.MapGroup("/api").WithTags("Order approval");
         api.AddEndpointFilter<OperationHttpFilter>();
-        api.MapPost("/sales/orders/{orderId:guid}/submit", async (Guid orderId, SubmitRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/oms/sales/orders/{orderId:guid}/submit", async (Guid orderId, SubmitRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).SubmitOrder(r.CommandId, orderId, r.ExpectedVersion, ct)))).WithResource("sales.orders", "submit", "write");
-        api.MapPost("/purchasing/orders/{orderId:guid}/submit", async (Guid orderId, SubmitRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPost("/pms/purchasing/orders/{orderId:guid}/submit", async (Guid orderId, SubmitRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(false, ct)).SubmitPurchaseOrder(r.CommandId, orderId, r.ExpectedVersion, ct)))).WithResource("purchasing.orders", "submit", "write");
         foreach (var action in new[] { "approve", "return", "withdraw" })
         {
-            api.MapPost("/sales/orders/{orderId:guid}/" + action, async (Guid orderId, ReviewRequest r, WebProcesses p, CancellationToken ct) =>
+            api.MapPost("/oms/sales/orders/{orderId:guid}/" + action, async (Guid orderId, ReviewRequest r, WebBusinessOperations p, CancellationToken ct) =>
             {
                 var workflow = await p.Sales(false, ct);
                 var result = action switch
@@ -32,7 +33,7 @@ public static class OrderApprovalApiEndpoints
                 };
                 return Results.Ok(ApiDocument<object>.Create(result));
             }).WithResource("sales.orders", action, "write");
-            api.MapPost("/purchasing/orders/{orderId:guid}/" + action, async (Guid orderId, ReviewRequest r, WebProcesses p, CancellationToken ct) =>
+            api.MapPost("/pms/purchasing/orders/{orderId:guid}/" + action, async (Guid orderId, ReviewRequest r, WebBusinessOperations p, CancellationToken ct) =>
             {
                 var workflow = await p.Purchasing(false, ct);
                 var result = action switch
@@ -44,17 +45,17 @@ public static class OrderApprovalApiEndpoints
                 return Results.Ok(ApiDocument<object>.Create(result));
             }).WithResource("purchasing.orders", action, "write");
         }
-        api.MapGet("/sales/orders/{orderId:guid}/actions", async (Guid orderId, WebProcesses p, CancellationToken ct) =>
+        api.MapGet("/oms/sales/orders/{orderId:guid}/actions", async (Guid orderId, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).OrderActions(orderId, ct)))).WithProjection("sales.order-preview", "actions");
-        api.MapGet("/purchasing/orders/{orderId:guid}/actions", async (Guid orderId, WebProcesses p, CancellationToken ct) =>
+        api.MapGet("/pms/purchasing/orders/{orderId:guid}/actions", async (Guid orderId, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(false, ct)).OrderActions(orderId, ct)))).WithProjection("purchasing.order-preview", "actions");
-        api.MapGet("/sales/orders/{orderId:guid}/history", async (Guid orderId, WebProcesses p, CancellationToken ct) =>
+        api.MapGet("/oms/sales/orders/{orderId:guid}/history", async (Guid orderId, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).OrderHistory(orderId, ct)))).WithResource("sales.orders", "history", "read");
-        api.MapGet("/purchasing/orders/{orderId:guid}/history", async (Guid orderId, WebProcesses p, CancellationToken ct) =>
+        api.MapGet("/pms/purchasing/orders/{orderId:guid}/history", async (Guid orderId, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(false, ct)).OrderHistory(orderId, ct)))).WithResource("purchasing.orders", "history", "read");
-        api.MapPut("/sales/orders/{orderId:guid}/draft", async (Guid orderId, SalesDraftRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPut("/oms/sales/orders/{orderId:guid}/draft", async (Guid orderId, SalesDraftRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).SaveOrderDraft(r.CommandId, orderId, r.ExpectedVersion, r.Date, r.CustomerReference, r.Lines, ct)))).WithResource("sales.orders", "save-draft", "write", ["inventory.items"]);
-        api.MapPut("/purchasing/orders/{orderId:guid}/draft", async (Guid orderId, PurchaseDraftRequest r, WebProcesses p, CancellationToken ct) =>
+        api.MapPut("/pms/purchasing/orders/{orderId:guid}/draft", async (Guid orderId, PurchaseDraftRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(false, ct)).SavePurchaseOrderDraft(r.CommandId, orderId, r.ExpectedVersion, r.Date, r.Lines, ct)))).WithResource("purchasing.orders", "save-draft", "write", ["inventory.items"]);
         return endpoints;
     }

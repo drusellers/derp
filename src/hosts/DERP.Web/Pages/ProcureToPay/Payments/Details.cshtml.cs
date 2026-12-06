@@ -1,9 +1,10 @@
+using DERP.Web.Operations;
 using DERP.Payables;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Payments;
-public sealed class DetailsModel(PayablesDbContext db, WebProcesses processes, TimeProvider clock,
+public sealed class DetailsModel(PayablesDbContext db, WebBusinessOperations processes, TimeProvider clock,
     DERP.Abstractions.IOperationAuthorizer authorizer) : WritePageModel
 {
     public Payment Document { get; private set; } = null!;

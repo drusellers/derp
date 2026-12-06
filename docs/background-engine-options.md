@@ -122,7 +122,7 @@ Prototype the same small `ReplanDemand` handler with (a) a narrow PG work table 
 
 ## References
 
-- Existing architecture: `docs/decision-graphs.md`, `src/processes/DERP.OrderToCash/README.md`, `src/subsystems/oms/DERP.Sales/README.md`, `src/subsystems/pms/DERP.Purchasing/README.md`, `src/subsystems/wms/DERP.Stock/README.md`.
+- Existing architecture: `docs/decision-graphs.md`, `src/operations/DERP.SalesOperations/README.md`, `src/subsystems/oms/DERP.Sales/README.md`, `src/subsystems/pms/DERP.Purchasing/README.md`, `src/subsystems/wms/DERP.Stock/README.md`.
 - [PostgreSQL NOTIFY semantics](https://www.postgresql.org/docs/current/sql-notify.html)
 - [PostgreSQL SELECT locking / SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html)
 - [Wolverine PostgreSQL integration](https://wolverinefx.net/guide/durability/postgresql)

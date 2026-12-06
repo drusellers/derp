@@ -51,8 +51,8 @@ Paths below are relative to the repo root; new filenames are proposed.
 **Owned persistence and process boundaries**
 - `src/subsystems/fms/DERP.Payables/Entities/Payment.cs`, `EntityFramework/PayablesDbContext.cs`.
 - `src/subsystems/fms/DERP.Receivables/Entities/Receipt.cs`, `EntityFramework/ReceivablesDbContext.cs`.
-- `src/processes/DERP.ProcureToPay/VendorSettlement.cs` and new `OrderFinanceWorkspace.cs`.
-- `src/processes/DERP.OrderToCash/{SalesAccounting,SalesProcess}.cs` and new `OrderFinanceWorkspace.cs`.
+- `src/operations/DERP.PurchasingOperations/VendorSettlement.cs` and new `OrderFinanceWorkspace.cs`.
+- `src/operations/DERP.SalesOperations/{SalesAccounting,SalesProcess}.cs` and new `OrderFinanceWorkspace.cs`.
 - `src/hosts/DERP.Migrations/Migrations/`: new Payables/Receivables origin migrations and their existing context snapshots.
 
 **Tests and documentation**
@@ -68,7 +68,7 @@ Paths below are relative to the repo root; new filenames are proposed.
 - Both `Pages/{ProcureToPay,OrderToCash}/Invoices/Details.cshtml.cs`: post, cancel-draft, apply, dates, remaining balances and review data.
 - `Pages/OrderToCash/Orders/Charges.cshtml.cs`: `SetOrderDelivery`, `CalculateOrderTax` and customer address loading.
 - `Pages/OperationOwnership.cs`, `Pages/Shared/_DecisionActionHeader.cshtml`, `_RoleBadge.cshtml`, `wwwroot/css/roles.css`: explicit AR/AP ownership and existing department colors. Do not relabel AR/AP as the manual-journal Accounting role.
-- `Processes/WebProcesses.cs`: existing sales/purchasing composition and posting setup recovery; inspect exact boundaries next.
+- `Processes/WebBusinessOperations.cs`: existing sales/purchasing composition and posting setup recovery; inspect exact boundaries next.
 
 ## Steps
 - [x] Add nullable immutable cash-origin metadata, additive migrations and compatible recording overloads; verify atomic persistence and replay matching.

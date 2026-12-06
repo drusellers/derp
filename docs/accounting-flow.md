@@ -12,7 +12,7 @@ These are DERP design choices informed by Great Plains, not a reproduction of GP
 | Receivables Management | DERP.Receivables | receivables | Invoices, receipts and applications; billing settings and credit memos remain planned |
 | General Ledger (GL) | DERP.GL | gl | Chart of accounts, journal entries and postings |
 
-Customers, the Inventory item master, basic Sales orders, the GL foundation and the first Receivables accounting loop are implemented. `DERP.OrderToCash` coordinates order invoicing, invoice/receipt posting, partial applications and as-of reconciliation; see [its usage and limits](../src/processes/DERP.OrderToCash/README.md). Schemas express ownership within one PostgreSQL database; they are not separate services or automatic security boundaries.
+Customers, the Inventory item master, basic Sales orders, the GL foundation and the first Receivables accounting loop are implemented. `DERP.OrderToCash` coordinates order invoicing, invoice/receipt posting, partial applications and as-of reconciliation; see [its usage and limits](../src/operations/DERP.SalesOperations/README.md). Schemas express ownership within one PostgreSQL database; they are not separate services or automatic security boundaries.
 
 The business flow is:
 
@@ -82,7 +82,7 @@ See [DERP.GL](../src/subsystems/fms/DERP.GL/README.md) for the implemented model
 
 ## Implemented first slice
 
-See [Receivables](../src/subsystems/fms/DERP.Receivables/README.md) and [Accounting](../src/processes/DERP.OrderToCash/README.md). The loop supports explicit sales tax and freight: order → draft invoice → posted invoice/journal → posted receipt/journal → partial/full application. Split invoicing retains order-line links; drafts also reserve billable quantities. Preparation snapshots customer/item names and agreed order prices. Round each line extension to two decimals, away from zero, then sum rounded lines.
+See [Receivables](../src/subsystems/fms/DERP.Receivables/README.md) and [Accounting](../src/operations/DERP.SalesOperations/README.md). The loop supports explicit sales tax and freight: order → draft invoice → posted invoice/journal → posted receipt/journal → partial/full application. Split invoicing retains order-line links; drafts also reserve billable quantities. Preparation snapshots customer/item names and agreed order prices. Round each line extension to two decimals, away from zero, then sum rounded lines.
 
 Next slices:
 

@@ -1,4 +1,4 @@
 using System.Runtime.CompilerServices;
-[assembly: InternalsVisibleTo("DERP.OrderToCash")]
-[assembly: InternalsVisibleTo("DERP.ProcureToPay")]
+[assembly: InternalsVisibleTo("DERP.SalesOperations")]
+[assembly: InternalsVisibleTo("DERP.PurchasingOperations")]
 [assembly: InternalsVisibleTo("DERP.WarehouseManagement")]

@@ -1,11 +1,8 @@
+using DERP.Processes;
+
 namespace DERP.Web.Pages;
 
-// Orientation metadata only: neither document progress nor permission to execute an action.
-public sealed record ProcessLane(string Id, string Label);
-public sealed record ProcessStage(string Id, string Label, string Lane, int Column, bool IsBranch = false);
-public sealed record ProcessEdge(string From, string To);
-public sealed record ProcessDefinition(string Id, string Label, IReadOnlyList<ProcessLane> Lanes,
-    IReadOnlyList<ProcessStage> Stages, IReadOnlyList<ProcessEdge> Edges);
+// Screen position only, deliberately distinct from learning step and evaluated business completion.
 public sealed record ProcessPosition(ProcessDefinition Definition, string CurrentStage)
 {
     public string CurrentLabel => Definition.Stages.Single(s => s.Id == CurrentStage).Label;
@@ -16,14 +13,16 @@ public static class ProcessMap
     public static ProcessDefinition OrderToCash { get; } = Define(false);
     public static ProcessDefinition ProcureToPay { get; } = Define(true);
     public static ProcessDefinition ExpenseBills { get; } = new("expense-bills", "Vendor expense bills",
-        [new("accounting", "Accounts payable")],
+        [new("accounting", "Accounts payable", "accounting")],
         [new("bill", "Enter bill", "accounting", 0), new("invoice", "Review and post", "accounting", 1),
          new("cash", "Record and post payment", "accounting", 2), new("apply", "Apply payment", "accounting", 3)],
-        [new("bill", "invoice"), new("invoice", "cash"), new("cash", "apply")]);
+        [new("bill", "invoice"), new("invoice", "cash"), new("cash", "apply")],
+        Description: "Learn expense coding, AP posting and vendor settlement without a purchase order.",
+        Objectives: ["Distinguish a bill from a payment and a payment application."]);
 
     private static ProcessDefinition Define(bool purchasing) => new(
         purchasing ? "procure-to-pay" : "order-to-cash", purchasing ? "Procure to Pay" : "Order to Cash",
-        [new("commercial", purchasing ? "Purchasing" : "Sales"), new("warehouse", "Warehouse"), new("accounting", "Accounting")],
+        [new("commercial", purchasing ? "Purchasing" : "Sales", purchasing ? "purchasing" : "sales"), new("warehouse", "Warehouse", "warehouse"), new("accounting", "Accounting", "accounting")],
         [new("order", purchasing ? "Purchase order" : "Order", "commercial", 0),
          new("schedule", "Schedule", "warehouse", 1),
          new("goods", purchasing ? "Receive goods" : "Ship", "warehouse", 2),
@@ -32,7 +31,10 @@ public static class ProcessMap
          new("apply", purchasing ? "Apply payment" : "Apply receipt", "accounting", 5),
          new("prepayment", "Assign prepayment", "accounting", 0, true)],
         [new("order", "schedule"), new("schedule", "goods"), new("goods", "invoice"),
-         new("invoice", "cash"), new("cash", "apply"), new("order", "prepayment")]);
+         new("invoice", "cash"), new("cash", "apply"), new("order", "prepayment")],
+        Description: purchasing ? "Follow purchasing commitments through receiving, accrual, vendor billing and settlement." : "Follow commercial commitments through fulfillment, billing, cash receipt and settlement.",
+        Objectives: ["Separate commercial commitments, physical movements and financial settlement.", "Understand departmental handoffs without changing permissions."],
+        OrientationNote: "A process map, not a completion checklist or approval. Roles show typical ownership, not permissions. Billing and fulfillment can overlap; prepayment can happen early. Assigning prepayment is not invoice settlement, and closing an order does not settle its invoices.");
 
     public static ProcessPosition? Resolve(string? page, object? model = null)
     {

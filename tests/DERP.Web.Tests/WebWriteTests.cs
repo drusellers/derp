@@ -6,6 +6,7 @@ using DERP.GL;
 using DERP.Migrations;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 
 namespace DERP.Web.Tests;
@@ -16,10 +17,12 @@ public sealed partial class WebWriteTests
     private string connectionString = null!;
     private DerpWebApiTests.DerpWebApplicationFactory factory = null!;
     private HttpClient client = null!;
+    private bool processHintsEnabled;
 
     [SetUp]
     public async Task SetUp()
     {
+        processHintsEnabled = true;
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("DERP_WEB_TEST_POSTGRES_CONNECTION_STRING")
             ?? ModuleContexts.DesignTimeConnection) { Database = "derp_web_writes_" + Guid.NewGuid().ToString("N") };
         connectionString = settings.ConnectionString;
@@ -39,6 +42,7 @@ public sealed partial class WebWriteTests
         {
             ["ConnectionStrings:Derp"] = connectionString,
             ["Test:PersistedWorkspaceNavigation"] = "true",
+            ["Processes:Enabled"] = "true",
             ["Sales:Accounts:Receivables"] = "1100", ["Sales:Accounts:Revenue"] = "4000", ["Sales:Accounts:Cash"] = "1000",
             ["Purchasing:Accounts:Inventory"] = "1200", ["Purchasing:Accounts:ReceivedNotInvoiced"] = "2100",
             ["Purchasing:Accounts:Payables"] = "2000", ["Purchasing:Accounts:Cash"] = "1000",
@@ -300,9 +304,16 @@ public sealed partial class WebWriteTests
         Assert.That(select.Contains(option), Is.EqualTo(available));
     }
 
-    [Test]
-    public async Task Browser_can_execute_purchase_to_pay_then_order_to_cash_with_source_journals()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Browser_can_execute_purchase_to_pay_then_order_to_cash_with_source_journals(bool guidedProcesses)
     {
+        processHintsEnabled = guidedProcesses;
+        await using var configuredFactory = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Processes:Enabled"] = guidedProcesses.ToString() })));
+        client.Dispose();
+        client = configuredFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.That((await client.GetAsync("/processes")).StatusCode, Is.EqualTo(guidedProcesses ? HttpStatusCode.OK : HttpStatusCode.NotFound));
         await Master("customers", "FLOW-C", "Flow customer");
         await Master("vendors", "FLOW-V", "Flow vendor");
         await Master("items", "FLOW-I", "Flow item");
@@ -317,7 +328,7 @@ public sealed partial class WebWriteTests
         await AssertLearningHint(purchase, "Review the draft, then submit", "Submit");
         await OrderAction(purchase, "Submit");
         await AssertLearningHint(purchase, "Fund the PREPAY order before receiving");
-        Assert.That(await Get(purchase), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));
+        if (guidedProcesses) Assert.That(await Get(purchase), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));
         var paymentForm = await Get("/procure-to-pay/payments/new?sourceOrderId=" + purchase.Split('/').Last());
         Assert.That(Hidden(paymentForm, "Input.PartnerNumber"), Is.EqualTo("FLOW-V"));
         Assert.That(decimal.Parse(Hidden(paymentForm, "Input.Amount"), System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(20m));
@@ -376,7 +387,7 @@ public sealed partial class WebWriteTests
         await AssertLearningHint(sale, "Set delivery addresses and freight");
         await OrderAction(sale, "Submit");
         await AssertLearningHint(sale, "Fund the PREPAY order before shipping");
-        Assert.That(await Get(sale), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));
+        if (guidedProcesses) Assert.That(await Get(sale), Does.Contain("finance=RecordCash").And.Contain("#order-workspace"));
         var receiptForm = await Get("/order-to-cash/receipts/new?sourceOrderId=" + sale.Split('/').Last());
         var customerSelect = Regex.Match(receiptForm, "<select[^>]*name=\"Input.PartnerNumber\"[^>]*>[\\s\\S]*?</select>").Value;
         Assert.That(customerSelect, Does.Contain("value=\"FLOW-C\""));
@@ -418,6 +429,12 @@ public sealed partial class WebWriteTests
         await AssertLearningHint(sale, "Order processing is complete");
         var salesHtml = await Get(sale);
         var purchaseHtml = await Get(purchase);
+        if (!guidedProcesses)
+        {
+            foreach (var html in new[] { salesHtml, purchaseHtml })
+                Assert.That(html, Does.Not.Contain("class=\"process-drawer\"").And.Not.Contain("class=\"workflow-hint\"")
+                    .And.Not.Contain("data-widget-key=\"processes.").And.Not.Contain("href=\"/processes\""));
+        }
         Assert.Multiple(() =>
         {
             Assert.That(salesHtml, Does.Contain("FullyInvoiced"));
@@ -536,7 +553,7 @@ public sealed partial class WebWriteTests
         await OrderAction(sale, "AddLine", new() { ["Input.ItemNumber"] = "PLAN-I", ["Input.Quantity"] = "8", ["Input.Price"] = "20" });
         await OrderAction(sale, "Submit");
         await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = "PLAN-L" });
-        var shortagePath = $"/api/planning/shortages?itemId={itemId}&warehouseId={warehouseId}&planningDate=2026-01-15";
+        var shortagePath = $"/api/ims/planning/shortages?itemId={itemId}&warehouseId={warehouseId}&planningDate=2026-01-15";
         using (var result = await client.GetFromJsonAsync<JsonDocument>(shortagePath))
             Assert.That(result!.RootElement.GetProperty("data").GetProperty("isComplete").GetBoolean(), Is.False);
         Assert.That(await Get("/planning/shortages?ItemNumber=PLAN-I&WarehouseCode=PLAN-L&PlanningDate=2026-01-15"),
@@ -545,7 +562,7 @@ public sealed partial class WebWriteTests
         await using var db = new DERP.Purchasing.PurchasingDbContext(ModuleContexts.Options<DERP.Purchasing.PurchasingDbContext>("purchasing", connectionString));
         var orderId = Guid.Parse(purchase.Split('/').Last());
         var lineId = await db.PurchaseOrderLines.Where(l => l.PurchaseOrderId == orderId).Select(l => l.Id).SingleAsync();
-        var schedulePath = $"/api/purchasing/orders/{orderId}/lines/{lineId}/schedule";
+        var schedulePath = $"/api/pms/purchasing/orders/{orderId}/lines/{lineId}/schedule";
         var request = new { commandId = Guid.NewGuid(), warehouseId, expectedDate = "2026-01-15" };
         // Unsafe requests require both the cookie and header token, even in local dev/test mode.
         using (var noToken = await client.PostAsJsonAsync(schedulePath, request))
@@ -578,7 +595,7 @@ public sealed partial class WebWriteTests
                 using var result = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
                 Assert.That(result.RootElement.GetProperty("evaluation").GetProperty("outcome").GetString(), Is.EqualTo("blocked"));
             }
-            using (var missingOrder = await client.PostAsJsonAsync($"/api/purchasing/orders/{Guid.NewGuid()}/lines/{lineId}/schedule/preview", request))
+            using (var missingOrder = await client.PostAsJsonAsync($"/api/pms/purchasing/orders/{Guid.NewGuid()}/lines/{lineId}/schedule/preview", request))
                 Assert.That(missingOrder.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             for (var i = 0; i < 2; i++)
             {
@@ -589,14 +606,14 @@ public sealed partial class WebWriteTests
             Assert.That(await Get(purchase), Does.Contain("Expected date").And.Contain("2026-01-15"));
             using (var changed = await client.PostAsJsonAsync(schedulePath, new { request.commandId, warehouseId, expectedDate = "2026-01-16" }))
                 Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-            using (var supplier = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = 5, unitPrice = 10, vendorItemNumber = "PLAN-SKU", isPreferred = false,
+            using (var supplier = await client.PutAsJsonAsync($"/api/pms/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = 5, unitPrice = 10, vendorItemNumber = "PLAN-SKU", isPreferred = false,
                 expectedVersion = await db.SupplierItems.AsNoTracking().Where(s => s.VendorId == vendorId && s.ItemId == itemId).Select(s => s.Version).SingleAsync() }))
                 Assert.That(supplier.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-            using (var invalid = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = -1 }))
+            using (var invalid = await client.PutAsJsonAsync($"/api/pms/purchasing/supplier-items/{vendorId}/{itemId}", new { leadTimeDays = -1 }))
                 Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-            using (var missing = await client.PutAsJsonAsync($"/api/purchasing/supplier-items/{vendorId}/{itemId}", new { }))
+            using (var missing = await client.PutAsJsonAsync($"/api/pms/purchasing/supplier-items/{vendorId}/{itemId}", new { }))
                 Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), await missing.Content.ReadAsStringAsync());
-            using (var links = await client.GetFromJsonAsync<JsonDocument>($"/api/purchasing/supplier-items?itemId={itemId}"))
+            using (var links = await client.GetFromJsonAsync<JsonDocument>($"/api/pms/purchasing/supplier-items?itemId={itemId}"))
                 Assert.That(links!.RootElement.GetProperty("data")[0].GetProperty("leadTimeDays").GetInt32(), Is.EqualTo(5));
             using (var complete = await client.GetFromJsonAsync<JsonDocument>(shortagePath))
             {
@@ -607,9 +624,9 @@ public sealed partial class WebWriteTests
             var planningHtml = await Get("/planning/shortages?ItemNumber=PLAN-I&WarehouseCode=PLAN-L&PlanningDate=2026-01-15");
             Assert.That(planningHtml, Does.Contain("EXPEDITE required"));
             Assert.That(planningHtml, Does.Contain("PurchaseOrderLine"));
-            using (var missing = await client.GetAsync($"/api/planning/shortages?itemId={Guid.NewGuid()}&warehouseId={warehouseId}&planningDate=2026-01-15"))
+            using (var missing = await client.GetAsync($"/api/ims/planning/shortages?itemId={Guid.NewGuid()}&warehouseId={warehouseId}&planningDate=2026-01-15"))
                 Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-            using (var invalid = await client.GetAsync($"/api/purchasing/supplier-items?itemId={itemId}&limit=0"))
+            using (var invalid = await client.GetAsync($"/api/pms/purchasing/supplier-items?itemId={itemId}&limit=0"))
                 Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         }
         finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }

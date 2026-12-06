@@ -420,11 +420,23 @@ A coherent area of ERP responsibility that can contain several modules with dist
 
 ## Module
 
-An independently named assembly that owns a specific set of responsibilities. Subsystem membership describes where it belongs, not what it is authorized to do. A supporting module such as OrderToCash can coordinate multiple subsystems without belonging to one operational subsystem.
+An independently named assembly that owns a specific set of responsibilities. Subsystem membership describes where it belongs, not what it is authorized to do. A supporting module such as SalesOperations can coordinate multiple subsystems without belonging to one operational subsystem.
 
 ## Capability
 
 A business ability, such as Picking, implemented through one or more module operations. Capability is domain vocabulary here, not an automatically configured feature flag or a new project.
+
+## Guided process
+
+Optional learning guidance across business activities, documents and departments. It evaluates real business facts and may recommend a path, but does not own business status, posting rules or transaction boundaries. Standard ERP execution remains available without it. See [guided processes](guided-processes.md).
+
+## Instructional region
+
+An optional screen area for independently configured educational contributions. Empty or disabled instruction consumes no screen space; required validation, warnings and business controls belong in the normal ERP interface.
+
+## Learning session
+
+An optional journey or navigation bookmark, not an authoritative business document status or operation receipt. Persistent learning sessions are not implemented yet.
 
 ## Operation
 

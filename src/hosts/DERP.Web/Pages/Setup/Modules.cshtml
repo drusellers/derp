@@ -1,40 +1,11 @@
 @page "/documentation/modules"
 @model DERP.Web.Pages.Setup.ModulesModel
 @{ ViewData["Title"] = "Modules"; var groups = ModuleCatalog.DirectoryGroups(Model.Modules); }
-<link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
-<h1>Modules</h1>
-<p class="modules-intro">Explore the projects that make up DERP and how they depend on each other.</p>
-<details class="modules-about">
-    <summary>About this catalog</summary>
-    <p>Generated at build time from evaluated MSBuild ProjectReference entries and each project's Description. Includes modules not referenced by the web host. Subsystem membership comes from the code-owned source catalog; processes, business configuration, integrations, platform and hosts remain separate groups. Membership is descriptive, not authorization, feature configuration or navigation policy. This is a code dependency map—not a database relationship or business-process flow. External packages and transitive-only dependencies are omitted.</p>
-</details>
-<form method="get">
-    <label><input type="checkbox" name="includeHosts" value="true" checked="@Model.IncludeHosts" /> Include Web, CLI and Migrations hosts</label>
-    <button type="submit">Update catalog</button>
-</form>
-<nav class="modules-tabs" aria-label="Module views" data-modules-tabs>
-    <a id="modules-graph-tab" href="#modules-graph">Graph</a>
-    <a id="modules-list-tab" href="#modules-list">Modules</a>
-</nav>
-<section id="modules-graph" aria-labelledby="modules-graph-tab">
-<p id="modules-status" role="status">The diagram requires JavaScript. Descriptions and direct dependencies are available in the Modules directory.</p>
-<div id="modules-controls" hidden>
-    <button type="button" data-modules-zoom="out" aria-label="Zoom out">−</button>
-    <button type="button" data-modules-zoom="in" aria-label="Zoom in">+</button>
-    <button type="button" data-modules-zoom="fit">Fit diagram</button>
-</div>
-<div id="modules-viewport" class="modules-viewport" role="region" aria-label="Module dependency graph" tabindex="0" hidden>
-    <div id="modules-diagram"></div>
-</div>
-<details>
-    <summary>Mermaid source</summary>
-    <pre id="modules-source">@Model.Mermaid</pre>
-</details>
-</section>
-<section id="modules-list" aria-labelledby="modules-list-tab">
+<partial name="_ModuleCatalogHeader" model="new ModuleCatalog.ViewOptions(Model.IncludeHosts, false)" />
+<section id="modules-list" aria-labelledby="modules-list-heading">
 <header class="module-directory-header">
-    <h2>Module directory</h2>
-    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules.</p>
+    <h2 id="modules-list-heading">Module directory</h2>
+    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL.</p>
     <div id="modules-directory-controls" hidden>
         <button type="button" data-module-groups="expand">Expand all groups</button>
         <button type="button" data-module-groups="collapse">Collapse all groups</button>
@@ -78,6 +49,23 @@
                     }
                 }
                 </p>
+                <div class="module-screens">
+                    <h5>Contributed screens</h5>
+                    @{ var screens = Model.Screens(module.Name).ToArray(); }
+                    @if (screens.Length == 0)
+                    {
+                        <p>No registered screen entry points available.</p>
+                    }
+                    else
+                    {
+                        <ul>
+                        @foreach (var screen in screens)
+                        {
+                            <li><a href="@screen.Url">@screen.Destination.Label</a></li>
+                        }
+                        </ul>
+                    }
+                </div>
                 </div>
             </article>
         }

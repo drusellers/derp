@@ -43,11 +43,11 @@ Resource descriptions are discoverable at `GET /api/schema`, with entry links at
 
 | Method | Path | Inputs |
 | --- | --- | --- |
-| GET | `/api/planning/shortages` | Required query: `itemId`, `warehouseId`, `planningDate` |
-| GET | `/api/purchasing/supplier-items` | Required `itemId`; optional `limit` (default 100), `offset` (default 0) |
-| PUT | `/api/purchasing/supplier-items/{vendorId}/{itemId}` | JSON: `{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}` |
-| POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule/preview` | JSON: `{"warehouseId":"UUID","expectedDate":"2026-10-23"}` |
-| POST | `/api/purchasing/orders/{orderId}/lines/{lineId}/schedule` | Same JSON plus required `commandId` UUID |
+| GET | `/api/ims/planning/shortages` | Required query: `itemId`, `warehouseId`, `planningDate` |
+| GET | `/api/pms/purchasing/supplier-items` | Required `itemId`; optional `limit` (default 100), `offset` (default 0) |
+| PUT | `/api/pms/purchasing/supplier-items/{vendorId}/{itemId}` | JSON: `{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}` |
+| POST | `/api/pms/purchasing/orders/{orderId}/lines/{lineId}/schedule/preview` | JSON: `{"warehouseId":"UUID","expectedDate":"2026-10-23"}` |
+| POST | `/api/pms/purchasing/orders/{orderId}/lines/{lineId}/schedule` | Same JSON plus required `commandId` UUID |
 
 HTTP uses UUIDs, not editable public numbers. Dates use `yyyy-MM-dd`.
 Previews return the versioned `OperationPreview`; a blocked/denied preview is a successful advisory
@@ -72,7 +72,7 @@ fetch `GET /api/antiforgery`, retain the cookie and send `data.requestToken` in 
 base=http://localhost:5000 # substitute the host's actual listening URL
 token=$(curl -fsS -c /tmp/derp-cookies "$base/api/antiforgery" | jq -r '.data.requestToken')
 curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: application/json' \
-  -X PUT "$base/api/purchasing/supplier-items/VENDOR_UUID/ITEM_UUID" -d '{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}'
+  -X PUT "$base/api/pms/purchasing/supplier-items/VENDOR_UUID/ITEM_UUID" -d '{"leadTimeDays":3,"unitPrice":5,"vendorItemNumber":"SUP-WIDGET","isPreferred":false,"expectedVersion":"00000000-0000-0000-0000-000000000000"}'
 ```
 
 ## Web UI
@@ -91,7 +91,7 @@ Keep the command ID on validation/ambiguous-response retry; preview is not a gua
 
 ## Multi-scope inventory and proposal refresh
 
-`GET /api/planning/inventory` requires `planningDate`; optional `itemId`, `warehouseId`, `exceptionsOnly=false`, `showAll=false`, `limit=50` (1–100), `offset=0` and `unassignedOffset=0` (0–10000). Results include exact pair and unassigned counts; off-page contributing facts are authorized before anything returns. Denial fails the inquiry, not just a row. Responses are read-only REPEATABLE READ snapshots with one evaluation time. Opening detail later evaluates fresh facts.
+`GET /api/ims/planning/inventory` requires `planningDate`; optional `itemId`, `warehouseId`, `exceptionsOnly=false`, `showAll=false`, `limit=50` (1–100), `offset=0` and `unassignedOffset=0` (0–10000). Results include exact pair and unassigned counts; off-page contributing facts are authorized before anything returns. Denial fails the inquiry, not just a row. Responses are read-only REPEATABLE READ snapshots with one evaluation time. Opening detail later evaluates fresh facts.
 
 Physical shortage nets real on-hand and eligible dated accepted supply. **Buying need** additionally nets current linked draft PO intent; that intent is not physical stock or accepted incoming. Supply/demand column totals are descriptive: late supply can leave a shortage even when total incoming exceeds demand. No cross-item/unit totals or cross-warehouse pooling.
 
@@ -106,7 +106,7 @@ planning proposals preview-refresh-bulk --file refresh-manifest.json --json
 planning proposals refresh-bulk --file refresh-manifest.json --actor buyer --json
 ```
 
-Bulk manifest is a JSON array of 1–100 distinct `ProposalRefresh` objects (`commandId`, `itemId`, `warehouseId`, `planningDate`). UUIDs must be nonempty; each child has its own command UUID. Preview uses `POST /api/planning/proposals/refresh/bulk/preview`; execute uses `POST /api/planning/proposals/refresh/bulk`. Both require antiforgery.
+Bulk manifest is a JSON array of 1–100 distinct `ProposalRefresh` objects (`commandId`, `itemId`, `warehouseId`, `planningDate`). UUIDs must be nonempty; each child has its own command UUID. Preview uses `POST /api/ims/planning/proposals/refresh/bulk/preview`; execute uses `POST /api/ims/planning/proposals/refresh/bulk`. Both require antiforgery.
 
 Browser selection is current-page only and previews before confirmation. Refresh replaces recommendations for each **entire scope**, including obsolete recommendations when current buying need is zero. It creates no POs. Each child is independently authorized/atomic/idempotent: valid scopes commit while blocked/denied/conflicting/missing scopes report their own outcomes. Replay the exact manifest/actor after ambiguous responses; intentional new refreshes need new child IDs. No batch receipt table is added.
 

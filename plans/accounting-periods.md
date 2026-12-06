@@ -45,7 +45,7 @@
 - `src/subsystems/fms/DERP.GL/GlJournalOperations.cs`: manual journal boundary and posting preview.
 - `src/subsystems/fms/DERP.GL/EntityFramework/GlDbContext.cs`: shared save-time posting protections used by process-owned journals too.
 
-- `src/processes/DERP.ProcureToPay/PurchasingAccounting.cs` and `PurchasingSession.cs`: shared process transactions, existing account locks and bounded whole-command retries. Sales uses the same shared-transaction principle; avoid duplicating period checks across coordinators.
+- `src/operations/DERP.PurchasingOperations/PurchasingAccounting.cs` and `PurchasingSession.cs`: shared process transactions, existing account locks and bounded whole-command retries. Sales uses the same shared-transaction principle; avoid duplicating period checks across coordinators.
 - `src/platform/DERP.Abstractions/BusinessOperations.cs`: authorization, decision graphs and operation previews.
 - `src/hosts/DERP.Web/Pages/WritePageModel.cs`: antiforgery-backed forms, stale-version responses and domain failure feedback.
 - `src/hosts/DERP.CLI/CliApp.cs`: trusted-local-host connection/actor handling and JSON output.

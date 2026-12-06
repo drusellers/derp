@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Sales;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Warehouse.Outbound;
 
-public sealed class DetailsModel(WebProcesses processes, SalesDbContext sales, WarehouseDbContext warehouses,
+public sealed class DetailsModel(WebBusinessOperations processes, SalesDbContext sales, WarehouseDbContext warehouses,
     IOperationAuthorizer authorizer, TimeProvider clock) : WritePageModel
 {
     public WarehouseExecutionDetail Detail { get; private set; } = null!;

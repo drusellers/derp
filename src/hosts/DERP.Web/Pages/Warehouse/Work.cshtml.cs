@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using DERP.Abstractions;
 using DERP.Sales;
 using DERP.Warehouse;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Warehouse;
 
-public sealed class WorkModel(WarehouseDbContext warehouses, SalesDbContext sales, WebProcesses processes,
+public sealed class WorkModel(WarehouseDbContext warehouses, SalesDbContext sales, WebBusinessOperations processes,
     IOperationAuthorizer authorizer) : WritePageModel
 {
     [BindProperty(SupportsGet = true)] public Guid? WarehouseId { get; set; }

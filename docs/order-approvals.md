@@ -56,8 +56,8 @@ Successful exact retries return the original receipt, but are still authorized.
 
 ## API and CLI
 
-Antiforgery-protected JSON commands live under /api/sales/orders/{id} and
-/api/purchasing/orders/{id}:
+Antiforgery-protected JSON commands live under /api/oms/sales/orders/{id} and
+/api/pms/purchasing/orders/{id}:
 
 - POST /submit: commandId, expectedVersion.
 - POST /approve, /return, /withdraw: commandId, expectedVersion, submissionId; return also requires reason.

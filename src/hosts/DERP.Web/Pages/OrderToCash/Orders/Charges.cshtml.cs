@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using DERP.Customers;
 using DERP.OrderToCash;
 using DERP.Web.Processes;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DERP.Web.Pages.OrderToCash.Orders;
 
-public sealed class ChargesModel(WebProcesses processes, CustomerAddressOperations addresses, OrderFreightForms freightForms) : WritePageModel
+public sealed class ChargesModel(WebBusinessOperations processes, CustomerAddressOperations addresses, OrderFreightForms freightForms) : WritePageModel
 {
     public OrderDeliveryInput Delivery { get; set; } = new();
     [BindProperty] public string? FreightMode { get; set; } = "simulated";

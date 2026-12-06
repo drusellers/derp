@@ -23,7 +23,7 @@ public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordI
     public string RecordNumber { get; private set; } = "";
     public string EditorTitle => Screen.EditorTitle;
     public Dictionary<string, string> EditorValues => Screen.EditorValues(Guid.Parse(RouteData.Values["id"]!.ToString()!));
-    public IEnumerable<string> Regions(string key) => Definition(key)?.SupportedRegions.Where(r => r is "main" or "aside" or "summary").OrderBy(r => r).ToArray() ?? [];
+    public IEnumerable<string> Regions(string key) => Definition(key)?.SupportedRegions.Where(r => r is "main" or "aside" or "summary" or "instructional").OrderBy(r => r).ToArray() ?? [];
     public string RoleKey { get; private set; } = "";
     public string RoleName => ErpRoles.Get(RoleKey).Name;
     public IReadOnlyList<WidgetDefinition> Widgets { get; private set; } = [];
@@ -31,7 +31,8 @@ public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordI
     public WidgetDefinition? Definition(string? key) => key is not null && registry.TryGet(key, out var definition) ? definition : null;
     public bool Enabled(WidgetDefinition definition) => definition.RequiredFeature is not { } feature || features.IsEnabled(feature);
     public static bool Editable(WidgetDefinition definition) => definition.ConfigurationType == typeof(EmptyWidgetConfiguration)
-        || definition.ConfigurationType == typeof(CustomerDetailsConfiguration) || definition.ConfigurationType == typeof(CustomerTermsConfiguration);
+        || definition.ConfigurationType == typeof(CustomerDetailsConfiguration) || definition.ConfigurationType == typeof(CustomerTermsConfiguration)
+        || definition.ConfigurationType == typeof(InstructionalConfiguration);
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
     {
@@ -67,7 +68,8 @@ public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordI
         {
             var widget = Widgets.FirstOrDefault(w => w.Key == NewWidgetKey && Enabled(w) && Editable(w));
             if (widget is null || Input.Rows.Count >= 128) return BadRequest();
-            Input.Rows.Add(new() { Id = Guid.NewGuid(), WidgetKey = widget.Key, ConfigurationVersion = widget.ConfigurationVersion });
+            Input.Rows.Add(new() { Id = Guid.NewGuid(), WidgetKey = widget.Key, ConfigurationVersion = widget.ConfigurationVersion,
+                RegionKey = widget.SupportedRegions.Contains("main") ? "main" : Regions(widget.Key).First() });
         }
         else
         {
@@ -108,7 +110,8 @@ public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordI
         RecordName = identity.Name;
         RecordNumber = identity.Number;
         RoleKey = WorkspaceRole.Resolve(Request).Id;
-        Widgets = registry.ForContext(Screen.ContextType, "main");
+        Widgets = registry.Regions(Screen.Key).SelectMany(region => registry.ForContext(Screen.ContextType, region))
+            .DistinctBy(widget => widget.Key).OrderBy(widget => widget.DisplayName, StringComparer.Ordinal).ToArray();
         if (Input.Rows is null || Input.Rows.Count > 128 || Input.Rows.Any(r => r is null)) return BadRequest();
         return null;
     }
@@ -130,6 +133,7 @@ public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordI
             var config = definition.ReadConfiguration(p.Configuration, p.ConfigurationVersion);
             if (config is CustomerDetailsConfiguration details) row.ShowContactDetails = details.ShowContactDetails;
             if (config is CustomerTermsConfiguration terms) row.ShowCreditLimit = terms.ShowCreditLimit;
+            if (config is InstructionalConfiguration instruction) row.ShowObjectives = instruction.ShowObjectives;
             row.ConfigurationValid = true;
         }
         catch (ArgumentException) { }
@@ -143,7 +147,9 @@ public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordI
         var config = definition.ConfigurationType == typeof(CustomerDetailsConfiguration)
             ? JsonSerializer.SerializeToElement(new { showContactDetails = row.ShowContactDetails })
             : definition.ConfigurationType == typeof(CustomerTermsConfiguration)
-                ? JsonSerializer.SerializeToElement(new { showCreditLimit = row.ShowCreditLimit }) : JsonSerializer.SerializeToElement(new { });
+                ? JsonSerializer.SerializeToElement(new { showCreditLimit = row.ShowCreditLimit })
+                : definition.ConfigurationType == typeof(InstructionalConfiguration)
+                    ? JsonSerializer.SerializeToElement(new { showObjectives = row.ShowObjectives }) : JsonSerializer.SerializeToElement(new { });
         return new(row.Id, row.WidgetKey, row.RegionKey, index * 100, config, row.ConfigurationVersion, row.IsVisible,
             row.ColumnStart, row.ColumnSpan, row.RowStart, row.RowSpan);
     }
@@ -171,4 +177,5 @@ public sealed class LayoutRow
     [Range(1, 1000)] public int RowSpan { get; set; } = 1;
     public bool ShowContactDetails { get; set; } = true;
     public bool ShowCreditLimit { get; set; } = true;
+    public bool ShowObjectives { get; set; } = true;
 }

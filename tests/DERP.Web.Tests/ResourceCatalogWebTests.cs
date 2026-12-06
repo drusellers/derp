@@ -70,7 +70,7 @@ public sealed class ResourceCatalogWebTests
             Assert.That(resources["payment-terms.definitions"].GetProperty("dataClass").GetString(), Is.EqualTo("configuration"));
             Assert.That(resources["functional-design.evidence"].GetProperty("dataClass").GetString(), Is.EqualTo("transaction"));
             Assert.That(resources.Values.SelectMany(r => r.GetProperty("surfaces").EnumerateArray())
-                .Any(s => s.GetProperty("invocation").GetString() == "/api/customers"), Is.False);
+                .Any(s => s.GetProperty("invocation").GetString() == "/api/mdm/customers"), Is.False);
             Assert.That(json, Does.Not.Contain(secret).And.Not.Contain("Host=127.0.0.1").And.Not.Contain("storageOwners").And.Not.Contain("storageExclusions"));
             Assert.That(formats, Does.Not.Contain("yaml").And.Not.Contain("parquet"));
         });
@@ -142,7 +142,7 @@ public sealed class ResourceCatalogWebTests
         }
         using var schema = JsonDocument.Parse(await client.GetStringAsync("/api/schema"));
         Assert.That(schema.RootElement.GetProperty("data").GetProperty("resources").EnumerateArray()
-            .Single(r => r.GetProperty("name").GetString() == "supplier-items").GetProperty("path").GetString(), Is.EqualTo("/api/purchasing/supplier-items"));
+            .Single(r => r.GetProperty("name").GetString() == "supplier-items").GetProperty("path").GetString(), Is.EqualTo("/api/pms/purchasing/supplier-items"));
     }
 
     [Test]

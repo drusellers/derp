@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Purchasing;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.Purchasing.Orders;
 
 public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partners,
-    InventoryDbContext inventory, WebProcesses processes, IOperationAuthorizer authorizer) : WritePageModel
+    InventoryDbContext inventory, WebBusinessOperations processes, IOperationAuthorizer authorizer) : WritePageModel
 {
     public OrderDocument Document { get; private set; } = null!;
     [BindProperty] public OrderReviewInput Input { get; set; } = new();

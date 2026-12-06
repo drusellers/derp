@@ -87,7 +87,7 @@ Browser writes retain antiforgery. Codes, dates and amounts disable saved-profil
 
 ## API
 
-All paths below are under `/api/planning/proposals`. Successful responses use `data/meta/links`.
+All paths below are under `/api/ims/planning/proposals`. Successful responses use `data/meta/links`.
 UUIDs identify domain resources; editable public keys are for UI/CLI lookup only.
 
 | Method | Path | Inputs |
@@ -136,7 +136,7 @@ base=http://localhost:5263
 # Use an appropriately private cookie-file warehouse for your environment.
 token=$(curl -fsS -c /tmp/derp-cookies "$base/api/antiforgery" | jq -r '.data.requestToken')
 curl -fsS -b /tmp/derp-cookies -H "X-CSRF-TOKEN: $token" -H 'Content-Type: application/json' \
-  -d @refresh.json "$base/api/planning/proposals/refresh"
+  -d @refresh.json "$base/api/ims/planning/proposals/refresh"
 ```
 
 Blocked/denied previews return 200 with their decision outcome; previews reserve nothing.

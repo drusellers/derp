@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DERP.Processes;
 using DERP.Web.Pages;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 
 namespace DERP.Web.Tests;
 
@@ -91,11 +93,13 @@ public sealed class ProcessDrawerTests
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task Shared_drawer_is_closed_read_only_and_has_one_current_stage(bool purchasing)
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task Shared_drawer_is_closed_read_only_and_has_one_current_stage(bool purchasing, bool enabled)
     {
-        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?> { ["Processes:Enabled"] = enabled.ToString() });
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
         var action = new ActionContext(new DefaultHttpContext { RequestServices = services }, new RouteData(), new ActionDescriptor());
@@ -109,6 +113,7 @@ public sealed class ProcessDrawerTests
         await view.View!.RenderAsync(new ViewContext(action, view.View, data,
             new TempDataDictionary(action.HttpContext, services.GetRequiredService<ITempDataProvider>()), writer, new HtmlHelperOptions()));
         var html = writer.ToString();
+        if (!enabled) { Assert.That(html.Trim(), Is.Empty); return; }
         Assert.That(html, Does.Contain("<details class=\"process-drawer\">").And.Contain("You are here: Assign prepayment"));
         Assert.That(Regex.Matches(html, "aria-current=\"step\"").Count, Is.EqualTo(1));
         Assert.That(Regex.Matches(html, "class=\"process-map__lane\"").Count, Is.EqualTo(3));
@@ -132,6 +137,10 @@ public sealed partial class WebWriteTests
     [TestCase(true)]
     public async Task Process_drawer_tracks_screens_selected_actions_and_failed_posts(bool purchasing)
     {
+        await using var guidedFactory = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Processes:Enabled"] = "true" })));
+        client.Dispose();
+        client = guidedFactory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var root = purchasing ? "/procure-to-pay" : "/order-to-cash";
         var partner = "MAP-" + Guid.NewGuid().ToString("N")[..8];
         await Master(purchasing ? "vendors" : "customers", partner, "Process map partner");

@@ -1,6 +1,10 @@
 @model DERP.Web.Pages.ProcessPosition
+@inject DERP.Processes.ProcessPresentation ProcessPresentation
+@if (ProcessPresentation.Visible)
+{
 <details class="process-drawer">
     <summary>@Model.Definition.Label · You are here: @Model.CurrentLabel</summary>
     <partial name="_ProcessDiagram" model="Model" />
-    <p class="process-drawer__note">A process map, not a completion checklist or approval. Roles show typical ownership, not permissions. Billing and fulfillment can overlap; prepayment can happen early. Assigning prepayment is not invoice settlement, and closing an order does not settle its invoices.</p>
+    <p class="process-drawer__note">@Model.Definition.OrientationNote</p>
 </details>
+}

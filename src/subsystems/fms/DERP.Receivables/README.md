@@ -30,7 +30,7 @@ The posted invoice **is** the receivable; there is no additional receivable reco
 - Application: no additional journal.
 - Net customer balance: open invoice amounts minus unapplied posted receipts.
 
-The [Accounting workflow](../../../processes/DERP.OrderToCash/README.md) is the supported cross-module posting/preparation boundary. It creates each posted document and posted journal atomically. Do not expose entity Post methods or unrestricted EF CRUD as a posting API.
+The [Accounting workflow](../../../operations/DERP.SalesOperations/README.md) is the supported cross-module posting/preparation boundary. It creates each posted document and posted journal atomically. Do not expose entity Post methods or unrestricted EF CRUD as a posting API.
 
 ## Precision and persistence guards
 

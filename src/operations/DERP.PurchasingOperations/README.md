@@ -1,4 +1,6 @@
-# DERP.ProcureToPay
+# DERP.PurchasingOperations
+
+Business execution, independent of optional guided processes. Public types retain the `DERP.ProcureToPay` namespace for source compatibility; project/assembly references now use the name above. Transaction semantics, command/decision identities, schemas and retained evidence are unchanged. See [guided process boundaries](../../../docs/guided-processes.md).
 
 > Order approvals: new submissions now wait in PendingApproval for an explicit review decision.
 > Focused document/editor/approval pages supplement the retained single-page process workspaces.

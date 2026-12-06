@@ -8,8 +8,8 @@ public sealed class NavigationCatalogTests
     public void Catalog_covers_the_previous_sidebar_and_starters_use_only_known_destinations()
     {
         var catalog = new NavigationCatalog();
-        // Previous sidebar: 49 links, plus All pages, Settings and workspace management.
-        Assert.That(catalog.All.Count, Is.EqualTo(53));
+        // Includes fixed Settings/Documentation footer destinations and the operational workspaces.
+        Assert.That(catalog.All.Count, Is.EqualTo(55));
         var previousPages = new[]
         {
             "/Index",
@@ -57,13 +57,14 @@ public sealed class NavigationCatalogTests
             "/Llm/Index",
             "/Configuration/Index",
             "/ScreenManagement/Index",
+            "/Setup/Documentation",
             "/Setup/Modules",
             "/Setup/Erd",
             "/Setup/Api",
             "/Setup/DecisionGraphs",
             "/Setup/Roles"
         };
-        Assert.That(catalog.All.Where(d => d.Id is not ("all-pages" or "settings" or "workspaces"))
+        Assert.That(catalog.All.Where(d => d.Id is not ("all-pages" or "settings" or "workspaces" or "processes"))
             .Select(d => ((PageTarget)d.Target).Page), Is.EquivalentTo(previousPages));
         Assert.That(catalog.All.Select(d => d.Id).Distinct().Count(), Is.EqualTo(catalog.All.Count));
         Assert.That(catalog.Starters, Has.Count.EqualTo(5));

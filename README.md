@@ -20,6 +20,8 @@ This is not intended to become a production ERP. It is a learning project for ex
 
 ## Source Organization
 
+Optional [guided process foundations](docs/guided-processes.md) are separate from business execution in `src/operations`; `Processes:Enabled` defaults false. Standard ERP screens, APIs, CLI and integrations remain independent of learning sessions.
+
 Browse the [ERP source map](src/README.md): OMS, WMS, FMS, PMS, IMS and MDM under `src/subsystems`, cross-module workflows under `src/processes`, plus business configuration, integrations, platform and hosts. `/documentation/modules` exposes code-owned subsystem membership and actual direct dependencies; no namespace, schema or transaction boundary changes are implied. The [business setup guide](src/business-configuration/README.md) distinguishes domain-owned setup from technical application configuration.
 
 ## Test Companies
@@ -129,7 +131,7 @@ Quantity-only SO shipments, explicit SO/PO line logistics schedules, supplier-it
 
 ## Sales
 
-`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/subsystems/oms/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; quantity-only shipments and mutable logistics schedules are implemented. See the [decision-graph design guide](docs/decision-graphs.md) and [reusable workflow implementation/review prompt](docs/prompts/decision-graph-pattern.md). [DERP.OrderToCash](src/processes/DERP.OrderToCash/README.md) now prepares invoices and coordinates Receivables/GL posting.
+`DERP.Sales` owns `sales.sales_orders` and `sales.sales_order_lines`: customer/item UUID foreign keys, generated order numbers, order date, quantities and agreed price snapshots. See [DERP.Sales](src/subsystems/oms/DERP.Sales/README.md). Orders now have explicit submit/revise/cancel/close verbs, versioned decision traces, previews and lineage; quantity-only shipments and mutable logistics schedules are implemented. See the [decision-graph design guide](docs/decision-graphs.md) and [reusable workflow implementation/review prompt](docs/prompts/decision-graph-pattern.md). [DERP.OrderToCash](src/operations/DERP.SalesOperations/README.md) now prepares invoices and coordinates Receivables/GL posting.
 
 ## Purchasing
 
@@ -236,7 +238,7 @@ See [DERP.GL](src/subsystems/fms/DERP.GL/README.md) and the [Sales → Receivabl
 
 ### 2. Sales and Receivables Management
 
-Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/subsystems/fms/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/processes/DERP.OrderToCash/README.md) implements the order-to-cash loop with provider-backed sales tax and manual freight: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos and COGS remain deferred. Customer addresses, freight, tax provenance, split allocation and API/UI/CLI are described in [sales tax and shipping](docs/sales-tax-and-shipping.md).
+Sales owns order headers/lines, a small explicit lifecycle and immutable operation receipts in `sales`. [Receivables](src/subsystems/fms/DERP.Receivables/README.md) owns invoices, receipts and applications in `receivables`. [Accounting](src/operations/DERP.SalesOperations/README.md) implements the order-to-cash loop with provider-backed sales tax and manual freight: split order invoicing, atomic invoice/receipt and GL posting, partial/full applications, as-of customer statements and AR reconciliation. Orders themselves do not affect GL. Quantity-only fulfillment is implemented separately from billing; credit memos and COGS remain deferred. Customer addresses, freight, tax provenance, split allocation and API/UI/CLI are described in [sales tax and shipping](docs/sales-tax-and-shipping.md).
 
 Likely concepts:
 

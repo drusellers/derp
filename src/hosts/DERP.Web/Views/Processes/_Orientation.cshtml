@@ -1,0 +1,16 @@
+@model DERP.Web.Processes.ProcessOrientationModel
+<details class="process-orientation">
+    <summary>@Model.Definition.Label · why this record matters</summary>
+    <p>@Model.Explanation</p>
+    @if (Model.ShowObjectives)
+    {
+        <ul>
+        @foreach (var objective in Model.Definition.Objectives ?? [])
+        {
+            <li>@objective</li>
+        }
+        </ul>
+    }
+    <a asp-page="/Processes/Index" asp-fragment="@Model.Definition.Id">Explore the process</a>
+    <p>Learning guidance only. Work as roles do not change permissions.</p>
+</details>

@@ -7,9 +7,9 @@ namespace DERP.Web.Tests;
 
 public sealed class InventoryPlanningHttpTests
 {
-    [TestCase("/api/planning/inventory")]
-    [TestCase("/api/planning/inventory?planningDate=2026-10-20&limit=101")]
-    [TestCase("/api/planning/inventory?planningDate=2026-10-20&itemId=00000000-0000-0000-0000-000000000000")]
+    [TestCase("/api/ims/planning/inventory")]
+    [TestCase("/api/ims/planning/inventory?planningDate=2026-10-20&limit=101")]
+    [TestCase("/api/ims/planning/inventory?planningDate=2026-10-20&itemId=00000000-0000-0000-0000-000000000000")]
     public async Task Invalid_inventory_queries_are_rejected_before_database_access(string path)
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
@@ -24,7 +24,7 @@ public sealed class InventoryPlanningHttpTests
         await using var denied = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.AddSingleton<IOperationAuthorizer>(new Deny())));
         using var client = denied.CreateClient();
-        using var response = await client.GetAsync($"/api/planning/inventory?itemId={Guid.NewGuid()}&planningDate=2026-10-20");
+        using var response = await client.GetAsync($"/api/ims/planning/inventory?itemId={Guid.NewGuid()}&planningDate=2026-10-20");
         Assert.That(response.StatusCode,Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(await response.Content.ReadAsStringAsync(),Does.Not.Contain("\"count\""));
     }
@@ -33,8 +33,8 @@ public sealed class InventoryPlanningHttpTests
         public Task<bool> IsAllowed(string operation,Guid resourceId,CancellationToken ct=default) => Task.FromResult(false);
     }
 
-    [TestCase("/api/planning/proposals/refresh/bulk")]
-    [TestCase("/api/planning/proposals/refresh/bulk/preview")]
+    [TestCase("/api/ims/planning/proposals/refresh/bulk")]
+    [TestCase("/api/ims/planning/proposals/refresh/bulk/preview")]
     public async Task Bulk_operations_require_antiforgery(string path)
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();

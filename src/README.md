@@ -15,19 +15,20 @@ DERP is organized as subsystems, cross-module business processes and shared supp
 | [subsystems/ims](subsystems/ims/) — Inventory Management System | DERP.Inventory, DERP.Planning | Item master/stocking units/measurements, shortage analysis, ATP and buyer-reviewed purchase proposals |
 | [subsystems/mdm](subsystems/mdm/) — Master Data Management | DERP.Customers, DERP.Vendors | Shared customer/vendor identities and customer-owned addresses; no financial balances or duplicated process-specific masters |
 
-TMS (Transportation Management System) is a capability label, **not an extracted subsystem/project**: simulated freight, carrier/service catalogs and Ship Via routing remain embedded in DERP.OrderToCash. Extraction is deferred.
+TMS (Transportation Management System) is a capability label, **not an extracted subsystem/project**: simulated freight, carrier/service catalogs and Ship Via routing remain embedded in DERP.SalesOperations. Extraction is deferred.
 
 ## Supporting groups
 
 | Folder | Existing assemblies / responsibility |
 | --- | --- |
-| [processes](processes/) | DERP.OrderToCash and DERP.ProcureToPay coordinate commercial lifecycle, quantity/financial posting and settlement across modules |
+| [operations](operations/) | DERP.SalesOperations and DERP.PurchasingOperations own commercial lifecycle, quantity/financial posting and settlement across modules |
+| [processes](processes/) | DERP.Processes owns optional code-defined learning metadata and evaluation contracts, never business execution |
 | [integrations](integrations/) | DERP.EDI, DERP.EdiIntegration, DERP.DataLoader: generic X12, reviewed ERP adapters and explicit atomic setup loading |
 | [business-configuration](business-configuration/README.md) | DERP.FunctionalDesign and DERP.Onboarding: reviewed decisions/application evidence, discovery/progress and explicit verification; setup stays with the domain owner |
 | [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UI: shared contracts, infrastructure and technical services |
 | [hosts](hosts/) | DERP.Web, DERP.CLI, DERP.Migrations: composition and entry points |
 
-Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name covers both processes and WMS integration. Routes such as `/order-to-cash`, `/procure-to-pay` and `/master-data` remain unchanged; they are not filesystem aliases.
+Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name covers both operation coordinators and WMS integration. Routes such as `/order-to-cash`, `/procure-to-pay` and `/master-data` remain unchanged; they are not filesystem aliases.
 
 ## Ownership and persistence boundaries
 
@@ -50,15 +51,17 @@ The directory hierarchy is an ownership map, not an assertion of a perfectly lay
 | Caller | Existing non-platform dependencies | Reason / boundary |
 | --- | --- | --- |
 | WMS / DERP.Stock | IMS / DERP.Inventory; WMS / DERP.Warehouse | Item units/identity, physical locations and protected allocations; Stock remains the movement posting authority |
-| **WMS / DERP.WarehouseManagement** | **processes / DERP.OrderToCash** | **Explicit architectural exception:** reuses the trusted transaction session and internal fulfillment boundary so dispatch, stock issues, grant consumption, commercial results and credit checks remain atomic. Do not invert/extract this dependency during relocation. Sales/Stock do not reference WMS execution. |
-| IMS / DERP.Planning | OMS / Sales; PMS / Purchasing; WMS / Stock and Warehouse; MDM / Vendors; processes / ProcureToPay | Existing planning inquiry/proposal coordination and reviewed PO conversion. The module-to-process dependency is also retained explicitly, not hidden by subsystem grouping. |
-| DERP.OrderToCash | OMS / Sales; FMS / GL and Receivables; IMS / Inventory; WMS / Stock and Warehouse; MDM / Customers | Existing order-to-cash coordination and shared-transaction posting; simulated TMS capabilities stay here |
-| DERP.ProcureToPay | PMS / Purchasing; FMS / GL and Payables; IMS / Inventory; WMS / Stock and Warehouse; MDM / Vendors | Existing receipt/accrual, billing and settlement coordination |
-| DERP.EdiIntegration | Customers, Vendors, Inventory, Purchasing, OrderToCash and DERP.EDI | Reviewed inbound drafts and test-only outbound preview; business modules do not depend on EDI |
-| DERP.DataLoader | Customers, Vendors, Inventory, Warehouse, GL, Receivables and ProcureToPay | Explicit setup integration, not a new owner of business records |
-| DERP.FunctionalDesign | Customers, Warehouse, GL, OrderToCash and ProcureToPay | Existing prerequisite checks and whitelisted reviewed configuration application; business setup remains domain-owned |
+| **WMS / DERP.WarehouseManagement** | **operations / DERP.SalesOperations** | **Explicit architectural exception:** reuses the trusted transaction session and internal fulfillment boundary so dispatch, stock issues, grant consumption, commercial results and credit checks remain atomic. Preserve this shared transaction boundary. Sales/Stock do not reference WMS execution. |
+| IMS / DERP.Planning | OMS / Sales; PMS / Purchasing; WMS / Stock and Warehouse; MDM / Vendors; operations / PurchasingOperations | Existing planning inquiry/proposal coordination and reviewed PO conversion. The module-to-operations dependency is also retained explicitly, not hidden by subsystem grouping. |
+| DERP.SalesOperations | OMS / Sales; FMS / GL and Receivables; IMS / Inventory; WMS / Stock and Warehouse; MDM / Customers | Existing order-to-cash coordination and shared-transaction posting; simulated TMS capabilities stay here |
+| DERP.PurchasingOperations | PMS / Purchasing; FMS / GL and Payables; IMS / Inventory; WMS / Stock and Warehouse; MDM / Vendors | Existing receipt/accrual, billing and settlement coordination |
+| DERP.EdiIntegration | Customers, Vendors, Inventory, Purchasing, SalesOperations and DERP.EDI | Reviewed inbound drafts and test-only outbound preview; business modules do not depend on EDI |
+| DERP.DataLoader | Customers, Vendors, Inventory, Warehouse, GL, Receivables and PurchasingOperations | Explicit setup integration, not a new owner of business records |
+| DERP.FunctionalDesign | Customers, Warehouse, GL, SalesOperations and PurchasingOperations | Existing prerequisite checks and whitelisted reviewed configuration application; business setup remains domain-owned |
 
 Receivables/Payables reference PaymentTerms within FMS. Hosts compose the modules they expose. Platform dependencies are omitted above for readability, not removed. See [warehouse execution](../docs/warehouse-execution.md) for the retained safety guarantees. A future dependency cleanup must be its own design/change with equivalent transaction and authorization tests.
+
+The operation assemblies preserve their public `DERP.OrderToCash` / `DERP.ProcureToPay` namespaces for source compatibility; compiled consumers must rebuild against the renamed assemblies. Guided processes are opt-in presentation (`Processes:Enabled`, default false). No subsystem or business operation depends on a guided process or learning session. See [guided processes](../docs/guided-processes.md) for implemented foundation and deferred wizard conversion.
 
 ## Subsystem/module discovery
 
@@ -66,6 +69,6 @@ Receivables/Payables reference PaymentTerms within FMS. Hosts compose the module
 
 `scripts/module-catalog.mjs` recursively discovers source projects, excluding build/dependency directories, and evaluates MSBuild Description, AssemblyName and ProjectReference metadata. It rejects duplicate keys/assemblies, missing descriptions, references outside the discovered catalog, stale membership and membership inconsistent with source location. No placeholder project or compiler-pruned assembly reference is used to infer membership.
 
-The embedded module catalog carries a stable module `key`, existing assembly `name`, source `category`, optional `{key,name}` subsystem and direct dependencies. `/documentation/modules` groups the directory and Mermaid graph by subsystem, with processes/business configuration/integrations/platform/optional hosts alongside them. The directory lists the six subsystems first, then supporting groups, with each group collapsed initially. Native disclosure controls work without JavaScript; enhanced controls expand/collapse all groups and reveal groups targeted by module/dependency links. This is presentation only; the graph and dependency metadata are unchanged. Membership is descriptive: it does not alter onboarding, navigation, configuration, composable-screen registration or authorization.
+The embedded module catalog carries a stable module `key`, existing assembly `name`, source `category`, optional `{key,name}` subsystem and direct dependencies. `/documentation/modules` is the default directory; `/documentation/modules/graph` is the separate Mermaid graph page. Both use real GET navigation links that preserve the optional host filter and group modules by subsystem, with processes/business configuration/integrations/platform/optional hosts alongside them. The directory lists the six subsystems first, then supporting groups, with each group collapsed initially. Native disclosure controls work without JavaScript; enhanced controls expand/collapse all groups and reveal groups targeted by module/dependency links. This is presentation only; the graph and dependency metadata are unchanged. Membership is descriptive: it does not alter onboarding, navigation, configuration, composable-screen registration or authorization.
 
 Vocabulary: **ERP (DERP) → subsystem (WMS) → module (WarehouseManagement) → capability (Picking) → operation (Confirm pick)**. Only subsystem/module membership is catalog metadata in this change; capabilities and operations are not invented as new registry entities.

@@ -32,6 +32,12 @@ public sealed partial class WebWriteTests
         var html = await Get(path);
         var hint = System.Text.RegularExpressions.Regex.Match(html, """<aside class="workflow-hint".*?</aside>""",
             System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        if (!processHintsEnabled)
+        {
+            Assert.That(hint, Is.Empty);
+            Assert.That(html, Does.Not.Contain("class=\"process-drawer\""));
+            return;
+        }
         if (hint.Length == 0 && selected is null)
         {
             Assert.That(html, Does.Contain(title).And.Contain("recorded-history"));

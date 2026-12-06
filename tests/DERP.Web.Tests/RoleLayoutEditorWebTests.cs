@@ -24,6 +24,14 @@ public sealed partial class WebWriteTests
             if (name == "" || Attribute("type") == "checkbox" && !tag.Value.Contains("checked=")) continue;
             fields.TryAdd(name, Attribute("value")); // Checked true precedes the generated hidden false.
         }
+        foreach (Match select in Regex.Matches(form, "<select\\b[^>]*>.*?</select>", RegexOptions.Singleline))
+        {
+            var name = WebUtility.HtmlDecode(Regex.Match(select.Value, "\\bname=\"([^\"]+)\"").Groups[1].Value);
+            var option = Regex.Match(select.Value, "<option\\b(?=[^>]*selected=)[^>]*>");
+            if (!option.Success) option = Regex.Match(select.Value, "<option\\b[^>]*>");
+            if (name != "" && option.Success)
+                fields.TryAdd(name, WebUtility.HtmlDecode(Regex.Match(option.Value, "\\bvalue=\"([^\"]*)\"").Groups[1].Value));
+        }
         return fields;
     }
     private async Task<HttpResponseMessage> EditorPost(string path, Dictionary<string, string> fields, string? handler = null) =>
@@ -100,7 +108,7 @@ public sealed partial class WebWriteTests
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
         Assert.That((await store.GetRoleOverride(ScreenKeys.CustomerDetail, "sales", default)).Version, Is.Null);
         var html2 = await client.GetStringAsync(path);
-        for (var i = 0; i < 2; i++)
+        while (EditorForm(html2).Keys.Any(key => key.EndsWith(".WidgetKey", StringComparison.Ordinal)))
         {
             form = EditorForm(html2); form["change"] = "remove:0";
             using var removed = await EditorPost(path, form, "Change"); html2 = await removed.Content.ReadAsStringAsync();

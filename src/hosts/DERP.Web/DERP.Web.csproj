@@ -28,10 +28,11 @@
     <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
     <ProjectReference Include="../../subsystems/oms/DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../../subsystems/fms/DERP.Receivables/DERP.Receivables.csproj" />
-    <ProjectReference Include="../../processes/DERP.OrderToCash/DERP.OrderToCash.csproj" />
+    <ProjectReference Include="../../operations/DERP.SalesOperations/DERP.SalesOperations.csproj" />
+    <ProjectReference Include="../../processes/DERP.Processes/DERP.Processes.csproj" />
     <ProjectReference Include="../../subsystems/pms/DERP.Purchasing/DERP.Purchasing.csproj" />
     <ProjectReference Include="../../subsystems/fms/DERP.Payables/DERP.Payables.csproj" />
-    <ProjectReference Include="../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
     <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />
     <ProjectReference Include="../../subsystems/mdm/DERP.Vendors/DERP.Vendors.csproj" />
     <ProjectReference Include="../../integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />

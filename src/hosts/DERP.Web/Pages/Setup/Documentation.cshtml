@@ -1,0 +1,12 @@
+@page "/documentation"
+@{ ViewData["Title"] = "Documentation"; }
+<h1>Documentation</h1>
+<p>Explore DERP's architecture, data model and HTTP interfaces. These references describe the system; opening them does not execute business operations.</p>
+<section class="task-section">
+    <h2>System reference</h2>
+    <ul>
+        <li><a asp-page="/Setup/Modules">Modules and subsystems</a><p>Browse the module directory and direct assembly dependencies.</p></li>
+        <li><a asp-page="/Setup/Erd">Entity relationship diagram</a><p>Explore database tables, ownership boundaries and relationships.</p></li>
+        <li><a asp-page="/Setup/Api">API reference</a><p>Inspect the JSON endpoints and contracts exposed by this host.</p></li>
+    </ul>
+</section>

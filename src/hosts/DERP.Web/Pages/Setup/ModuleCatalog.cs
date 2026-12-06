@@ -5,6 +5,7 @@ namespace DERP.Web.Pages.Setup;
 
 public static class ModuleCatalog
 {
+    public sealed record ViewOptions(bool IncludeHosts, bool IsGraph);
     public sealed record SubsystemMembership(string Key, string Name);
     public sealed record Module(string Name, string Description, string Category, IReadOnlyList<string> Dependencies,
         string? Key = null, SubsystemMembership? Subsystem = null)

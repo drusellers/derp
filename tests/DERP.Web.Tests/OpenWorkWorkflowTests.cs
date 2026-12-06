@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.Net;
 using DERP.Abstractions;
 using DERP.GL;
@@ -209,7 +210,7 @@ public sealed partial class WebWriteTests
         Assert.That(await Rows(tomorrow, "warehouse", "shipping"), Has.Length.EqualTo(1), "Warehouse counts owning documents, not lines");
         var db = scope.ServiceProvider.GetRequiredService<SalesDbContext>();
         var lineIds = await db.SalesOrderLines.Where(l => l.SalesOrderId == id).OrderBy(l => l.LineNumber).Select(l => l.Id).ToArrayAsync();
-        var workflow = await scope.ServiceProvider.GetRequiredService<WebProcesses>().Sales(false, CancellationToken.None);
+        var workflow = await scope.ServiceProvider.GetRequiredService<WebBusinessOperations>().Sales(false, CancellationToken.None);
         var first = await workflow.PrepareInvoice(Guid.NewGuid(), id, new DateOnly(2026, 1, 15), quantities: new Dictionary<Guid, decimal> { [lineIds[0]] = 1 });
         Assert.That(await FindWork("receivables", "billing", id), Is.Not.Null);
         await workflow.PrepareInvoice(Guid.NewGuid(), id, new DateOnly(2026, 1, 15),

@@ -1,3 +1,4 @@
+using DERP.Web.Operations;
 using System.ComponentModel;
 using System.Text.Json;
 using DERP.Abstractions;
@@ -14,7 +15,7 @@ namespace DERP.Web.Mcp;
 
 /// <summary>Explicit local tools, never arbitrary CRUD or automatic posting.</summary>
 [McpServerToolType]
-public sealed class PayablesTools(WebProcesses processes)
+public sealed class PayablesTools(WebBusinessOperations processes)
 {
     [McpServerTool(Name = "vendor_bill_options", ReadOnly = true, OpenWorld = false, UseStructuredContent = true), Description("Find active vendors and Expense accounts before entering a bill. Bounded search, no writes.")]
     public Task<ExpenseBillOptions> Options(string? vendorSearch = null, string? accountSearch = null, int limit = 50, CancellationToken ct = default) =>

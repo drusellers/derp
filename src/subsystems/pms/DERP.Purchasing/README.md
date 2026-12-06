@@ -19,7 +19,7 @@ Use `AddDerpPurchasing` for shared audit/concurrency. UUID relationships target 
 
 Quantities/costs fit numeric(19,4) without silent rounding. An agreed purchase cost is not the Inventory standard selling price or a full inventory-costing policy. Receipt lines round extensions away from zero to numeric(19,2). Receipts have positive totals and immediately post Stock and inventory/received-not-invoiced GL together. A PO itself never posts to GL.
 
-See [purchase-to-pay](../../../../docs/purchase-to-pay.md) for exact receiving/matching rules, accounting, concurrency, authorization and limits; [Accounting](../../../processes/DERP.ProcureToPay/README.md) for an end-to-end example; and [decision graphs](../../../../docs/decision-graphs.md) for explainability.
+See [purchase-to-pay](../../../../docs/purchase-to-pay.md) for exact receiving/matching rules, accounting, concurrency, authorization and limits; [Accounting](../../../operations/DERP.PurchasingOperations/README.md) for an end-to-end example; and [decision graphs](../../../../docs/decision-graphs.md) for explainability.
 
 The lifecycle migration leaves existing purchase orders as drafts. Review and explicitly accept legacy intent before receiving; no historical receipts/journals are invented. Existing unsupported direct persistence can create drafts, but does not enforce active-vendor eligibility. Raw SQL/bulk writes bypass application immutability and workflow checks; restrict credentials.
 

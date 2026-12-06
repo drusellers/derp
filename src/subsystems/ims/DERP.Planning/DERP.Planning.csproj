@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../processes/DERP.ProcureToPay/DERP.ProcureToPay.csproj" />
+    <ProjectReference Include="../../../operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
     <ProjectReference Include="../../oms/DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../../pms/DERP.Purchasing/DERP.Purchasing.csproj" />
     <ProjectReference Include="../../wms/DERP.Stock/DERP.Stock.csproj" />

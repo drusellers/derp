@@ -1,5 +1,10 @@
 AllowedHosts: "*"
 
+# Presentation only; business operations, work queues and documents remain available.
+Processes:
+  Enabled: false
+  LearningMode: Assisted
+
 ConnectionStrings:
   Derp: "Host=localhost;Port=54329;Database=derp_test;Username=derp;Password=derp;Include Error Detail=true"
 

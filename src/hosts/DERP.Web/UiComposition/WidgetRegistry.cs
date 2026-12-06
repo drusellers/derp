@@ -16,6 +16,12 @@ public sealed class WidgetRegistry
         {
             RequireKey(widget.Key); RequireKey(widget.Module);
             if (widget.RequiredFeature is { } feature) RequireKey(feature);
+            if (widget.ProcessKey is { } process)
+            {
+                RequireKey(process);
+                if (widget.RequiredFeature != "processes" || !widget.SupportedRegions.SetEquals(new[] { "instructional" }))
+                    throw new ArgumentException("Process contributions must be optional instructional widgets gated by the processes feature.");
+            }
             ArgumentException.ThrowIfNullOrWhiteSpace(widget.DisplayName);
             ArgumentException.ThrowIfNullOrWhiteSpace(widget.Permission);
             if (!widget.ContextCapability.IsInterface || widget.SupportedRegions.Count == 0 || widget.ConfigurationVersion < 1
