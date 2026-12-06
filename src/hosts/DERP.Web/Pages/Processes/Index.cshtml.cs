@@ -6,11 +6,11 @@ namespace DERP.Web.Pages.Processes;
 
 public sealed class IndexModel(ProcessPresentation presentation, ProcessRegistry registry) : PageModel
 {
-    public IReadOnlyList<ProcessDefinition> Processes { get; private set; } = [];
+    public IReadOnlyList<ProcessLearningEntry> Processes { get; private set; } = [];
     public IActionResult OnGet()
     {
         if (!presentation.Visible) return NotFound();
-        Processes = registry.All;
+        Processes = ProcessLearningEntry.From(registry);
         return Page();
     }
 }

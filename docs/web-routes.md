@@ -40,6 +40,8 @@ All three new masters follow the controlled Master anatomy and have a permission
 
 ## Documentation views
 
+`/documentation/processes` is the always-available read-only business process library, linked from Documentation by **Order to Cash (OTC)** and **Procure to Pay (PTP)**. Stable `#order-to-cash` and `#procure-to-pay` anchors show shared registered maps/objectives and links to create or open existing orders. It does not resolve business subjects, issue commands or require guided presentation. `/processes` remains the feature-gated learning area and shares the same library/operational entry points; no wizard or saved learning session is implied.
+
 `/documentation` links to Modules, ERD and API reference. `/documentation/modules` defaults to the collapsible subsystem directory; `/documentation/modules/graph` is the separate dependency graph page. Ordinary GET navigation works without JavaScript and preserves `includeHosts` between the two views. Fragments within the directory still target a module/group, not a different view. Only the graph loads Mermaid; no JavaScript tabs or hidden duplicate directory/graph panels are used. Each directory module also lists **Contributed screens**: available context-free entry points from `NavigationCatalog`, using explicit module ownership and the existing feature/permission checks and typed route generation. This includes conventional and composed-page entry points, not every record/edit URL or cross-module widget. Modules with no available registered entries say so. Ownership is descriptive and does not change workspace membership or authorization.
 
 ## Subsystem-scoped JSON API routes

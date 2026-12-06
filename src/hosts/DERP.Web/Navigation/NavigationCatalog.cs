@@ -75,6 +75,7 @@ public sealed class NavigationCatalog
         Page("screens", "Screen Management", "Configuration", "/ScreenManagement/Index", permission: "ReadScreenLayouts", module: "DERP.UI"),
         Page("workspaces", "Workspace navigation", "Configuration", "/Settings/Workspaces", permission: "ReadWorkspaceNavigation", module: "DERP.UI"),
         Page("documentation", "Documentation", "Documentation", "/Setup/Documentation"),
+        Page("process-reference", "Business process library", "Documentation", "/Setup/Processes", module: "DERP.Processes"),
         Page("modules", "Modules", "Documentation", "/Setup/Modules", "/Setup/Modules"),
         Page("erd", "ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
         Page("api", "API", "Documentation", "/Setup/Api"),

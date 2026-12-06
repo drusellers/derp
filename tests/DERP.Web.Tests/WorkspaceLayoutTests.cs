@@ -14,6 +14,7 @@ public sealed class WorkspaceLayoutTests
     [TestCase("/finance/journals/new", "/finance/journals", "location", 3)]
     [TestCase("/settings", "/settings", "page", 0)]
     [TestCase("/documentation", "/documentation", "page", 0)]
+    [TestCase("/documentation/processes", "/documentation", "location", 0)]
     [TestCase("/documentation/modules", "/documentation", "location", 0)]
     [TestCase("/documentation/modules/graph", "/documentation", "location", 0)]
     public async Task Navigation_identifies_only_the_current_destination_in_each_responsive_copy(

@@ -38,6 +38,12 @@ Environment variables can override this with `Processes__Enabled=true` and `Proc
 
 Standard ERP teaching about required business controls, operation previews and terminal document summaries is not removed. The remaining legacy next-action selection logic is evaluated from already-loaded operational facts; extraction into document-attached guided evaluators is Phase 4–5 work.
 
+## Where to learn and start
+
+Open **Documentation → Order to Cash (OTC)** or **Procure to Pay (PTP)**. Both lead to `/documentation/processes` with a stable topic anchor. This read-only business process library remains available even when guided presentation is disabled or learning mode is Independent. It reuses the registered maps and objectives and resolves no business subjects.
+
+Each process provides **Create sales order / Create purchase order** and **Open existing sales orders / Open existing purchase orders** links to the existing operational forms and workspaces. Expense bills have equivalent entry points. Opening a link neither creates a document nor starts a persisted learning session. The optional `/processes` learning area shares the same maps and entry points when enabled. A document-attached wizard is still deferred.
+
 ## Definitions, evaluation and discovery
 
 `ProcessRegistry` is immutable, validated startup metadata. Definitions describe versions, objectives, lanes with explicit optional role identities, stages, transitions and optional steps. Validation checks keys, duplicates, references and bounded geometry. Cycles, alternatives and repeatable activities are allowed: transitions are not an execution gate.

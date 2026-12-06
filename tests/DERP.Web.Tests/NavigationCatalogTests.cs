@@ -9,7 +9,7 @@ public sealed class NavigationCatalogTests
     {
         var catalog = new NavigationCatalog();
         // Includes fixed Settings/Documentation footer destinations and the operational workspaces.
-        Assert.That(catalog.All.Count, Is.EqualTo(55));
+        Assert.That(catalog.All.Count, Is.EqualTo(56));
         var previousPages = new[]
         {
             "/Index",
@@ -58,6 +58,7 @@ public sealed class NavigationCatalogTests
             "/Configuration/Index",
             "/ScreenManagement/Index",
             "/Setup/Documentation",
+            "/Setup/Processes",
             "/Setup/Modules",
             "/Setup/Erd",
             "/Setup/Api",

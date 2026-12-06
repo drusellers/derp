@@ -336,15 +336,16 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .process-drawer__note { font-size: var(--text-sm); color: var(--process-drawer-muted); max-inline-size: calc(var(--content-reading) + 2 * var(--page-gutter)); margin: 0; padding: var(--space-4) var(--page-gutter) var(--space-6); }
 .process-map { overflow-x: auto; max-inline-size: 100%; overscroll-behavior-inline: contain; }
 .process-map__lane > span { position: sticky; inset-inline-start: 0; z-index: 2; }
-.process-map__canvas { position: relative; isolation: isolate; display: grid; grid-template-rows: repeat(var(--process-rows), 104px); inline-size: var(--process-width); }
-.process-map__lane { grid-column: 1; border-block-end: 1px solid var(--process-drawer-border); background: var(--process-drawer-bg); color: var(--process-drawer-fg); }
+/* Size the shared role column from its labels; nodes and SVG share the remaining grid area. */
+.process-map__canvas { position: relative; isolation: isolate; display: grid; grid-template-columns: max-content repeat(var(--process-columns), 180px); grid-template-rows: repeat(var(--process-rows), 104px); inline-size: max-content; }
+.process-map__lane { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; border-block-end: 1px solid var(--process-drawer-border); background: var(--process-drawer-bg); color: var(--process-drawer-fg); }
 .process-map__lane:nth-child(2) { background: var(--process-drawer-lane-bg); }
-.process-map__lane > span { display: flex; align-items: center; inline-size: 112px; block-size: 100%; padding: var(--space-2); font-size: var(--text-sm); font-weight: 650; border-inline-end: 1px solid var(--process-drawer-border); background: inherit; }
-.process-map__edges { position: absolute; inset: 0; inline-size: var(--process-width); block-size: var(--process-height); pointer-events: none; color: var(--process-drawer-accent); }
+.process-map__lane > span { grid-column: 1; display: flex; align-items: center; block-size: 100%; padding: var(--space-2); font-size: var(--text-sm); font-weight: 650; border-inline-end: 1px solid var(--process-drawer-border); background: inherit; }
+.process-map__edges { position: absolute; grid-column: 2 / -1; grid-row: 1 / -1; inset: 0; inline-size: var(--process-width); block-size: var(--process-height); pointer-events: none; color: var(--process-drawer-accent); }
 .process-map__edges > path { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .process-map__edges marker path { fill: currentColor; }
 .process-map__branch { stroke-dasharray: 4 4; }
-.process-map__stages { position: absolute; inset: 0 0 0 112px; display: grid; grid-template-columns: repeat(var(--process-columns), 180px); grid-template-rows: repeat(var(--process-rows), 104px); margin: 0; padding: 0; list-style: none; }
+.process-map__stages { grid-column: 2 / -1; grid-row: 1 / -1; min-inline-size: 0; display: grid; grid-template-columns: repeat(var(--process-columns), 180px); grid-template-rows: repeat(var(--process-rows), 104px); margin: 0; padding: 0; list-style: none; }
 .process-map__stage { align-self: center; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; inline-size: 140px; min-block-size: 64px; padding: 4px 8px; border: 1px solid var(--process-drawer-border); border-radius: var(--radius-control); background: var(--process-drawer-node-bg); color: var(--process-drawer-fg); font-size: 12px; line-height: 14px; }
 .process-map__stage--branch { border-style: dashed; }
 .process-map__stage[aria-current="step"] { border: 2px solid var(--process-drawer-accent); background: var(--process-drawer-current-bg); color: var(--process-drawer-fg); }

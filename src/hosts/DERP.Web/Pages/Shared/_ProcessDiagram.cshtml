@@ -4,7 +4,7 @@
     int Row(string lane) => definition.Lanes.ToList().FindIndex(l => l.Id == lane);
     var rows = definition.Lanes.Count;
     var columns = definition.Stages.Max(stage => stage.Column) + 1;
-    var width = 112 + columns * 180;
+    var width = columns * 180;
     var height = rows * 104;
     var marker = "process-arrow-" + Guid.NewGuid().ToString("N");
 }
@@ -31,9 +31,9 @@
             {
                 var from = definition.Stages.Single(s => s.Id == edge.From);
                 var to = definition.Stages.Single(s => s.Id == edge.To);
-                var x = 132 + from.Column * 180;
+                var x = 20 + from.Column * 180;
                 var y = 52 + Row(from.Lane) * 104;
-                var tx = 132 + to.Column * 180;
+                var tx = 20 + to.Column * 180;
                 var ty = 52 + Row(to.Lane) * 104;
                 var path = from.Id == to.Id
                     ? $"M{x + 100},{y - 32} C{x + 160},{y - 65} {x + 180},{y + 40} {x + 144},{y + 16}"

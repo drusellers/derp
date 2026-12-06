@@ -1,0 +1,30 @@
+@model IReadOnlyList<DERP.Web.Pages.Processes.ProcessLearningEntry>
+<nav aria-label="Business process topics">
+    @foreach (var entry in Model)
+    {
+        <a href="#@entry.Definition.Id">@entry.Definition.Label</a><text> </text>
+    }
+</nav>
+@foreach (var entry in Model)
+{
+    var process = entry.Definition;
+    <section id="@process.Id" aria-labelledby="@(process.Id + "-title")">
+        <h2 id="@(process.Id + "-title")">@process.Label</h2>
+        <p>@process.Description</p>
+        <ul>
+        @foreach (var objective in process.Objectives ?? [])
+        {
+            <li>@objective</li>
+        }
+        </ul>
+        @if (entry.StartPage is not null || entry.ContinuePage is not null)
+        {
+            <nav aria-label="@process.Label entry points">
+                @if (entry.StartPage is not null) { <a asp-page="@entry.StartPage">@entry.StartLabel</a> }
+                @if (entry.ContinuePage is not null) { <a asp-page="@entry.ContinuePage">@entry.ContinueLabel</a> }
+            </nav>
+        }
+        <partial name="/Pages/Shared/_ProcessDiagram.cshtml" model="@(new DERP.Web.Pages.ProcessPosition(process, ""))" />
+        <p>@process.OrientationNote</p>
+    </section>
+}
