@@ -7,7 +7,7 @@ using DERP.Web.Controllers;
 using DERP.Web.Diagnostics;
 using DERP.Web.Models.Customers;
 using DERP.Migrations;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Widgets.Customers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -82,7 +82,7 @@ public sealed partial class WebWriteTests
         Assert.That(trace.ScreenKey, Is.EqualTo("sales.customers.detail"));
         var expectedSpans = new List<string>
         {
-            "HTTP request", "screen.execute", "screen.resolve", "context.resolve", "db.customer.get", "screen.compose",
+            "HTTP request", "screen.execute", "screen.resolve", "context.resolve", "data.read", "db.customer.get", "screen.compose",
             "widget.discover", "widget.authorize", "widget.load", "widget.discover", "widget.authorize", "widget.load",
             "screen.render", "region.render", "region.render", "region.render", "widget.render", "widget.render", "layout.resolve", "data.read", "db.command", "db.command", "db.command", "db.command",
             "region.render", "widget.discover"
@@ -92,7 +92,7 @@ public sealed partial class WebWriteTests
         Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4));
         Assert.That(trace.Sql.IncompleteCount, Is.Zero);
         Assert.That(trace.Sql.DurationMs, Is.GreaterThanOrEqualTo(0));
-        Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
+        Assert.That(trace.DataReads!.Misses, Is.EqualTo(2));
         Assert.That(trace.Decisions.Where(d => d.ProcessKey is null).Select(d => d.Code), Is.All.EqualTo("Included"));
         Assert.That(trace.Decisions, Has.Count.EqualTo(3));
         var instruction = trace.Decisions.Single(d => d.ProcessKey == "order-to-cash");
@@ -124,7 +124,7 @@ public sealed partial class WebWriteTests
         Assert.That((await browser.GetAsync("/master-data/customers/" + Guid.NewGuid() + "/detail")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That(await Get(editor + "/edit"), Does.Contain("View customer details")); // Original editor remains.
         using var db = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString));
-        var allowedController = new CustomersController(db, new DERP.Web.Development.DevWorkflowAuthorizer());
+        var allowedController = new CustomersController(new CustomerContextAdapter(db, new RequestDataLoader(new DERP.Web.Development.DevWorkflowAuthorizer())));
         var resolved = (ViewResult)await allowedController.Detail(Guid.Parse(editor.Split('/').Last()), default);
         Assert.That(resolved.Model, Is.TypeOf<CustomerScreenContext>());
         Assert.That(db.ChangeTracker.Entries(), Is.Empty); // Context contains a real, detached entity.
@@ -135,7 +135,7 @@ public sealed partial class WebWriteTests
     {
         // An unconfigured DbContext throws on any query; denial must return before that.
         using var db = new CustomersDbContext(new DbContextOptionsBuilder<CustomersDbContext>().Options);
-        var controller = new CustomersController(db, new DenyCustomer());
+        var controller = new CustomersController(new CustomerContextAdapter(db, new RequestDataLoader(new DenyCustomer())));
         var result = await controller.Detail(Guid.NewGuid(), default);
         Assert.That(result, Is.TypeOf<StatusCodeResult>());
         Assert.That(((StatusCodeResult)result).StatusCode, Is.EqualTo(403));

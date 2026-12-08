@@ -1,5 +1,5 @@
 using DERP.Processes;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Processes;
 

@@ -1,4 +1,4 @@
-using DERP.Web.Navigation;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 

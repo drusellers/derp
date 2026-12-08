@@ -812,8 +812,9 @@ public sealed partial class WebWriteTests
     private async Task<string> Get(string path)
     {
         using var response = await client.GetAsync(path);
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), path);
-        return await response.Content.ReadAsStringAsync();
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), path + "\n" + html);
+        return html;
     }
 
     private static async Task<string> AssertRedirect(HttpResponseMessage response)

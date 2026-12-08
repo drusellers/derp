@@ -6,7 +6,7 @@ using DERP.Customers;
 using DERP.Web.Diagnostics;
 using DERP.Web.Processes;
 using DERP.Web.TagHelpers;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Razor.TagHelpers;

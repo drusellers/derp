@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using DERP.Abstractions;
-using DERP.UI;
+using DERP.UserInterfaceManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -136,6 +136,6 @@ public sealed partial class WebWriteTests
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.Read(default));
         Assert.That(await browser.GetStringAsync("/pages"), Does.Not.Contain("href=\"/settings/workspaces\""));
         Assert.That(await browser.GetStringAsync("/settings"), Does.Not.Contain("href=\"/settings/workspaces\""));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.Save(null, new DERP.Web.Navigation.WorkspaceCatalog(new DERP.Web.Navigation.NavigationCatalog()).Defaults, default));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.Save(null, new DERP.UserInterfaceManagement.WorkspaceNavigationRegistry(new DERP.UserInterfaceManagement.NavigationRegistry()).Defaults, default));
     }
 }

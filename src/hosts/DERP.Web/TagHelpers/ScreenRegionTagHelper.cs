@@ -1,4 +1,4 @@
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -51,7 +51,13 @@ public sealed class ScreenRegionTagHelper(IHtmlHelper html) : TagHelper
                     if (widget.Geometry is { } g)
                         container.Attributes["style"] = $"grid-column: {(g.ColumnStart is { } c ? c.ToString(global::System.Globalization.CultureInfo.InvariantCulture) : "auto")} / span {g.ColumnSpan}; grid-row: {(g.RowStart is { } r ? r.ToString(global::System.Globalization.CultureInfo.InvariantCulture) : "auto")} / span {g.RowSpan};";
                     if (grid) container.InnerHtml.AppendHtml(GridLabel("Widget", widget.Key));
-                    container.InnerHtml.AppendHtml(await html.PartialAsync(widget.PartialView, widget.Model));
+                    var instance = widget.PlacementId?.ToString() ?? "code-" + widget.PlacementIndex;
+                    container.Attributes["data-widget-instance"] = instance;
+                    var child = new ViewDataDictionary(ViewContext.ViewData)
+                    {
+                        [UiTargetIdentity.ScopeKey] = new UiRenderScope(screen.Key, Name, widget.Key, instance)
+                    };
+                    container.InnerHtml.AppendHtml(await html.PartialAsync(widget.PartialView, widget.Model, child));
                     if (widgetGrid is null) output.Content.AppendHtml(container);
                     else widgetGrid.InnerHtml.AppendHtml(container);
                 }

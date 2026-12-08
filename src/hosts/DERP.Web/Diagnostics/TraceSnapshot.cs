@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using DERP.Data;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Diagnostics;
 

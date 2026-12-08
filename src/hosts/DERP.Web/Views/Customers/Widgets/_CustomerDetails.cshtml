@@ -1,13 +1,13 @@
 @model DERP.Web.Widgets.Customers.CustomerDetailsModel
 <entity-section key="general-information" title="Customer details" kind="FieldGroup">
 <dl>
-    <dt>Number</dt><dd>@Model.Number</dd>
-    <dt>Status</dt><dd>@(Model.IsActive ? "Active" : "Inactive")</dd>
+    <dt>Number</dt><dd derp-field="number">@Model.Number</dd>
+    <dt>Status</dt><dd derp-field="status">@(Model.IsActive ? "Active" : "Inactive")</dd>
     @if (Model.ShowContactDetails)
     {
-    <dt>Primary contact</dt><dd>@(Model.ContactName ?? "Not recorded")</dd>
-    <dt>Email</dt><dd>@(Model.Email ?? "Not recorded")</dd>
-    <dt>Phone</dt><dd>@(Model.Phone ?? "Not recorded")</dd>
+    <dt>Primary contact</dt><dd derp-field="primary-contact">@(Model.ContactName ?? "Not recorded")</dd>
+    <dt>Email</dt><dd derp-field="email">@(Model.Email ?? "Not recorded")</dd>
+    <dt>Phone</dt><dd derp-field="phone">@(Model.Phone ?? "Not recorded")</dd>
     }
 </dl>
 </entity-section>

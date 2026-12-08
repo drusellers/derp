@@ -2,7 +2,7 @@ using System.Text.Encodings.Web;
 using DERP.Web.TagHelpers;
 using DERP.Web.Diagnostics;
 using System.Net;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Widgets.Customers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

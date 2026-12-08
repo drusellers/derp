@@ -43,7 +43,7 @@
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
-    <ProjectReference Include="../../platform/DERP.UI/DERP.UI.csproj" />
+    <ProjectReference Include="../../platform/DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
     <ProjectReference Include="../../business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
     <ProjectReference Include="../../business-configuration/DERP.Onboarding/DERP.Onboarding.csproj" />
     <ProjectReference Include="../../subsystems/wms/DERP.WarehouseManagement/DERP.WarehouseManagement.csproj" />

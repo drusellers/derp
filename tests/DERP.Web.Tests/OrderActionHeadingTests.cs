@@ -7,16 +7,16 @@ public sealed class OrderActionHeadingTests
     [Test]
     public void Typed_action_catalog_covers_every_kind_and_wire_command_without_role_or_status_overrides()
     {
-        Assert.That(ActionCatalog.All.Select(a => a.Kind), Is.EquivalentTo(Enum.GetValues<ActionKind>()));
-        Assert.That(ActionCatalog.All.Select(a => (a.Command, a.Owner.Id)).Distinct().Count(), Is.EqualTo(ActionCatalog.All.Count));
-        foreach (var action in ActionCatalog.All)
+        Assert.That(FinanceActionRegistry.All.Select(a => a.Kind), Is.EquivalentTo(Enum.GetValues<ActionKind>()));
+        Assert.That(FinanceActionRegistry.All.Select(a => (a.Command, a.Owner.Id)).Distinct().Count(), Is.EqualTo(FinanceActionRegistry.All.Count));
+        foreach (var action in FinanceActionRegistry.All)
         {
-            Assert.That(ActionCatalog.FromFinance(action.Command, action.Owner.Id == "payables"), Is.SameAs(action));
+            Assert.That(FinanceActionRegistry.FromFinance(action.Command, action.Owner.Id == "payables"), Is.SameAs(action));
             Assert.That(action.Owner.Icon, Is.Not.Empty);
             Assert.That(action.Owner.Color, Is.Not.Empty);
         }
-        Assert.That(ActionCatalog.FromFinance("unknown", true), Is.Null);
-        Assert.Throws<InvalidOperationException>(() => ActionCatalog.Get((ActionKind)999));
+        Assert.That(FinanceActionRegistry.FromFinance("unknown", true), Is.Null);
+        Assert.Throws<InvalidOperationException>(() => FinanceActionRegistry.Get((ActionKind)999));
     }
 
     public static IEnumerable<TestCaseData> FinanceTitles()

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using DERP.Web.Diagnostics;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;

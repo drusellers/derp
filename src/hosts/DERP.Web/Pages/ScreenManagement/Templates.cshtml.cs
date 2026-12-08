@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace DERP.Web.Pages.ScreenManagement;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-[DERP.Web.UiComposition.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Editor)]
+[DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Editor)]
 public sealed class TemplatesModel(IOperationAuthorizer authorizer) : PageModel
 {
     public async Task<IActionResult> OnGetAsync(CancellationToken ct) =>

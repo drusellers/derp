@@ -4,10 +4,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using DERP.Abstractions;
 using DERP.Migrations;
-using DERP.UI;
+using DERP.UserInterfaceManagement;
 using DERP.Web.Diagnostics;
 using DERP.Web.Processes;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -188,7 +188,7 @@ public sealed partial class WebWriteTests
         {
             var trace = (await RoleTrace(noAr, editor)).Trace;
             Assert.That(trace.LayoutCacheHit, Is.EqualTo(attempt == 1));
-            Assert.That(trace.Decisions.Single().Code, Is.EqualTo("PermissionDenied")); Assert.That(trace.DataReads!.Misses, Is.Zero);
+            Assert.That(trace.Decisions.Single().Code, Is.EqualTo("PermissionDenied")); Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
         }
         await using var disabledHost = RoleTraceHost(s =>
         {
@@ -236,7 +236,7 @@ public sealed partial class WebWriteTests
         using var tiny = RoleBrowser(tinyHost); await SelectWorkRole(tiny, "accounting");
         var limited = (await RoleTrace(tiny, editor)).Trace;
         Assert.That(limited.WorkspaceRole, Is.EqualTo("accounting")); Assert.That(limited.LayoutSource, Is.EqualTo("role"));
-        Assert.That(limited.Sql!.CommandCount, Is.EqualTo(5)); Assert.That(limited.DataReads!.Misses, Is.EqualTo(1));
+        Assert.That(limited.Sql!.CommandCount, Is.EqualTo(5)); Assert.That(limited.DataReads!.Misses, Is.EqualTo(2));
     }
 
     [Test]

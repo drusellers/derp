@@ -107,7 +107,7 @@
             {
                 <label><input asp-for="Input.Rows[i].ShowCreditLimit" autocomplete="off" data-1p-ignore="true" /> Show credit limit</label>
             }
-            @if (row.ConfigurationValid && definition?.ConfigurationType == typeof(DERP.Web.UiComposition.InstructionalConfiguration))
+            @if (row.ConfigurationValid && definition?.ConfigurationType == typeof(DERP.Web.UserInterfaceManagement.InstructionalConfiguration))
             {
                 <label><input asp-for="Input.Rows[i].ShowObjectives" autocomplete="off" data-1p-ignore="true" /> Show learning objectives</label>
             }

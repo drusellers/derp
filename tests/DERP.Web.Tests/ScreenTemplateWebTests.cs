@@ -41,7 +41,7 @@ public sealed partial class WebWriteTests
     public async Task Template_gallery_is_read_only_metadata_with_real_entry_points_and_distinct_layout_terms()
     {
         await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => {
-            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenCatalogReadOnly>();
+            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenRegistryReadOnly>();
         }));
         using var reader = host.CreateClient();
         using var response = await reader.GetAsync("/ui/templates");
@@ -54,7 +54,7 @@ public sealed partial class WebWriteTests
             .And.Not.Contain("data-widget-key").And.Not.Contain("data-layout-canvas"));
         using var post = await reader.PostAsync("/ui/templates", new FormUrlEncodedContent(new Dictionary<string, string>()));
         Assert.That(post.StatusCode, Is.AnyOf(HttpStatusCode.BadRequest, HttpStatusCode.MethodNotAllowed));
-        Assert.That(await Get("/settings"), Does.Contain("/ui/templates").And.Contain("Screen templates"));
+        Assert.That(await Get("/ui"), Does.Contain("/ui/templates").And.Contain("Screen templates"));
         Assert.That(await Get("/ui/screens"), Does.Contain("/ui/templates"));
     }
 }

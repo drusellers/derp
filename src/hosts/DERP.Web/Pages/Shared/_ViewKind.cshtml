@@ -1,7 +1,7 @@
-@inject DERP.Web.UiComposition.RecordScreenCatalog RecordScreens
+@inject DERP.UserInterfaceManagement.RecordScreenRegistry RecordScreens
 @{
-    var composed = Context.Features.Get<DERP.Web.UiComposition.ComposedScreen>();
-    var selected = Context.Features.Get<DERP.Web.UiComposition.SelectedScreenTabs>();
+    var composed = Context.Features.Get<DERP.UserInterfaceManagement.ComposedScreen>();
+    var selected = Context.Features.Get<DERP.UserInterfaceManagement.SelectedScreenTabs>();
     var configurable = composed is not null && RecordScreens.Find(composed.ScreenKey) is not null
         && selected?.Active.UsesRoleLayout != false;
 }

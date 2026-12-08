@@ -1,4 +1,4 @@
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Receivables;
 
 namespace DERP.Web.Widgets.Receivables;

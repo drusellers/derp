@@ -9,7 +9,7 @@
     </div>
     <entity-identity title="@Model.Customer.Name" identifier="@Model.Customer.Number" kind="Customer" status="@(Model.Customer.IsActive ? "Active" : "Inactive")" />
     <entity-actions>
-        <a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Customer.Id">Edit customer</a>
+        <a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.Customer.Id" derp-action="edit-customer">Edit customer</a>
     </entity-actions>
     <screen-region name="instructional" aria-label="Contextual instruction" />
     <screen-region name="summary" aria-label="Customer summary" />

@@ -1,5 +1,5 @@
 using System.Net;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.DependencyInjection;

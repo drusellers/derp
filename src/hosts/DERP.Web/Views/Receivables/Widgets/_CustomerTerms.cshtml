@@ -2,14 +2,14 @@
 @model DERP.Web.Widgets.Receivables.CustomerTermsWidgetModel
 <entity-section key="financial-information" title="AR terms and credit" kind="FieldGroup">
 <dl>
-    <dt>Default payment term</dt><dd>@Model.Terms.TermCode · @Model.Terms.TermDescription</dd>
+    <dt>Default payment term</dt><dd derp-field="payment-term">@Model.Terms.TermCode · @Model.Terms.TermDescription</dd>
     <dt>Payment timing</dt>
-    <dd>@(Model.Terms.Kind == PaymentTermKind.Prepay
+    <dd derp-field="payment-timing">@(Model.Terms.Kind == PaymentTermKind.Prepay
         ? "Full order funding before fulfillment."
         : $"Due {Model.Terms.Days} days after the invoice date.")</dd>
     @if (Model.ShowCreditLimit)
     {
-        <dt>Credit limit</dt><dd>@Model.Terms.CreditLimit.ToString("N2")</dd>
+        <dt>Credit limit</dt><dd derp-field="credit-limit">@Model.Terms.CreditLimit.ToString("N2")</dd>
     }
 </dl>
 @if (!Model.Terms.HasCustomerSettings)
@@ -17,5 +17,5 @@
     <p>No customer-specific settings. New orders use PREPAY and a zero credit limit.</p>
 }
 <p class="muted">Defaults apply to new orders. Existing order and invoice terms are retained. Zero credit does not mean unlimited credit.</p>
-<p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.CustomerId" asp-fragment="customer-terms">Open terms and credit</a></p>
+<p><a asp-page="/MasterData/Customers/Edit" asp-route-id="@Model.CustomerId" asp-fragment="customer-terms" derp-action="open-terms">Open terms and credit</a></p>
 </entity-section>

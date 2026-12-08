@@ -1,4 +1,4 @@
-using DERP.Web.Navigation;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -9,5 +9,7 @@ public sealed class IndexModel(WorkspaceNavigationResolver navigation) : PageMod
 {
     public IReadOnlyList<NavigationLink> Links { get; private set; } = [];
     public async Task OnGetAsync() => Links = (await navigation.Resolve()).All
-        .Where(l => l.Destination.Category == "Configuration" && l.Destination.Id != "settings").ToArray();
+        .Where(l => l.Destination.Category == "Configuration"
+            && l.Destination.Id is not ("settings" or "ui-capabilities" or "screens" or "screen-templates" or "widgets" or "workspaces"))
+        .ToArray();
 }

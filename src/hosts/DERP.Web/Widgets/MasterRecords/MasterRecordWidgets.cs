@@ -1,7 +1,7 @@
 using DERP.Inventory;
 using DERP.Vendors;
 using DERP.Warehouse;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Widgets.MasterRecords;
 
@@ -53,7 +53,7 @@ public static class MasterRecordWidgets
         services.AddSingleton(new RecordScreenDefinition("warehouse.warehouses.detail", "Warehouse", "Warehouses", "Warehouse",
             typeof(WarehouseScreenContext), "ReadWarehouse", "warehouse.detail", "/warehouse/warehouses/{id}",
             "/Warehouse/Warehouses/Index", "/Warehouse/Warehouses/Edit", "/ScreenLayouts/Edit"));
-        services.AddSingleton<RecordScreenCatalog>();
+        services.AddSingleton<RecordScreenRegistry>();
         services.AddScoped<RecordIdentityReader>();
         return services;
     }

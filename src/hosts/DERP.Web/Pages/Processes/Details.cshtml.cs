@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using DERP.Processes;
 using DERP.Web.Processes;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 

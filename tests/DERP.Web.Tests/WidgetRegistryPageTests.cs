@@ -1,6 +1,6 @@
 using System.Net;
 using DERP.Abstractions;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -78,7 +78,7 @@ public sealed class WidgetRegistryPageTests
         await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => {
             for (var i = 0; i < 52; i++)
                 s.AddSingleton(WidgetDefinition.Create<IMetadataOnlyContext, object, MustNotLoad>(
-                    $"test.metadata-only.{i:000}", $"Metadata-only {i:000}", "DERP.UI", "/Views/Test.cshtml", "BusinessReadNotAllowed", ["main"],
+                    $"test.metadata-only.{i:000}", $"Metadata-only {i:000}", "DERP.UserInterfaceManagement", "/Views/Test.cshtml", "BusinessReadNotAllowed", ["main"],
                     _ => throw new InvalidOperationException("No resource evaluation."), requiredFeature: "not-enabled",
                     applicable: _ => throw new InvalidOperationException("No applicability evaluation.")));
         }));

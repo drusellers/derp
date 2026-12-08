@@ -1,8 +1,8 @@
 using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Migrations;
-using DERP.UI;
-using DERP.Web.Navigation;
+using DERP.UserInterfaceManagement;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -13,7 +13,7 @@ namespace DERP.Web.Tests;
 
 public sealed class WorkspaceNavigationTests
 {
-    private readonly WorkspaceCatalog catalog = new(new NavigationCatalog());
+    private readonly WorkspaceNavigationRegistry catalog = new(new NavigationRegistry());
     [Test]
     public void Workspace_document_is_bounded_typed_and_preserves_intentionally_empty_workspaces()
     {
@@ -52,7 +52,7 @@ public sealed class WorkspaceNavigationTests
 public sealed partial class WebWriteTests
 {
     private WorkspaceNavigationStore WorkspaceStore(IServiceProvider provider) => new(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System,
-        provider.GetRequiredService<ICurrentActor>(), provider.GetRequiredService<IOperationAuthorizer>(), new WorkspaceCatalog(new NavigationCatalog()));
+        provider.GetRequiredService<ICurrentActor>(), provider.GetRequiredService<IOperationAuthorizer>(), new WorkspaceNavigationRegistry(new NavigationRegistry()));
     [Test]
     public async Task Workspace_removed_code_destination_is_omitted_at_runtime_and_flagged_in_the_editor()
     {

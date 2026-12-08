@@ -296,7 +296,7 @@ public sealed class DerpWebApiTests
                 // Database-free/owner-only fixtures use explicit public presentation defaults.
                 // Full migrated write fixtures opt into the real UI store below.
                 if (!configurationOverrides.ContainsKey("Test:PersistedWorkspaceNavigation"))
-                    services.AddScoped<DERP.UI.IWorkspaceNavigationReader, CodeNavigationReader>();
+                    services.AddScoped<DERP.UserInterfaceManagement.IWorkspaceNavigationReader, CodeNavigationReader>();
                 services.AddHttpClient("LlmCatalog").ConfigurePrimaryHttpMessageHandler(() => new LlmHttpTestHandler());
                 services.AddHttpClient<DERP.Llm.LlmHealthCheck>().ConfigurePrimaryHttpMessageHandler(() => LlmRequests);
             });
@@ -308,10 +308,10 @@ public sealed class DerpWebApiTests
             }
         }
 
-        private sealed class CodeNavigationReader(DERP.UI.IWorkspaceNavigationCatalog catalog) : DERP.UI.IWorkspaceNavigationReader
+        private sealed class CodeNavigationReader(DERP.UserInterfaceManagement.IWorkspaceNavigationRegistry catalog) : DERP.UserInterfaceManagement.IWorkspaceNavigationReader
         {
-            public Task<DERP.UI.WorkspaceNavigationSnapshot> Effective(CancellationToken ct) => Task.FromResult(
-                new DERP.UI.WorkspaceNavigationSnapshot(null, catalog.Defaults));
+            public Task<DERP.UserInterfaceManagement.WorkspaceNavigationSnapshot> Effective(CancellationToken ct) => Task.FromResult(
+                new DERP.UserInterfaceManagement.WorkspaceNavigationSnapshot(null, catalog.Defaults));
         }
 
         private static string GetWebProjectPath()

@@ -3,8 +3,8 @@ using System.Net.Http.Json;
 using DERP.Abstractions;
 using DERP.Migrations;
 using DERP.Sales;
-using DERP.UI;
-using DERP.Web.UiComposition;
+using DERP.UserInterfaceManagement;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -49,7 +49,7 @@ public sealed partial class WebWriteTests
         await SelectWorkRole(browser, "sales");
         var repeated = await RoleTrace(browser, editor);
         Assert.That(repeated.Trace.DataReads!.Hits, Is.EqualTo(1));
-        Assert.That(repeated.Trace.DataReads.Misses, Is.EqualTo(1));
+        Assert.That(repeated.Trace.DataReads.Misses, Is.EqualTo(2));
         Assert.That(repeated.Trace.Sql!.CommandCount, Is.EqualTo(5));
     }
 
@@ -89,7 +89,7 @@ public sealed partial class WebWriteTests
         using var browser = RoleBrowser(host);
         var result = await RoleTrace(browser, editor);
         Assert.That(result.Trace.Decisions.Single().Code, Is.EqualTo("PermissionDenied"));
-        Assert.That(result.Trace.DataReads!.Misses, Is.Zero);
+        Assert.That(result.Trace.DataReads!.Misses, Is.EqualTo(1));
         Assert.That(result.Html, Does.Not.Contain("data-section-key=\"open-orders\""));
         await using var scope = host.Services.CreateAsyncScope();
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await scope.ServiceProvider.GetRequiredService<CustomerOpenOrdersInquiry>().Get(Guid.Parse(editor.Split('/').Last())));

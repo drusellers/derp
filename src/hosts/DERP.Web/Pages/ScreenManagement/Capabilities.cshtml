@@ -1,0 +1,47 @@
+@page "/ui/capabilities"
+@model DERP.Web.Pages.ScreenManagement.CapabilitiesModel
+@{ ViewData["Title"] = "UI capability explorer"; }
+<entity-screen template="List">
+<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Capability explorer</li></ol></entity-breadcrumb>
+<entity-identity title="UI capability explorer" kind="User Interface Management" description="Inspect code-owned UI definitions and their relationships. Inspection is not permission to execute an action; declared targets may be absent from the current view." />
+<p><a asp-page="./Index">Screen Management</a> · <a asp-page="/WidgetManagement/Index">Widget registry</a> · <a href="~/api/ui/capabilities">HTTP API</a> · Read-only MCP tools at <code>/mcp</code> in Development only.</p>
+<form method="get" class="filters" autocomplete="off" data-1p-ignore="true">
+    <label>Search <input asp-for="Search" maxlength="200" type="search" autocomplete="off" data-1p-ignore="true" /></label>
+    <label>Kind <select asp-for="Kind" autocomplete="off" data-1p-ignore="true"><option value="">All kinds</option>@foreach (var kind in new[] { "screen", "widget", "field", "action", "context", "template", "region", "composition" }) { <option value="@kind">@kind</option> }</select></label>
+    <label>Module <input asp-for="Module" maxlength="120" autocomplete="off" data-1p-ignore="true" /></label>
+    <label>Context ID <input asp-for="Context" maxlength="120" autocomplete="off" data-1p-ignore="true" /></label>
+    <label>Adoption <select asp-for="Adoption" autocomplete="off" data-1p-ignore="true"><option value="">All adoption states</option>@foreach (var adoption in Enum.GetValues<DERP.UserInterfaceManagement.UiAdoption>()) { <option value="@adoption">@adoption</option> }</select></label>
+    <button type="submit">Find capabilities</button>
+</form>
+<p>@Model.Snapshot.Total matching definitions · schema @Model.Snapshot.SchemaVersion. NeedsContext means resource availability has not been evaluated. NotImplemented is not an executable capability.</p>
+<div class="table-scroll"><table><caption>UI definitions</caption><thead><tr><th>Kind / key</th><th>Name</th><th>Owner</th><th>Adoption</th><th>Availability</th></tr></thead><tbody>
+@foreach (var item in Model.Snapshot.Items)
+{
+    <tr><td>@item.Kind<br /><code>@item.Key</code></td><td><a asp-page="./Capabilities" asp-route-Kind="@item.Kind" asp-route-Key="@item.Key">@item.Name</a></td><td>@item.Module</td><td>@item.Adoption</td><td>@item.Availability</td></tr>
+}
+</tbody></table></div>
+<nav aria-label="Capability pages">
+@if (Model.Offset > 0) { <a asp-route-Search="@Model.Search" asp-route-Kind="@Model.Kind" asp-route-Module="@Model.Module" asp-route-Context="@Model.Context" asp-route-Adoption="@Model.Adoption" asp-route-Offset="@Math.Max(0, Model.Offset - 50)">Previous definitions</a> }
+@if (Model.Offset + 50 < Model.Snapshot.Total) { <a asp-route-Search="@Model.Search" asp-route-Kind="@Model.Kind" asp-route-Module="@Model.Module" asp-route-Context="@Model.Context" asp-route-Adoption="@Model.Adoption" asp-route-Offset="@(Model.Offset + 50)">Next definitions</a> }
+</nav>
+@if (Model.Selected is { } selected)
+{
+    <entity-section key="selected-capability" title="@selected.Name">
+        <partial name="_UiCapabilitySummary" model="selected" />
+        <h3>Contract and schemas</h3>
+        <p>Schemas describe supported shape, not all business validation. No values are loaded. A field's required flag applies only when its declared presence conditions hold.</p>
+        <pre><code>@System.Text.Json.JsonSerializer.Serialize(selected.Details, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</code></pre>
+    </entity-section>
+}
+<entity-section key="resolve-address" title="Check a screen address">
+    <p>Read-only navigation check. Accepts declared identifiers only, not entity payloads. This does not render widgets, save settings, or verify business readiness.</p>
+    <div asp-validation-summary="All" role="alert"></div>
+    <form method="post" asp-page-handler="Resolve" autocomplete="off" data-1p-ignore="true">
+        <label>Screen key <input asp-for="AddressScreen" maxlength="120" autocomplete="off" data-1p-ignore="true" /></label>
+        <label>Context identifiers (JSON) <textarea asp-for="AddressContext" maxlength="2048" autocomplete="off" data-1p-ignore="true"></textarea></label>
+        <label>Optional tab <input asp-for="AddressTab" maxlength="120" autocomplete="off" data-1p-ignore="true" /></label>
+        <button type="submit">Resolve address</button>
+    </form>
+    @if (Model.Resolved is { } resolved) { <p role="status">Resolved: <a href="@resolved.Url">@resolved.Screen</a> · <code>@resolved.Url</code> · capabilities @string.Join(", ", resolved.Capabilities)</p> }
+</entity-section>
+</entity-screen>

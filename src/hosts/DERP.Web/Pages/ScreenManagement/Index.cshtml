@@ -2,6 +2,7 @@
 @model DERP.Web.Pages.ScreenManagement.IndexModel
 @{ ViewData["Title"] = "Screen Management"; }
 <entity-screen template="Editor">
+<p><a asp-page="/ScreenManagement/Capabilities">Explore UI capabilities, fields, actions and addressing</a></p>
 <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Screens</li></ol></entity-breadcrumb>
 <entity-identity title="Screen Management" kind="All-screen registry" description="Browse every routed Razor page and MVC screen. Open a screen to inspect its routes, presentation, and any configurable layouts. Registration never grants permissions." />
 <p><a asp-page="/WidgetManagement/Index">Widget registry</a> · <a asp-page="./Templates">Screen templates</a> explains List, Master, Editor, and Transaction patterns. Saved layouts configure individual screens, not these structural patterns.</p>

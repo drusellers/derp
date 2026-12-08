@@ -1,6 +1,6 @@
 @using Microsoft.AspNetCore.Http
 @using DERP.Web.Diagnostics
-@using DERP.Web.UiComposition
+@using DERP.Web.UserInterfaceManagement
 @{
     var available = Context.GetEndpoint()?.Metadata.GetMetadata<ScreenAttribute>() is not null;
 }

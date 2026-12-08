@@ -1,5 +1,5 @@
 using DERP.EdiIntegration;
-using DERP.UI;
+using DERP.UserInterfaceManagement;
 using DERP.Configuration;
 using DERP.Llm;
 using DERP.FunctionalDesign;

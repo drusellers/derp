@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using DERP.Web.Diagnostics;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;

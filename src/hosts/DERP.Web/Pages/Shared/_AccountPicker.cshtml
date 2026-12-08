@@ -1,14 +1,19 @@
 @model DERP.Web.Pages.AccountPicker
+@inject DERP.Web.TagHelpers.UiTargetIdentity TargetIdentity
 @{
     var field = "Input." + Model.Role;
     var prefix = "Create[" + Model.Role + "]";
     var id = "account-" + Model.Role;
     var creating = Model.Creation.Mode == "create";
+    var selectAttributes = Model.FieldKey is null ? new Dictionary<string, object>() : TargetIdentity.Attributes(ViewContext, "field", Model.FieldKey);
+    selectAttributes["id"] = id;
+    selectAttributes["autocomplete"] = "off";
+    selectAttributes["aria-describedby"] = id + "-range";
 }
 <fieldset class="account-picker" data-account-picker>
     <legend>@Model.Label</legend>
     <label for="@(id)-mode">Select or create</label>
-    <select id="@(id)-mode" name="@(prefix).Mode" data-account-mode autocomplete="off">
+    <select id="@(id)-mode" name="@(prefix).Mode" data-account-mode autocomplete="off" derp-field='@Model.Semantic("-mode")'>
         <option value="select" selected="@(!creating)">Select existing</option>
         <option value="create" selected="@creating">Create new</option>
     </select>
@@ -18,13 +23,13 @@
         <label for="@id">Existing account</label>
         @Html.DropDownList(field, new SelectList(Model.Accounts, "Value", "Text", Model.Selected),
             Model.Required ? "Select an account" : "Not configured",
-            new { id, autocomplete = "off", aria_describedby = id + "-range" })
+            selectAttributes)
     </div>
     <div data-account-create>
         <label for="@(id)-number">Number</label>
-        <input id="@(id)-number" name="@(prefix).Number" value="@Model.Creation.Number" maxlength="50" autocomplete="off" aria-describedby="@(id)-range" />
+        <input id="@(id)-number" name="@(prefix).Number" value="@Model.Creation.Number" derp-field='@Model.Semantic("-new-number")' maxlength="50" autocomplete="off" aria-describedby="@(id)-range" />
         <label for="@(id)-name">Name</label>
-        <input id="@(id)-name" name="@(prefix).Name" value="@Model.Creation.Name" maxlength="200" autocomplete="off" />
+        <input id="@(id)-name" name="@(prefix).Name" value="@Model.Creation.Name" derp-field='@Model.Semantic("-new-name")' maxlength="200" autocomplete="off" />
         <p class="muted">Creates an active @Model.Type account when you save these settings. The new account and mapping save together. In Select existing mode, these fields are ignored.</p>
     </div>
 </fieldset>

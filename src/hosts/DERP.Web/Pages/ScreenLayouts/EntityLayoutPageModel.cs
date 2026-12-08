@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using DERP.Abstractions;
-using DERP.UI;
+using DERP.UserInterfaceManagement;
 using DERP.Web.Processes;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Widgets.Customers;
 using DERP.Web.Widgets.Receivables;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +12,7 @@ namespace DERP.Web.Pages.ScreenLayouts;
 
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 [RequestSizeLimit(262144), RequestFormLimits(ValueCountLimit = 4096)]
-public abstract class EntityLayoutPageModel(RecordScreenCatalog screens, RecordIdentityReader identities, ScreenLayoutStore layouts, WidgetRegistry registry,
+public abstract class EntityLayoutPageModel(RecordScreenRegistry screens, RecordIdentityReader identities, ScreenLayoutStore layouts, WidgetRegistry registry,
     IOperationAuthorizer authorizer, IUiFeatureAvailability features) : WritePageModel
 {
     [BindProperty] public LayoutInput Input { get; set; } = new();

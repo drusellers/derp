@@ -1,5 +1,5 @@
 using DERP.Customers;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Models.Customers;
 

@@ -22,7 +22,7 @@ public sealed class OrderFinanceInput
 public sealed record OrderWorkspace(Guid OrderId, string OrderNumber, string Partner, bool Purchasing,
     bool Active, CreditCheck Credit, OrderFinanceSnapshot Snapshot, string Operation, OrderFinanceInput Input)
 {
-    public ActionDefinition? SelectedAction => ActionCatalog.FromFinance(Input.Action, Purchasing);
+    public FinanceActionDefinition? SelectedAction => FinanceActionRegistry.FromFinance(Input.Action, Purchasing);
     public ActionPanelModel? Panel => SelectedAction is { } action
         ? new("order-finance", action.Kind, $"{Partner} · {(Purchasing ? "Purchase order" : "Sales order")} {OrderNumber}") { AccountingStage = AccountingStage } : null;
     public string OrderPage => Purchasing ? "/ProcureToPay/Orders/Details" : "/OrderToCash/Orders/Details";
@@ -32,7 +32,7 @@ public sealed record OrderWorkspace(Guid OrderId, string OrderNumber, string Par
     public decimal Shortfall => Math.Max(0, Credit.OrderTotal - Credit.Funded);
     public OrderCashRow? Cash => Snapshot.Cash.SingleOrDefault(c => c.Id == Input.CashId);
     public OrderInvoiceRow? Invoice => Snapshot.Invoices.SingleOrDefault(i => i.Id == Input.InvoiceId);
-    public static IReadOnlyList<string> Actions { get; } = Array.AsReadOnly(ActionCatalog.All.Select(a => a.Command).Distinct().ToArray());
+    public static IReadOnlyList<string> Actions { get; } = Array.AsReadOnly(FinanceActionRegistry.All.Select(a => a.Command).Distinct().ToArray());
     public string CashName => Purchasing ? "vendor payment" : "customer receipt";
     public AccountingStage? AccountingStage => Input.Action switch
     {

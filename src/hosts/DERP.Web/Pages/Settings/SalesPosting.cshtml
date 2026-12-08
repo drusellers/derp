@@ -2,7 +2,7 @@
 @model DERP.Web.Pages.Settings.SalesPostingModel
 @using DERP.GL
 @using DERP.OrderToCash
-@{ ViewData["Title"] = "Sales posting accounts"; }
+@{ ViewData["Title"] = "Sales posting accounts"; ViewData[DERP.Web.TagHelpers.UiTargetIdentity.ScopeKey] = new DERP.Web.TagHelpers.UiRenderScope("settings.sales-posting"); }
 <h1>Sales posting accounts</h1>
 <p><a asp-page="/Settings/Tax">Manage simulated tax rates and customer exemptions</a></p>
 <p>Choose the general-ledger accounts used when posting customer receipts and sales invoices.</p>
@@ -13,14 +13,14 @@
 {
     <form method="post" class="editor" autocomplete="off">
         <input asp-for="Input.ExpectedVersion" type="hidden" />
-        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Receivables", "Accounts receivable", AccountType.Asset, Model.Accounts(AccountType.Asset), Model.Input.Receivables, Model.Creation("Receivables"), true)' />
-        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Revenue", "Sales revenue", AccountType.Revenue, Model.Accounts(AccountType.Revenue), Model.Input.Revenue, Model.Creation("Revenue"), true)' />
-        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Cash", "Cash / bank", AccountType.Asset, Model.Accounts(AccountType.Asset), Model.Input.Cash, Model.Creation("Cash"), true)' />
-        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("ShippingRevenue", "Shipping revenue (optional)", AccountType.Revenue, Model.Accounts(AccountType.Revenue), Model.Input.ShippingRevenue, Model.Creation("ShippingRevenue"), false)' />
-        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("TaxPayable", "Tax payable (optional)", AccountType.Liability, Model.Accounts(AccountType.Liability), Model.Input.TaxPayable, Model.Creation("TaxPayable"), false)' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Receivables", "Accounts receivable", AccountType.Asset, Model.Accounts(AccountType.Asset), Model.Input.Receivables, Model.Creation("Receivables"), true, DERP.Web.UserInterfaceManagement.PilotUiTargets.PostingField("Receivables"))' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Revenue", "Sales revenue", AccountType.Revenue, Model.Accounts(AccountType.Revenue), Model.Input.Revenue, Model.Creation("Revenue"), true, DERP.Web.UserInterfaceManagement.PilotUiTargets.PostingField("Revenue"))' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("Cash", "Cash / bank", AccountType.Asset, Model.Accounts(AccountType.Asset), Model.Input.Cash, Model.Creation("Cash"), true, DERP.Web.UserInterfaceManagement.PilotUiTargets.PostingField("Cash"))' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("ShippingRevenue", "Shipping revenue (optional)", AccountType.Revenue, Model.Accounts(AccountType.Revenue), Model.Input.ShippingRevenue, Model.Creation("ShippingRevenue"), false, DERP.Web.UserInterfaceManagement.PilotUiTargets.PostingField("ShippingRevenue"))' />
+        <partial name="_AccountPicker" model='new DERP.Web.Pages.AccountPicker("TaxPayable", "Tax payable (optional)", AccountType.Liability, Model.Accounts(AccountType.Liability), Model.Input.TaxPayable, Model.Creation("TaxPayable"), false, DERP.Web.UserInterfaceManagement.PilotUiTargets.PostingField("TaxPayable"))' />
         <p>Only active accounts of the correct type are listed. Each role must use a different account. Cash must match Purchasing when configured. An AR control account with posted activity cannot be changed here.</p>
         <p>Shipping revenue and tax payable are needed when posting invoices with those amounts. Blank optional selections clear their mappings for this environment; they do not remove global defaults.</p>
-        <button type="submit">Save posting accounts</button>
+        <button type="submit" derp-action="settings.sales-posting.save">Save posting accounts</button>
     </form>
     <h2>Saved settings and currently loaded accounts</h2>
     <div class="table-scroll"><table>

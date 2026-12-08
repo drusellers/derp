@@ -9,7 +9,7 @@ using DERP.Sales;
 using DERP.Vendors;
 using DERP.Web.Operations;
 using DERP.Web.Pages;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Processes;

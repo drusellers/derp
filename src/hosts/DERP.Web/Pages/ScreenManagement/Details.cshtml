@@ -4,6 +4,7 @@
 <entity-screen template="Editor">
 <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Screen Management</a></li><li aria-current="page">@Model.Screen.Name</li></ol></entity-breadcrumb>
 <entity-identity title="@Model.Screen.Name" kind="Screen registry" description="Inspect this screen's code-defined presentation metadata. This page is read-only; registration does not grant business permissions." />
+@if (Model.Capability is { } capability) { <partial name="_UiCapabilitySummary" model="capability" /> }
 <entity-section key="registry-definition" title="Screen registration">
     <dl>
         <dt>Registry key</dt><dd><code>@Model.Screen.Key</code></dd>

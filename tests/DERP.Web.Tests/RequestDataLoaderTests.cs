@@ -1,5 +1,5 @@
 using DERP.Abstractions;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Tests;
 

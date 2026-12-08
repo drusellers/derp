@@ -1,5 +1,5 @@
 using DERP.Receivables;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Widgets.Receivables;
 
@@ -12,7 +12,7 @@ public sealed class CustomerTermsWidget(CustomerTermsInquiry inquiry, RequestDat
     public static readonly WidgetDefinition Definition =
         WidgetDefinition.Configured<ICustomerContext, CustomerTermsConfiguration, CustomerTermsWidgetModel, CustomerTermsWidget>(
             "receivables.customer-terms", "AR terms and credit", "DERP.Receivables",
-            "/Views/Receivables/Widgets/_CustomerTerms.cshtml", "ReadCustomerFinancialSettings", ["main", "aside", "summary"], c => c.Customer.Id, requiredFeature: "receivables");
+            "/Views/Receivables/Widgets/_CustomerTerms.cshtml", "ReadCustomerFinancialSettings", ["main", "aside", "summary"], c => c.Customer.Id, requiredFeature: "receivables", usage: WidgetUsageDefinition.Display);
 
     public async Task<CustomerTermsWidgetModel> LoadAsync(ICustomerContext context, CustomerTermsConfiguration configuration, CancellationToken ct) =>
         new(context.Customer.Id, await reads.GetAsync("receivables.customer-terms", context.Customer.Id,

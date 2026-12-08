@@ -1,5 +1,9 @@
 # Composable UI — diagnostics-first foundation
 
+## User Interface Management and discovery
+
+Reusable definitions, registries, layout validation and request-read services now belong to `DERP.UserInterfaceManagement`; host-specific composition adapters live in `DERP.Web/UserInterfaceManagement`. See [UI capability discovery](ui-capabilities.md) for the shared registry graph, semantic addressing, field/action identities, HTTP/MCP and administrator explorer. Transient composition execution remains deferred. The `ui` schema and mapped `DERP.UI` CLR identities are preserved.
+
 Build an ERP with composable screens, not a UI framework containing an ERP. Phase 1 established screen identity and diagnostics. Phase 2 added code-defined composition; Phase 3 added code-owned availability, structured decisions, authorized request read reuse and EF command diagnostics. Phase 4 adds persisted global layouts and typed/versioned presentation configuration. The first Phase 5 slice adds Work as role overrides; conventional Razor Pages continue working without composition metadata or UI database records.
 
 ## Decisions and repository reconciliation
@@ -9,7 +13,7 @@ Build an ERP with composable screens, not a UI framework containing an ERP. Phas
 - `CustomersController` checks existing `ReadCustomer` authorization before querying. It reads one no-tracking Customer and passes a request-local `CustomerScreenContext` to a compiled Razor view. Widgets/renderers must treat detached entities as read-only. No DbContext, lazy loads or entity serialization into configuration.
 - Customer masters have no company association; the pilot does not invent one. The controller resolves only the shared customer. Module widgets own additional reads; there are no address or finance queries in the customer controller/view.
 - The MVC view explicitly reuses `Pages/Shared/_Layout.cshtml`, theme and navigation. No runtime Razor compilation or frontend framework is introduced.
-- Host-local `UiComposition/` owns UI identity/instrumentation; `Diagnostics/` independently owns collection, access and retrieval. Phase 4 adds the small `DERP.UI` persistence capability so the migration host can own its schema without referencing DERP.Web. Native widget/rendering implementations remain host-local.
+- `DERP.UserInterfaceManagement` owns reusable UI metadata, registries and persistence; host-local `UserInterfaceManagement/` adapts routing, contexts and rendering. `Diagnostics/` independently owns collection/access/retrieval. Native widget/rendering implementations remain host-local.
 - No persisted ERP feature manager or authenticated user integration exists to reuse. Phase 3 uses an explicit, replaceable code-defined UI capability policy rather than inferring enablement from onboarding or configuration receipts. Workspace roles and `web-dev` are presentation/auditing, not permission. Existing development business authorization remains permissive; never deploy this learning host publicly.
 
 ## Phase 2: customer detail composition
@@ -92,7 +96,7 @@ Per observation scope: 256 active command records, 256 template fingerprints, an
 
 ## Phase 4: saved global layouts
 
-`DERP.UI` owns `ui.screen_layouts` and `ui.widget_placements`; migrations/snapshots live in `DERP.Migrations/Migrations/UI`. Apply deployment migrations explicitly using [database migrations](database-migrations.md). Startup never migrates or seeds layouts. Zero layout records works after schema deployment; a database/schema failure is not disguised as missing configuration.
+`DERP.UserInterfaceManagement` owns `ui.screen_layouts` and `ui.widget_placements`; migrations/snapshots live in `DERP.Migrations/Migrations/UI`. Apply deployment migrations explicitly using [database migrations](database-migrations.md). Startup never migrates or seeds layouts. Zero layout records works after schema deployment; a database/schema failure is not disguised as missing configuration.
 
 ### Selection, configuration and rendering
 
@@ -281,7 +285,7 @@ Labels are encoded HTML in normal flow, with distinct border styles/colors, so t
 
 ## Collection and lifecycle
 
-A host-started/disposed ActivityListener observes `DERP.UI`, `DERP.Data` and `Microsoft.AspNetCore`. It snapshots only selected requests, never retains Activity/HttpContext/entities, and does not alter distributed W3C IDs or require an external exporter.
+A host-started/disposed ActivityListener observes `DERP.UserInterfaceManagement`, `DERP.Data` and `Microsoft.AspNetCore`. It snapshots only selected requests, never retains Activity/HttpContext/entities, and does not alter distributed W3C IDs or require an external exporter.
 
 ```text
 HTTP request

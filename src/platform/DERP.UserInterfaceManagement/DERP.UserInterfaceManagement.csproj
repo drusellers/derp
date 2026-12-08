@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <Description>User interface management: code-owned capability registries, addressing, composition metadata, audited layouts and workspace navigation.</Description>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../DERP.Data/DERP.Data.csproj" /></ItemGroup>
+</Project>

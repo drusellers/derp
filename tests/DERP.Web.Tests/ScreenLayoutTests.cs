@@ -1,6 +1,6 @@
 using System.Text.Json;
-using DERP.UI;
-using DERP.Web.UiComposition;
+using DERP.UserInterfaceManagement;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Widgets.Customers;
 using DERP.Web.Widgets.Receivables;
 
@@ -15,7 +15,7 @@ public sealed class ScreenLayoutTests
     [Test]
     public void Normalization_is_typed_versioned_and_preserves_duplicate_widget_occurrences()
     {
-        var placements = new ScreenLayoutCatalog(Registry()).Normalize(ScreenKeys.CustomerDetail, [Placement(), Placement("{\"showContactDetails\":false}")]);
+        var placements = new ScreenLayoutValidator(Registry()).Normalize(ScreenKeys.CustomerDetail, [Placement(), Placement("{\"showContactDetails\":false}")]);
         Assert.That(placements[0].Configuration.GetProperty("showContactDetails").GetBoolean(), Is.True);
         Assert.That(placements[1].Configuration.GetProperty("showContactDetails").GetBoolean(), Is.False);
         Assert.That(placements[0].Id, Is.Not.EqualTo(placements[1].Id));
@@ -27,11 +27,11 @@ public sealed class ScreenLayoutTests
     [TestCase("[]", 1)]
     [TestCase("{}", 2)]
     public void Unknown_members_types_and_versions_are_rejected(string json, int version) =>
-        Assert.Throws<ArgumentException>(() => new ScreenLayoutCatalog(Registry()).Normalize(ScreenKeys.CustomerDetail, [Placement(json, version)]));
+        Assert.Throws<ArgumentException>(() => new ScreenLayoutValidator(Registry()).Normalize(ScreenKeys.CustomerDetail, [Placement(json, version)]));
     [Test]
     public void Screen_region_identity_and_geometry_are_code_owned()
     {
-        var catalog = new ScreenLayoutCatalog(Registry());
+        var catalog = new ScreenLayoutValidator(Registry());
         var p = Placement();
         foreach (var invalid in new[] { p with { RegionKey = "other" }, p with { WidgetKey = "unknown.widget" },
             p with { ColumnStart = 12, ColumnSpan = 2 }, p with { RowStart = int.MaxValue }, p with { Id = Guid.Empty } })

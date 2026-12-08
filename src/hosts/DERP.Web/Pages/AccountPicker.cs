@@ -4,7 +4,10 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace DERP.Web.Pages;
 
 public sealed record AccountPicker(string Role, string Label, AccountType Type,
-    IEnumerable<SelectListItem> Accounts, string? Selected, AccountCreationInput Creation, bool Required = true);
+    IEnumerable<SelectListItem> Accounts, string? Selected, AccountCreationInput Creation, bool Required = true, string? FieldKey = null)
+{
+    public string? Semantic(string suffix) => FieldKey is null ? null : FieldKey + suffix;
+}
 
 public sealed class AccountCreationInput
 {

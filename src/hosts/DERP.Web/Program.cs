@@ -5,7 +5,7 @@ using DERP.Email;
 using DERP.Abstractions;
 using DERP.Web.Development;
 using DERP.Web.Diagnostics;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Widgets.Customers;
 using DERP.Web.Widgets.MasterRecords;
 using DERP.Web.Widgets.Receivables;
@@ -105,7 +105,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddLocalDiagnostics(databaseBootstrap);
 builder.Services.AddScreenComposition();
 builder.Services.AddGuidedProcesses();
-DERP.Web.Navigation.WorkspaceNavigationServices.AddWorkspaceNavigation(builder.Services);
+DERP.Web.UserInterfaceManagement.WorkspaceNavigationServices.AddWorkspaceNavigation(builder.Services);
 builder.Services.AddCustomerScreenWidgets();
 builder.Services.AddMasterRecordWidgets();
 builder.Services.AddReceivablesScreenWidgets();
@@ -117,7 +117,8 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddMcpServer()
     .WithHttpTransport(options => options.SessionMode = ModelContextProtocol.AspNetCore.HttpServerSessionMode.Stateless)
-    .WithTools<DERP.Web.Mcp.PayablesTools>();
+    .WithTools<DERP.Web.Mcp.PayablesTools>()
+    .WithTools<DERP.Web.Mcp.UiCapabilityTools>();
 builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
 builder.Services.AddScoped<DERP.Planning.InventoryPlanningInquiry>();
 builder.Services.AddScoped<DERP.Planning.AvailableToPromiseInquiry>();
@@ -316,12 +317,13 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseRouting();
-app.UseMiddleware<DERP.Web.UiComposition.ScreenExecutionMiddleware>();
+app.UseMiddleware<DERP.Web.UserInterfaceManagement.ScreenExecutionMiddleware>();
 app.UseStaticFiles();
 app.MapRazorPages();
 app.MapControllers();
 app.MapDerpApi();
 app.MapScreenLayoutApi();
+app.MapUiCapabilityApi();
 app.MapPlanningApi();
 app.MapWarehouseApi();
 app.MapWarehouseExecutionApi();

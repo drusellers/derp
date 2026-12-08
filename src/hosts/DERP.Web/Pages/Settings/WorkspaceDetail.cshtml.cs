@@ -1,13 +1,13 @@
 using DERP.Abstractions;
-using DERP.UI;
-using DERP.Web.Navigation;
+using DERP.UserInterfaceManagement;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DERP.Web.Pages.Settings;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [RequestFormLimits(ValueCountLimit = 1000)]
-public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, NavigationCatalog catalog, IOperationAuthorizer authorizer) : WritePageModel
+public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, NavigationRegistry catalog, IOperationAuthorizer authorizer) : WritePageModel
 {
     [BindProperty] public WorkspaceInput Input { get; set; } = new();
     [TempData] public string? SavedMessage { get; set; }

@@ -2,16 +2,16 @@ using DERP.Abstractions;
 using DERP.Inventory;
 using DERP.Vendors;
 using DERP.Warehouse;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Controllers;
 
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-[DERP.Web.UiComposition.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Master)]
+[DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Master)]
 public sealed class MasterRecordsController(VendorsDbContext vendors, InventoryDbContext items, WarehouseDbContext warehouses,
-    RecordScreenCatalog screens, IOperationAuthorizer authorizer) : Controller
+    RecordScreenRegistry screens, IOperationAuthorizer authorizer) : Controller
 {
     [HttpGet("/master-data/vendors/{id:guid}", Name = "vendor.detail")]
     [Screen("purchasing.vendors.detail")]

@@ -1,4 +1,4 @@
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Widgets.Customers;
 

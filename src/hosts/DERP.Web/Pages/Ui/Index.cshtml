@@ -1,9 +1,9 @@
 @page "/ui"
 @model DERP.Web.Pages.Ui.IndexModel
-@{ ViewData["Title"] = "User interface"; }
+@{ ViewData["Title"] = "User interface management"; }
 <entity-screen template="Editor">
-<entity-breadcrumb><ol><li>Configuration</li><li aria-current="page">User interface</li></ol></entity-breadcrumb>
-<entity-identity title="User interface" kind="Presentation overview" description="Explore how DERP screens are assembled and where presentation can be configured. These tools describe or arrange the interface; they do not grant permission to business data or commands." />
+<entity-breadcrumb><ol><li>Configuration</li><li aria-current="page">User interface management</li></ol></entity-breadcrumb>
+<entity-identity title="User interface management" kind="Presentation overview" description="Explore how DERP screens are assembled and where presentation can be configured. These tools describe or arrange the interface; they do not grant permission to business data or commands." />
 <div class="template-gallery">
 @foreach (var tool in Model.Tools)
 {

@@ -1,5 +1,5 @@
 using DERP.Abstractions;
-using DERP.UI;
+using DERP.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 

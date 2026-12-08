@@ -4,7 +4,7 @@ using DERP.Abstractions;
 using DERP.Customers;
 using DERP.Web.Diagnostics;
 using DERP.Web.Models.Customers;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

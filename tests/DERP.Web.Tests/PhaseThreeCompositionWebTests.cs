@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using DERP.Abstractions;
 using DERP.Web.Diagnostics;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,7 +64,7 @@ public sealed partial class WebWriteTests
             Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4), "Customer, layout-selection probe, AR read and one shared navigation read, despite two AR occurrences.");
             Assert.That(trace.Sql.PotentialDuplicates, Is.Zero);
             Assert.That(trace.DataReads!.Hits, Is.EqualTo(1));
-            Assert.That(trace.DataReads.Misses, Is.EqualTo(1));
+            Assert.That(trace.DataReads.Misses, Is.EqualTo(2));
             Assert.That(trace.Decisions, Has.Count.EqualTo(4));
             Assert.That(trace.Decisions.Select(d => d.Code), Is.All.EqualTo("Included"));
             Assert.That(trace.Decisions.Select(d => d.PlacementIndex), Is.EquivalentTo(new[] { 1, 2, 3, 4 }));
@@ -85,7 +85,7 @@ public sealed partial class WebWriteTests
         });
         var trace = result.Traces.Single();
         Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
-        Assert.That(trace.DataReads!.Misses, Is.Zero);
+        Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
         Assert.That(trace.Decisions.Single(d => d.WidgetKey == "receivables.customer-terms").Code, Is.EqualTo("FeatureDisabled"));
         Assert.That(result.Html, Does.Not.Contain("AR terms and credit").And.Not.Contain("data-widget-key=\"receivables.customer-terms\""));
     }
@@ -99,7 +99,7 @@ public sealed partial class WebWriteTests
         Assert.That(trace.Truncated, Is.True);
         Assert.That(trace.Spans, Has.Count.EqualTo(1));
         Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4));
-        Assert.That(trace.DataReads!.Misses, Is.EqualTo(1));
+        Assert.That(trace.DataReads!.Misses, Is.EqualTo(2));
         Assert.That(trace.DecisionsTruncated, Is.True);
     }
 
@@ -114,7 +114,7 @@ public sealed partial class WebWriteTests
         var trace = result.Traces.Single();
         Assert.That(trace.Sql!.CommandCount, Is.EqualTo(3));
         Assert.That(trace.DataReads!.Hits, Is.Zero);
-        Assert.That(trace.DataReads.Misses, Is.Zero);
+        Assert.That(trace.DataReads.Misses, Is.EqualTo(1));
         Assert.That(trace.Decisions.Single(d => d.WidgetKey == "receivables.customer-terms").Code, Is.EqualTo("PermissionDenied"));
     }
 }

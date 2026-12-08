@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Sales.Orders;
 
-[DERP.Web.UiComposition.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Transaction)]
+[DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Transaction)]
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     InventoryDbContext inventory, WebBusinessOperations processes, IOperationAuthorizer authorizer) : WritePageModel
 {

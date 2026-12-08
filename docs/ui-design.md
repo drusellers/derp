@@ -44,7 +44,7 @@ Every page using the shared shell labels its presentation in the footer: **Stati
 
 ## Screen templates gallery
 
-Configuration → **Screen templates** (`/ui/templates`), also linked from Screen Management, shows labeled anatomy previews and links to real implemented examples for List, Master, Editor and Transaction. It requires ReadScreenLayouts, reads no business records or saved layouts, and offers no mutations. Previews are structural diagrams, not fake business records or live widget models. A **screen template** is a code-defined family; a **screen** is a concrete page; a **saved layout** configures widget presentation for one composable screen/role. Conventional list screens remain outside RecordScreenCatalog.
+Configuration → **Screen templates** (`/ui/templates`), also linked from Screen Management, shows labeled anatomy previews and links to real implemented examples for List, Master, Editor and Transaction. It requires ReadScreenLayouts, reads no business records or saved layouts, and offers no mutations. Previews are structural diagrams, not fake business records or live widget models. A **screen template** is a code-defined family; a **screen** is a concrete page; a **saved layout** configures widget presentation for one composable screen/role. Conventional list screens remain outside RecordScreenRegistry.
 
 ## Screen inspector
 

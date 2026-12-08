@@ -21,7 +21,7 @@ FDD is guided onboarding and retained decision history, not the only way to edit
 
 Email is the first example: `/settings/email`, linked from navigation and Home.
 LLM connections now belong to **Setup → LLM management** at `/llm/providers` (OpenAI, Kimi and Jev); `/settings/llm` is a compatibility GET redirect.
-Sales posting accounts are maintained at `/settings/sales-posting`; posting errors link directly to this screen.
+Sales posting accounts are maintained at `/settings/sales-posting`; posting errors link directly to this screen. It also adopts semantic address `settings.sales-posting` and registered fields/select-create controls/save metadata, inspectable at `/ui/capabilities`. Account references are numbers, not UUIDs; no save/validation/audit boundary changes. See [UI capability discovery](ui-capabilities.md).
 
 ## Pattern
 

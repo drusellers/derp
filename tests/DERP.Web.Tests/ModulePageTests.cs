@@ -1,5 +1,5 @@
 using DERP.Web.Pages.Setup;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DERP.Web.Tests;
@@ -88,14 +88,14 @@ public sealed class ModulePageTests
     [Test]
     public void Screen_ownership_references_known_modules_without_inferring_from_route_or_category()
     {
-        var catalog = new DERP.Web.Navigation.NavigationCatalog();
+        var catalog = new DERP.UserInterfaceManagement.NavigationRegistry();
         Assert.That(catalog.All.Select(screen => screen.Module).Except(ModuleCatalog.Current.Select(module => module.Name)), Is.Empty);
         Assert.That(catalog.All.Where(screen => screen.Module == "DERP.GL").Select(screen => screen.Id),
             Is.EquivalentTo(new[] { "ledger", "accounts", "journals", "trial-balance", "periods" }));
         Assert.That(catalog.Find("customers")!.Module, Is.EqualTo("DERP.Customers"));
         Assert.That(catalog.Find("customer-invoices")!.Module, Is.EqualTo("DERP.Receivables"));
         Assert.That(catalog.Find("sales-process")!.Module, Is.EqualTo("DERP.SalesOperations"));
-        Assert.That(catalog.Find("screens")!.Module, Is.EqualTo("DERP.UI"));
+        Assert.That(catalog.Find("screens")!.Module, Is.EqualTo("DERP.UserInterfaceManagement"));
         Assert.That(catalog.Find("overview")!.Module, Is.EqualTo("DERP.Web"));
     }
 

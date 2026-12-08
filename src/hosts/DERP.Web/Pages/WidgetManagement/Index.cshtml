@@ -2,6 +2,7 @@
 @model DERP.Web.Pages.WidgetManagement.IndexModel
 @{ ViewData["Title"] = "Widget registry"; }
 <entity-screen template="List">
+<p><a asp-page="/ScreenManagement/Capabilities">Explore UI capabilities, fields, actions and addressing</a></p>
 <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Widgets</li></ol></entity-breadcrumb>
 <entity-identity title="Widget registry" kind="Presentation catalog" description="Inspect registered widget capabilities and their owning modules. This read-only registry never loads widget business data. Feature availability is not permission to view a record." />
 <p><a asp-page="/ScreenManagement/Index">Screen registry</a> · <a asp-page="/ScreenManagement/Templates">Screen templates</a></p>

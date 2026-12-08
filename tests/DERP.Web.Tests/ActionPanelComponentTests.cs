@@ -50,7 +50,7 @@ public sealed class ActionPanelComponentTests
             .And.Contain($"data-action-kind=\"{kind}\"").And.Contain($"data-role=\"{role}\"")
             .And.Contain($"--role-color: {color}").And.Contain(icon)
             .And.Contain("aria-labelledby=\"example-action-title\"")
-            .And.Contain($"<h2 id=\"example-action-title\">{ActionCatalog.Get(kind).Title}</h2>")
+            .And.Contain($"<h2 id=\"example-action-title\">{FinanceActionRegistry.Get(kind).Title}</h2>")
             .And.Contain("class=\"action-panel__body\"").And.Contain("Selected document review").And.Contain("Action footer"));
         Assert.That(html, Does.Contain("&lt;script&gt;Partner&lt;/script&gt;").And.Not.Contain("<script>").And.Not.Contain("--role-color: red"));
         Assert.That(html, Does.Not.Contain("<action-panel").And.Not.Contain("model=\""));

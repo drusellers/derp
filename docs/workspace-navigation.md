@@ -1,6 +1,8 @@
 # Role-driven workspace navigation
 
-Workspaces are shared presentation configuration owned by `DERP.UI`. **Work as** selects the workspace, work queues and record-layout role. Workspace bindings never grant permissions or assign IAM roles.
+Workspaces are shared presentation configuration owned by `DERP.UserInterfaceManagement`. **Work as** selects the workspace, work queues and record-layout role. Workspace bindings never grant permissions or assign IAM roles.
+
+Code-owned definitions live in the management module's `NavigationRegistry` and `WorkspaceNavigationRegistry`; only route generation and shell request selection remain host adapters. A workspace destination ID is not a semantic screen address: collection links can reference a separate record screen. See [UI capability discovery](ui-capabilities.md) for the distinction and explorer/API/MCP contracts.
 
 ## Everyday use
 

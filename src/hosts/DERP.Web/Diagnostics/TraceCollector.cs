@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Diagnostics;
 

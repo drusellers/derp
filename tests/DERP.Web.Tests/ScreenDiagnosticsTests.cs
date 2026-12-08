@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using DERP.Web.Diagnostics;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.Extensions.Options;
 
 namespace DERP.Web.Tests;

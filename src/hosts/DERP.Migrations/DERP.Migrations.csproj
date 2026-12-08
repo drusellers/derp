@@ -12,7 +12,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
-    <ProjectReference Include="../../platform/DERP.UI/DERP.UI.csproj" />
+    <ProjectReference Include="../../platform/DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.IAM/DERP.IAM.csproj" />
     <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />

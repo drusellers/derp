@@ -1,6 +1,6 @@
 using System.Net;
 using DERP.Abstractions;
-using DERP.UI;
+using DERP.UserInterfaceManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -67,21 +67,21 @@ public sealed partial class WebWriteTests
         var html = await Get("/ui/screens/sales.customers.detail");
         Assert.That(html, Does.Contain("&lt;script&gt;Catalog name&lt;/script&gt;").And.Not.Contain("<script>Catalog name</script>")
             .And.Contain("Role-only catalog template").And.Contain(binding.Version!.Value.ToString()));
-        var state = await store.CatalogState(["sales.customers.detail"], default);
+        var state = await store.ReadManagementSnapshot(["sales.customers.detail"], default);
         Assert.That(state.Screens.Single().LayoutCount, Is.EqualTo(2));
         Assert.That(state.Screens.Single().DefaultLayoutId, Is.EqualTo(first));
         Assert.That(state.Roles.Single(r => r.RoleKey == "sales").LayoutId, Is.EqualTo(second));
         await BindRole(null, binding.Version, role: "sales");
-        state = await store.CatalogState(["sales.customers.detail"], default);
+        state = await store.ReadManagementSnapshot(["sales.customers.detail"], default);
         Assert.That(state.Roles.Single(r => r.RoleKey == "sales").LayoutId, Is.Null);
         using (var otherScreen = await client.GetAsync("/ui/screens/inventory.items.detail?Layout=" + first))
             Assert.That(otherScreen.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-        var catalog = scope.ServiceProvider.GetRequiredService<DERP.UI.IScreenLayoutCatalog>();
+        var catalog = scope.ServiceProvider.GetRequiredService<DERP.UserInterfaceManagement.IScreenLayoutValidator>();
         Assert.Throws<ArgumentException>(() => catalog.Normalize("inventory.items.detail", [widget]));
-        Assert.ThrowsAsync<ArgumentException>(async () => await store.CatalogState(Enumerable.Range(0, 65).Select(i => "screen" + i).ToArray(), default));
+        Assert.ThrowsAsync<ArgumentException>(async () => await store.ReadManagementSnapshot(Enumerable.Range(0, 65).Select(i => "screen" + i).ToArray(), default));
     }
 
-    private sealed class ScreenCatalogReadOnly : IOperationAuthorizer
+    private sealed class ScreenRegistryReadOnly : IOperationAuthorizer
     {
         public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
             Task.FromResult(operation == "ReadScreenLayouts");
@@ -90,7 +90,7 @@ public sealed partial class WebWriteTests
     public async Task Screen_management_is_read_only_bounded_metadata_and_does_not_require_business_or_manage_permissions()
     {
         await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => {
-            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenCatalogReadOnly>();
+            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenRegistryReadOnly>();
         }));
         using var reader = host.CreateClient();
         var html = await reader.GetStringAsync("/ui/screens/sales.customers.detail");
@@ -123,7 +123,7 @@ public sealed partial class WebWriteTests
         var id = WarehousePathId(await Master(kind, null, "Denied record"));
         var route = kind == "warehouses" ? $"/warehouse/warehouses/{id}" : $"/master-data/{kind}/{id}";
         await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => {
-            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenCatalogReadOnly>();
+            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenRegistryReadOnly>();
         }));
         using var reader = host.CreateClient();
         using var record = await reader.GetAsync(route);

@@ -4,6 +4,7 @@
 <entity-screen template="Editor">
 <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Widget registry</a></li><li aria-current="page">@Model.Widget.DisplayName</li></ol></entity-breadcrumb>
 <entity-identity title="@Model.Widget.DisplayName" identifier="@Model.Widget.Key" kind="Widget definition" description="Code-owned presentation metadata, not a live widget preview. This page does not load business records or saved layouts." />
+@if (Model.Capability is { } capability) { <partial name="_UiCapabilitySummary" model="capability" /> }
 <entity-section key="widget-definition" title="Widget registration">
     <dl>
         <dt>Owner</dt><dd><a asp-page="/Setup/Modules" asp-route-includeHosts="true" asp-fragment="@Model.Widget.Module">@Model.Widget.Module</a></dd>

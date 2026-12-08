@@ -7,17 +7,21 @@ These terms describe the incremental architecture, not a claim that all capabili
 | Term | Meaning |
 | --- | --- |
 | Workspace | A shared named arrangement of navigation links and groups, outside the rendering hierarchy. Selected through its Work as role binding; the binding never grants permissions or changes record layouts. See [Workspace navigation](workspace-navigation.md). |
-| Screen | A logical unit of user interaction, identified independently of its URL. |
+| Screen | A logical unit of user interaction, identified independently of its URL. Routed inventory does not imply adoption of stable semantic addressing. |
 | Region | A named structural placement area within a screen or active entity view. |
 | Section | A semantic content group with a title, optional description/actions/collapse and explicit presentation states; it does not own queries. |
 | Tab | A distinct entity view, selected by native navigation; only its applicable widgets are loaded. |
+| Registry | Code-owned keyed definitions with registration/lookup invariants; UI-owned types standardize this suffix, not Catalog. |
+| UI capability snapshot | Versioned immutable discovery result over UI registries; definition inspection is not resource authorization or readiness. |
+| User Interface Management | The shared `DERP.UserInterfaceManagement` module owning UI registries, discovery, addressing contracts and layout/workspace storage. Host adapters remain in Web. |
+| Transient composition contract | Non-executable overlay/standalone request metadata. Execution, storage, expiry handling and interactive extraction are deferred. |
 | Widget registry | The code-owned set of widget definitions, browsable at `/ui/widgets` with per-widget metadata at `/ui/widgets/{widgetKey}`. Listing a widget does not execute it or grant permission; code-defined placements are distinct from saved layout usage. |
 | Screen registry | The read-only inventory of routed Razor pages and MVC screens at `/ui/screens`. Aliases share an entry, and each screen has its own `/ui/screens/{screenKey}` metadata route. Registration does not grant permission or make a static page configurable. |
 | Screen template | A code-defined anatomy for a screen family: List, Master, Editor or Transaction. Not a saved layout or persisted business entity. The read-only Screen templates gallery (`/ui/templates`) shows structural previews and real example entry points. |
 | Widget | A reusable functional UI component. |
 | Control | An individual interactive UI element. |
-| Field | A representation of a business data element. |
-| Action | An executable business operation; hiding it never replaces authorization. |
+| Field | A registered unit of displayed information or input, with stable owner/local identity, value semantics and conditional presence. Existing forms remain intact. |
+| Action | A semantic UI reference to navigation/dialog behavior or an existing business operation. Discovery describes it but never executes it; hiding it never replaces authorization. |
 | Context | Resolved, authorized business objects available to a screen during a request. |
 | Layout | The arrangement of widgets within regions; a selected saved global layout replaces code-default placements. |
 | Open sales orders (customer widget) | Latest customer orders not Closed or Cancelled; includes drafts/rejected/pending approval and does not imply remaining shipment or payment. |

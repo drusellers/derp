@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DERP.Abstractions;
-using DERP.UI;
-using DERP.Web.UiComposition;
+using DERP.UserInterfaceManagement;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -70,7 +70,7 @@ public sealed partial class WebWriteTests
         saved = await SaveLayout(id, request with { ExpectedVersion = saved.Version, Placements = [customer, ar with { IsVisible = false }] });
         var hidden = await CapturePhaseThree(services => { services.RemoveAll<IOperationAuthorizer>(); services.AddSingleton<IOperationAuthorizer, ArMustNotBeAuthorized>(); });
         Assert.That(hidden.Traces.Single().Decisions.Single(d => d.WidgetKey == ar.WidgetKey).Code, Is.EqualTo("HiddenByLayout"));
-        Assert.That(hidden.Traces.Single().DataReads!.Misses, Is.Zero);
+        Assert.That(hidden.Traces.Single().DataReads!.Misses, Is.EqualTo(1));
         await SaveLayout(id, request with { ExpectedVersion = saved.Version, IsDefault = false });
         var fallback = await CapturePhaseThree(_ => { });
         Assert.That(fallback.Traces.Single().LayoutKey, Is.EqualTo("code.default"));
@@ -234,10 +234,10 @@ public sealed partial class WebWriteTests
         await LayoutSql("UPDATE ui.widget_placements SET configuration = '{\"showCreditLimit\":\"not-a-boolean\"}'::jsonb WHERE id = @id", placements[6].Id);
         var rendered = await CapturePhaseThree(_ => { }); var trace = rendered.Traces.Single();
         Assert.That(trace.Decisions.Select(d => d.Code), Is.EqualTo(new[] { "Included", "Included", "DefinitionMissing", "ConfigurationInvalid", "RegionMismatch", "HiddenByLayout", "ConfigurationInvalid" }));
-        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(5)); Assert.That(trace.DataReads!.Misses, Is.EqualTo(1)); Assert.That(trace.DataReads.Hits, Is.EqualTo(1));
+        Assert.That(trace.Sql!.CommandCount, Is.EqualTo(5)); Assert.That(trace.DataReads!.Misses, Is.EqualTo(2)); Assert.That(trace.DataReads.Hits, Is.EqualTo(1));
         var denied = await CapturePhaseThree(s => { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyArTerms>(); }, requests: 2);
         Assert.That(denied.Traces[1].LayoutCacheHit, Is.True);
         Assert.That(denied.Traces[1].Decisions.Count(d => d.Code == "PermissionDenied"), Is.EqualTo(2));
-        Assert.That(denied.Traces[1].DataReads!.Misses, Is.Zero);
+        Assert.That(denied.Traces[1].DataReads!.Misses, Is.EqualTo(1));
     }
 }

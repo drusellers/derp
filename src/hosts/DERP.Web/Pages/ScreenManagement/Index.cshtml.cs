@@ -1,5 +1,5 @@
 using DERP.Abstractions;
-using DERP.Web.UiComposition;
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -29,13 +29,14 @@ public sealed class IndexModel(IOperationAuthorizer authorizer, ScreenRegistry r
         var all = registry.All();
         if (LegacyScreen is not null)
         {
-            if (!all.Any(s => s.Key == LegacyScreen)) return NotFound();
-            return RedirectToPage("./Details", new { ScreenKey = LegacyScreen, PageNumber, Layout });
+            var legacy = registry.Find(LegacyScreen);
+            if (legacy is null) return NotFound();
+            return RedirectToPage("./Details", new { ScreenKey = legacy.Key, PageNumber, Layout });
         }
         TotalScreens = all.Count;
         var text = Search?.Trim();
         var matches = all.Where(s => string.IsNullOrEmpty(text)
-            || new[] { s.Id, s.Key, s.Name, s.Technology, s.Template, s.Configurable ? "Configurable" : "Static" }
+            || new[] { s.Id, s.Key, s.InventoryKey, s.Name, s.Technology, s.Template, s.Configurable ? "Configurable" : "Static" }
                 .Concat(s.Routes).Any(value => value.Contains(text, StringComparison.OrdinalIgnoreCase))).ToArray();
         MatchingScreens = matches.Length;
         Screens = matches.Skip((RegistryPage - 1) * 50).Take(50).ToArray();

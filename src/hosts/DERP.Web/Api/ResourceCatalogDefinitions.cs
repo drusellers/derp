@@ -106,7 +106,7 @@ public static class ResourceCatalogDefinitions
 
     public static IReadOnlyDictionary<string, string> StorageExclusions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["ui.screen_layouts"] = "DERP.UI owns technical presentation configuration, not ERP business resources.",
+        ["ui.screen_layouts"] = "DERP.UserInterfaceManagement owns technical presentation configuration, not ERP business resources.",
         ["ui.widget_placements"] = "Owned UI presentation metadata; no business fields or entity snapshots.",
         ["ui.role_layout_overrides"] = "Public workspace presentation assignments, not identity/permission roles or business data.",
         ["ui.workspace_navigation"] = "Shared technical navigation presentation configuration, not ERP business data or permissions.",

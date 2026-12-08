@@ -1,0 +1,14 @@
+@model DERP.UserInterfaceManagement.UiCapabilitySummary
+<dl>
+    <dt>Semantic capability</dt><dd><code>@Model.Key</code> · @Model.Kind</dd>
+    <dt>Adoption</dt><dd>@Model.Adoption</dd>
+    <dt>Availability</dt><dd>@Model.Availability — inspection does not authorize execution or prove rendered presence.</dd>
+    <dt>Meaning</dt><dd>@Model.Description</dd>
+    <dt>Required permissions</dt><dd>@string.Join(", ", Model.Permissions)</dd>
+</dl>
+<p><a asp-page="/ScreenManagement/Capabilities" asp-route-Kind="@Model.Kind" asp-route-Key="@Model.Key">Explore contract, schemas and support requirements</a></p>
+@if (Model.Related.Count != 0)
+{
+    <h3>Related definitions</h3>
+    <ul>@foreach (var related in Model.Related) { <li>@related.Kind: <a asp-page="/ScreenManagement/Capabilities" asp-route-Kind="@related.Kind" asp-route-Key="@related.Key"><code>@related.Key</code></a></li> }</ul>
+}

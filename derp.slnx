@@ -21,7 +21,7 @@
     <Project Path="src/platform/DERP.IAM/DERP.IAM.csproj" />
     <Project Path="src/platform/DERP.Llm/DERP.Llm.csproj" />
     <Project Path="src/platform/DERP.Tax/DERP.Tax.csproj" />
-    <Project Path="src/platform/DERP.UI/DERP.UI.csproj" />
+    <Project Path="src/platform/DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
   </Folder>
   <Folder Name="/src/processes/">
     <Project Path="src/processes/DERP.Processes/DERP.Processes.csproj" />
@@ -56,6 +56,7 @@
     <Project Path="src/subsystems/wms/DERP.WarehouseManagement/DERP.WarehouseManagement.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/DERP.UserInterfaceManagement.Tests/DERP.UserInterfaceManagement.Tests.csproj" />
     <Project Path="tests/DERP.Accounting.Tests/DERP.Accounting.Tests.csproj" />
     <Project Path="tests/DERP.CLI.Tests/DERP.CLI.Tests.csproj" />
     <Project Path="tests/DERP.Configuration.Tests/DERP.Configuration.Tests.csproj" />

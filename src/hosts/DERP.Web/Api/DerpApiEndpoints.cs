@@ -54,6 +54,7 @@ public static class DerpApiEndpoints
                 ["status"] = new("/api/status"),
                 ["schema"] = new("/api/schema"),
                 ["resources"] = new("/api/resources"),
+                ["uiCapabilities"] = new("/api/ui/capabilities"),
                 ["functionalDesign"] = new("/api/functional-design/definitions"),
                 ["customerAddresses"] = new("/api/mdm/customers/{customerId}/addresses"),
                 ["salesOrderTax"] = new("/api/oms/sales/orders/{orderId}/tax"),
