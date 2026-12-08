@@ -44,9 +44,11 @@
 .module-description { max-inline-size: var(--content-reading); }
 .module-entry .module-dependencies { margin-block-start: var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
 .module-dependencies-label { display: block; font-weight: 650; margin-block-end: var(--space-1); }
-.module-screens { margin-block-start: var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
-.module-screens h5 { margin: 0 0 var(--space-1); font-size: inherit; font-weight: 650; }
-.module-screens ul { margin: 0; padding-inline-start: var(--space-4); }
+.module-widgets code { overflow-wrap: anywhere; white-space: normal; }
+.module-widgets li + li { margin-block-start: var(--space-2); }
+.module-screens, .module-widgets { margin-block-start: var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
+.module-screens h5, .module-widgets h5 { margin: 0 0 var(--space-1); font-size: inherit; font-weight: 650; }
+.module-screens ul, .module-widgets ul { margin: 0; padding-inline-start: var(--space-4); }
 @media (max-width: 48rem) {
     .module-entry { grid-template-columns: minmax(0, 1fr); }
 }

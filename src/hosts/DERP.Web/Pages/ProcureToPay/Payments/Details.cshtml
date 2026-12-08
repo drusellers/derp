@@ -1,5 +1,9 @@
 @page "/procure-to-pay/payments/{id:guid}"
 @model DERP.Web.Pages.ProcureToPay.Payments.DetailsModel
+@if (Model.Document.SourceOrderId is { } orderId)
+{
+    <partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("procure-to-pay", orderId))' />
+}
 @{ ViewData["Title"] = "Vendor payment " + Model.Document.Number; }
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Vendor payment status",

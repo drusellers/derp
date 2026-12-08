@@ -1,6 +1,6 @@
 # Guided processes: optional learning, independent execution
 
-## Implemented milestone (Phases 1–3 foundation)
+## Implemented: optional guides and document-attached walkthroughs
 
 DERP has separate **business operations** and **guided process presentation**. A process can explain an operation; it is never required for that operation to exist.
 
@@ -32,17 +32,17 @@ Processes:
 
 Environment variables can override this with `Processes__Enabled=true` and `Processes__LearningMode=Assisted`. Presentation is resolved once per request; business commands never depend on it. No FDD business policy or durable business defaults are changed by these presentation switches.
 
-- **Guided / Assisted:** process discovery, maps and instructional contributions are available when globally enabled. A full wizard and different levels of instructional detail are not implemented yet.
+- **Guided / Assisted:** process discovery, maps and instructional contributions are available when globally enabled. OTC/PTP have shared navigation-first walkthroughs. Embedded operation forms and different levels of instructional detail remain future work.
 - **Independent:** suppresses process presentation even when globally enabled.
-- **Disabled:** `/processes` returns 404; its navigation entry, process drawers/scripts, workflow-hint partials and process widgets disappear. No process context is resolved, no process widget applicability/authorization/loader runs, and no process session is required.
+- **Disabled:** `/processes` and `/processes/{processKey}` return 404 before any subject lookup; its navigation entry, process drawers/scripts, workflow-hint partials and process widgets disappear. No process context is resolved, no process widget applicability/authorization/loader runs, and no process session is required.
 
-Standard ERP teaching about required business controls, operation previews and terminal document summaries is not removed. The remaining legacy next-action selection logic is evaluated from already-loaded operational facts; extraction into document-attached guided evaluators is Phase 4–5 work.
+Standard ERP teaching about required business controls, operation previews and terminal document summaries is not removed. Order next-action explanations are extracted into `OrderProcessHints`, shared by the walkthrough adapters and conventional pages using their already-loaded authorized facts. This pure presentation logic never approves or executes commands.
 
 ## Where to learn and start
 
 Open **Documentation → Order to Cash (OTC)** or **Procure to Pay (PTP)**. Both lead to `/documentation/processes` with a stable topic anchor. This read-only business process library remains available even when guided presentation is disabled or learning mode is Independent. It reuses the registered maps and objectives and resolves no business subjects.
 
-Each process provides **Create sales order / Create purchase order** and **Open existing sales orders / Open existing purchase orders** links to the existing operational forms and workspaces. Expense bills have equivalent entry points. Opening a link neither creates a document nor starts a persisted learning session. The optional `/processes` learning area shares the same maps and entry points when enabled. A document-attached wizard is still deferred.
+Each process provides **Create sales order / Create purchase order** and **Open existing sales orders / Open existing purchase orders** links to the existing operational forms and workspaces. Expense bills have equivalent entry points. Opening a link neither creates a document nor starts a persisted learning session. The optional `/processes` learning area shares the same maps and entry points when enabled. OTC/PTP now provide **Start or resume guided walkthrough** links when enabled. RTR provides conceptual lessons and explicit capability limits, not return operations.
 
 ## Definitions, evaluation and discovery
 
@@ -50,9 +50,36 @@ Each process provides **Create sales order / Create purchase order** and **Open 
 
 `IGuidedProcess<TContext>` resolves authorized facts for a real `ProcessSubject` and evaluates steps without issuing commands. Register an implementation scoped and use the scoped `ProcessEvaluator<TContext>` to resolve/evaluate each subject once per request. Resolution errors, including denial, propagate rather than becoming fake progress. No authorization or entity context is cached across requests. Implementations must reuse authorized batched inquiries and avoid one query per step.
 
-Readiness (`Available`, `Blocked`, `NotApplicable`) is separate from completion (`NotStarted`, `Partial`, `Completed`). Partial quantities, optional/repeated steps and multiple simultaneously available activities can be represented without a duplicate business lifecycle. Learning bookmarks and authoritative document state must remain distinct.
+Readiness (`Available`, `Blocked`, `NotApplicable`, `Unavailable`) is separate from completion (`NotStarted`, `Partial`, `Completed`). Partial quantities, optional/repeated steps and multiple simultaneously available activities can be represented without a duplicate business lifecycle. Learning bookmarks and authoritative document state must remain distinct.
 
-`GET /processes` discovers existing OTC/PTP/expense-bill **orientation maps only**, with no business reads, subject attachment or claimed business progress. The shared diagram now derives rows/columns/canvas dimensions from its definition, uses explicit lane role metadata, supports backward/repeated edges and has process-owned notes. Current screen position is not a completed activity or a learning step. No generic BPM runtime was introduced.
+`GET /processes` discovers OTC/PTP/expense-bill orientation maps and the RTR learning definition, without loading business subjects. OTC/PTP and RTR lesson links use the shared walkthrough shell; only OTC/PTP have operational subject adapters. The shared diagram now derives rows/columns/canvas dimensions from its definition, uses explicit lane role metadata, supports backward/repeated edges and has process-owned notes. Current screen position is not a completed activity or a learning step. No generic BPM runtime was introduced.
+
+## OTC/PTP walkthroughs
+
+With guided presentation enabled:
+
+- Open `/processes/order-to-cash` or `/processes/procure-to-pay`.
+- Create an order through the existing form or attach by its exact business order number.
+- Existing order, invoice, origin-linked cash and physical fulfillment/receiving screens provide **Continue guided walkthrough** links. They open a new tab to preserve unsaved operation-form input.
+- Canonical step bookmarks use `?subjectId={orderUuid}&step={stableStepKey}`. Reopen or refresh to resolve authorized current facts again; there is no persisted learning session.
+- Select any lesson, including blocked/completed/optional activities. Previous/Next moves instructional focus only, never business state.
+- Open the normal ERP screen for the selected activity. Wizard handlers implement no commands and create no business documents. Return afterward to refresh.
+
+`SalesGuidedProcess` and `PurchasingGuidedProcess` implement typed context resolution/evaluation over existing authorized lineage, fulfillment, credit/funding, finance and lifecycle previews. Each projection is read once per request, sequentially; `ProcessEvaluator.Context` and `Evaluate` share the same request-local context. No step performs its own query. Denied order reads occur before the root entity query; related-document reads retain their operation-owned permission checks. Journal links require explicit journal-read permission.
+
+The shared shell consumes generic metrics, evidence and typed page destinations supplied by `IProcessWizardSource`. Order-specific presentation/routing is in `OrderWizardPresentation`, not the shell or process core; a future subject can provide its own adapter. It shows objectives, department ownership, lesson/map focus, current facts, expected effects, actual documents/journal references, advisory lifecycle previews and suggested next activity. `Screen("processes.walkthrough")` uses the existing diagnostics pipeline: one `context.resolve` span and central SQL counts, without retaining subject IDs or partner names in trace tags.
+
+Progress is evaluated from authoritative records, never a duplicate lifecycle. Physical/billing/schedule measures count fully processed **lines**, not invalid sums of mixed item UOMs. Partially processed lines still produce Partial progress. Cash measures count only origin-linked, assigned or applied cash for this order, not unrelated partner cash; bounded cash lists cannot prove completion. Prepayment funding is distinct from application. Posted invoices may be settled before all commercial quantities are invoiced, and closed orders may still have open balances. Viewing accounting evidence never records a completed reconciliation/review.
+
+Available is navigation readiness, **not command approval**: selection-specific stock, execution-policy, date, account, concurrency and permission checks remain in normal operation previews and execution. These current inquiries are not an as-of report or a transactionally frozen multi-inquiry snapshot.
+
+## RTR: Return to Refund (learning definition only)
+
+Dru explicitly chose the learning-definition scope. `/documentation/processes#return-to-refund` is always-readable reference; `/processes/return-to-refund` provides the shared lesson shell when guided presentation is enabled.
+
+Seven lessons cover request, RMA authorization, receipt, inspection, disposition, customer credit and credit application/refund. The map includes credit without physical return as an alternative. Every operation is **Unavailable** with a capability explanation; there is no subject attachment, command destination, fake completion or invented return record. Registry validation rejects unavailable steps that advertise executable destinations.
+
+Customer/supplier return business capabilities, credit memos, credit applications, refunds and replacements remain unimplemented. `ReturnOrder` still means returning an approval for correction, not merchandise return. Inventory valuation/COGS reversal must be designed before corresponding return accounting; no costing behavior is fabricated.
 
 ## Instructional screen region
 
@@ -81,10 +108,9 @@ The existing complete browser purchase-to-pay and order-to-cash regression runs 
 
 Still deferred:
 
-- OTC/PTP document context resolvers, authoritative live step evaluation and extraction of legacy next-action logic.
-- Navigation-first wizard shell, subject attachment/start/resume UI and richer learning-mode preferences.
+- Embedded reusable operation forms and richer per-process/per-user learning preferences (the navigation-first shell is implemented).
 - Optional learning sessions/events; no `processes` schema exists yet.
 - Customer/supplier returns, credits, refunds and their independent business capabilities.
 - Further learning library and subprocess composition.
 
-See [implementation plan](../plans/guided-process-architecture.md). Do not claim those later capabilities from the orientation maps or add mandatory learning state to business transactions.
+See [implementation plan](../plans/guided-process-architecture.md). Do not claim those later capabilities from the walkthroughs or RTR lessons or add mandatory learning state to business transactions.

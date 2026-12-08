@@ -1,5 +1,6 @@
 @page "/order-to-cash/invoices/{id:guid}"
 @model DERP.Web.Pages.OrderToCash.Invoices.DetailsModel
+<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Invoice.SalesOrderId))' />
 @{ ViewData["Title"] = "Customer invoice " + Model.Invoice.Number; }
 <h1>@ViewData["Title"]</h1>
 <p>Subtotal @Model.Invoice.Subtotal · Shipping @Model.Invoice.ShippingAmount · Tax @Model.Invoice.TaxAmount</p>

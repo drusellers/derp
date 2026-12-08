@@ -8,7 +8,7 @@ public static class GuidedProcessServices
 {
     public static IServiceCollection AddGuidedProcesses(this IServiceCollection services)
     {
-        services.AddSingleton(new ProcessRegistry([ProcessMap.OrderToCash, ProcessMap.ProcureToPay, ProcessMap.ExpenseBills]));
+        services.AddSingleton(new ProcessRegistry([ProcessMap.OrderToCash, ProcessMap.ProcureToPay, ProcessMap.ExpenseBills, ProcessMap.ReturnToRefund]));
         services.AddScoped(s =>
         {
             var configuration = s.GetRequiredService<IConfiguration>();
@@ -17,6 +17,11 @@ public static class GuidedProcessServices
             return new ProcessPresentation(configuration.GetValue<bool>("Processes:Enabled"), mode);
         });
         services.AddScoped(typeof(ProcessEvaluator<>));
+        services.AddScoped<IGuidedProcess<SalesProcessContext>, SalesGuidedProcess>();
+        services.AddScoped<IGuidedProcess<PurchasingProcessContext>, PurchasingGuidedProcess>();
+        services.AddScoped<IProcessWizardSource, SalesWizardSource>();
+        services.AddScoped<IProcessWizardSource, PurchasingWizardSource>();
+        services.AddScoped<ProcessWizard>();
         services.AddScoped<IUiFeatureAvailability, ProcessUiFeatures>();
         services.AddProcessInstructionalWidgets();
         return services;

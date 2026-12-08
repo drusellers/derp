@@ -15,6 +15,25 @@ public sealed class EntityScreenComponentTests
     {
         using var writer = new StringWriter(); output.WriteTo(writer, HtmlEncoder.Default); return writer.ToString();
     }
+    [TestCase(EntityScreenTemplate.List, "list")]
+    [TestCase(EntityScreenTemplate.Master, "master")]
+    [TestCase(EntityScreenTemplate.Editor, "editor")]
+    [TestCase(EntityScreenTemplate.Transaction, "transaction")]
+    public void Template_families_have_stable_css_and_inspection_keys(EntityScreenTemplate template, string key)
+    {
+        var output = Output();
+        new EntityScreenTagHelper { Template = template }.Process(Context(), output);
+        Assert.That(Html(output), Does.Contain($"entity-screen--{key}").And.Contain($"data-screen-template=\"{key}\""));
+    }
+
+    [Test]
+    public void Collection_actions_have_a_collection_specific_accessible_label()
+    {
+        var output = Output();
+        new EntityActionsTagHelper { Label = "Customers actions" }.Process(Context(), output);
+        Assert.That(Html(output), Does.Contain("aria-label=\"Customers actions\""));
+    }
+
     [Test]
     public void Identity_encodes_record_values_and_keeps_one_semantic_heading()
     {

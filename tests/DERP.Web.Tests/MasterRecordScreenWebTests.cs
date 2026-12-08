@@ -45,7 +45,7 @@ public sealed partial class WebWriteTests
         Assert.That(saved.Placements.Single(p => p.WidgetKey == widget).ColumnSpan, Is.EqualTo(6));
         Assert.That((await store.GetRoleOverride("sales.customers.detail", "sales", default)).LayoutId, Is.Null);
         Assert.That(await Get(record), Does.Contain("Record rollout " + label).And.Contain("span 6"));
-        Assert.That(await Get($"/ui/screens?screen={key}&Layout={saved.Id}"), Does.Contain("Saved widget placements").And.Contain(widget));
+        Assert.That(await Get($"/ui/screens/{key}?Layout={saved.Id}"), Does.Contain("Saved widget placements").And.Contain(widget));
         var editAgain = EditorForm(await Get(editor));
         using (var reset = await EditorPost(editor, new() {
             ["Input.RoleKey"] = "sales", ["Input.AssignmentVersion"] = editAgain["Input.AssignmentVersion"],
@@ -64,7 +64,7 @@ public sealed partial class WebWriteTests
         await SaveLayout(first, LayoutRequest("<script>Catalog name</script>", widget));
         await SaveLayout(second, LayoutRequest("Role-only catalog template", widget with { Id = Guid.NewGuid() }) with { IsDefault = false });
         var binding = await BindRole(second, role: "sales");
-        var html = await Get("/ui/screens?screen=sales.customers.detail");
+        var html = await Get("/ui/screens/sales.customers.detail");
         Assert.That(html, Does.Contain("&lt;script&gt;Catalog name&lt;/script&gt;").And.Not.Contain("<script>Catalog name</script>")
             .And.Contain("Role-only catalog template").And.Contain(binding.Version!.Value.ToString()));
         var state = await store.CatalogState(["sales.customers.detail"], default);
@@ -74,7 +74,7 @@ public sealed partial class WebWriteTests
         await BindRole(null, binding.Version, role: "sales");
         state = await store.CatalogState(["sales.customers.detail"], default);
         Assert.That(state.Roles.Single(r => r.RoleKey == "sales").LayoutId, Is.Null);
-        using (var otherScreen = await client.GetAsync("/ui/screens?screen=inventory.items.detail&Layout=" + first))
+        using (var otherScreen = await client.GetAsync("/ui/screens/inventory.items.detail?Layout=" + first))
             Assert.That(otherScreen.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         var catalog = scope.ServiceProvider.GetRequiredService<DERP.UI.IScreenLayoutCatalog>();
         Assert.Throws<ArgumentException>(() => catalog.Normalize("inventory.items.detail", [widget]));
@@ -93,9 +93,8 @@ public sealed partial class WebWriteTests
             s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, ScreenCatalogReadOnly>();
         }));
         using var reader = host.CreateClient();
-        var html = await reader.GetStringAsync("/ui/screens?screen=sales.customers.detail");
-        Assert.That(html, Does.Contain("Screen Management").And.Contain("4 registered screens")
-            .And.Contain("purchasing.vendors.detail").And.Contain("inventory.items.detail").And.Contain("warehouse.warehouses.detail")
+        var html = await reader.GetStringAsync("/ui/screens/sales.customers.detail");
+        Assert.That(html, Does.Contain("Screen Management").And.Contain("sales.customers.detail")
             .And.Contain("ReadCustomerFinancialSettings").And.Contain("customer-open-orders").And.Contain("Role assignments")
             .And.Not.Contain("Save Sales layout").And.Not.Contain("v@widget.ConfigurationVersion"));
         using (var invalid = await reader.GetAsync("/ui/screens?screen=unknown")) Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
@@ -109,6 +108,11 @@ public sealed partial class WebWriteTests
         using var denied = deniedHost.CreateClient();
         using var response = await denied.GetAsync("/ui/screens");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        foreach (var key in new[] { "sales.customers.detail", "pages.masterdata.customers.index" })
+        {
+            using var detail = await denied.GetAsync("/ui/screens/" + key);
+            Assert.That(detail.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        }
     }
 
     [TestCase("vendors", "purchasing.vendors.detail")]

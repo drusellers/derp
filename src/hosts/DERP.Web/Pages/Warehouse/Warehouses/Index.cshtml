@@ -1,17 +1,28 @@
 @page "/warehouse/warehouses"
 @model DERP.Web.Pages.Warehouse.Warehouses.IndexModel
 @{ ViewData["Title"] = "Warehouses"; }
-<p class="eyebrow">Shared masters</p>
-<h1>Warehouses</h1>
-<p><a asp-page="./Edit" asp-route-id="">New warehouse</a></p>
+<entity-screen template="List">
+<entity-breadcrumb><ol><li>Shared masters</li><li aria-current="page">Warehouses</li></ol></entity-breadcrumb>
+<entity-identity title="Warehouses" kind="Shared masters" description="Find a warehouse, review its record, or create a new warehouse." />
+<entity-actions label="Warehouses actions"><a asp-page="./Edit" asp-route-id="">New warehouse</a></entity-actions>
+<entity-section key="filters" title="Search and filters">
 <form method="get" class="filters" autocomplete="off">
     <label>Search <input asp-for="Search" type="search" autocomplete="off" /></label>
     <button type="submit">Search</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>
-@if (Model.Rows.Count == 0 && Model.ModelState.IsValid)
+</entity-section>
+<entity-section key="results" title="Results" kind="RelatedCollection">
+@if (!Model.ModelState.IsValid)
 {
-    <p>No records found.</p>
+    <p>Results were not loaded. Correct the search or page number above and search again.</p>
+}
+else
+{
+    <p>Records on this page: @Model.Rows.Count. @if (Model.HasNext) { <span>More results are available on the next page.</span> }</p>
+@if (Model.Rows.Count == 0)
+{
+    <p>No warehouses found. Change the search or create a new warehouse.</p>
 }
 <div class="table-scroll"><table>
     <caption>Warehouses</caption>
@@ -28,3 +39,6 @@
     <span>Page @Model.PageNumber</span>
     @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
 </nav>
+}
+</entity-section>
+</entity-screen>

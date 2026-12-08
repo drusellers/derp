@@ -10,7 +10,7 @@ public sealed class CustomerDetailsWidget : IConfiguredWidgetLoader<ICustomerCon
 {
     public static readonly WidgetDefinition Definition =
         WidgetDefinition.Configured<ICustomerContext, CustomerDetailsConfiguration, CustomerDetailsModel, CustomerDetailsWidget>(
-            "sales.customer-details", "Customer details", "customers",
+            "sales.customer-details", "Customer details", "DERP.Customers",
             "/Views/Customers/Widgets/_CustomerDetails.cshtml", "ReadCustomer", ["main", "aside"], c => c.Customer.Id, requiredFeature: "customers");
 
     public Task<CustomerDetailsModel> LoadAsync(ICustomerContext context, CustomerDetailsConfiguration configuration, CancellationToken ct)

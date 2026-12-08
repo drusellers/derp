@@ -368,9 +368,15 @@ public sealed partial class WebWriteTests
         await AssertLearningHint(vendorInvoice, "Return to the source order");
         vendorInvoice = await OrderAction(purchase, "PrepareInvoice", new() { ["Input.VendorInvoiceNumber"] = "V-FLOW-2" });
         await InvoiceAction(vendorInvoice, "Post");
+        if (guidedProcesses) await AssertGuidedStep(purchase, "apply", DERP.Processes.StepCompletion.NotStarted, DERP.Processes.StepReadiness.Available);
         await AssertLearningHint(vendorInvoice, "Match posted vendor payment to the invoice", "Apply");
         var paymentNumber = await FundNumber(payment);
         await InvoiceAction(vendorInvoice, "Apply", new() { ["Input.PaymentNumber"] = paymentNumber, ["Input.Amount"] = "5" });
+        if (guidedProcesses)
+        {
+            await AssertGuidedStep(purchase, "apply", DERP.Processes.StepCompletion.Partial, DERP.Processes.StepReadiness.Available);
+            await AssertGuidedStep(purchase, "close", DERP.Processes.StepCompletion.NotStarted, DERP.Processes.StepReadiness.Available);
+        }
         await AssertLearningHint(vendorInvoice, "Match posted vendor payment to the invoice", "Apply");
         await InvoiceAction(vendorInvoice, "Apply", new() { ["Input.PaymentNumber"] = paymentNumber, ["Input.Amount"] = "15" });
         await AssertLearningHint(vendorInvoice, "This invoice is settled");
@@ -419,6 +425,11 @@ public sealed partial class WebWriteTests
             "<select[^>]*name=\"Input.ReceiptNumber\"[^>]*>[\\s\\S]*?</select>").Value;
         Assert.That(await ReceiptOptions(), Does.Contain("value=\"" + receiptNumber + "\"").And.Contain("40.00 available"));
         await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = receiptNumber, ["Input.Amount"] = "10" });
+        if (guidedProcesses)
+        {
+            await AssertGuidedStep(sale, "apply", DERP.Processes.StepCompletion.Partial, DERP.Processes.StepReadiness.Available);
+            await AssertGuidedStep(sale, "close", DERP.Processes.StepCompletion.NotStarted, DERP.Processes.StepReadiness.Available);
+        }
         await AssertLearningHint(invoice, "Match posted customer cash to the invoice", "Apply");
         Assert.That(await ReceiptOptions(), Does.Contain("30.00 available"));
         await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = receiptNumber, ["Input.Amount"] = "30" });
@@ -427,6 +438,12 @@ public sealed partial class WebWriteTests
         await AssertLearningHint(sale, "Consider closing the order", "Close");
         await OrderAction(sale, "Close");
         await AssertLearningHint(sale, "Order processing is complete");
+        if (guidedProcesses)
+        {
+            await AssertGuidedStep(purchase, "apply", DERP.Processes.StepCompletion.Completed, DERP.Processes.StepReadiness.NotApplicable);
+            await AssertGuidedStep(sale, "apply", DERP.Processes.StepCompletion.Completed, DERP.Processes.StepReadiness.NotApplicable);
+            await AssertGuidedStep(sale, "accounting", DERP.Processes.StepCompletion.NotStarted, DERP.Processes.StepReadiness.Available);
+        }
         var salesHtml = await Get(sale);
         var purchaseHtml = await Get(purchase);
         if (!guidedProcesses)

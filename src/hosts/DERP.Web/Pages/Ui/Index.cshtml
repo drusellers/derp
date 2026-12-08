@@ -1,0 +1,26 @@
+@page "/ui"
+@model DERP.Web.Pages.Ui.IndexModel
+@{ ViewData["Title"] = "User interface"; }
+<entity-screen template="Editor">
+<entity-breadcrumb><ol><li>Configuration</li><li aria-current="page">User interface</li></ol></entity-breadcrumb>
+<entity-identity title="User interface" kind="Presentation overview" description="Explore how DERP screens are assembled and where presentation can be configured. These tools describe or arrange the interface; they do not grant permission to business data or commands." />
+<div class="template-gallery">
+@foreach (var tool in Model.Tools)
+{
+    <entity-section key="@tool.Id" title="@tool.Title" description="@tool.Description">
+        <p><a href="@tool.Url">Open @tool.Title.ToLowerInvariant()</a></p>
+    </entity-section>
+}
+</div>
+@if (Model.Tools.Count == 0) { <p>No presentation tools are available with your current permissions.</p> }
+<entity-section key="presentation-concepts" title="How the pieces fit">
+    <dl>
+        <dt>Screen</dt><dd>A routed page. Static screens are maintained in code and can still show live business data. Configurable record views support role layouts.</dd>
+        <dt>Template</dt><dd>The code-defined structure of a screen family: List, Master, Editor, or Transaction.</dd>
+        <dt>Widget</dt><dd>A registered contribution that prepares authorized content for supported screen regions.</dd>
+        <dt>Saved layout</dt><dd>A widget arrangement and typed presentation options for a composable screen. Work as roles can select shared layouts; fixed tabs remain code-defined.</dd>
+        <dt>Workspace</dt><dd>A shared arrangement of navigation links, selected through a Work as role binding. It is separate from a screen's layout.</dd>
+    </dl>
+    @if (Model.ModulesUrl is { } modules) { <p><a href="@modules">Browse modules and their screen and widget contributions</a>.</p> }
+</entity-section>
+</entity-screen>

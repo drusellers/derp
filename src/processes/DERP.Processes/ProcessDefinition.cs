@@ -5,7 +5,8 @@ public sealed record ProcessLane(string Id, string Label, string? Role = null);
 public sealed record ProcessStage(string Id, string Label, string Lane, int Column, bool IsBranch = false);
 public sealed record ProcessEdge(string From, string To, string? Explanation = null);
 public sealed record ProcessStep(string Key, string Title, string Stage, string Lesson,
-    string DestinationId, string? Operation = null, bool Optional = false, bool Repeatable = false);
+    string? DestinationId, string? Operation = null, bool Optional = false, bool Repeatable = false,
+    string? ExpectedEffect = null, string? UnavailableReason = null);
 public sealed record ProcessDefinition(string Id, string Label, IReadOnlyList<ProcessLane> Lanes,
     IReadOnlyList<ProcessStage> Stages, IReadOnlyList<ProcessEdge> Edges,
     int Version = 1, string Description = "", IReadOnlyList<string>? Objectives = null,
@@ -13,7 +14,7 @@ public sealed record ProcessDefinition(string Id, string Label, IReadOnlyList<Pr
     string OrientationNote = "A process map, not a completion checklist or approval. Roles show typical ownership, not permissions.");
 
 public sealed record ProcessSubject(string Type, Guid Id);
-public enum StepReadiness { Available, Blocked, NotApplicable }
+public enum StepReadiness { Available, Blocked, NotApplicable, Unavailable }
 public enum StepCompletion { NotStarted, Partial, Completed }
 
 // Readiness and completion are independent: a partially completed repeated activity can remain available.

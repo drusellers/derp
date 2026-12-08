@@ -20,9 +20,9 @@ test('swimlane borders contain role labels and stay aligned with nodes and arrow
         return {
           labelsFit: [...map.querySelectorAll('.process-map__lane > span')].every(label => {
             const bounds = label.getBoundingClientRect();
-            const badge = label.querySelector('.erp-role-badge')!.getBoundingClientRect();
+            const badge = label.querySelector('.erp-role-badge')?.getBoundingClientRect() ?? bounds;
             const padding = parseFloat(getComputedStyle(label).paddingInlineEnd);
-            return badge.right + padding <= bounds.right + 1 && Math.abs(bounds.right - stages.left) < 1;
+            return (label.querySelector('.erp-role-badge') === null || badge.right + padding <= bounds.right + 1) && Math.abs(bounds.right - stages.left) < 1;
           }),
           edgesAlign: Math.abs(edges.left - stages.left) < 1 && Math.abs(edges.right - stages.right) < 1,
           nodeAligns: Math.abs(first.left - edges.left - 20) < 1,

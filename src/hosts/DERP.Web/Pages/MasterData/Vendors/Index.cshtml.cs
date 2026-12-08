@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.MasterData.Vendors;
 
+[DERP.Web.UiComposition.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.List)]
 public sealed class IndexModel(VendorsDbContext db) : PageModel
 {
     [BindProperty(SupportsGet = true), StringLength(200)] public string? Search { get; set; }

@@ -1,0 +1,35 @@
+@page "/ui/widgets"
+@model DERP.Web.Pages.WidgetManagement.IndexModel
+@{ ViewData["Title"] = "Widget registry"; }
+<entity-screen template="List">
+<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Widgets</li></ol></entity-breadcrumb>
+<entity-identity title="Widget registry" kind="Presentation catalog" description="Inspect registered widget capabilities and their owning modules. This read-only registry never loads widget business data. Feature availability is not permission to view a record." />
+<p><a asp-page="/ScreenManagement/Index">Screen registry</a> · <a asp-page="/ScreenManagement/Templates">Screen templates</a></p>
+<entity-section key="filters" title="Find widgets">
+    <form method="get" class="filters" autocomplete="off">
+        <label>Find a widget <input asp-for="Search" type="search" maxlength="200" /></label>
+        <button type="submit">Find widgets</button>
+    </form>
+</entity-section>
+<entity-section key="widgets" title="Registered widgets" kind="RelatedCollection">
+    <p>@Model.Total registered widgets · @Model.Matches matching · page @Model.PageNumber. Disabled features remain listed.</p>
+    @if (Model.Widgets.Count == 0) { <p>No widgets found. Change the search or return to the first page.</p> }
+    <div class="table-scroll"><table class="screen-registry">
+        <caption>Registered widget capabilities</caption>
+        <thead><tr><th>Widget</th><th>Owner</th><th>Regions</th><th>Feature</th><th>Required permission</th></tr></thead>
+        <tbody>@foreach (var widget in Model.Widgets) {
+            <tr data-widget-definition="@widget.Key">
+                <td><a asp-page="./Details" asp-route-WidgetKey="@widget.Key">@widget.DisplayName</a><br /><code>@widget.Key</code></td>
+                <td><a asp-page="/Setup/Modules" asp-route-includeHosts="true" asp-fragment="@widget.Module">@widget.Module</a></td>
+                <td>@string.Join(", ", widget.SupportedRegions.Order(StringComparer.Ordinal))</td>
+                <td>@(widget.RequiredFeature ?? "Always available") · @(Model.Enabled(widget) ? "Enabled" : "Disabled")</td>
+                <td><code>@widget.Permission</code></td>
+            </tr>
+        }</tbody>
+    </table></div>
+    <nav class="pagination" aria-label="Widget registry pages">
+        @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous widgets</a> }
+        @if (Model.More) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next widgets</a> }
+    </nav>
+</entity-section>
+</entity-screen>

@@ -11,7 +11,9 @@ These terms describe the incremental architecture, not a claim that all capabili
 | Region | A named structural placement area within a screen or active entity view. |
 | Section | A semantic content group with a title, optional description/actions/collapse and explicit presentation states; it does not own queries. |
 | Tab | A distinct entity view, selected by native navigation; only its applicable widgets are loaded. |
-| Screen template | A code-defined anatomy for a screen family, such as master data or a full-width transaction, not a persisted business entity. |
+| Widget registry | The code-owned set of widget definitions, browsable at `/ui/widgets` with per-widget metadata at `/ui/widgets/{widgetKey}`. Listing a widget does not execute it or grant permission; code-defined placements are distinct from saved layout usage. |
+| Screen registry | The read-only inventory of routed Razor pages and MVC screens at `/ui/screens`. Aliases share an entry, and each screen has its own `/ui/screens/{screenKey}` metadata route. Registration does not grant permission or make a static page configurable. |
+| Screen template | A code-defined anatomy for a screen family: List, Master, Editor or Transaction. Not a saved layout or persisted business entity. The read-only Screen templates gallery (`/ui/templates`) shows structural previews and real example entry points. |
 | Widget | A reusable functional UI component. |
 | Control | An individual interactive UI element. |
 | Field | A representation of a business data element. |
@@ -433,6 +435,22 @@ Optional learning guidance across business activities, documents and departments
 ## Instructional region
 
 An optional screen area for independently configured educational contributions. Empty or disabled instruction consumes no screen space; required validation, warnings and business controls belong in the normal ERP interface.
+
+## Return to Refund (RTR)
+
+The customer-return learning path from a return request through authorization, physical receipt/inspection/disposition, customer credit and credit application or cash refund. DERP currently provides conceptual lessons only; the corresponding return, credit and refund operations are unavailable. This is separate from supplier returns and from returning an order approval for correction.
+
+## Return merchandise authorization (RMA)
+
+Agreement about which previously shipped goods a customer may return. Authorization is not physical receipt, a financial credit or a refund. DERP does not yet implement RMA documents or over-return protections.
+
+## Credit memo
+
+A financial document that reduces an amount owed, distinct from receiving returned goods or paying cash back. Customer credit memos and over-credit protections remain unimplemented in DERP.
+
+## Refund
+
+Cash paid back to a customer, distinct from applying a credit against an open invoice or recording a merchandise return. Customer refund operations remain unimplemented in DERP.
 
 ## Learning session
 

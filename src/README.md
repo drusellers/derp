@@ -61,7 +61,7 @@ The directory hierarchy is an ownership map, not an assertion of a perfectly lay
 
 Receivables/Payables reference PaymentTerms within FMS. Hosts compose the modules they expose. Platform dependencies are omitted above for readability, not removed. See [warehouse execution](../docs/warehouse-execution.md) for the retained safety guarantees. A future dependency cleanup must be its own design/change with equivalent transaction and authorization tests.
 
-The operation assemblies preserve their public `DERP.OrderToCash` / `DERP.ProcureToPay` namespaces for source compatibility; compiled consumers must rebuild against the renamed assemblies. Guided processes are opt-in presentation (`Processes:Enabled`, default false). No subsystem or business operation depends on a guided process or learning session. See [guided processes](../docs/guided-processes.md) for implemented foundation and deferred wizard conversion.
+The operation assemblies preserve their public `DERP.OrderToCash` / `DERP.ProcureToPay` namespaces for source compatibility; compiled consumers must rebuild against the renamed assemblies. Guided processes are opt-in presentation (`Processes:Enabled`, default false). No subsystem or business operation depends on a guided process or learning session. See [guided processes](../docs/guided-processes.md) for the implemented OTC/PTP walkthroughs, RTR learning definition and deferred return business capabilities.
 
 ## Subsystem/module discovery
 

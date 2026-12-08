@@ -1,0 +1,6 @@
+@model DERP.Web.Processes.GuidedProcessLink
+@inject DERP.Processes.ProcessPresentation Presentation
+@if (Presentation.Visible)
+{
+    <p><a asp-page="/Processes/Details" asp-route-processKey="@Model.ProcessKey" asp-route-subjectId="@Model.OrderId" target="_blank" rel="noopener">Continue guided walkthrough (opens in a new tab)</a> · current business facts are rechecked on return</p>
+}

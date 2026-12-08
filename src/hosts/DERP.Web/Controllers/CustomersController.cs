@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Controllers;
 
+[DERP.Web.UiComposition.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Master)]
 public sealed class CustomersController(CustomersDbContext db, IOperationAuthorizer authorizer) : Controller
 {
     [HttpGet("/master-data/customers/{id:guid}", Name = "customer.detail")]

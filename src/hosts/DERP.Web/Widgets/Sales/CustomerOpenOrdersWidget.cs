@@ -8,7 +8,7 @@ public sealed class CustomerOpenOrdersWidget(CustomerOpenOrdersInquiry inquiry, 
 {
     public static readonly WidgetDefinition Definition =
         WidgetDefinition.Create<ICustomerContext, CustomerOpenOrdersSummary, CustomerOpenOrdersWidget>(
-            "sales.customer-open-orders", "Open sales orders", "sales",
+            "sales.customer-open-orders", "Open sales orders", "DERP.Sales",
             "/Views/Sales/Widgets/_CustomerOpenOrders.cshtml", "ReadCustomerSalesOrders", ["main", "aside"],
             c => c.Customer.Id, requiredFeature: "sales");
 

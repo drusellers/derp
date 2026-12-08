@@ -1,5 +1,6 @@
 @page "/purchasing/orders/{id:guid}"
 @model DERP.Web.Pages.Purchasing.Orders.DetailsModel
+<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("procure-to-pay", Model.Document.Id))' />
 @{ ViewData["Title"] = "Purchase order " + Model.Document.Number; }
 <partial name="_OrderDocumentValidation" model="Model" />
 <partial name="_OrderDocument" model="Model.Document" />

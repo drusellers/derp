@@ -1,4 +1,6 @@
 using DERP.Web.Pages.Setup;
+using DERP.Web.UiComposition;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DERP.Web.Tests;
 
@@ -100,7 +102,7 @@ public sealed class ModulePageTests
     [Test]
     public async Task Page_lists_descriptions_dependencies_and_optional_hosts_without_javascript()
     {
-        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?> { ["Processes:Enabled"] = "false" });
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var html = await client.GetStringAsync("/documentation/modules");
@@ -123,7 +125,20 @@ public sealed class ModulePageTests
         Assert.That(Entry("DERP.GL"), Does.Contain("Contributed screens").And.Contain("Chart of accounts")
             .And.Contain("href=\"/finance/accounts\"").And.Contain("Trial balance").And.Not.Contain("Sales orders"));
         Assert.That(Entry("DERP.Customers"), Does.Contain("href=\"/master-data/customers\""));
-        Assert.That(Entry("DERP.Data"), Does.Contain("No registered screen entry points available."));
+        Assert.That(Entry("DERP.Data"), Does.Contain("No registered screen entry points available.").And.Contain("No registered widgets."));
+        Assert.That(Entry("DERP.Customers"), Does.Contain("Contributed widgets").And.Contain("sales.customer-details")
+            .And.Not.Contain("sales.customer-open-orders").And.Not.Contain("receivables.customer-terms"));
+        Assert.That(Entry("DERP.Sales"), Does.Contain("sales.customer-open-orders").And.Not.Contain("sales.customer-details"));
+        Assert.That(Entry("DERP.Receivables"), Does.Contain("receivables.customer-terms").And.Contain("ReadCustomerFinancialSettings"));
+        Assert.That(Entry("DERP.Vendors"), Does.Contain("purchasing.vendor-details"));
+        Assert.That(Entry("DERP.Inventory"), Does.Contain("inventory.item-details"));
+        Assert.That(Entry("DERP.Warehouse"), Does.Contain("warehouse.warehouse-details"));
+        var widgets = factory.Services.GetRequiredService<WidgetRegistry>().All;
+        Assert.That(widgets.Select(w => w.Module).Except(ModuleCatalog.Current.Select(m => m.Name)), Is.Empty);
+        Assert.That(widgets.Select(w => w.Key), Is.Unique);
+        foreach (var widget in widgets)
+            Assert.That(Entry(widget.Module), Does.Contain($"data-widget-definition=\"{widget.Key}\""));
+        Assert.That(Entry("DERP.Processes"), Does.Contain("processes.otc.orientation").And.Contain("processes.ptp.orientation").And.Contain("Disabled"));
         var graph = await client.GetStringAsync("/documentation/modules/graph?includeHosts=true");
         Assert.That(graph, Does.Contain("id=\"modules-source\"").And.Contain("DERP.Web").And.Not.Contain("id=\"modules-list\"")
             .And.Contain("href=\"/documentation/modules?includeHosts=true\""));

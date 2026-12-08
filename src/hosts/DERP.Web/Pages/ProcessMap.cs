@@ -1,4 +1,5 @@
 using DERP.Processes;
+using DERP.Web.Processes;
 
 namespace DERP.Web.Pages;
 
@@ -20,6 +21,19 @@ public static class ProcessMap
         Description: "Learn expense coding, AP posting and vendor settlement without a purchase order.",
         Objectives: ["Distinguish a bill from a payment and a payment application."]);
 
+    public static ProcessDefinition ReturnToRefund { get; } = new("return-to-refund", "Return to Refund",
+        [new("sales", "Customer service", "sales"), new("warehouse", "Warehouse", "warehouse"), new("inventory", "Inventory"), new("accounting", "Accounting", "accounting")],
+        [new("request", "Return request", "sales", 0), new("authorize", "Return authorization", "sales", 1),
+         new("receive", "Return receipt", "warehouse", 2), new("inspect", "Inspection", "warehouse", 3),
+         new("disposition", "Disposition", "inventory", 4), new("credit", "Customer credit", "accounting", 5),
+         new("settle", "Credit application or refund", "accounting", 6)],
+        [new("request", "authorize"), new("authorize", "receive"), new("receive", "inspect"), new("inspect", "disposition"),
+         new("disposition", "credit"), new("authorize", "credit", "Credit without a physical return"), new("credit", "settle")],
+        Description: "Learn customer merchandise returns, physical disposition, financial credit and refund as separate business concepts.",
+        Objectives: ["Distinguish an RMA from a return receipt, credit memo and refund.", "Preserve original shipment/invoice lineage and prevent duplicate returns or over-crediting in business operations."],
+        Steps: ReturnProcessSteps.Define(),
+        OrientationNote: "Learning definition only: return authorization, receiving/disposition, credit memos and refunds are not implemented. ReturnOrder in order approval means return for correction, not merchandise return. No inventory valuation or COGS reversal is implied.");
+
     private static ProcessDefinition Define(bool purchasing) => new(
         purchasing ? "procure-to-pay" : "order-to-cash", purchasing ? "Procure to Pay" : "Order to Cash",
         [new("commercial", purchasing ? "Purchasing" : "Sales", purchasing ? "purchasing" : "sales"), new("warehouse", "Warehouse", "warehouse"), new("accounting", "Accounting", "accounting")],
@@ -32,6 +46,7 @@ public static class ProcessMap
          new("prepayment", "Assign prepayment", "accounting", 0, true)],
         [new("order", "schedule"), new("schedule", "goods"), new("goods", "invoice"),
          new("invoice", "cash"), new("cash", "apply"), new("order", "prepayment")],
+        Version: 2, Steps: OrderProcessSteps.Define(purchasing),
         Description: purchasing ? "Follow purchasing commitments through receiving, accrual, vendor billing and settlement." : "Follow commercial commitments through fulfillment, billing, cash receipt and settlement.",
         Objectives: ["Separate commercial commitments, physical movements and financial settlement.", "Understand departmental handoffs without changing permissions."],
         OrientationNote: "A process map, not a completion checklist or approval. Roles show typical ownership, not permissions. Billing and fulfillment can overlap; prepayment can happen early. Assigning prepayment is not invoice settlement, and closing an order does not settle its invoices.");

@@ -32,6 +32,7 @@ public sealed class WidgetDefinition
     }
     public string Key { get; }
     public string DisplayName { get; }
+    /// <summary>Canonical owning project name (for example DERP.Customers), not a widget-key prefix or permission.</summary>
     public string Module { get; }
     public string? ProcessKey { get; }
     internal Func<object, bool>? IsApplicable { get; }

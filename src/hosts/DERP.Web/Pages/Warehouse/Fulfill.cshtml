@@ -1,5 +1,6 @@
 @page "/warehouse/orders/{id:guid}"
 @model DERP.Web.Pages.Warehouse.FulfillModel
+<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Order.Id))' />
 @{ ViewData["Title"] = $"Warehouse work · {Model.Order.Number}"; }
 <p><a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Order.Id">Sales order @Model.Order.Number</a> · <a asp-page="/Warehouse/Allocations">Outstanding allocations</a> · <a asp-page="/Warehouse/Stock">Bin stock</a></p>
 <h1>@ViewData["Title"]</h1>

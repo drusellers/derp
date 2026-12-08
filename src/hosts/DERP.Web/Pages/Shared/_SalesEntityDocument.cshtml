@@ -5,7 +5,7 @@
     <entity-actions>
         @if (Model.Status == "Draft") { <a asp-page="./Edit" asp-route-id="@Model.Id">Edit draft header and lines</a> }
         <a href="#sales-order-actions">Review order actions</a>
-        <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Continue the full process →</a>
+        <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Open order workspace →</a>
         <a href="#sales-order-history">Recorded decisions</a>
     </entity-actions>
     <entity-summary><dl>

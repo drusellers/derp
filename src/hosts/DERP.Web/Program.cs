@@ -152,6 +152,12 @@ builder.Services.AddControllersWithViews(options =>
 });
 builder.Services.AddRazorPages(options =>
 {
+    options.Conventions.AddFolderApplicationModelConvention("/", model =>
+    {
+        foreach (var metadata in model.HandlerType.GetCustomAttributes(inherit: true)
+            .Where(a => a is ScreenTemplateAttribute or ScreenAttribute))
+            model.EndpointMetadata.Add(metadata);
+    });
     options.Conventions.AddFolderApplicationModelConvention("/Edi", model =>
         model.Filters.Add(new DERP.Web.Pages.Edi.EdiAuthorizationFilter()));
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");

@@ -1,0 +1,36 @@
+@page "/ui/widgets/{widgetKey}"
+@model DERP.Web.Pages.WidgetManagement.DetailsModel
+@{ ViewData["Title"] = Model.Widget.DisplayName; }
+<entity-screen template="Editor">
+<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Widget registry</a></li><li aria-current="page">@Model.Widget.DisplayName</li></ol></entity-breadcrumb>
+<entity-identity title="@Model.Widget.DisplayName" identifier="@Model.Widget.Key" kind="Widget definition" description="Code-owned presentation metadata, not a live widget preview. This page does not load business records or saved layouts." />
+<entity-section key="widget-definition" title="Widget registration">
+    <dl>
+        <dt>Owner</dt><dd><a asp-page="/Setup/Modules" asp-route-includeHosts="true" asp-fragment="@Model.Widget.Module">@Model.Widget.Module</a></dd>
+        <dt>Supported regions</dt><dd>@string.Join(", ", Model.Widget.SupportedRegions.Order(StringComparer.Ordinal))</dd>
+        <dt>Context capability</dt><dd><code>@Model.Widget.ContextCapability.Name</code></dd>
+        <dt>Required permission</dt><dd><code>@Model.Widget.Permission</code></dd>
+        <dt>Feature</dt><dd>@(Model.Widget.RequiredFeature ?? "Always available") · @(Model.Enabled ? "Enabled" : "Disabled")</dd>
+        <dt>Configuration type</dt><dd><code>@Model.Widget.ConfigurationType.Name</code></dd>
+        <dt>Configuration version</dt><dd>@Model.Widget.ConfigurationVersion</dd>
+        <dt>Compiled partial</dt><dd><code>@Model.Widget.PartialView</code></dd>
+        <dt>Applicability rule</dt><dd>@(Model.HasApplicabilityRule ? "Context-dependent; evaluated only when composing a business screen." : "No additional applicability rule.")</dd>
+        @if (Model.Widget.ProcessKey is { } process) { <dt>Learning process</dt><dd><code>@process</code></dd> }
+    </dl>
+    <p>Feature availability and registration do not grant permission. Actual rendering checks the record context, feature, applicability, layout visibility, and business read permission independently.</p>
+</entity-section>
+<entity-section key="widget-placements" title="Code-defined placements" kind="RelatedCollection" description="These are code defaults and fixed-tab placements, not a search of saved layouts or proof that the widget is visible to a user.">
+    @if (Model.Placements.Count == 0) { <p>No code-defined placements. This registered capability may still be available to compatible screen layouts.</p> }
+    else {
+        <div class="table-scroll"><table class="screen-registry">
+            <caption>Code-defined widget placements</caption>
+            <thead><tr><th>Screen</th><th>Source</th><th>Region</th></tr></thead>
+            <tbody>@foreach (var placement in Model.Placements) {
+                <tr><td>@if (placement.RegistryKey is { } key) {
+                    <a asp-page="/ScreenManagement/Details" asp-route-ScreenKey="@key">@placement.ScreenKey</a>
+                } else { <code>@placement.ScreenKey</code> }</td><td>@placement.Source</td><td>@placement.Region</td></tr>
+            }</tbody>
+        </table></div>
+    }
+</entity-section>
+</entity-screen>

@@ -11,7 +11,7 @@ public sealed class CustomerTermsWidget(CustomerTermsInquiry inquiry, RequestDat
 {
     public static readonly WidgetDefinition Definition =
         WidgetDefinition.Configured<ICustomerContext, CustomerTermsConfiguration, CustomerTermsWidgetModel, CustomerTermsWidget>(
-            "receivables.customer-terms", "AR terms and credit", "receivables",
+            "receivables.customer-terms", "AR terms and credit", "DERP.Receivables",
             "/Views/Receivables/Widgets/_CustomerTerms.cshtml", "ReadCustomerFinancialSettings", ["main", "aside", "summary"], c => c.Customer.Id, requiredFeature: "receivables");
 
     public async Task<CustomerTermsWidgetModel> LoadAsync(ICustomerContext context, CustomerTermsConfiguration configuration, CancellationToken ct) =>

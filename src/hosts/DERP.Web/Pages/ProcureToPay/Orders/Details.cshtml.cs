@@ -88,41 +88,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         return NextStep;
     }
 
-    public WorkflowHint NextStep
-    {
-        get
-        {
-            if (Order.Status == PurchaseOrderStatus.PendingApproval)
-                return new("Review the submitted order", "Approval is a separate decision. Review the agreed content above, then approve or return it for changes.", "./Details", Order.Id, Fragment: "order-approval");
-            if (Order.Status == PurchaseOrderStatus.Cancelled)
-                return new("This purchase order is cancelled", "Keep it as history. Create a new draft if the purchase is still needed; cancellation cannot reverse posted receipts or invoices.");
-            if (Order.Status == PurchaseOrderStatus.Closed)
-                return new("Purchasing is complete for this order", "Receiving and invoicing are complete. Vendor invoices may still have open balances; closing the order does not pay the vendor.");
-            if (Order.Status == PurchaseOrderStatus.Rejected)
-                return new("Read the rejection, then revise", "Inspect the decision trace, revise the order to draft and correct the cause. Revising is not acceptance.", "./Details", Order.Id, "Revise");
-            if (Order.Status == PurchaseOrderStatus.Draft)
-                return Order.Lines.Count == 0
-                    ? new("Add the first agreed purchase line", "Use Add a draft line beneath the lines table. Enter the vendor’s agreed quantity and unit cost; the item’s selling price is not a purchase cost.")
-                    : new("Review the draft, then submit", "Submission evaluates the vendor, lines and credit rules. It does not receive goods, create an invoice or send payment.", "./Details", Order.Id, "Submit");
-            if (Flow.Receiving == "FullyReceived" && Flow.Billing == "FullyInvoiced")
-                return new("Consider closing the purchase order", "All quantities are received and invoiced. Closing completes purchasing, but payment application remains separate.", "./Details", Order.Id, "Close");
-            if (Flow.Lines.Any(line => line.Received < line.Ordered))
-            {
-                if (Credit.Prepay && !Credit.ReleaseAllowed)
-                    return new("Fund the PREPAY order before receiving",
-                        "Record, review, post and assign cash in the accounting panel on this page. Assignment earmarks cash; invoice settlement remains separate.",
-                        "./Details", Order.Id, Input.Action, Finance: Workspace.SuggestedAction, Fragment: "order-workspace");
-                if (!Credit.ReleaseAllowed)
-                    return new("Review the credit hold before receiving", "Current exposure exceeds the vendor credit limit. Review the financial setup and posted payments; a suggested action cannot bypass release rules.");
-                if (Flow.Lines.Any(line => line.Received < line.Ordered && !Schedules.Any(schedule => schedule.PurchaseOrderLineId == line.OrderLineId)))
-                    return new("Plan the remaining receipt", "Set the expected date and warehouse for outstanding lines. A schedule neither adds stock nor posts a receipt-accrual journal.", "./Details", Order.Id, "Schedule");
-                return new("Receive goods when they arrive", "Receiving adds stock and receipt accrual. Already received quantities can be invoiced while other quantities are still due.", "./Details", Order.Id, "Receive");
-            }
-            if (Flow.Invoices.FirstOrDefault(link => link.Invoice.Status == DERP.Payables.DocumentStatus.Draft) is { } draft)
-                return new("Review the matched vendor invoice", "The draft reserves received quantities. Post it when correct to move receipt accrual into accounts payable; payment is a separate step.", "./Details", Order.Id, Finance: "PostInvoice", Fragment: "order-workspace");
-            return new("Receive the vendor’s invoice", "Goods are received but not fully invoiced. Prepare a draft matched to the remaining received quantities, then review and post it.", "./Details", Order.Id, "PrepareInvoice");
-        }
-    }
+    public WorkflowHint NextStep => OrderProcessHints.Purchasing(Order, Flow, Schedules, Credit, Input.Action, Workspace.SuggestedAction);
 
     public sealed class CommandInput
     {

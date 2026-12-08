@@ -1,5 +1,9 @@
 @page "/order-to-cash/receipts/{id:guid}"
 @model DERP.Web.Pages.OrderToCash.Receipts.DetailsModel
+@if (Model.Document.SourceOrderId is { } orderId)
+{
+    <partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", orderId))' />
+}
 @{ ViewData["Title"] = "Customer receipt " + Model.Document.Number; }
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Customer receipt status",

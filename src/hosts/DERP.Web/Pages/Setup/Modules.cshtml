@@ -5,7 +5,7 @@
 <section id="modules-list" aria-labelledby="modules-list-heading">
 <header class="module-directory-header">
     <h2 id="modules-list-heading">Module directory</h2>
-    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL.</p>
+    <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL. Contributed widgets lists registered capabilities by their owning module, including disabled features; registration is not permission to view business data.</p>
     <div id="modules-directory-controls" hidden>
         <button type="button" data-module-groups="expand">Expand all groups</button>
         <button type="button" data-module-groups="collapse">Collapse all groups</button>
@@ -62,6 +62,28 @@
                         @foreach (var screen in screens)
                         {
                             <li><a href="@screen.Url">@screen.Destination.Label</a></li>
+                        }
+                        </ul>
+                    }
+                </div>
+                <div class="module-widgets">
+                    <h5>Contributed widgets</h5>
+                    @{ var widgets = Model.Widgets(module.Name).ToArray(); }
+                    @if (widgets.Length == 0)
+                    {
+                        <p>No registered widgets.</p>
+                    }
+                    else
+                    {
+                        <ul>
+                        @foreach (var widget in widgets)
+                        {
+                            <li data-widget-definition="@widget.Key">
+                                <strong><a asp-page="/WidgetManagement/Details" asp-route-WidgetKey="@widget.Key">@widget.DisplayName</a></strong> · <code>@widget.Key</code>
+                                <br />Regions: @string.Join(", ", widget.SupportedRegions.Order(StringComparer.Ordinal)).
+                                Feature: @(widget.RequiredFeature ?? "Always available") · @(Model.Enabled(widget) ? "Enabled" : "Disabled").
+                                Permission: <code>@widget.Permission</code>.
+                            </li>
                         }
                         </ul>
                     }

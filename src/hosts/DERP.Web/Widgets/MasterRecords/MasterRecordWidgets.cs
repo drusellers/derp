@@ -8,21 +8,21 @@ namespace DERP.Web.Widgets.MasterRecords;
 public sealed class VendorDetailsWidget : IWidgetLoader<IVendorScreenContext, Vendor>
 {
     public static readonly WidgetDefinition Definition = WidgetDefinition.Create<IVendorScreenContext, Vendor, VendorDetailsWidget>(
-        "purchasing.vendor-details", "Vendor details", "vendors", "/Views/EntityRecords/Widgets/_VendorDetails.cshtml",
+        "purchasing.vendor-details", "Vendor details", "DERP.Vendors", "/Views/EntityRecords/Widgets/_VendorDetails.cshtml",
         "ReadVendor", ["main", "aside"], c => c.Vendor.Id, "vendors");
     public Task<Vendor> LoadAsync(IVendorScreenContext context, CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.FromResult(context.Vendor); }
 }
 public sealed class ItemDetailsWidget : IWidgetLoader<IItemScreenContext, Item>
 {
     public static readonly WidgetDefinition Definition = WidgetDefinition.Create<IItemScreenContext, Item, ItemDetailsWidget>(
-        "inventory.item-details", "Item details", "inventory", "/Views/EntityRecords/Widgets/_ItemDetails.cshtml",
+        "inventory.item-details", "Item details", "DERP.Inventory", "/Views/EntityRecords/Widgets/_ItemDetails.cshtml",
         "ReadItem", ["main", "aside"], c => c.Item.Id, "inventory");
     public Task<Item> LoadAsync(IItemScreenContext context, CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.FromResult(context.Item); }
 }
 public sealed class WarehouseDetailsWidget : IWidgetLoader<IWarehouseScreenContext, WarehouseFacility>
 {
     public static readonly WidgetDefinition Definition = WidgetDefinition.Create<IWarehouseScreenContext, WarehouseFacility, WarehouseDetailsWidget>(
-        "warehouse.warehouse-details", "Warehouse details", "warehouse", "/Views/EntityRecords/Widgets/_WarehouseDetails.cshtml",
+        "warehouse.warehouse-details", "Warehouse details", "DERP.Warehouse", "/Views/EntityRecords/Widgets/_WarehouseDetails.cshtml",
         "ReadWarehouse", ["main", "aside"], c => c.Warehouse.Id, "warehouse");
     public Task<WarehouseFacility> LoadAsync(IWarehouseScreenContext context, CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.FromResult(context.Warehouse); }
 }

@@ -1,0 +1,21 @@
+@inject DERP.Web.UiComposition.RecordScreenCatalog RecordScreens
+@{
+    var composed = Context.Features.Get<DERP.Web.UiComposition.ComposedScreen>();
+    var selected = Context.Features.Get<DERP.Web.UiComposition.SelectedScreenTabs>();
+    var configurable = composed is not null && RecordScreens.Find(composed.ScreenKey) is not null
+        && selected?.Active.UsesRoleLayout != false;
+}
+<small class="view-kind" data-view-kind="@(configurable ? "configurable" : "static")">
+    @if (configurable)
+    {
+        <span>Configurable view · Role layout</span>
+    }
+    else if (composed is not null)
+    {
+        <span>Static view · Code-defined layout</span>
+    }
+    else
+    {
+        <span>Static view · Razor</span>
+    }
+</small>

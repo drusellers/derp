@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace DERP.Web.TagHelpers;
 
-public enum EntityScreenTemplate { Master, Transaction, Editor }
+public enum EntityScreenTemplate { Master, Transaction, Editor, List }
 public enum EntitySectionKind { FieldGroup, MetricGroup, RelatedCollection, Timeline, Chart, Documents }
 public enum EntitySectionState { Ready, Empty, Loading, Error }
 
@@ -35,11 +35,12 @@ public sealed class EntityBreadcrumbTagHelper : TagHelper
 [HtmlTargetElement("entity-actions")]
 public sealed class EntityActionsTagHelper : TagHelper
 {
+    public string Label { get; set; } = "Record actions";
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "nav"; output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("class", "entity-actions");
-        output.Attributes.SetAttribute("aria-label", "Record actions");
+        output.Attributes.SetAttribute("aria-label", Label);
         output.Attributes.SetAttribute("data-region-key", "actions");
     }
 }

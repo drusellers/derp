@@ -42,7 +42,9 @@
                         : to.Column > from.Column
                             ? $"M{x + 140},{y} H{x + 160} V{ty} H{tx - 4}"
                             : $"M{x},{y} H{x - 20} V{ty} H{tx + 144}";
-                <path class="@(to.IsBranch ? "process-map__branch" : null)" d="@path" marker-end="url(#@marker)" />
+                <path class="@(to.IsBranch || edge.Explanation is not null ? "process-map__branch" : null)" d="@path" marker-end="url(#@marker)">
+                    @if (edge.Explanation is not null) { <title>@edge.Explanation</title> }
+                </path>
             }
         </svg>
         <ol class="process-map__stages" aria-label="Process orientation stages; branches are alternatives, not completion evidence">

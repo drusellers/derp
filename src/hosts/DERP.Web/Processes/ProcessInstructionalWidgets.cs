@@ -10,7 +10,7 @@ public sealed class CustomerProcessOrientation(ProcessRegistry registry)
     : IConfiguredWidgetLoader<ICustomerContext, InstructionalConfiguration, ProcessOrientationModel>
 {
     public static readonly WidgetDefinition Definition = WidgetDefinition.Configured<ICustomerContext, InstructionalConfiguration, ProcessOrientationModel, CustomerProcessOrientation>(
-        "processes.otc.orientation", "Order to Cash orientation", "processes.order-to-cash", "/Views/Processes/_Orientation.cshtml",
+        "processes.otc.orientation", "Order to Cash orientation", "DERP.Processes", "/Views/Processes/_Orientation.cshtml",
         "ReadCustomer", ["instructional"], c => c.Customer.Id, "processes", processKey: "order-to-cash", applicable: c => c.Customer.IsActive);
     public Task<ProcessOrientationModel> LoadAsync(ICustomerContext context, InstructionalConfiguration configuration, CancellationToken ct)
     {
@@ -23,7 +23,7 @@ public sealed class VendorProcessOrientation(ProcessRegistry registry)
     : IConfiguredWidgetLoader<IVendorScreenContext, InstructionalConfiguration, ProcessOrientationModel>
 {
     public static readonly WidgetDefinition Definition = WidgetDefinition.Configured<IVendorScreenContext, InstructionalConfiguration, ProcessOrientationModel, VendorProcessOrientation>(
-        "processes.ptp.orientation", "Procure to Pay orientation", "processes.procure-to-pay", "/Views/Processes/_Orientation.cshtml",
+        "processes.ptp.orientation", "Procure to Pay orientation", "DERP.Processes", "/Views/Processes/_Orientation.cshtml",
         "ReadVendor", ["instructional"], c => c.Vendor.Id, "processes", processKey: "procure-to-pay", applicable: c => c.Vendor.IsActive);
     public Task<ProcessOrientationModel> LoadAsync(IVendorScreenContext context, InstructionalConfiguration configuration, CancellationToken ct)
     {

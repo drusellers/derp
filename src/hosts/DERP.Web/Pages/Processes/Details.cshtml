@@ -1,0 +1,107 @@
+@page "/processes/{processKey}"
+@model DERP.Web.Pages.Processes.DetailsModel
+@{ ViewData["Title"] = Model.Definition.Label + " walkthrough";
+   var evaluation = Model.Evaluation(Model.Current);
+   var owner = Model.Definition.Lanes.Single(l => l.Id == Model.Definition.Stages.Single(s => s.Id == Model.Current.Stage).Lane); }
+<p><a asp-page="/Setup/Processes" asp-fragment="@Model.Definition.Id">Business process library</a> · <a asp-page="./Index">Processes</a></p>
+<h1>@Model.Definition.Label walkthrough</h1>
+<p>@Model.Definition.Description</p>
+<ul>@foreach (var objective in Model.Definition.Objectives ?? []) { <li>@objective</li> }</ul>
+@if (Model.SupportsAttachment)
+{
+    <section class="task-section" aria-labelledby="process-attach-heading">
+        <h2 id="process-attach-heading">Start or attach to a document</h2>
+        <p>Use a document created in any supported interface. No learning session is required. Your step URL is a bookmark; every visit rechecks permissions and current business facts.</p>
+        <form method="get" asp-page="./Details" asp-route-processKey="@Model.Definition.Id" class="filters">
+            <label asp-for="OrderNumber">@Model.SubjectLabel number<input asp-for="OrderNumber" maxlength="50" required autocomplete="off" /></label>
+            <button type="submit">Attach existing document</button>
+        </form>
+        @if (Model.Entry.StartPage is { } createPage) { <p><a asp-page="@createPage">@Model.Entry.StartLabel</a>. After saving, choose Continue guided walkthrough on the order screen.</p> }
+        @if (Model.Entry.ContinuePage is { } existingPage) { <p><a asp-page="@existingPage">@Model.Entry.ContinueLabel</a></p> }
+    </section>
+}
+else
+{
+    <p role="status"><strong>Learning definition only.</strong> Operational document attachment is not available for this process. Read the lessons and capability limits without creating business records or executing commands.</p>
+}
+@if (Model.Attachment is { } attached)
+{
+    <section class="task-section" aria-labelledby="process-context-heading">
+        <h2 id="process-context-heading">@attached.SubjectLabel @attached.Number · @attached.Partner</h2>
+        <dl>
+            @foreach (var metric in attached.Metrics) { <dt>@metric.Label</dt><dd>@metric.Value</dd> }
+        </dl>
+        <details><summary>Current lifecycle decision previews (advisory)</summary><ul>
+            @foreach (var preview in attached.Previews ?? [])
+            { <li>@preview.Operation · @preview.Evaluation.Outcome · @preview.Evaluation.GraphId v@preview.Evaluation.DefinitionVersion</li> }
+        </ul><p>Physical operations, posting and application previews need their own selected quantities, dates or documents. Open those screens to inspect their checks.</p></details>
+        <p><strong>Suggested learning activity:</strong> @attached.Hint.Title. @attached.Hint.Explanation</p>
+        @if (attached.Notice is { } notice) { <p>@notice</p> }
+    </section>
+}
+<p>The highlighted map position is the current lesson, not business completion. Multiple activities may be available at once; viewing a lesson does not prove that earlier activities are complete.</p>
+<partial name="/Pages/Shared/_ProcessDiagram.cshtml" model="@(new DERP.Web.Pages.ProcessPosition(Model.Definition, Model.Current.Stage))" />
+<p>@Model.Definition.OrientationNote</p>
+<div class="process-wizard-layout">
+    <nav aria-label="Walkthrough activities">
+        <ol class="process-wizard-steps">
+        @foreach (var step in Model.Definition.Steps!)
+        {
+            var stepObservation = Model.Evaluation(step);
+            <li data-step-key="@step.Key" data-readiness="@stepObservation?.Readiness" data-completion="@stepObservation?.Completion">
+                <a asp-page="./Details" asp-route-processKey="@Model.Definition.Id" asp-route-subjectId="@Model.SubjectId" asp-route-step="@step.Key" aria-current="@(step.Key == Model.Current.Key ? "step" : null)">@step.Title</a>
+                <span>@(stepObservation is null ? "Attach an order to evaluate" : $"{stepObservation.Readiness} · {stepObservation.Completion}")</span>
+                @if (step.Optional) { <span>Optional</span> }
+                @if (step.Repeatable) { <span>May repeat</span> }
+            </li>
+        }
+        </ol>
+    </nav>
+    <section class="task-section" aria-labelledby="process-lesson-heading">
+        <h2 id="process-lesson-heading">@Model.Current.Title</h2>
+        <p><strong>Typical owner:</strong> @owner.Label. Department handoffs are instructional; Work as does not grant permissions.</p>
+        <p>@Model.Current.Lesson</p>
+        <h3>Expected business effects</h3>
+        <p>@Model.Current.ExpectedEffect</p>
+        @if (evaluation is { } observed)
+        {
+            <p><strong>Current evaluation:</strong> @observed.Readiness · @observed.Completion</p>
+            @if (observed.CompletedQuantity is { } done && observed.TotalQuantity is { } total)
+            { <p>@DERP.Web.Pages.Processes.DetailsModel.Measure(Model.Current.Key): @done.ToString("0.####") / @total.ToString("0.####")</p> }
+            <ul>@foreach (var reason in observed.Blockers) { <li>@reason</li> }</ul>
+        }
+        @if (Model.Operation is { } operation)
+        {
+            <p><a asp-page="@operation.Page" asp-all-route-data="operation.Values" asp-fragment="@operation.Fragment">Open standard ERP screen for this activity</a></p>
+            <p>Available means you can continue to the operation screen, not that a command is approved. Read its authoritative preview and choose explicit quantities, dates and documents there. Commands always recheck permissions, concurrency and business rules.</p>
+        }
+        else if (Model.Current.UnavailableReason is { } unavailable)
+        {
+            <p role="status"><strong>Operation unavailable:</strong> @unavailable</p>
+        }
+        else if (Model.SupportsAttachment && Model.Attachment is null)
+        {
+            <p>Attach a document above to evaluate this activity and open its operation with the correct context.</p>
+        }
+        else
+        {
+            <p>This lesson has no registered operational destination. Read its capability limits and related evidence.</p>
+        }
+        <nav class="process-wizard-navigation" aria-label="Lesson navigation">
+            @if (Model.Previous is { } previous) { <a asp-page="./Details" asp-route-processKey="@Model.Definition.Id" asp-route-subjectId="@Model.SubjectId" asp-route-step="@previous.Key">← Previous lesson</a> }
+            @if (Model.Next is { } next) { <a asp-page="./Details" asp-route-processKey="@Model.Definition.Id" asp-route-subjectId="@Model.SubjectId" asp-route-step="@next.Key">Next lesson →</a> }
+            <a asp-page="./Details" asp-route-processKey="@Model.Definition.Id" asp-route-subjectId="@Model.SubjectId" asp-route-step="@Model.Current.Key">Refresh / bookmark this step</a>
+        </nav>
+        <p>Changing lessons never advances a business status or records a completed review. Perform work in the ERP screen, then return here to refresh the facts.</p>
+    </section>
+</div>
+@if (Model.Attachment is { } evidence)
+{
+    <section class="task-section" aria-labelledby="process-evidence-heading">
+        <h2 id="process-evidence-heading">Actual documents and accounting evidence</h2>
+        @if (evidence.Documents.Count == 0) { <p>No downstream documents are present in the authorized inquiries yet.</p> }
+        <ul>@foreach (var document in evidence.Documents)
+        { <li><a asp-page="@document.Page" asp-route-id="@document.Id">@document.Label</a></li> }</ul>
+        <p>These are retained business records, not learning acknowledgments. Journal references are shown only when journal-read permission is granted; no reconciliation or costing result is invented.</p>
+    </section>
+}

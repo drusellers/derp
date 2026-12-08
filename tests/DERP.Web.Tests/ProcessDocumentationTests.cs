@@ -23,12 +23,12 @@ public sealed class ProcessDocumentationTests
         using var response = await client.GetAsync("/documentation/processes");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        foreach (var key in new[] { "order-to-cash", "procure-to-pay", "expense-bills" })
+        foreach (var key in new[] { "order-to-cash", "procure-to-pay", "expense-bills", "return-to-refund" })
             Assert.That(Regex.Matches(html, $"id=\"{key}\"").Count, Is.EqualTo(1));
         Assert.That(html, Does.Contain("href=\"/order-to-cash/orders/new\"").And.Contain("href=\"/order-to-cash/orders\"")
             .And.Contain("href=\"/procure-to-pay/orders/new\"").And.Contain("href=\"/procure-to-pay/orders\"")
             .And.Contain("href=\"/procure-to-pay/invoices/new\"").And.Contain("Create sales order").And.Contain("Create purchase order"));
-        Assert.That(html, Does.Contain("does not create or post a document").And.Contain("saved learning progress are not available yet")
+        Assert.That(html, Does.Contain("does not create or post a document").And.Contain("not persisted learning sessions")
             .And.Not.Contain("aria-current=\"step\""));
         var main = html[html.IndexOf("<h1>Business processes", StringComparison.Ordinal)..html.IndexOf("</main>", StringComparison.Ordinal)];
         Assert.That(main, Does.Not.Contain("<form"), "Learning entry points must navigate, not issue business commands.");

@@ -1,0 +1,42 @@
+@page "/ui/templates"
+@model DERP.Web.Pages.ScreenManagement.TemplatesModel
+@{ ViewData["Title"] = "Screen templates"; }
+<entity-screen template="Editor">
+<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Screen Management</a></li><li aria-current="page">Screen templates</li></ol></entity-breadcrumb>
+<entity-identity title="Screen templates" kind="Presentation patterns" description="Compare the code-defined structures used by DERP pages. These anatomy previews contain no business data and cannot be edited." />
+<dl>
+    <dt>Screen template</dt><dd>A structural pattern: List, Master, Editor, or Transaction.</dd>
+    <dt>Screen</dt><dd>A concrete page, such as Customers. Conventional pages can use a template without registering for widget composition.</dd>
+    <dt>Saved layout</dt><dd>A screen's saved widget arrangement and presentation options, optionally assigned to a Work as role. Inspect these in <a asp-page="./Index">Screen Management</a>; they are not screen templates or permissions.</dd>
+</dl>
+<div class="template-gallery">
+<entity-section key="template-list" title="List" description="Find and choose records. Keep results full-width; the owning feature supplies queries, columns, filters, links, and actions.">
+    <ol class="template-anatomy" aria-label="List anatomy preview">
+        <li>Breadcrumbs</li><li>Title and description</li><li>Primary action</li><li>Search and filters · validation</li><li>Results table · page count · empty state</li><li>Pagination · preserves search</li>
+    </ol>
+    <p>Examples: <a asp-page="/MasterData/Customers/Index">Customers</a>, <a asp-page="/MasterData/Vendors/Index">Vendors</a>, <a asp-page="/MasterData/Items/Index">Items</a>, <a asp-page="/Warehouse/Warehouses/Index">Warehouses</a>.</p>
+    <p>List pages have no saved-layout editor. Counts describe the current page, not an unqueried total.</p>
+</entity-section>
+<entity-section key="template-master" title="Master" description="Understand one long-lived record, with primary information and supporting context alongside it.">
+    <ol class="template-anatomy template-anatomy--split" aria-label="Master anatomy preview">
+        <li class="template-anatomy__wide">Breadcrumbs · layout settings when supported</li><li class="template-anatomy__wide">Record identity · actions · optional summary · views</li><li>Main: record information</li><li>Aside: supporting context</li>
+    </ol>
+    <p>Example: <a asp-page="/MasterData/Customers/Index">Choose a customer</a>, then open its record. Vendors, items, and warehouses use the same family.</p>
+    <p>Supported record views can use role layouts. The aside stacks below the main content on narrow screens.</p>
+</entity-section>
+<entity-section key="template-editor" title="Editor" description="Maintain configuration or a record. Keep the form prominent and supporting guidance alongside it when needed.">
+    <ol class="template-anatomy template-anatomy--split" aria-label="Editor anatomy preview">
+        <li class="template-anatomy__wide">Breadcrumbs · identity · actions</li><li>Main: settings and validation</li><li>Aside: guidance, when needed</li><li class="template-anatomy__wide">Explicit save or reset, when supported</li>
+    </ol>
+    <p>Examples: <a asp-page="./Index">Screen Management</a> uses the Editor shell without an aside. To see the visual role editor, choose a customer and open its layout settings gear.</p>
+    <p>A template does not add save commands or make every area configurable.</p>
+</entity-section>
+<entity-section key="template-transaction" title="Transaction" description="Review a business document and perform its supported commands. Preserve the width needed for lines and totals.">
+    <ol class="template-anatomy" aria-label="Transaction anatomy preview">
+        <li>Breadcrumbs · document identity</li><li>Actions · summary · navigation when present</li><li>Full-width main: lines and totals</li><li>Document sections · supported commands</li>
+    </ol>
+    <p>Example: <a asp-page="/Sales/Orders/Index">Choose a sales order</a>, then open its document.</p>
+    <p>No forced sidebar. Command validation and authorization remain with the owning feature.</p>
+</entity-section>
+</div>
+</entity-screen>

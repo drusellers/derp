@@ -1,5 +1,6 @@
 @page "/sales/orders/{id:guid}"
 @model DERP.Web.Pages.Sales.Orders.DetailsModel
+<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Document.Id))' />
 @{ ViewData["Title"] = "Sales order " + Model.Document.Number; }
 <partial name="_OrderDocumentValidation" model="Model" />
 <partial name="_SalesEntityDocument" model="Model.Document" />

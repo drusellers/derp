@@ -1,5 +1,6 @@
 @page "/order-to-cash/orders/{id:guid}"
 @model DERP.Web.Pages.OrderToCash.Orders.DetailsModel
+<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Order.Id))' />
 @{ ViewData["Title"] = "Sales order " + Model.Order.Number;
    var editable = Model.Order.Status == DERP.Sales.OrderStatus.Draft;
    var salesRole = DERP.Abstractions.ErpRoles.Get("sales");

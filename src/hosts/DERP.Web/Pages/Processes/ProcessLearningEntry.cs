@@ -6,6 +6,7 @@ namespace DERP.Web.Pages.Processes;
 public sealed record ProcessLearningEntry(ProcessDefinition Definition, string? StartPage = null, string? ContinuePage = null,
     string? StartLabel = null, string? ContinueLabel = null)
 {
+    public bool HasWalkthrough => Definition.Steps is { Count: > 0 };
     public static IReadOnlyList<ProcessLearningEntry> From(ProcessRegistry registry) => registry.All.Select(definition => definition.Id switch
     {
         "order-to-cash" => new ProcessLearningEntry(definition, "/OrderToCash/Orders/New", "/OrderToCash/Orders/Index",

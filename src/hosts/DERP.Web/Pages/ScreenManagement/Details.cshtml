@@ -1,0 +1,92 @@
+@page "/ui/screens/{screenKey}"
+@model DERP.Web.Pages.ScreenManagement.DetailsModel
+@{ ViewData["Title"] = Model.Screen.Name; var record = Model.Record; }
+<entity-screen template="Editor">
+<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Screen Management</a></li><li aria-current="page">@Model.Screen.Name</li></ol></entity-breadcrumb>
+<entity-identity title="@Model.Screen.Name" kind="Screen registry" description="Inspect this screen's code-defined presentation metadata. This page is read-only; registration does not grant business permissions." />
+<entity-section key="registry-definition" title="Screen registration">
+    <dl>
+        <dt>Registry key</dt><dd><code>@Model.Screen.Key</code></dd>
+        <dt>Source identity</dt><dd><code>@Model.Screen.Id</code></dd>
+        <dt>Technology</dt><dd>@Model.Screen.Technology</dd>
+        <dt>Template</dt><dd>@Model.Screen.Template</dd>
+        <dt>View kind</dt><dd>@(Model.Screen.Configurable ? "Configurable · Role layout" : "Static · Code-defined")</dd>
+        <dt>Routes and aliases</dt><dd><ul>@foreach (var route in Model.Screen.Routes) { <li><code>@route</code></li> }</ul></dd>
+    </dl>
+    @if (Model.Screen.CollectionPage is { } collection) { <p><a asp-page="@collection">Choose a record</a> to open its screen or layout editor. No sample record is fabricated.</p> }
+    <p>A static view can display live business data. Template metadata describes a structural pattern, not a saved layout. Registration and feature availability are not permissions.</p>
+</entity-section>
+@if (!Model.Composable)
+{
+    <p>This screen has no configurable widget layout. Its presentation is maintained in code.</p>
+}
+else
+{
+<entity-section key="screen-definition" title="@(record?.Name ?? Model.ScreenKey!)" description="Code-defined anatomy and contributions. Availability here is not the current operator's business-data permission." kind="FieldGroup">
+    <dl><dt>Stable screen key</dt><dd><code>@Model.ScreenKey</code></dd>
+        <dt>Owner</dt><dd>@(record?.Owner ?? "Not declared")</dd>
+        <dt>Regions</dt><dd>@string.Join(", ", Model.Regions)</dd>
+        <dt>Layout precedence</dt><dd>Work as role → selected global default → code defaults</dd>
+        @if (record is not null) {
+            <dt>Record permission</dt><dd><code>@record.ReadPermission</code></dd>
+            <dt>Named route</dt><dd><code>@record.RouteName</code></dd>
+            <dt>Context</dt><dd><code>@record.ContextType.Name</code></dd>
+            <dt>Layout editor</dt><dd>Available from the record's gear with read/manage permission. <a asp-page="@record.CollectionPage">Open @record.Plural.ToLowerInvariant() to choose a record</a>.</dd>
+        }
+    </dl>
+</entity-section>
+<entity-section key="screen-tabs" title="Views and tabs" kind="RelatedCollection">
+    <ul>@foreach (var tab in Model.Tabs) {
+        <li><strong>@tab.Title</strong> · <code>@tab.Key</code> · @(tab.UsesRoleLayout ? "Role layout" : "Fixed code placements") · @(Model.Enabled(tab) ? "Feature available" : "Feature disabled") · permission <code>@tab.Permission</code>
+        @if (!tab.UsesRoleLayout) { <span> · @string.Join(", ", tab.Placements.Select(p => p.WidgetKey))</span> }</li>
+    }</ul>
+</entity-section>
+<entity-section key="screen-widgets" title="Available widgets" kind="RelatedCollection">
+    <div class="table-scroll"><table>
+        <caption>Code-registered widget capabilities</caption>
+        <thead><tr><th>Widget</th><th>Owner</th><th>Regions</th><th>Feature</th><th>Permission</th><th>Configuration</th></tr></thead>
+        <tbody>@foreach (var widget in Model.Widgets) {
+            <tr><td><a asp-page="/WidgetManagement/Details" asp-route-WidgetKey="@widget.Key">@widget.DisplayName</a><br /><code>@widget.Key</code></td><td>@widget.Module</td>
+                <td>@string.Join(", ", widget.SupportedRegions.Order())</td><td>@(widget.RequiredFeature ?? "Always available") · @(Model.Enabled(widget) ? "Enabled" : "Disabled")</td>
+                <td><code>@widget.Permission</code></td><td>@widget.ConfigurationType.Name · v@(widget.ConfigurationVersion)</td></tr>
+        }</tbody>
+    </table></div>
+    <h3>Code default placements</h3>
+    @if (Model.Defaults.Count == 0) { <p>No code default placements.</p> }
+    else { <ul>@foreach (var placement in Model.Defaults) { <li><code>@placement.WidgetKey</code> → @placement.RegionKey · order @placement.SortOrder</li> }</ul> }
+</entity-section>
+<entity-section key="screen-role-layouts" title="Role assignments" description="Public Work as presentation preferences, not IAM roles. Cleared assignments inherit the selected global default or code defaults." kind="RelatedCollection">
+    <div class="table-scroll"><table><caption>Shared role layout selection</caption>
+        <thead><tr><th>Work as</th><th>Effective source</th><th>Assignment revision</th></tr></thead>
+        <tbody>@foreach (var role in DERP.Abstractions.ErpRoles.All) {
+            var choice = Model.Role(role.Id);
+            <tr><td>@role.Name</td><td>
+                @if (choice?.LayoutId is { } id) { <a asp-page="./Details" asp-route-ScreenKey="@Model.ScreenKey" asp-route-Layout="@id">@(choice.LayoutName ?? id.ToString())</a> }
+                else if (Model.Summary?.DefaultLayoutId is { } global) { <a asp-page="./Details" asp-route-ScreenKey="@Model.ScreenKey" asp-route-Layout="@global">Global default</a> }
+                else { <span>Code defaults</span> }
+            </td><td><code>@(choice?.Version.ToString() ?? "No assignment")</code></td></tr>
+        }</tbody>
+    </table></div>
+</entity-section>
+<entity-section key="screen-layouts" title="Saved layouts" kind="RelatedCollection">
+    @if (Model.Layouts.Count == 0) { <p>No saved layouts. Code defaults apply unless a role is explicitly assigned a layout.</p> }
+    else {
+        <div class="table-scroll"><table><caption>Saved presentation layouts</caption><thead><tr><th>Layout</th><th>Global default</th><th>Revision</th></tr></thead><tbody>
+            @foreach (var layout in Model.Layouts) { <tr><td><a asp-page="./Details" asp-route-ScreenKey="@Model.ScreenKey" asp-route-Layout="@layout.Id">@layout.Name</a></td><td>@(layout.IsDefault ? "Selected" : "Not selected")</td><td><code>@layout.Version</code></td></tr> }
+        </tbody></table></div>
+        <nav aria-label="Saved layout pages">
+            @if (Model.PageNumber > 1) { <a asp-page="./Details" asp-route-ScreenKey="@Model.ScreenKey" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous layouts</a> }
+            @if (Model.More) { <a asp-page="./Details" asp-route-ScreenKey="@Model.ScreenKey" asp-route-PageNumber="@(Model.PageNumber + 1)">Next layouts</a> }
+        </nav>
+    }
+    @if (Model.SelectedLayout is { } selected) {
+        <h3>@selected.Name</h3>
+        <p>Created @selected.CreatedAt.ToString("u") · modified @(selected.ModifiedAt?.ToString("u") ?? "Not modified").</p>
+        <div class="table-scroll"><table><caption>Saved widget placements</caption><thead><tr><th>Widget</th><th>Region</th><th>Visible</th><th>Order</th><th>Width</th><th>Position</th><th>Config version</th></tr></thead><tbody>
+            @foreach (var placement in selected.Placements) { <tr><td><code>@placement.WidgetKey</code></td><td>@placement.RegionKey</td><td>@(placement.IsVisible ? "Yes" : "No")</td><td>@placement.SortOrder</td><td>@placement.ColumnSpan / 12</td><td>Column @(placement.ColumnStart?.ToString() ?? "auto"), row @(placement.RowStart?.ToString() ?? "auto"), height @placement.RowSpan</td><td>@placement.ConfigurationVersion</td></tr> }
+        </tbody></table></div>
+    }
+</entity-section>
+
+}
+</entity-screen>

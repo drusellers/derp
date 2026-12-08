@@ -32,7 +32,12 @@ public sealed class ProcessRegistry
             || definition.Edges.Any(e => !stages.Contains(e.From) || !stages.Contains(e.To))
             || steps.Any(s => !stages.Contains(s.Stage) || string.IsNullOrWhiteSpace(s.Title) || string.IsNullOrWhiteSpace(s.Lesson)))
             throw new ArgumentException("Invalid process stages, transitions or steps.");
-        foreach (var step in steps) Key(step.DestinationId);
+        foreach (var step in steps)
+        {
+            if (step.DestinationId is { } destination) Key(destination);
+            if (step.UnavailableReason is not null && (string.IsNullOrWhiteSpace(step.UnavailableReason) || step.DestinationId is not null || step.Operation is not null))
+                throw new ArgumentException("Unavailable steps need a capability explanation and must not advertise executable destinations.");
+        }
         // Cycles, branches and multiple outgoing transitions are intentional. No topological execution gate.
         return definition with
         {
@@ -59,13 +64,28 @@ public sealed class ProcessRegistry
 public sealed class ProcessEvaluator<TContext>(IGuidedProcess<TContext> process, ProcessRegistry registry, ProcessPresentation presentation)
 {
     private readonly Dictionary<ProcessSubject, Task<ProcessEvaluation>> evaluations = [];
+    private readonly Dictionary<ProcessSubject, Task<TContext>> contexts = [];
     private readonly object cacheLock = new();
-    public Task<ProcessEvaluation> Evaluate(ProcessSubject subject, CancellationToken ct)
+    private void Validate(ProcessSubject subject, CancellationToken ct)
     {
         if (!presentation.Visible) throw new InvalidOperationException("Guided processes are disabled.");
         ct.ThrowIfCancellationRequested();
-        if (string.IsNullOrWhiteSpace(subject.Type) || subject.Id == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(subject.Type) || subject.Type.Length > 120 || subject.Id == Guid.Empty)
             throw new ArgumentException("A real business subject is required.");
+    }
+    public Task<TContext> Context(ProcessSubject subject, CancellationToken ct)
+    {
+        Validate(subject, ct);
+        lock (cacheLock)
+        {
+            if (contexts.TryGetValue(subject, out var existing)) return existing;
+            if (contexts.Count >= 32) throw new InvalidOperationException("Too many process subjects in one request.");
+            return contexts[subject] = process.ResolveContext(subject, ct);
+        }
+    }
+    public Task<ProcessEvaluation> Evaluate(ProcessSubject subject, CancellationToken ct)
+    {
+        Validate(subject, ct);
         lock (cacheLock)
         {
             if (evaluations.TryGetValue(subject, out var existing)) return existing;
@@ -78,13 +98,14 @@ public sealed class ProcessEvaluator<TContext>(IGuidedProcess<TContext> process,
         var definition = registry.Find(process.Definition.Id)
             ?? throw new InvalidOperationException("The guided process is not registered.");
         if (definition.Version != process.Definition.Version) throw new InvalidOperationException("Process definition version mismatch.");
-        var context = await process.ResolveContext(subject, ct); // Resolver authorizes; failures propagate, never imply completion.
+        var context = await Context(subject, ct); // Resolver authorizes; failures propagate, never imply completion.
         var steps = await process.Evaluate(context, ct);
         var keys = definition.Steps!.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
         if (steps.Count != keys.Count || steps.Select(s => s.StepKey).Distinct(StringComparer.Ordinal).Count() != steps.Count
             || steps.Any(s => !keys.Contains(s.StepKey)))
             throw new InvalidOperationException("Evaluation must describe every defined step exactly once.");
         return new(definition.Id, definition.Version, subject,
-            Array.AsReadOnly(steps.Select(s => s with { Blockers = Array.AsReadOnly(s.Blockers.ToArray()) }).ToArray()));
+            Array.AsReadOnly(steps.Select(s => s with { Blockers = Array.AsReadOnly(s.Blockers.ToArray()) }).ToArray()),
+            steps.FirstOrDefault(step => step.Readiness == StepReadiness.Available && step.Completion != StepCompletion.Completed)?.StepKey);
     }
 }

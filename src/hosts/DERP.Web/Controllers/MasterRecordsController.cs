@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Controllers;
 
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+[DERP.Web.UiComposition.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Master)]
 public sealed class MasterRecordsController(VendorsDbContext vendors, InventoryDbContext items, WarehouseDbContext warehouses,
     RecordScreenCatalog screens, IOperationAuthorizer authorizer) : Controller
 {

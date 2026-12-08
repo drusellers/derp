@@ -54,12 +54,12 @@ for (const screen of screens) for (const width of [390, 1440]) for (const javaSc
       await page.getByRole('button', { name: 'Save Sales layout', exact: true }).click();
       await expect(page).toHaveURL(record);
       await expect(page.locator('[data-region-key="aside"] [data-widget-key="' + screen.widget + '"]')).toHaveAttribute('style', /span 6/);
-      await page.goto(baseURL + '/ui/screens?screen=' + screen.key);
+      await page.goto(baseURL + '/ui/screens/' + screen.key);
       await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Screen Management');
       await expect(page.getByRole('table', { name: 'Registered composable screens', exact: true }).getByRole('row')).toHaveCount(5);
       await expect(page.getByRole('table', { name: 'Shared role layout selection', exact: true })).toContainText('Sales');
-      const layoutLink = page.getByRole('table', { name: 'Saved presentation templates', exact: true }).getByRole('link').first();
+      const layoutLink = page.getByRole('table', { name: 'Saved presentation layouts', exact: true }).getByRole('link').first();
       await layoutLink.click();
       await expect(page.getByRole('table', { name: 'Saved widget placements', exact: true })).toContainText(screen.widget);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

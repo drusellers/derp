@@ -8,6 +8,7 @@ public static class ScreenCompositionServiceCollectionExtensions
         services.AddScoped<IUiFeatureAvailability>(s => s.GetRequiredService<CodeUiFeatures>());
         services.AddScoped<RequestDataLoader>();
         services.AddSingleton<WidgetRegistry>();
+        services.AddSingleton<ScreenRegistry>();
         services.AddSingleton<ScreenTabRegistry>();
         services.AddScoped<ScreenTabSelector>();
         services.AddScoped<ScreenComposer>();

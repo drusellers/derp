@@ -3,7 +3,7 @@
 @{ ViewData["Title"] = "Settings"; }
 <h1>Settings</h1>
 <p>Maintain shared presentation and business settings. Changing navigation does not change permissions.</p>
-@foreach (var group in Model.Links.GroupBy(l => l.Destination.Id is "workspaces" or "screens" ? "Presentation" : l.Destination.Id == "configuration" ? "Diagnostics" : "Business settings"))
+@foreach (var group in Model.Links.GroupBy(l => l.Destination.Id is "ui" or "workspaces" or "screens" or "screen-templates" or "widgets" ? "Presentation" : l.Destination.Id == "configuration" ? "Diagnostics" : "Business settings"))
 {
     <section class="task-section">
         <h2>@group.Key</h2>

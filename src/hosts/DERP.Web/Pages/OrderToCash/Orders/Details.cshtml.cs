@@ -95,47 +95,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public string OperationTitle => !ShowOperationForm || (NextStep.Operation == SelectedOperation.Action && NextStep.Finance is null)
         ? NextStep.Title : SelectedOperation.Label;
 
-    public WorkflowHint NextStep
-    {
-        get
-        {
-            if (Order.Status == OrderStatus.PendingApproval)
-                return new("Review the submitted order", "Approval is a separate decision. Review the agreed content above, then approve or return it for changes.", "./Details", Order.Id, Fragment: "order-approval");
-            if (Order.Status == OrderStatus.Cancelled)
-                return new("This order is cancelled", "Keep it as history. Create a new draft if the sale is still needed; cancellation is not an undo of posted stock or accounting.");
-            if (Order.Status == OrderStatus.Closed)
-                return new("Order processing is complete", "Shipping and billing are complete. Review related invoices for any open balances: closing an order does not settle customer debt.");
-            if (Order.Status == OrderStatus.Rejected)
-                return new("Read the rejection, then revise", "Inspect the decision trace and correct the cause. Revise returns this order to draft; it does not accept it.", "./Details", Order.Id, "Revise");
-            if (Order.Status == OrderStatus.Draft)
-            {
-                if (Order.Lines.Count == 0)
-                    return new("Add the first agreed line", "Use Add a draft line beneath the lines table. An order needs an item, agreed quantity and price before it can be submitted.");
-                if (!DeliverySaved)
-                    return new("Set delivery addresses and freight", "Choose the ship-to and optional bill-to, then enter the freight charged to the customer, including zero.", "./Details", Order.Id, Fragment: "order-delivery");
-                if (Order.TaxRequired && Order.CurrentTaxCalculationId is null)
-                    return new("Review delivery and calculate required tax", "Submission needs current tax when tax is required. Set the delivery addresses and freight, then calculate tax after the last line change.", "./Details", Order.Id, Fragment: "order-delivery");
-                return new("Review the draft, then submit", "Review Payment and terms after finishing the lines, delivery charges and tax. Submission freezes the agreed content for explicit approval; it does not ship goods, create a bill or collect cash.", "./Details", Order.Id, "Submit");
-            }
-            if (Fulfillment.Progress == "FullyShipped" && Flow.Billing == "FullyInvoiced")
-                return new("Consider closing the order", "All quantities are shipped and billed. Closing finishes order processing; customer payment is tracked separately on the invoices.", "./Details", Order.Id, "Close");
-            if (Fulfillment.Lines.Any(line => line.Remaining > 0))
-            {
-                if (Credit.Prepay && !Credit.ReleaseAllowed)
-                    return new("Fund the PREPAY order before shipping",
-                        "Record, review, post and assign cash in the accounting panel on this page. Assignment earmarks cash; invoice settlement remains separate.",
-                        "./Details", Order.Id, Finance: Workspace.SuggestedAction, Fragment: "order-workspace");
-                if (!Credit.ReleaseAllowed)
-                    return new("Review the credit hold before shipping", "Current exposure exceeds the credit limit. Review customer credit and posted receipts; selecting Ship is not permission to bypass release rules.");
-                if (Fulfillment.Lines.Any(line => line.Remaining > 0 && line.Schedule is null))
-                    return new("Plan the remaining shipment", "Set a need date and warehouse for each outstanding line. A schedule is planning information, not a stock reservation or shipment.", "./Details", Order.Id, "Schedule");
-                return new("Ship the remaining quantities when stock is available", "Shipping reduces stock. Billing is separate: quantities can also be invoiced while fulfillment continues, subject to the graph.", "./Details", Order.Id, "Ship");
-            }
-            if (Flow.Invoices.FirstOrDefault(invoice => invoice.Status == DERP.Receivables.DocumentStatus.Draft) is { } draft)
-                return new("Review the prepared invoice", "A draft reserves billable quantities but is not a posted receivable. Review it and post when correct, or cancel it to release the quantities.", "./Details", Order.Id, Finance: "PostInvoice", Fragment: "order-workspace");
-            return new("Prepare the remaining bill", "Shipment is complete, but billing is not. Prepare remaining invoice creates a draft; posting it is a separate step.", "./Details", Order.Id, "PrepareInvoice");
-        }
-    }
+    public WorkflowHint NextStep => OrderProcessHints.Sales(Order, Flow, Fulfillment, Credit, DeliverySaved, Workspace.SuggestedAction);
 
     public sealed class CommandInput
     {
