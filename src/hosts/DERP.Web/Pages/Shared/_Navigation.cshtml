@@ -39,5 +39,14 @@
                 <path d="M12 5.5v15M5.5 8h3M5.5 11h3M15.5 8h3M15.5 11h3" />
             </svg>
         </a>
+        <div class="nav-group learning-navigation">
+            <p class="nav-heading">Learning</p>
+            <ul>
+                @foreach (var link in navigation.All.Where(l => l.Destination.Id is "learning" or "glossary" or "decision-graphs"))
+                {
+                    <li><a href="@link.Url" aria-current="@link.Current">@link.Destination.Label</a></li>
+                }
+            </ul>
+        </div>
     </div>
 </nav>

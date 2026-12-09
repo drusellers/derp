@@ -61,7 +61,7 @@ public sealed class WorkspaceNavigationResolver(IWorkspaceNavigationReader store
         var all = Array.AsReadOnly(available.Select(l => l.Destination.Id == match.Link?.Destination.Id ? l with { Current = match.Match.Current } : l).ToArray());
         var byId = all.ToDictionary(l => l.Destination.Id, StringComparer.Ordinal);
         var groups = Array.AsReadOnly(selected.Groups.Select(g => new NavigationGroup(g.Name, Array.AsReadOnly(g.Destinations
-            .Where(id => id is not ("overview" or "open-work" or "all-pages" or "settings" or "documentation" or "processes") && byId.ContainsKey(id)).Select(id => byId[id]).ToArray()))).ToArray());
+            .Where(id => id is not ("overview" or "open-work" or "all-pages" or "settings" or "documentation" or "processes" or "learning" or "glossary" or "decision-graphs") && byId.ContainsKey(id)).Select(id => byId[id]).ToArray()))).ToArray());
         var settings = byId["settings"];
         if (settings.Current is null && match.Link?.Destination.Category == "Configuration" && !groups.SelectMany(g => g.Links).Any(l => l.Current is not null))
             settings = settings with { Current = "location" };

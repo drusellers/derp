@@ -8,6 +8,8 @@ public sealed class WorkspaceLayoutTests
     [TestCase("/", "/", "page", 0)]
     [TestCase("/open-work?role=accounting", "/open-work", "page", 0)]
     [TestCase("/setup/decision-graphs", "/setup/decision-graphs", "page", 4)]
+    [TestCase("/learn", "/learn", "page", 0)]
+    [TestCase("/learn/glossary", "/learn/glossary", "page", 0)]
     [TestCase("/edi", "/edi", "page", 4)]
     [TestCase("/edi/documents", "/edi/documents", "page", 4)]
     [TestCase("/finance", "/finance", "page", 3)]
@@ -38,8 +40,8 @@ public sealed class WorkspaceLayoutTests
         foreach (Match navigation in navigations)
         {
             Assert.That(navigation.Value, Does.Contain("sidebar-content").And.Contain("sidebar-footer").And.Contain("/pages"));
-            var footer = Regex.Match(navigation.Value, """(?s)<div class="sidebar-footer">(.*?)</div>""").Value;
-            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(2));
+            var footer = Regex.Match(navigation.Value, """(?s)<div class="sidebar-footer">(.*)</div>""").Value;
+            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(5));
             Assert.That(footer, Does.Contain(">Settings</a>").And.Contain("href=\"/documentation\"").And.Contain("aria-label=\"Documentation\"")
                 .And.Contain("<svg").And.Contain("aria-hidden=\"true\""));
             Assert.That(footer.IndexOf(">Settings</a>", StringComparison.Ordinal), Is.LessThan(footer.IndexOf("class=\"documentation-link\"", StringComparison.Ordinal)));

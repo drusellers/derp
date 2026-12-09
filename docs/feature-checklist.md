@@ -101,15 +101,16 @@ This is consistency work for the existing authorizer seam, **not** a claim that 
 
 ### P2 — make the learning experience consistent
 
-#### F06 · Gap: learning navigation only partially matches the declared design
+#### F06 · Learning navigation and canonical vocabulary
 
-**Observed:** A bottom Learning group exists, but contains Configuration, ERP roles and technical documentation. Decision graphs remains under Setup. `docs/glossary.md` exists as an authoring reference; there is no glossary Razor page in the current page inventory. `voice.md` correctly labels that screen/navigation work as planned.
+**Implemented:** `/learn/glossary` renders the embedded canonical `docs/glossary.md` with stable heading and composition-term anchors. `/learn` brings existing business guides together. The navigation footer exposes Business guides, Glossary and Decision graphs across workspaces. Decision graphs is classified under Learning and retains its existing URL; the older observation that it belonged under Setup was stale.
 
-- [ ] Add a read-only glossary screen backed by the canonical vocabulary and stable term anchors.
-- [ ] Put Glossary and Decision graphs together in Learning, retaining compatibility with existing graph URLs.
-- [ ] Make existing business guides discoverable from Learning rather than only contextual links.
-- [ ] Update `voice.md`'s implementation-status notes only after the UI ships.
-- [ ] Test navigation selection, real destinations, glossary anchors, keyboard use and narrow/no-JavaScript layouts.
+- [x] Add a read-only glossary screen backed by the canonical vocabulary and stable term anchors.
+- [x] Put Glossary and Decision graphs together in Learning, retaining compatibility with existing graph URLs.
+- [x] Make existing business guides discoverable from Learning rather than only contextual links.
+- [x] Update `voice.md`'s implementation-status notes after implementing the UI.
+- [x] Test navigation selection, real destinations and glossary anchors, including database-unavailable and guided-process-disabled operation.
+- [ ] Manually verify keyboard use and narrow/no-JavaScript layouts. The pages use native links and a native term-index disclosure without client scripts.
 
 **Evidence:** `Pages/Shared/_Navigation.cshtml`; `Pages/Learn/DraftReviewPost.cshtml`; [`voice.md`](../voice.md); [`glossary.md`](glossary.md).
 

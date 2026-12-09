@@ -1,0 +1,30 @@
+@page "/learn"
+@{ ViewData["Title"] = "Learning"; }
+<article class="gl-guide">
+    <h1>Learning</h1>
+    <p>Understand the terms, business flow and rules behind your work. Reading a guide does not change records or grant permission to act.</p>
+    <section>
+        <h2>Terms, processes and rules</h2>
+        <ul>
+            <li><a asp-page="/Learn/Glossary">Glossary</a> — precise terms and their important distinctions.</li>
+            <li><a asp-page="/Setup/Processes">Business process library</a> — Order to Cash, Procure to Pay and the conceptual Return to Refund path.</li>
+            <li><a asp-page="/Setup/DecisionGraphs">Decision graphs</a> — rules that allow or block an operation; a preview is not approval.</li>
+            <li><a asp-page="/Setup/Roles">ERP roles</a> — responsibilities and departmental handoffs, not permissions.</li>
+        </ul>
+    </section>
+    <section>
+        <h2>Accounting and payments</h2>
+        <ul>
+            <li><a asp-page="/Learn/DraftReviewPost">Draft, review and post</a> — preparation, review controls and accounting effects.</li>
+            <li><a asp-page="/OrderToCash/PaymentGuide">Customer payments</a> — receipts, order funding and invoice settlement.</li>
+            <li><a asp-page="/FunctionalDesign/GlGuide">General Ledger setup</a> — accounts, posting mappings and accounting choices.</li>
+        </ul>
+    </section>
+    <section>
+        <h2>Company setup and trading partners</h2>
+        <ul>
+            <li><a asp-page="/Onboarding/Guide">Company onboarding</a> — requirements, decisions, evidence and verification.</li>
+            <li><a asp-page="/Edi/PartnerGuide">Trading partners</a> — EDI identifiers, agreements and supported exchange limits.</li>
+        </ul>
+    </section>
+</article>

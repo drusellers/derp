@@ -1,0 +1,21 @@
+@page "/learn/glossary"
+@model DERP.Web.Pages.Learn.GlossaryModel
+@{ ViewData["Title"] = "Glossary"; }
+<article class="gl-guide">
+    <p class="eyebrow">Learning · Vocabulary</p>
+    <p><a asp-page="/Learn/Index">Business guides</a> · <a asp-page="/Setup/DecisionGraphs">Decision graphs</a></p>
+    <p>Canonical DERP terminology. Definitions explain meaning, not permission or readiness to perform an action. Supporting documentation links open the repository source.</p>
+    <nav aria-label="Glossary terms">
+        <details>
+            <summary>Browse terms</summary>
+            <ul>
+                @foreach (var term in Model.Glossary.Terms)
+                {
+                    <li><a href="#@term.Anchor">@term.Label</a></li>
+                }
+            </ul>
+        </details>
+    </nav>
+    @Html.Raw(Model.Glossary.Html)
+    <p><a asp-page="/Learn/Index">Continue learning with business guides</a></p>
+</article>

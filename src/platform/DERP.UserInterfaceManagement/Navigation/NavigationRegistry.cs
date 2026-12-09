@@ -91,6 +91,8 @@ public sealed class NavigationRegistry
         Page("erd", "Database ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
         Page("api", "API", "Documentation", "/Setup/Api"),
         Page("cli", "CLI reference", "Documentation", "/Setup/Cli"),
+        Page("learning", "Business guides", "Learning", "/Learn/Index"),
+        Page("glossary", "Glossary", "Learning", "/Learn/Glossary"),
         Page("decision-graphs", "Decision graphs", "Learning", "/Setup/DecisionGraphs"),
         Page("roles", "ERP roles", "Learning", "/Setup/Roles")
     });
@@ -113,6 +115,6 @@ public sealed class NavigationRegistry
         new StarterWorkspace(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Purchasing & Payables", [new("Purchasing", ["purchase-orders", "purchase-approvals", "purchase-process"]), new("Payables", ["vendor-invoices", "vendor-payments"]), new("Masters", ["vendors", "vendor-items"])]),
         new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations", "warehouse-work"])]),
         new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Accounting", ["ledger", "financial-books", "accounts", "journals", "financial-dimensions", "trial-balance", "income-statement", "balance-sheet", "general-ledger-detail", "periods"])]),
-        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Platform operations", ["events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["decision-graphs", "roles"])])
+        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Platform operations", ["events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["learning", "glossary", "decision-graphs", "roles"])])
     });
 }

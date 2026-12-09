@@ -47,8 +47,11 @@ main > p, main > h1 + p { max-inline-size: var(--content-reading); }
 .sidebar-header { min-inline-size: 0; }
 .sidebar-global-links { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .sidebar-content { min-block-size: 0; min-inline-size: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-5); padding-block: var(--space-2); }
-.sidebar-footer { display: flex; align-items: center; gap: var(--space-2); border-block-start: 1px solid var(--border-default); padding-block-start: var(--space-2); }
+.sidebar-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); border-block-start: 1px solid var(--border-default); padding-block-start: var(--space-2); }
 .sidebar-footer > a:first-child { flex: 1; }
+.sidebar-footer .learning-navigation { flex-basis: 100%; }
+.gl-guide [id] { scroll-margin-block-start: var(--space-6); }
+.gl-guide :target { outline: 2px solid var(--action-link-fg); outline-offset: 2px; }
 .workspace-editor { min-inline-size: 0; }
 .workspace-editor fieldset { min-inline-size: 0; }
 .workspace-editor-workspace { border-block-start: 1px solid var(--border-default); padding-block: var(--space-4); }

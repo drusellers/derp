@@ -203,7 +203,9 @@ The debit or credit side on which an account usually carries its balance. Assets
 
 ## Cost of goods sold (COGS)
 
-The cost recognized for goods that have been sold, distinct from operating expenses such as office costs. The starter reserves 5000–5999 for COGS and 6000–6999 for operating expenses; both use the Expense account type. Creating a COGS account does not implement automatic inventory valuation or COGS posting.
+The inventory cost recognized as an expense when goods are sold, distinct from operating expenses such as office costs. It is not the selling price or the vendor payment. The starter reserves 5000–5999 for COGS and 6000–6999 for operating expenses; both use the Expense account type. Creating a COGS account does not implement automatic inventory valuation or COGS posting. The planned DERP costing workflow will recognize COGS at shipment, separately from invoice revenue; shipment COGS posting is not yet implemented.
+
+Related: [Inventory valuation](#inventory-valuation), [Moving average cost](#moving-average-cost), [Shipment](#shipment).
 
 ## Chart of accounts
 
@@ -232,12 +234,6 @@ An allocation of a posted customer receipt to a customer invoice, or of a posted
 Applying money to an invoice is different from assigning prepayment funding to an order.
 
 Related: [Settlement](#settlement), [Funding assignment](#funding-assignment).
-
-## Cost of goods sold (COGS)
-
-The inventory cost recognized as an expense when goods are sold. It is not the selling price or the vendor payment. The planned DERP costing workflow will recognize COGS at shipment, separately from invoice revenue; shipment COGS posting is not yet implemented.
-
-Related: [Inventory valuation](#inventory-valuation), [Moving average cost](#moving-average-cost), [Shipment](#shipment).
 
 ## Decision graph
 
