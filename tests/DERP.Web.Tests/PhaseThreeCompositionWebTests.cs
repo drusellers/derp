@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
@@ -58,7 +59,7 @@ public sealed partial class WebWriteTests
     public async Task Duplicate_AR_placements_share_one_authorized_query_but_not_across_requests()
     {
         var result = await CapturePhaseThree(services => services.AddSingleton(
-            new DefaultWidgetPlacement(ScreenKeys.CustomerDetail, "main", "receivables.customer-terms", 101)), requests: 2);
+            new DefaultWidgetPlacement(CustomerScreens.Detail, "main", "receivables.customer-terms", 101)), requests: 2);
         foreach (var trace in result.Traces)
         {
             Assert.That(trace.Sql!.CommandCount, Is.EqualTo(4), "Customer, layout-selection probe, AR read and one shared navigation read, despite two AR occurrences.");

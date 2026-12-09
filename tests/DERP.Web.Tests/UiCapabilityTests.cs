@@ -1,3 +1,4 @@
+using DERP.Web.Pages.Settings;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -25,7 +26,7 @@ public sealed class UiCapabilityTests
         var queries = scope.ServiceProvider.GetRequiredService<UiCapabilityQueries>();
         var list = await queries.ListAsync(new(Kind: "screen", Limit: 100), default);
         Assert.That(list.Total, Is.GreaterThan(50));
-        var settings = await queries.GetAsync("screen", "settings.sales-posting", default);
+        var settings = await queries.GetAsync("screen", SettingsScreens.SalesPosting, default);
         Assert.That(settings.Adoption, Is.EqualTo(UiAdoption.Addressable));
         var field = await queries.GetAsync("field", "screen:settings.sales-posting:revenue-account", default);
         Assert.That(field.Details.GetProperty("valueKind").GetString(), Is.EqualTo("account-number"));
@@ -36,7 +37,7 @@ public sealed class UiCapabilityTests
         Assert.That(widget.Details.GetProperty("usage").GetProperty("standaloneSupported").GetBoolean(), Is.False);
         var json = JsonSerializer.Serialize(new[] { settings, field, transient, widget }, UiJson.Options);
         Assert.That(json, Does.Not.Contain("do-not-export").And.Not.Contain("/Views/").And.Not.Contain("CustomerScreenContext"));
-        var address = await scope.ServiceProvider.GetRequiredService<ScreenAddressResolver>().ResolveAsync(new("settings.sales-posting"), default);
+        var address = await scope.ServiceProvider.GetRequiredService<ScreenAddressResolver>().ResolveAsync(new(SettingsScreens.SalesPosting), default);
         Assert.That(address.Url, Is.EqualTo("/settings/sales-posting"));
         Assert.That(address.Capabilities, Is.EquivalentTo(new[] { "host-settings" }));
     }
@@ -54,7 +55,7 @@ public sealed class UiCapabilityTests
         Assert.That(action.Permissions, Does.Contain("WriteConfiguration"));
         var createField = await queries.GetAsync("field", "screen:settings.sales-posting:revenue-account-new-number", default);
         Assert.That(createField.Availability, Is.EqualTo(UiAvailability.NeedsContext));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => scope.ServiceProvider.GetRequiredService<ScreenAddressResolver>().ResolveAsync(new("settings.sales-posting"), default));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => scope.ServiceProvider.GetRequiredService<ScreenAddressResolver>().ResolveAsync(new(SettingsScreens.SalesPosting), default));
     }
     [Test]
     public async Task Filters_and_schema_are_deterministic_and_bounds_are_enforced()
@@ -81,10 +82,10 @@ public sealed class UiCapabilityTests
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var data = document.RootElement.GetProperty("data");
         Assert.That(data.GetProperty("schemaVersion").GetString(), Is.EqualTo("1"));
-        using var noToken = await client.PostAsJsonAsync("/api/ui/capabilities/resolve", new { screen = "settings.sales-posting" });
+        using var noToken = await client.PostAsJsonAsync("/api/ui/capabilities/resolve", new { screen = SettingsScreens.SalesPosting });
         Assert.That(noToken.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         using var token = JsonDocument.Parse(await client.GetStringAsync("/api/antiforgery"));
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ui/capabilities/resolve") { Content = JsonContent.Create(new { screen = "settings.sales-posting" }) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ui/capabilities/resolve") { Content = JsonContent.Create(new { screen = SettingsScreens.SalesPosting }) };
         request.Headers.Add("X-CSRF-TOKEN", token.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         using var resolved = await client.SendAsync(request);
         Assert.That(resolved.StatusCode, Is.EqualTo(HttpStatusCode.OK), await resolved.Content.ReadAsStringAsync());
@@ -96,7 +97,7 @@ public sealed class UiCapabilityTests
         var result = await mcp.CallToolAsync("list_ui_capabilities", new Dictionary<string, object?> { ["kind"] = "screen", ["limit"] = 100 });
         Assert.That(result.IsError, Is.Not.True, string.Join("\n", result.Content.OfType<TextContentBlock>().Select(t => t.Text)));
         Assert.That(result.StructuredContent!.Value.GetProperty("total").GetInt32(), Is.EqualTo(data.GetProperty("total").GetInt32()));
-        var address = await mcp.CallToolAsync("resolve_ui_address", new Dictionary<string, object?> { ["address"] = new { screen = "settings.sales-posting" } });
+        var address = await mcp.CallToolAsync("resolve_ui_address", new Dictionary<string, object?> { ["address"] = new { screen = SettingsScreens.SalesPosting } });
         Assert.That(address.IsError, Is.Not.True);
         Assert.That(address.StructuredContent!.Value.GetProperty("url").GetString(), Is.EqualTo("/settings/sales-posting"));
     }
@@ -108,8 +109,8 @@ public sealed class UiCapabilityTests
         var html = await client.GetStringAsync("/ui/capabilities?Kind=field&Key=screen%3Asettings.sales-posting%3Arevenue-account");
         Assert.That(html, Does.Contain("UI capability explorer").And.Contain("account-number").And.Contain("Contract and schemas"));
         Assert.That(await client.GetStringAsync("/ui/screens/settings.sales-posting"), Does.Contain("Addressable").And.Contain("revenue-account"));
-        Assert.That(await client.GetStringAsync("/ui/screens/pages.settings.salesposting"), Does.Contain("settings.sales-posting"));
-        Assert.That(await client.GetStringAsync("/ui/screens?screen=pages.settings.salesposting"), Does.Contain("settings.sales-posting"));
+        Assert.That(await client.GetStringAsync("/ui/screens/pages.settings.salesposting"), Does.Contain(SettingsScreens.SalesPosting));
+        Assert.That(await client.GetStringAsync("/ui/screens?screen=pages.settings.salesposting"), Does.Contain(SettingsScreens.SalesPosting));
         Assert.That(await client.GetStringAsync("/ui/widgets/receivables.customer-terms"), Does.Contain("NeedsContext").And.Contain("open-terms"));
         Assert.That(await client.GetStringAsync("/ui"), Does.Contain("UI capability explorer"));
         Assert.That((await client.GetAsync("/ui/capabilities?Kind=unknown")).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -133,7 +134,7 @@ public sealed class UiCapabilityTests
         try
         {
             accessor.HttpContext = new DefaultHttpContext(); accessor.HttpContext.Request.PathBase = "/erp";
-            var address = await scope.ServiceProvider.GetRequiredService<ScreenAddressResolver>().ResolveAsync(new("settings.sales-posting"), default);
+            var address = await scope.ServiceProvider.GetRequiredService<ScreenAddressResolver>().ResolveAsync(new(SettingsScreens.SalesPosting), default);
             Assert.That(address.Url, Is.EqualTo("/erp/settings/sales-posting"));
         }
         finally { accessor.HttpContext = previous; }

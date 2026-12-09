@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -16,7 +17,7 @@ public sealed partial class WebWriteTests
     private static PlacementWrite LayoutPlacement(string widget, int order = 0, bool visible = true, object? config = null) =>
         new(Guid.NewGuid(), widget, "main", order, JsonSerializer.SerializeToElement(config ?? new { }), IsVisible: visible);
     private static SaveScreenLayout LayoutRequest(string name, params PlacementWrite[] placements) =>
-        new(ScreenKeys.CustomerDetail, name, true, null, placements);
+        new(CustomerScreens.Detail, name, true, null, placements);
     private async Task LayoutToken(HttpClient browser)
     {
         if (browser.DefaultRequestHeaders.Contains("X-CSRF-TOKEN")) return;
@@ -51,7 +52,7 @@ public sealed partial class WebWriteTests
         Assert.That(saved.Scope, Is.EqualTo("global")); Assert.That(saved.CreatedAt, Is.Not.EqualTo(default(DateTimeOffset)));
         Assert.That(saved.Version, Is.Not.EqualTo(Guid.Empty));
         using (var get = await client.GetAsync("/api/ui/layouts/" + id)) Assert.That(get.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        using (var list = await client.GetAsync("/api/ui/screens/" + ScreenKeys.CustomerDetail + "/layouts"))
+        using (var list = await client.GetAsync("/api/ui/screens/" + CustomerScreens.Detail + "/layouts"))
             Assert.That(await list.Content.ReadAsStringAsync(), Does.Contain(id.ToString()));
         var rendered = await CapturePhaseThree(_ => { }, requests: 2);
         Assert.That(rendered.Html.IndexOf("data-widget-key=\"receivables.customer-terms\"", StringComparison.Ordinal),
@@ -99,11 +100,11 @@ public sealed partial class WebWriteTests
             secondRequest with { Name = "First", ExpectedVersion = second.Version, IsDefault = true }))
             Assert.That(duplicateName.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        Assert.That(await store.Selection(ScreenKeys.CustomerDetail, default), Is.EqualTo(new LayoutSelection(first.Id, first.Version)));
+        Assert.That(await store.Selection(CustomerScreens.Detail, default), Is.EqualTo(new LayoutSelection(first.Id, first.Version)));
         using (var foreignPlacement = await client.PutAsJsonAsync("/api/ui/layouts/" + secondId,
             secondRequest with { ExpectedVersion = second.Version, IsDefault = true, Placements = firstRequest.Placements }))
             Assert.That(foreignPlacement.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        Assert.That(await store.Selection(ScreenKeys.CustomerDetail, default), Is.EqualTo(new LayoutSelection(first.Id, first.Version)));
+        Assert.That(await store.Selection(CustomerScreens.Detail, default), Is.EqualTo(new LayoutSelection(first.Id, first.Version)));
         second = await SaveLayout(secondId, secondRequest with { ExpectedVersion = second.Version, IsDefault = true });
         Assert.That((await store.Get(firstId, default)).IsDefault, Is.False);
         Assert.That((await store.Get(firstId, default)).Version, Is.Not.EqualTo(first.Version));
@@ -137,7 +138,7 @@ public sealed partial class WebWriteTests
         { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyLayoutManagement>(); }));
         using var browser = deniedHost.CreateClient(); await LayoutToken(browser);
         using (var get = await browser.GetAsync("/api/ui/layouts/" + id)) Assert.That(get.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        using (var list = await browser.GetAsync("/api/ui/screens/" + ScreenKeys.CustomerDetail + "/layouts")) Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        using (var list = await browser.GetAsync("/api/ui/screens/" + CustomerScreens.Detail + "/layouts")) Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         using (var put = await browser.PutAsJsonAsync("/api/ui/layouts/" + Guid.NewGuid(), request)) Assert.That(put.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         await using var scope = deniedHost.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await store.Save(Guid.NewGuid(), request, default));
@@ -161,30 +162,30 @@ public sealed partial class WebWriteTests
         await using var otherHost = factory.WithWebHostBuilder(_ => { }); using var otherBrowser = otherHost.CreateClient();
         await using var scope1 = factory.Services.CreateAsyncScope(); await using var scope2 = otherHost.Services.CreateAsyncScope();
         var a = scope1.ServiceProvider.GetRequiredService<ScreenLayoutResolver>(); var b = scope2.ServiceProvider.GetRequiredService<ScreenLayoutResolver>();
-        Assert.That((await a.Resolve(ScreenKeys.CustomerDetail, default)).CacheHit, Is.False);
-        Assert.That((await b.Resolve(ScreenKeys.CustomerDetail, default)).CacheHit, Is.False);
-        Assert.That((await a.Resolve(ScreenKeys.CustomerDetail, default)).CacheHit, Is.True);
-        Assert.That((await b.Resolve(ScreenKeys.CustomerDetail, default)).CacheHit, Is.True);
+        Assert.That((await a.Resolve(CustomerScreens.Detail, default)).CacheHit, Is.False);
+        Assert.That((await b.Resolve(CustomerScreens.Detail, default)).CacheHit, Is.False);
+        Assert.That((await a.Resolve(CustomerScreens.Detail, default)).CacheHit, Is.True);
+        Assert.That((await b.Resolve(CustomerScreens.Detail, default)).CacheHit, Is.True);
         saved = await SaveLayout(id, request with { ExpectedVersion = saved.Version, Placements = [p with { IsVisible = false }] });
         foreach (var resolver in new[] { a, b })
         {
-            var updated = await resolver.Resolve(ScreenKeys.CustomerDetail, default);
+            var updated = await resolver.Resolve(CustomerScreens.Detail, default);
             Assert.That(updated.Version, Is.EqualTo(saved.Version)); Assert.That(updated.CacheHit, Is.False); Assert.That(updated.Placements.Single().IsVisible, Is.False);
         }
         await LayoutSql("UPDATE ui.widget_placements SET is_visible = true WHERE id = @id", p.Id);
         foreach (var resolver in new[] { a, b })
         {
-            var updated = await resolver.Resolve(ScreenKeys.CustomerDetail, default);
+            var updated = await resolver.Resolve(CustomerScreens.Detail, default);
             Assert.That(updated.Version, Is.Not.EqualTo(saved.Version)); Assert.That(updated.CacheHit, Is.False); Assert.That(updated.Placements.Single().IsVisible, Is.True);
         }
         await LayoutSql("UPDATE ui.screen_layouts SET is_default = false WHERE id = @id", id);
-        foreach (var resolver in new[] { a, b }) Assert.That((await resolver.Resolve(ScreenKeys.CustomerDetail, default)).Key, Is.EqualTo("code.default"));
+        foreach (var resolver in new[] { a, b }) Assert.That((await resolver.Resolve(CustomerScreens.Detail, default)).Key, Is.EqualTo("code.default"));
         var alternativeId = Guid.NewGuid(); await SaveLayout(alternativeId, LayoutRequest("Alternative", LayoutPlacement("receivables.customer-terms")));
-        foreach (var resolver in new[] { a, b }) Assert.That((await resolver.Resolve(ScreenKeys.CustomerDetail, default)).Key, Is.EqualTo("database." + alternativeId.ToString("N")));
+        foreach (var resolver in new[] { a, b }) Assert.That((await resolver.Resolve(CustomerScreens.Detail, default)).Key, Is.EqualTo("database." + alternativeId.ToString("N")));
         await LayoutSql("TRUNCATE ui.widget_placements; SELECT @id", alternativeId);
         foreach (var resolver in new[] { a, b })
         {
-            var empty = await resolver.Resolve(ScreenKeys.CustomerDetail, default);
+            var empty = await resolver.Resolve(CustomerScreens.Detail, default);
             Assert.That(empty.CacheHit, Is.False); Assert.That(empty.Persisted, Is.True); Assert.That(empty.Placements, Is.Empty);
         }
     }
@@ -219,7 +220,7 @@ public sealed partial class WebWriteTests
         await LayoutSql("DELETE FROM ui.screen_layouts WHERE id = @id", id);
         await migrator.MigrateAsync("0");
         await migrator.MigrateAsync();
-        Assert.That(await store.Selection(ScreenKeys.CustomerDetail, default), Is.Null);
+        Assert.That(await store.Selection(CustomerScreens.Detail, default), Is.Null);
     }
 
     [Test]

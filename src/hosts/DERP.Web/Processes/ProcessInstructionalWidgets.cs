@@ -1,3 +1,5 @@
+using DERP.Web.Widgets.Customers;
+using DERP.Web.Widgets.MasterRecords;
 using DERP.Processes;
 using DERP.Web.UserInterfaceManagement;
 
@@ -38,10 +40,10 @@ public static class ProcessInstructionalWidgets
     {
         services.AddScoped<CustomerProcessOrientation>();
         services.AddSingleton(CustomerProcessOrientation.Definition);
-        services.AddSingleton(new DefaultWidgetPlacement(ScreenKeys.CustomerDetail, "instructional", CustomerProcessOrientation.Definition.Key, 1000));
+        services.AddSingleton(new DefaultWidgetPlacement(CustomerScreens.Detail, "instructional", CustomerProcessOrientation.Definition.Key, 1000));
         services.AddScoped<VendorProcessOrientation>();
         services.AddSingleton(VendorProcessOrientation.Definition);
-        services.AddSingleton(new DefaultWidgetPlacement("purchasing.vendors.detail", "instructional", VendorProcessOrientation.Definition.Key, 1000));
+        services.AddSingleton(new DefaultWidgetPlacement(VendorScreens.Detail, "instructional", VendorProcessOrientation.Definition.Key, 1000));
         return services;
     }
 }

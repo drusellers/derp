@@ -9,13 +9,13 @@ namespace DERP.Web.Tests;
 public sealed class ScreenLayoutTests
 {
     private static WidgetRegistry Registry() => new([CustomerDetailsWidget.Definition, CustomerTermsWidget.Definition],
-        [new(ScreenKeys.CustomerDetail, "main", "sales.customer-details"), new(ScreenKeys.CustomerDetail, "main", "receivables.customer-terms", 100)]);
+        [new(CustomerScreens.Detail, "main", "sales.customer-details"), new(CustomerScreens.Detail, "main", "receivables.customer-terms", 100)]);
     private static PlacementWrite Placement(string json = "{}", int version = 1) => new(Guid.NewGuid(), "sales.customer-details", "main",
         Configuration: JsonSerializer.SerializeToElement(JsonDocument.Parse(json).RootElement), ConfigurationVersion: version);
     [Test]
     public void Normalization_is_typed_versioned_and_preserves_duplicate_widget_occurrences()
     {
-        var placements = new ScreenLayoutValidator(Registry()).Normalize(ScreenKeys.CustomerDetail, [Placement(), Placement("{\"showContactDetails\":false}")]);
+        var placements = new ScreenLayoutValidator(Registry()).Normalize(CustomerScreens.Detail, [Placement(), Placement("{\"showContactDetails\":false}")]);
         Assert.That(placements[0].Configuration.GetProperty("showContactDetails").GetBoolean(), Is.True);
         Assert.That(placements[1].Configuration.GetProperty("showContactDetails").GetBoolean(), Is.False);
         Assert.That(placements[0].Id, Is.Not.EqualTo(placements[1].Id));
@@ -27,7 +27,7 @@ public sealed class ScreenLayoutTests
     [TestCase("[]", 1)]
     [TestCase("{}", 2)]
     public void Unknown_members_types_and_versions_are_rejected(string json, int version) =>
-        Assert.Throws<ArgumentException>(() => new ScreenLayoutValidator(Registry()).Normalize(ScreenKeys.CustomerDetail, [Placement(json, version)]));
+        Assert.Throws<ArgumentException>(() => new ScreenLayoutValidator(Registry()).Normalize(CustomerScreens.Detail, [Placement(json, version)]));
     [Test]
     public void Screen_region_identity_and_geometry_are_code_owned()
     {
@@ -35,11 +35,11 @@ public sealed class ScreenLayoutTests
         var p = Placement();
         foreach (var invalid in new[] { p with { RegionKey = "other" }, p with { WidgetKey = "unknown.widget" },
             p with { ColumnStart = 12, ColumnSpan = 2 }, p with { RowStart = int.MaxValue }, p with { Id = Guid.Empty } })
-            Assert.Throws<ArgumentException>(() => catalog.Normalize(ScreenKeys.CustomerDetail, [invalid]));
+            Assert.Throws<ArgumentException>(() => catalog.Normalize(CustomerScreens.Detail, [invalid]));
         Assert.Throws<ArgumentException>(() => catalog.Normalize("unknown.screen", [p]));
-        Assert.Throws<ArgumentException>(() => catalog.Normalize(ScreenKeys.CustomerDetail, [p, p]));
-        Assert.Throws<ArgumentException>(() => catalog.Normalize(ScreenKeys.CustomerDetail, [null!]));
-        Assert.Throws<ArgumentException>(() => catalog.Normalize(ScreenKeys.CustomerDetail, Enumerable.Range(0,129).Select(_ => Placement()).ToArray()));
+        Assert.Throws<ArgumentException>(() => catalog.Normalize(CustomerScreens.Detail, [p, p]));
+        Assert.Throws<ArgumentException>(() => catalog.Normalize(CustomerScreens.Detail, [null!]));
+        Assert.Throws<ArgumentException>(() => catalog.Normalize(CustomerScreens.Detail, Enumerable.Range(0,129).Select(_ => Placement()).ToArray()));
     }
     private sealed class Clock : TimeProvider
     {
@@ -50,7 +50,7 @@ public sealed class ScreenLayoutTests
     public void Cache_is_revision_keyed_bounded_and_expires()
     {
         var clock = new Clock(); var cache = new ScreenLayoutCache(clock);
-        LayoutSnapshot Snapshot(Guid id, Guid version) => new(id, ScreenKeys.CustomerDetail, "Test", "global", true, version, clock.Now, null,
+        LayoutSnapshot Snapshot(Guid id, Guid version) => new(id, CustomerScreens.Detail, "Test", "global", true, version, clock.Now, null,
             Array.AsReadOnly(new[] { Placement() }));
         var first = new LayoutSelection(Guid.NewGuid(), Guid.NewGuid());
         cache.Put(first, Snapshot(first.Id, first.Version));

@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.MasterRecords;
 using DERP.Abstractions;
 using DERP.Inventory;
 using DERP.Vendors;
@@ -14,30 +15,30 @@ public sealed class MasterRecordsController(VendorsDbContext vendors, InventoryD
     RecordScreenRegistry screens, IOperationAuthorizer authorizer) : Controller
 {
     [HttpGet("/master-data/vendors/{id:guid}", Name = "vendor.detail")]
-    [Screen("purchasing.vendors.detail")]
+    [Screen(VendorScreens.Detail)]
     public async Task<IActionResult> Vendor(Guid id, CancellationToken ct)
     {
         if (!await authorizer.IsAllowed("ReadVendor", id, ct)) return StatusCode(403);
-        using var activity = UiDiagnostics.Start("context.resolve", "purchasing.vendors.detail");
+        using var activity = UiDiagnostics.Start("context.resolve", VendorScreens.Detail);
         var row = await vendors.Vendors.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return row is null ? NotFound() : View("/Views/EntityRecords/Detail.cshtml", new VendorScreenContext(row, screens.Find("purchasing.vendors.detail")!));
+        return row is null ? NotFound() : View("/Views/EntityRecords/Detail.cshtml", new VendorScreenContext(row, screens.Find(VendorScreens.Detail)!));
     }
     [HttpGet("/master-data/items/{id:guid}", Name = "item.detail")]
-    [Screen("inventory.items.detail")]
+    [Screen(ItemScreens.Detail)]
     public async Task<IActionResult> Item(Guid id, CancellationToken ct)
     {
         if (!await authorizer.IsAllowed("ReadItem", id, ct)) return StatusCode(403);
-        using var activity = UiDiagnostics.Start("context.resolve", "inventory.items.detail");
+        using var activity = UiDiagnostics.Start("context.resolve", ItemScreens.Detail);
         var row = await items.Items.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return row is null ? NotFound() : View("/Views/EntityRecords/Detail.cshtml", new ItemScreenContext(row, screens.Find("inventory.items.detail")!));
+        return row is null ? NotFound() : View("/Views/EntityRecords/Detail.cshtml", new ItemScreenContext(row, screens.Find(ItemScreens.Detail)!));
     }
     [HttpGet("/warehouse/warehouses/{id:guid}", Name = "warehouse.detail")]
-    [Screen("warehouse.warehouses.detail")]
+    [Screen(WarehouseScreens.Detail)]
     public async Task<IActionResult> Warehouse(Guid id, CancellationToken ct)
     {
         if (!await authorizer.IsAllowed("ReadWarehouse", id, ct)) return StatusCode(403);
-        using var activity = UiDiagnostics.Start("context.resolve", "warehouse.warehouses.detail");
+        using var activity = UiDiagnostics.Start("context.resolve", WarehouseScreens.Detail);
         var row = await warehouses.Warehouses.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return row is null ? NotFound() : View("/Views/EntityRecords/Detail.cshtml", new WarehouseScreenContext(row, screens.Find("warehouse.warehouses.detail")!));
+        return row is null ? NotFound() : View("/Views/EntityRecords/Detail.cshtml", new WarehouseScreenContext(row, screens.Find(WarehouseScreens.Detail)!));
     }
 }

@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Net;
 using System.Text.RegularExpressions;
 using DERP.Abstractions;
@@ -72,7 +73,7 @@ public sealed partial class WebWriteTests
             Assert.That(saved.Headers.Location!.OriginalString, Is.EqualTo(customer));
         }
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        var binding = await store.GetRoleOverride(ScreenKeys.CustomerDetail, "sales", default);
+        var binding = await store.GetRoleOverride(CustomerScreens.Detail, "sales", default);
         Assert.That(binding.LayoutId, Is.Not.EqualTo(sharedId));
         var copy = await store.Get(binding.LayoutId!.Value, default);
         Assert.That(copy.IsDefault, Is.False);
@@ -82,13 +83,13 @@ public sealed partial class WebWriteTests
         Assert.That(copy.Placements[2].IsVisible, Is.False);
         Assert.That(copy.Placements.Select(p => p.Id).Intersect(shared.Placements.Select(p => p.Id)), Is.Empty);
         Assert.That((await store.Get(sharedId, default)).Version, Is.EqualTo(shared.Version));
-        Assert.That((await store.GetRoleOverride(ScreenKeys.CustomerDetail, "accounting", default)).LayoutId, Is.EqualTo(sharedId));
+        Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "accounting", default)).LayoutId, Is.EqualTo(sharedId));
         var detail = await client.GetStringAsync(customer + "/detail");
         Assert.That(detail, Does.Contain("Edit role layout").And.Contain("data-section-key=\"open-orders\"").And.Not.Contain("AR terms and credit"));
         html = await client.GetStringAsync(path); form = EditorForm(html);
         using (var reset = await EditorPost(path, new() { ["Input.RoleKey"] = "sales", ["Input.AssignmentVersion"] = form["Input.AssignmentVersion"], ["__RequestVerificationToken"] = form["__RequestVerificationToken"] }, "Reset"))
             Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        Assert.That((await store.GetRoleOverride(ScreenKeys.CustomerDetail, "sales", default)).LayoutId, Is.Null);
+        Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "sales", default)).LayoutId, Is.Null);
         Assert.That((await client.GetStringAsync(customer + "/detail")), Does.Contain("AR terms and credit").And.Not.Contain("data-section-key=\"open-orders\""));
         Assert.That((await store.Get(copy.Id, default)).Id, Is.EqualTo(copy.Id), "Reset retains the saved alternative.");
     }
@@ -106,7 +107,7 @@ public sealed partial class WebWriteTests
             Assert.That(EditorForm(html)["Input.Rows[0].ColumnSpan"], Is.EqualTo("6"));
         }
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        Assert.That((await store.GetRoleOverride(ScreenKeys.CustomerDetail, "sales", default)).Version, Is.Null);
+        Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "sales", default)).Version, Is.Null);
         var html2 = await client.GetStringAsync(path);
         while (EditorForm(html2).Keys.Any(key => key.EndsWith(".WidgetKey", StringComparison.Ordinal)))
         {
@@ -116,7 +117,7 @@ public sealed partial class WebWriteTests
         Assert.That(html2, Does.Contain("Saving an empty layout"));
         using var saved = await EditorPost(path, EditorForm(html2));
         Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        var current = await store.GetRoleLayoutEditState(ScreenKeys.CustomerDetail, "sales", default);
+        var current = await store.GetRoleLayoutEditState(CustomerScreens.Detail, "sales", default);
         Assert.That(current.Layout!.Placements, Is.Empty);
     }
 
@@ -146,24 +147,24 @@ public sealed partial class WebWriteTests
     public async Task Layout_editor_owner_atomic_rollback_racing_saves_and_direct_permission_checks()
     {
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        var state = await store.GetRoleLayoutEditState(ScreenKeys.CustomerDetail, "sales", default);
+        var state = await store.GetRoleLayoutEditState(CustomerScreens.Detail, "sales", default);
         var draft = Draft(state, LayoutPlacement("sales.customer-details"));
         await LayoutSql("CREATE FUNCTION ui.test_reject_editor() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'reject' USING ERRCODE='23514'; END $$; CREATE TRIGGER test_reject_editor BEFORE INSERT OR UPDATE ON ui.role_layout_overrides FOR EACH ROW EXECUTE FUNCTION ui.test_reject_editor(); SELECT @id", Guid.NewGuid());
-        Assert.ThrowsAsync<DbUpdateException>(async () => await store.SaveRoleLayoutEdit(ScreenKeys.CustomerDetail, "sales", draft, default));
+        Assert.ThrowsAsync<DbUpdateException>(async () => await store.SaveRoleLayoutEdit(CustomerScreens.Detail, "sales", draft, default));
         await using var db = new UiDbContext(ModuleContexts.Options<UiDbContext>("ui", connectionString));
         Assert.That(await db.Layouts.CountAsync(), Is.Zero); Assert.That(await db.Placements.CountAsync(), Is.Zero);
         await LayoutSql("DROP TRIGGER test_reject_editor ON ui.role_layout_overrides; DROP FUNCTION ui.test_reject_editor(); SELECT @id", Guid.NewGuid());
         async Task<bool> Save()
         {
-            try { await store.SaveRoleLayoutEdit(ScreenKeys.CustomerDetail, "sales", draft, default); return true; }
+            try { await store.SaveRoleLayoutEdit(CustomerScreens.Detail, "sales", draft, default); return true; }
             catch (DbUpdateConcurrencyException) { return false; }
         }
         Assert.That(await Task.WhenAll(Save(), Save()), Is.EquivalentTo(new[] { true, false }));
         Assert.That(await db.Layouts.CountAsync(), Is.EqualTo(1));
         await using var deniedHost = factory.WithWebHostBuilder(b => b.ConfigureServices(s => { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyLayoutManagement>(); }));
         await using var deniedScope = deniedHost.Services.CreateAsyncScope(); var denied = deniedScope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.SaveRoleLayoutEdit(ScreenKeys.CustomerDetail, "sales", draft, default));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.GetRoleLayoutEditState(ScreenKeys.CustomerDetail, "sales", default));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.SaveRoleLayoutEdit(CustomerScreens.Detail, "sales", draft, default));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.GetRoleLayoutEditState(CustomerScreens.Detail, "sales", default));
     }
 
     [Test]

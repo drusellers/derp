@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Net;
 using System.Text.RegularExpressions;
 using DERP.Web.Diagnostics;
@@ -31,9 +32,9 @@ public sealed class DiagnosticToggleTests
         http.Request.Path = "/master-data/customers/example/detail";
         http.Request.QueryString = new QueryString("?q=%3Cscript%3E&tag=a&tag=b&DEBUG=&GRID=");
         if (screen) http.SetEndpoint(new Endpoint(_ => Task.CompletedTask,
-            new EndpointMetadataCollection(new ScreenAttribute(ScreenKeys.CustomerDetail)), "Customer detail"));
+            new EndpointMetadataCollection(new ScreenAttribute(CustomerScreens.Detail)), "Customer detail"));
         if (trace) http.Features.Set(new DiagnosticCapture(new string('a', 32)));
-        if (grid) http.Features.Set(new CompositionGrid(ScreenKeys.CustomerDetail));
+        if (grid) http.Features.Set(new CompositionGrid(CustomerScreens.Detail));
         var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
         var view = services.GetRequiredService<IRazorViewEngine>().GetView(null, "/Pages/Shared/_DiagnosticToggles.cshtml", false);
         Assert.That(view.Success, Is.True);

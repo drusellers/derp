@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Diagnostics;
 using System.Net;
 using DERP.Web.Diagnostics;
@@ -49,7 +50,7 @@ public sealed class CompositionGridTests
         http.Request.QueryString = new QueryString(query);
         http.Connection.RemoteIpAddress = peer is null ? null : IPAddress.Parse(peer);
         if (screenMetadata) http.SetEndpoint(new Endpoint(_ => Task.CompletedTask,
-            new EndpointMetadataCollection(new ScreenAttribute(ScreenKeys.CustomerDetail)), "Customer detail"));
+            new EndpointMetadataCollection(new ScreenAttribute(CustomerScreens.Detail)), "Customer detail"));
         using var activity = new Activity("request").Start();
         http.Features.Set<IHttpActivityFeature>(new ActivityFeature(activity));
         var invoked = false;

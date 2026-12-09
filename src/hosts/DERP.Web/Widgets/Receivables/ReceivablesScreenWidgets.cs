@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using DERP.Web.UserInterfaceManagement;
 using DERP.Receivables;
 
@@ -11,7 +12,7 @@ public static class ReceivablesScreenWidgets
         services.AddScoped<CustomerTermsInquiry>();
         services.AddScoped<CustomerTermsWidget>();
         services.AddSingleton(CustomerTermsWidget.Definition);
-        services.AddSingleton(new DefaultWidgetPlacement(ScreenKeys.CustomerDetail, "main", CustomerTermsWidget.Definition.Key, 100));
+        services.AddSingleton(new DefaultWidgetPlacement(CustomerScreens.Detail, "main", CustomerTermsWidget.Definition.Key, 100));
         return services;
     }
 }

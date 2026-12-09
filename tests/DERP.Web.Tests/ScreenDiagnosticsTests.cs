@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Diagnostics;
 using DERP.Web.Diagnostics;
 using DERP.Web.UserInterfaceManagement;
@@ -16,11 +17,11 @@ public sealed class ScreenDiagnosticsTests
         await collector.StartAsync(default);
         using var server = new ActivitySource("Microsoft.AspNetCore");
         using var request = server.StartActivity("Microsoft.AspNetCore.Hosting.HttpRequestIn")!;
-        Assert.That(collector.Begin(request, "owner", ScreenKeys.CustomerDetail), Is.True);
-        using (var screen = UiDiagnostics.Start("screen.execute", ScreenKeys.CustomerDetail))
+        Assert.That(collector.Begin(request, "owner", CustomerScreens.Detail), Is.True);
+        using (var screen = UiDiagnostics.Start("screen.execute", CustomerScreens.Detail))
         {
-            using (UiDiagnostics.Start("context.resolve", ScreenKeys.CustomerDetail))
-            using (UiDiagnostics.Start("db.customer.get", ScreenKeys.CustomerDetail)) { }
+            using (UiDiagnostics.Start("context.resolve", CustomerScreens.Detail))
+            using (UiDiagnostics.Start("db.customer.get", CustomerScreens.Detail)) { }
         }
         Assert.That(store.Read(request.TraceId.ToHexString(), "owner")!.Completed, Is.False);
         request.Stop();
@@ -65,6 +66,6 @@ public sealed class ScreenDiagnosticsTests
         UiDiagnostics.Failed(activity, new OperationCanceledException("secret"));
         Assert.That(activity.GetTagItem("error.code"), Is.EqualTo("cancelled"));
         Assert.That(activity.StatusDescription, Is.Null);
-        Assert.That(new ScreenAttribute(ScreenKeys.CustomerDetail).Key, Is.EqualTo("sales.customers.detail"));
+        Assert.That(new ScreenAttribute(CustomerScreens.Detail).Key, Is.EqualTo("sales.customers.detail"));
     }
 }

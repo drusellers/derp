@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -35,7 +36,7 @@ public sealed partial class WebWriteTests
         using var tokens = JsonDocument.Parse(await client.GetStringAsync("/api/antiforgery"));
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ui/capabilities/resolve")
         {
-            Content = JsonContent.Create(new { screen = ScreenKeys.CustomerDetail, context = new { customerId = id }, tab = "orders" })
+            Content = JsonContent.Create(new { screen = CustomerScreens.Detail, context = new { customerId = id }, tab = "orders" })
         };
         request.Headers.Add("X-CSRF-TOKEN", tokens.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         using var response = await client.SendAsync(request);

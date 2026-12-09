@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DERP.Customers;
@@ -15,8 +16,8 @@ public sealed class CustomerContextAdapter(CustomersDbContext db, RequestDataLoa
     public Task<CustomerScreenContext> ResolveCustomer(Guid customerId, CancellationToken ct) =>
         reads.GetAsync("ui.customer-context", new CustomerContextArguments(customerId), "ReadCustomer", customerId, async token =>
         {
-            using var activity = UiDiagnostics.Start("context.resolve", ScreenKeys.CustomerDetail);
-            using var query = UiDiagnostics.Start("db.customer.get", ScreenKeys.CustomerDetail);
+            using var activity = UiDiagnostics.Start("context.resolve", CustomerScreens.Detail);
+            using var query = UiDiagnostics.Start("db.customer.get", CustomerScreens.Detail);
             var customer = await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == customerId, token)
                 ?? throw new KeyNotFoundException("Customer was not found.");
             return new CustomerScreenContext(customer);

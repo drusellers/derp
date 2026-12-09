@@ -1,3 +1,4 @@
+using DERP.Web.Pages.Settings;
 using System.Text.Json;
 using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +17,7 @@ public sealed class CapabilitiesModel(UiCapabilityQueries queries, ScreenAddress
     [BindProperty(SupportsGet = true)] public string? Context { get; set; }
     [BindProperty(SupportsGet = true)] public UiAdoption? Adoption { get; set; }
     [BindProperty(SupportsGet = true)] public int Offset { get; set; }
-    [BindProperty] public string AddressScreen { get; set; } = "settings.sales-posting";
+    [BindProperty] public string AddressScreen { get; set; } = SettingsScreens.SalesPosting;
     [BindProperty] public string AddressContext { get; set; } = "{}";
     [BindProperty] public string? AddressTab { get; set; }
     public UiCapabilitySnapshot Snapshot { get; private set; } = new("1", 0, 50, 0, []);

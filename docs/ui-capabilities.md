@@ -4,6 +4,12 @@ DERP.UserInterfaceManagement owns the code-defined UI registry graph, navigation
 
 This is **definition inspection**, not an agent, form generator, command dispatcher, permissions system or readiness verifier. Conventional screens remain valid. Most are inventory-only; missing adoption is explicit rather than inferred from a URL.
 
+## Screen key ownership
+
+Explicit screen keys are `const string` contracts declared by the feature providing the UI, not by the shared platform registry or the underlying data model. The current screens are Web-host implementations: `CustomerScreens` lives alongside customer widgets; `VendorScreens`, `ItemScreens` and `WarehouseScreens` alongside master-record widgets; `ProcessScreens` alongside process presentation; and `SettingsScreens` alongside settings pages. Consumers reference these declarations; existing key values remain stable for URLs and saved layouts. Conventional inventory-derived keys do not need constants. Workspace navigation retains references to these contracts, checked against the owning declarations in tests.
+
+`RecordScreenDefinition.EditorRequiresScreenKey` is contributed route metadata: shared record editors require a `screenKey` route value, while the customer-specific editor does not. The platform does not branch on a business screen's identity.
+
 ## Vocabulary and ownership
 
 | Name | Meaning |

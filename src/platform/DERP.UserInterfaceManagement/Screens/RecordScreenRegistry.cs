@@ -4,11 +4,12 @@ namespace DERP.UserInterfaceManagement;
 
 /// <summary>Code-owned presentation/navigation metadata. Never a query or a business permission grant.</summary>
 public sealed record RecordScreenDefinition(string Key, string Name, string Plural, string Owner, Type ContextType,
-    string ReadPermission, string RouteName, string RoutePattern, string CollectionPage, string EditPage, string EditorPage)
+    string ReadPermission, string RouteName, string RoutePattern, string CollectionPage, string EditPage, string EditorPage,
+    bool EditorRequiresScreenKey = true)
 {
     public string EditorTitle => "Edit " + Name.ToLowerInvariant() + " layout";
-    public Dictionary<string, string> EditorValues(Guid id) => Key == ScreenKeys.CustomerDetail
-        ? new() { ["id"] = id.ToString() } : new() { ["id"] = id.ToString(), ["screenKey"] = Key };
+    public Dictionary<string, string> EditorValues(Guid id) => EditorRequiresScreenKey
+        ? new() { ["id"] = id.ToString(), ["screenKey"] = Key } : new() { ["id"] = id.ToString() };
 }
 public sealed class RecordScreenRegistry
 {

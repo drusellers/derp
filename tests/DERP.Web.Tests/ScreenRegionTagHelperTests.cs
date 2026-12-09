@@ -35,14 +35,14 @@ public sealed class ScreenRegionTagHelperTests
         var services = scope.ServiceProvider;
         var http = new DefaultHttpContext { RequestServices = services };
         http.SetEndpoint(new Endpoint(_ => Task.CompletedTask,
-            screenMetadata ? new EndpointMetadataCollection(new ScreenAttribute(ScreenKeys.CustomerDetail)) : new EndpointMetadataCollection(), "Region test"));
-        http.Features.Set(new ComposedScreen(prepared ? ScreenKeys.CustomerDetail : "different.screen",
+            screenMetadata ? new EndpointMetadataCollection(new ScreenAttribute(CustomerScreens.Detail)) : new EndpointMetadataCollection(), "Region test"));
+        http.Features.Set(new ComposedScreen(prepared ? CustomerScreens.Detail : "different.screen",
             new Dictionary<string, IReadOnlyList<LoadedWidget>>
             {
                 ["main"] = new[] { new LoadedWidget("sales.customer-details", "/Views/Customers/Widgets/_CustomerDetails.cshtml",
                     new CustomerDetailsModel("C-001", true, "<script>Contact</script>", "contact@example.test", null)) }
             }));
-        if (grid) http.Features.Set(new CompositionGrid(ScreenKeys.CustomerDetail));
+        if (grid) http.Features.Set(new CompositionGrid(CustomerScreens.Detail));
         var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
         var view = services.GetRequiredService<IRazorViewEngine>().GetView(null, "/Views/Customers/Widgets/_CustomerDetails.cshtml", false);
         Assert.That(view.Success, Is.True);

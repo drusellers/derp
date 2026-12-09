@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using DERP.Abstractions;
 using DERP.UserInterfaceManagement;
 using DERP.Web.UserInterfaceManagement;
@@ -10,5 +11,5 @@ public sealed class LayoutModel(RecordScreenRegistry screens, RecordIdentityRead
     IOperationAuthorizer authorizer, IUiFeatureAvailability features)
     : EntityLayoutPageModel(screens, identities, layouts, registry, authorizer, features)
 {
-    protected override string RequestedScreenKey => ScreenKeys.CustomerDetail;
+    protected override string RequestedScreenKey => CustomerScreens.Detail;
 }

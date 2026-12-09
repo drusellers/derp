@@ -33,24 +33,24 @@ public static class MasterRecordWidgets
         services.AddSingleton(new UiFeature("vendors", true));
         services.AddSingleton(new UiFeature("inventory", true));
         services.AddSingleton(new UiFeature("warehouse", true));
-        foreach (var key in new[] { "purchasing.vendors.detail", "inventory.items.detail", "warehouse.warehouses.detail" })
+        foreach (var key in new[] { VendorScreens.Detail, ItemScreens.Detail, WarehouseScreens.Detail })
             services.AddSingleton(new ScreenDefinition(key, ["breadcrumb", "identity", "instructional", "actions", "summary", "navigation", "main", "aside"]));
         services.AddScoped<VendorDetailsWidget>(); services.AddSingleton(VendorDetailsWidget.Definition);
         services.AddScoped<ItemDetailsWidget>(); services.AddSingleton(ItemDetailsWidget.Definition);
         services.AddScoped<WarehouseDetailsWidget>(); services.AddSingleton(WarehouseDetailsWidget.Definition);
-        services.AddSingleton(new DefaultWidgetPlacement("purchasing.vendors.detail", "main", VendorDetailsWidget.Definition.Key));
-        services.AddSingleton(new DefaultWidgetPlacement("inventory.items.detail", "main", ItemDetailsWidget.Definition.Key));
-        services.AddSingleton(new DefaultWidgetPlacement("warehouse.warehouses.detail", "main", WarehouseDetailsWidget.Definition.Key));
-        services.AddSingleton(ScreenTabDefinition.Create<IVendorScreenContext>("purchasing.vendors.detail", "overview", "Overview", "ReadVendor", c => c.Vendor.Id, roleLayout: true));
-        services.AddSingleton(ScreenTabDefinition.Create<IItemScreenContext>("inventory.items.detail", "overview", "Overview", "ReadItem", c => c.Item.Id, roleLayout: true));
-        services.AddSingleton(ScreenTabDefinition.Create<IWarehouseScreenContext>("warehouse.warehouses.detail", "overview", "Overview", "ReadWarehouse", c => c.Warehouse.Id, roleLayout: true));
-        services.AddSingleton(new RecordScreenDefinition("purchasing.vendors.detail", "Vendor", "Vendors", "Vendors",
+        services.AddSingleton(new DefaultWidgetPlacement(VendorScreens.Detail, "main", VendorDetailsWidget.Definition.Key));
+        services.AddSingleton(new DefaultWidgetPlacement(ItemScreens.Detail, "main", ItemDetailsWidget.Definition.Key));
+        services.AddSingleton(new DefaultWidgetPlacement(WarehouseScreens.Detail, "main", WarehouseDetailsWidget.Definition.Key));
+        services.AddSingleton(ScreenTabDefinition.Create<IVendorScreenContext>(VendorScreens.Detail, "overview", "Overview", "ReadVendor", c => c.Vendor.Id, roleLayout: true));
+        services.AddSingleton(ScreenTabDefinition.Create<IItemScreenContext>(ItemScreens.Detail, "overview", "Overview", "ReadItem", c => c.Item.Id, roleLayout: true));
+        services.AddSingleton(ScreenTabDefinition.Create<IWarehouseScreenContext>(WarehouseScreens.Detail, "overview", "Overview", "ReadWarehouse", c => c.Warehouse.Id, roleLayout: true));
+        services.AddSingleton(new RecordScreenDefinition(VendorScreens.Detail, "Vendor", "Vendors", "Vendors",
             typeof(VendorScreenContext), "ReadVendor", "vendor.detail", "/master-data/vendors/{id}",
             "/MasterData/Vendors/Index", "/MasterData/Vendors/Edit", "/ScreenLayouts/Edit"));
-        services.AddSingleton(new RecordScreenDefinition("inventory.items.detail", "Item", "Items", "Inventory",
+        services.AddSingleton(new RecordScreenDefinition(ItemScreens.Detail, "Item", "Items", "Inventory",
             typeof(ItemScreenContext), "ReadItem", "item.detail", "/master-data/items/{id}",
             "/MasterData/Items/Index", "/MasterData/Items/Edit", "/ScreenLayouts/Edit"));
-        services.AddSingleton(new RecordScreenDefinition("warehouse.warehouses.detail", "Warehouse", "Warehouses", "Warehouse",
+        services.AddSingleton(new RecordScreenDefinition(WarehouseScreens.Detail, "Warehouse", "Warehouses", "Warehouse",
             typeof(WarehouseScreenContext), "ReadWarehouse", "warehouse.detail", "/warehouse/warehouses/{id}",
             "/Warehouse/Warehouses/Index", "/Warehouse/Warehouses/Edit", "/ScreenLayouts/Edit"));
         services.AddSingleton<RecordScreenRegistry>();

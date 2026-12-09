@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,7 +9,7 @@ public sealed class CustomersController(CustomerContextAdapter contexts) : Contr
 {
     [HttpGet("/master-data/customers/{id:guid}", Name = "customer.detail")]
     [HttpGet("/master-data/customers/{id:guid}/detail")]
-    [Screen(ScreenKeys.CustomerDetail)]
+    [Screen(CustomerScreens.Detail)]
     public async Task<IActionResult> Detail(Guid id, CancellationToken ct)
     {
         try { return View(await contexts.ResolveCustomer(id, ct)); }

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace DERP.Web.Pages.Processes;
 
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-[Screen("processes.walkthrough")]
+[Screen(ProcessScreens.Walkthrough)]
 public sealed class DetailsModel(ProcessRegistry registry, ProcessWizard wizard, ProcessPresentation presentation) : PageModel
 {
     [BindProperty(SupportsGet = true), StringLength(50)] public string? OrderNumber { get; set; }

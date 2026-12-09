@@ -1,3 +1,5 @@
+using DERP.Web.Pages.Settings;
+using DERP.Web.Widgets.Customers;
 using DERP.Web.TagHelpers;
 
 namespace DERP.Web.UserInterfaceManagement;
@@ -6,12 +8,12 @@ public static class UiCapabilityRegistration
 {
     public static IServiceCollection AddUiCapabilities(this IServiceCollection services)
     {
-        services.AddSingleton(new ScreenAddressDefinition("settings.sales-posting", "page:/Pages/Settings/SalesPosting.cshtml",
+        services.AddSingleton(new ScreenAddressDefinition(SettingsScreens.SalesPosting, "page:/Pages/Settings/SalesPosting.cshtml",
             "Sales posting accounts", "DERP.SalesOperations", "Choose accounts for customer invoice and receipt posting.",
             new PageTarget("/Settings/SalesPosting"), "host-settings", [], "ReadConfiguration"));
         services.AddSingleton<ScreenAddressDefinition>(s =>
         {
-            var record = s.GetRequiredService<RecordScreenRegistry>().Find(ScreenKeys.CustomerDetail)!;
+            var record = s.GetRequiredService<RecordScreenRegistry>().Find(CustomerScreens.Detail)!;
             return new(record.Key, "mvc:Customers.Detail", record.Name, "DERP.Customers", "Review a customer and related inquiries.",
                 new NamedRouteTarget(record.RouteName), "customer", [new("customerId", "id")], record.ReadPermission, "customers");
         });

@@ -1,3 +1,4 @@
+using DERP.Web.Widgets.Customers;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -21,7 +22,7 @@ namespace DERP.Web.Tests;
 
 public sealed partial class WebWriteTests
 {
-    private static string RoleLayoutPath(string role = "accounting", string screen = ScreenKeys.CustomerDetail) =>
+    private static string RoleLayoutPath(string role = "accounting", string screen = CustomerScreens.Detail) =>
         $"/api/ui/screens/{screen}/roles/{role}/layout";
     private async Task<RoleLayoutBinding> BindRole(Guid? layoutId, Guid? version = null, string role = "accounting")
     {
@@ -142,7 +143,7 @@ public sealed partial class WebWriteTests
         try { Assert.That(outcomes.Select(o => o.StatusCode), Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict })); }
         finally { foreach (var outcome in outcomes) outcome.Dispose(); }
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        var current = await store.GetRoleOverride(ScreenKeys.CustomerDetail, "accounting", default);
+        var current = await store.GetRoleOverride(CustomerScreens.Detail, "accounting", default);
         var cleared = await BindRole(null, current.Version);
         using (var recreateWithNull = await client.PutAsJsonAsync(RoleLayoutPath(), new SaveRoleLayoutOverride(id, null)))
             Assert.That(recreateWithNull.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
@@ -178,7 +179,7 @@ public sealed partial class WebWriteTests
         using (var put = await denied.PutAsJsonAsync(RoleLayoutPath("sales"), new SaveRoleLayoutOverride(id, null))) Assert.That(put.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That((await RoleTrace(denied, editor)).Trace.LayoutSource, Is.EqualTo("role"), "Rendering public presentation metadata does not require setup-management access.");
         await using var scope = deniedHost.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await store.SaveRoleOverride(ScreenKeys.CustomerDetail, "sales", new(id, null), default));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await store.SaveRoleOverride(CustomerScreens.Detail, "sales", new(id, null), default));
         await using var noTargetReadHost = RoleTraceHost(s => { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer>(new DenyAssignedLayoutRead(id)); });
         using var noTargetRead = RoleBrowser(noTargetReadHost); await LayoutToken(noTargetRead);
         using (var put = await noTargetRead.PutAsJsonAsync(RoleLayoutPath("sales"), new SaveRoleLayoutOverride(id, null))) Assert.That(put.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
@@ -225,7 +226,7 @@ public sealed partial class WebWriteTests
         await LayoutSql("UPDATE ui.role_layout_overrides SET layout_id=@id WHERE role_key='accounting'", alternative);
         foreach (var browser in new[] { browserA, browserB }) Assert.That((await RoleTrace(browser, editor)).Trace.LayoutKey, Is.EqualTo("database." + alternative.ToString("N")));
         await using var scope = factory.Services.CreateAsyncScope(); var store = scope.ServiceProvider.GetRequiredService<ScreenLayoutStore>();
-        var sqlBinding = await store.GetRoleOverride(ScreenKeys.CustomerDetail, "accounting", default);
+        var sqlBinding = await store.GetRoleOverride(CustomerScreens.Detail, "accounting", default);
         Assert.That(sqlBinding.Version, Is.Not.EqualTo(binding.Version));
         await BindRole(null, sqlBinding.Version);
         foreach (var browser in new[] { browserA, browserB }) Assert.That((await RoleTrace(browser, editor)).Trace.LayoutSource, Is.EqualTo("global"));
@@ -251,9 +252,9 @@ public sealed partial class WebWriteTests
         await migrator.MigrateAsync();
         var restored = await store.Get(id, default);
         Assert.That(restored.Version, Is.EqualTo(saved.Version)); Assert.That(restored.Placements.Single().Id, Is.EqualTo(saved.Placements.Single().Id));
-        Assert.That((await store.GetRoleOverride(ScreenKeys.CustomerDetail, "accounting", default)).Version, Is.Null);
+        Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "accounting", default)).Version, Is.Null);
         var binding = await BindRole(id);
         Assert.ThrowsAsync<PostgresException>(async () => await migrator.MigrateAsync("20261202175742_ScreenLayouts"));
-        Assert.That((await store.GetRoleOverride(ScreenKeys.CustomerDetail, "accounting", default)).Version, Is.EqualTo(binding.Version));
+        Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "accounting", default)).Version, Is.EqualTo(binding.Version));
     }
 }
