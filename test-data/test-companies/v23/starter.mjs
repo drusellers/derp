@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { ensureOpeningFiscalYear } from './fiscal-year.mjs';
+import { ensureFinancialBooks } from './financial-books.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const data = fileURLToPath(new URL('data/', import.meta.url));
@@ -68,7 +69,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
             if (result.stdout && (echo || result.status !== 0)) process.stdout.write(result.stdout);
             return result;
         };
-        process.exitCode = ensureOpeningFiscalYear(today, command => runJson(command, undefined, false));
+        process.exitCode = ensureFinancialBooks((command, input) => runJson(command, input, false));
+        if (process.exitCode === 0)
+            process.exitCode = ensureOpeningFiscalYear(today, command => runJson(command, undefined, false));
         if (process.exitCode === 0) {
             console.log(`V23 opening fiscal year ${today.getUTCFullYear()}: setup checked; existing period decisions preserved.`);
             const { items } = JSON.parse(readFileSync(new URL('data/items.json', import.meta.url), 'utf8'));

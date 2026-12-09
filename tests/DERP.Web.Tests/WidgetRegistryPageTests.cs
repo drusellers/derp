@@ -42,13 +42,16 @@ public sealed class WidgetRegistryPageTests
             Assert.That(detail.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(detail.Headers.CacheControl?.NoStore, Is.True);
             var body = await detail.Content.ReadAsStringAsync();
+            var owner = DERP.Web.Pages.Setup.ModuleCatalog.Current.Single(m => m.Name == widget.Module);
+            Assert.That(body, Does.Contain($"/documentation/modules/{owner.Key}?includeHosts=true"));
+            Assert.That((await client.GetAsync($"/documentation/modules/{owner.Key}?includeHosts=true")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(body, Does.Contain(widget.ConfigurationType.Name).And.Contain(widget.Permission)
                 .And.Contain(widget.Module).And.Contain("Code-defined placements").And.Not.Contain("data-widget-key"));
         }
         html = await client.GetStringAsync("/ui/widgets/sales.customer-open-orders");
         Assert.That(html, Does.Contain("Fixed tab: Orders").And.Contain("/ui/screens/sales.customers.detail"));
         html = await client.GetStringAsync("/ui/widgets/sales.customer-details");
-        Assert.That(html, Does.Contain("Code default").And.Contain("#DERP.Customers").And.Contain("CustomerDetailsConfiguration"));
+        Assert.That(html, Does.Contain("Code default").And.Contain("/documentation/modules/customers?includeHosts=true").And.Contain("CustomerDetailsConfiguration"));
         html = await client.GetStringAsync("/ui/widgets/processes.otc.orientation");
         Assert.That(html, Does.Contain("Disabled").And.Contain("Context-dependent").And.Contain("order-to-cash"));
         html = await client.GetStringAsync("/documentation/modules");

@@ -1,7 +1,8 @@
-@page "/documentation/erd/{assemblyName?}"
+@page "/documentation/database/erd/{assemblyName?}"
 @model DERP.Web.Pages.Setup.ErdModel
 @{ ViewData["Title"] = "ERD"; }
 <link rel="stylesheet" href="~/css/erd.css" asp-append-version="true" />
+<p><a asp-page="/Setup/Documentation">Documentation</a> / <a asp-page="/Setup/Database">Database reference</a> / ERD</p>
 <h1>@(Model.Assembly ?? "ERD")</h1>
 <p><a asp-page="/Setup/Erd/Tables">Browse and search tables</a></p>
 <p>Tables belong to assembly subgraphs. Border colors follow the business-role palette. Crow’s feet show foreign-key cardinality; dashed lines are non-identifying relationships.</p>

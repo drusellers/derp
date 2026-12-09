@@ -1,0 +1,74 @@
+@page "/documentation/database"
+@model DERP.Web.Pages.Setup.DatabaseModel
+@{ ViewData["Title"] = "Database reference"; }
+<link rel="stylesheet" href="~/css/database-reference.css" asp-append-version="true" />
+<p><a asp-page="/Setup/Documentation">Documentation</a> / Database reference</p>
+<h1>Database reference</h1>
+<p>DERP is a PostgreSQL-native modular ERP. PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider.</p>
+<nav class="database-reference-links" aria-label="Database reference">
+    <a href="#company-database">Company database overview</a>
+    <a asp-page="/Setup/Erd">Entity relationship diagram</a>
+    <a asp-page="/Setup/Erd/Tables">Table reference</a>
+</nav>
+<section class="company-database" id="company-database" aria-labelledby="company-database-heading">
+    <header class="company-database-header">
+        <div>
+            <p class="database-eyebrow">PostgreSQL · schema ownership map</p>
+            <h2 id="company-database-heading">DERP Company Database</h2>
+        </div>
+        @if (Model.Available)
+        {
+            <span>@Model.SchemaCount schemas</span>
+        }
+    </header>
+    <p>One company database, organized into module-owned schemas. Categories describe responsibility—not separate databases, security grants or independent transaction boundaries.</p>
+    @if (!Model.Available)
+    {
+        <p role="status">The connected database schema catalog is unavailable. No schema inventory is shown. The model-based ERD and table reference remain available above.</p>
+    }
+    else
+    {
+        <p class="database-catalog-note">Live PostgreSQL catalog · includes empty schemas · counts include migration history tables. No company records are read. Select a table-reference link to explore mapped tables; the ERD is based on the application model, not this live catalog.</p>
+        @foreach (var group in Model.Groups)
+        {
+            <section class="database-schema-group" aria-labelledby="schema-group-@group.Key">
+                <header>
+                    <h3 id="schema-group-@group.Key">@group.Title</h3>
+                    <span>@group.Schemas.Count schemas</span>
+                </header>
+                <p>@group.Description</p>
+                @if (group.Schemas.Count == 0)
+                {
+                    <p class="database-empty">No schemas in this category exist in the connected database.</p>
+                }
+                else
+                {
+                    <ul class="database-schema-grid">
+                        @foreach (var entry in group.Schemas)
+                        {
+                            <li class="database-schema">
+                                <h4><code>@entry.Schema.Name</code></h4>
+                                <p>@entry.Purpose</p>
+                                <p class="database-schema-counts">@entry.Schema.Tables tables · @entry.Schema.Views views</p>
+                                @if (Model.HasTableReference(entry.Schema.Name))
+                                {
+                                    <a asp-page="/Setup/Erd/Tables" asp-route-q="@(entry.Schema.Name + ".")">Explore @entry.Schema.Name tables →</a>
+                                }
+                                else
+                                {
+                                    <span class="database-schema-counts">Not covered by the current ERD</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    }
+</section>
+<section class="task-section">
+    <h2>PostgreSQL and .NET work together</h2>
+    <p>Business semantics and orchestration remain primarily in .NET. PostgreSQL is responsible for durable state, data integrity, atomicity and efficient set-based operations.</p>
+    <p>DERP actively leverages PostgreSQL capabilities for transactional integrity, concurrency, search, messaging, operational reporting and data lifecycle management. These are architectural responsibilities, not a claim that every capability has a dedicated schema or is fully implemented.</p>
+    <p>Cross-module posting can share a single transaction without transferring ownership of the underlying business records. Search indexes, reports and event delivery do not replace the authoritative domain ledgers.</p>
+</section>

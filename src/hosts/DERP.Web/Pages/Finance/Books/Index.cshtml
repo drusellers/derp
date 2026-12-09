@@ -1,0 +1,32 @@
+@page "/finance/books"
+@model DERP.Web.Pages.Finance.Books.IndexModel
+@{ ViewData["Title"] = "Financial books"; }
+<p class="eyebrow">General Ledger</p>
+<h1>Financial books</h1>
+<p>The legal entity owns the books. Its primary ledger brings together a chart of accounts, fiscal calendar and functional currency.</p>
+<p>This version supports one active legal entity per database, USD accrual books and calendar-month periods. Accounting policy is a descriptive label, not a certification.</p>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Books is { } books)
+{
+    <p><a href="/finance/ledgers/@books.Ledger.Id">@books.Ledger.Name</a> — @books.LegalEntity.Name</p>
+    <p>Financial ownership is established. Continue with <a href="/finance/accounts">accounts</a> and <a href="/finance/periods">fiscal year setup</a>.</p>
+}
+else
+{
+    <p>Initialize books explicitly. This creates no accounts, fiscal years, open periods or opening balances. Retained financial definitions cannot be rebound.</p>
+    <form method="post" autocomplete="off">
+        <input type="hidden" asp-for="CommandId" />
+        <input type="hidden" asp-for="LedgerId" />
+        <input type="hidden" asp-for="ChartOfAccountsId" />
+        <input type="hidden" asp-for="FiscalCalendarId" />
+        <label>Legal entity ID <input autocomplete="off" asp-for="LegalEntityId" required /></label>
+        <p class="muted">An existing database-company binding must match this identity. Otherwise keep the generated identity.</p>
+        <label>Legal entity name <input autocomplete="off" asp-for="LegalEntityName" required maxlength="200" /></label>
+        <label>Ledger name <input autocomplete="off" asp-for="LedgerName" required maxlength="200" /></label>
+        <label>Chart of accounts <input autocomplete="off" asp-for="ChartName" required maxlength="200" /></label>
+        <label>Fiscal calendar <input autocomplete="off" asp-for="CalendarName" required maxlength="200" /></label>
+        <label>Accounting policy label <input autocomplete="off" asp-for="AccountingPolicy" required maxlength="200" /></label>
+        <p>Functional currency: USD. Accounting basis: accrual. Periods: calendar months.</p>
+        <button type="submit">Initialize financial books</button>
+    </form>
+}

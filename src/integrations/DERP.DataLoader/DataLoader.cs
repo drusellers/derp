@@ -30,6 +30,9 @@ public sealed class DataLoader(NpgsqlDataSource source, TimeProvider clock, ICur
             await using var session = await LoadSession.Open(source, clock, actor, preview, Interceptors, ct);
             try
             {
+                var ledger = await session.Gl.Ledgers.AsNoTracking().SingleOrDefaultAsync(l => l.IsPrimary, ct)
+                    ?? throw new InvalidOperationException("Initialize financial books explicitly before loading financial setup. Use Finance → Financial books or 'gl ledger initialize'. Company metadata in a data directory is not a ledger.");
+                if (!await authorizer.IsAllowed("ReadLedger", ledger.Id, ct)) throw new UnauthorizedAccessException("Financial setup access denied.");
                 var target = await TargetSnapshot.Read(session, data, environment, ct);
                 var planner = new LoadPlanner(session, target, data, options, environment);
                 var result = planner.Plan();

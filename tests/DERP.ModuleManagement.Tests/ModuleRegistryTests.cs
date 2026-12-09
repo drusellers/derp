@@ -119,7 +119,7 @@ public sealed class ModuleRegistryTests
             .Select(Path.GetFileNameWithoutExtension).ToArray();
         var registry = DerpModules.CreateRegistry();
         Assert.That(registry.All.Select(m => m.AssemblyName), Is.EquivalentTo(projects));
-        Assert.That(registry.All.SelectMany(m => m.Resources).ToArray(), Has.Length.EqualTo(63));
+        Assert.That(registry.All.SelectMany(m => m.Resources).ToArray(), Has.Length.EqualTo(70));
         Assert.That(registry.Get("stock").Resources.Single().Id, Is.EqualTo("stock.movements"));
         Assert.That(registry.All.SelectMany(m => m.Resources).Select(r => r.Id), Is.Unique);
     }

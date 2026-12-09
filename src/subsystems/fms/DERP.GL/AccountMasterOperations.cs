@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.GL;
 
-public sealed record CreateAccount(Guid Id, string Number, string Name, AccountType Type, bool IsActive = true);
+public sealed record CreateAccount(Guid Id, string Number, string Name, AccountType Type, bool IsActive = true, Guid? LedgerId = null);
 public sealed record UpdateAccount(Guid Id, Guid? ExpectedVersion = null, string? Name = null, bool? IsActive = null,
     string? Number = null, AccountType? Type = null);
 public sealed record AccountListQuery(bool IncludeInactive = false, AccountType? Type = null, int Limit = 1000, int Offset = 0);
@@ -41,7 +41,9 @@ public sealed class AccountMasterOperations(GlDbContext db, IOperationAuthorizer
     {
         if (request.Id == Guid.Empty) throw new ArgumentException("A stable new-record UUID is required.");
         await Require("MaintainAccount", request.Id, ct);
-        var row = new Account(request.Number, request.Name, request.Type) { Id = request.Id };
+        var ledger = await FinancialContextResolver.Ledger(db, request.LedgerId, ct);
+        await Require("ConfigureLedger", ledger.Id, ct);
+        var row = new Account(request.Number, request.Name, request.Type, ledger.ChartOfAccountsId) { Id = request.Id };
         if (!request.IsActive) row.Deactivate();
         db.Accounts.Add(row); await db.SaveChangesAsync(ct); return row;
     }

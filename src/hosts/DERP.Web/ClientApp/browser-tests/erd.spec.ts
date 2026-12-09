@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('ERD renders assembly subgraphs, theme colors, filters and zoom without page overflow', async ({ page }) => {
-  await page.goto('/documentation/erd');
+  await page.goto('/documentation/database/erd');
   await expect(page.locator('#erd-diagram svg')).toBeVisible({ timeout: 30000 });
   await expect(page.locator('#erd-status')).not.toContainText('could not');
   expect(await page.locator('#erd-diagram .cluster').count()).toBeGreaterThan(10);
@@ -47,10 +47,10 @@ test('ERD renders assembly subgraphs, theme colors, filters and zoom without pag
   }
   await expect(page.getByRole('navigation', { name: 'ERD assemblies' })).not.toBeVisible();
   const assemblyLink = page.locator('#erd-diagram').getByRole('link', { name: 'Assembly diagram: DERP.Customers', exact: true });
-  await expect(assemblyLink).toHaveAttribute('href', '/documentation/erd/DERP.Customers');
+  await expect(assemblyLink).toHaveAttribute('href', '/documentation/database/erd/DERP.Customers');
   await assemblyLink.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/documentation/erd/DERP.Customers');
+  await expect(page).toHaveURL('/documentation/database/erd/DERP.Customers');
   await expect(page.locator('#erd-diagram .cluster')).toHaveCount(1);
   await expect(page.locator('#erd-diagram .node')).toHaveCount(3);
   expect(await page.locator('#erd-viewport').evaluate(panel =>
@@ -67,16 +67,16 @@ test('ERD renders assembly subgraphs, theme colors, filters and zoom without pag
     }));
   expect(columnOrder, 'Column names must precede types without overlapping').toBe(true);
   const tableLink = page.locator('#erd-diagram').getByRole('link', { name: 'Table definition: customers.customers', exact: true });
-  await expect(tableLink).toHaveAttribute('href', '/documentation/erd/tables/customers.customers');
+  await expect(tableLink).toHaveAttribute('href', '/documentation/database/erd/tables/customers.customers');
   await expect(tableLink.locator('.name')).toHaveText('customers');
   await tableLink.click();
-  await expect(page).toHaveURL(/\/setup\/erd\/tables\/customers\.customers$/);
+  await expect(page).toHaveURL('/documentation/database/erd/tables/customers.customers');
   await expect(page.getByRole('heading', { name: 'customers.customers', exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toContainText('customer_number');
   await page.getByRole('link', { name: 'Assembly diagram', exact: true }).click();
-  await expect(page).toHaveURL('/documentation/erd/DERP.Customers');
+  await expect(page).toHaveURL('/documentation/database/erd/DERP.Customers');
   await page.getByRole('link', { name: 'All assemblies', exact: true }).click();
-  await expect(page).toHaveURL('/documentation/erd');
+  await expect(page).toHaveURL('/documentation/database/erd');
   await expect(page.locator('#erd-diagram .node')).toHaveCount(await page.locator('[data-erd-node]').count());
   await expect(page.locator('#erd-diagram .attribute-name')).toHaveCount(0);
 });
@@ -84,10 +84,10 @@ test('ERD renders assembly subgraphs, theme colors, filters and zoom without pag
 test('ERD retains table definitions and source without JavaScript', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto('/documentation/erd');
+  await page.goto('/documentation/database/erd');
   await page.getByText('Assembly links', { exact: true }).click();
   await page.getByRole('navigation', { name: 'ERD assemblies' }).getByRole('link', { name: 'DERP.Customers', exact: true }).click();
-  await expect(page).toHaveURL('/documentation/erd/DERP.Customers');
+  await expect(page).toHaveURL('/documentation/database/erd/DERP.Customers');
   await page.getByText('Table definitions (all columns)', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'customers.customers', exact: true })).toBeVisible();
   await page.getByText('Mermaid source and foreign-key relationships', { exact: true }).click();

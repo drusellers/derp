@@ -72,6 +72,18 @@ An immutable grant of item/bin quantity to an accepted, warehouse-scheduled sale
 Current posted bin on-hand minus outstanding physical allocations. This is not available-to-promise: ATP also protects outstanding accepted commercial demand and considers eligible dated supply. Do not subtract physical grants and their same sales demand twice.
 
 
+## Legal entity
+
+The financial owner of a set of books. DERP currently supports one active legal entity per database; this identity is not a claim of multi-company isolation or production tenancy.
+
+## Ledger
+
+A coherent set of financial books with a chart of accounts, fiscal calendar, functional currency and accounting basis. DERP currently supports one primary USD accrual ledger per legal entity. Configuring a ledger creates no opening balance.
+
+## Fiscal calendar and ledger period
+
+A fiscal calendar defines years and period dates. A ledger period holds posting status for one ledger against one fiscal period. Sharing a date definition does not imply sharing a posting lock. DERP currently defines calendar months only.
+
 ## Accounting period
 
 A time window used to group financial activity. DERP uses one calendar month per period,
@@ -86,7 +98,19 @@ monthly accounting periods. A different fiscal-year starting month or 4-4-5 cale
 
 Closing prevents new postings dated in a month. Reopening permits corrections through new
 journals. Both retain a reason and history. Closing does not change existing balances, certify
-subledger reconciliation or transfer profit into retained earnings.
+subledger reconciliation or transfer profit into retained earnings. New months start Future and must be explicitly Opened. Restricted permits only authorized Adjustment-intent journals; PermanentlyClosed has no outgoing transition. See [period controls](period-controls.md).
+
+## Financial dimension and canonical set
+
+An optional financial classification such as department or project, separate from the account. A canonical set contains at most one value per dimension, has stable identity independent of input order and belongs to one ledger. The explicit empty set means unclassified. Deactivation prevents new posting but never erases history or unchanged reversal classifications. See [financial dimensions](financial-dimensions.md).
+
+## Ledger balance projection
+
+A rebuildable cache of debit/credit movements by ledger, fiscal period, account and canonical set. Retained posted journals remain truth. Posting updates the cache atomically; a ledger-wide barrier prevents a rebuild from losing concurrent posting. Financial position includes explicitly labeled unclosed earnings, not invented closing entries. See [financial reporting](financial-reporting.md).
+
+## Adjustment intent
+
+A retained journal classification for authorized accounting adjustments, not approval or a skip-validation flag. Creating/posting an Adjustment requires separate ledger-scoped PostAdjustments authorization. It may post in Open or Restricted, never Closed or PermanentlyClosed. Standard source and manual journals require Open.
 
 ## Balance sheet
 
@@ -340,7 +364,23 @@ Related: [Review and approval](#review-and-approval).
 One accounting document recording a financial event with an accounting date, description,
 status and optional source reference. It is comprised of postings to individual accounts.
 A draft may be incomplete; posting requires at least two lines with equal total debits and
-credits. Only posted entries affect ledger balances. See the learning panel on Journals.
+credits. Draft, Validated and Cancelled journals do not affect balances. Posted journals
+remain in the books even when a separate full reversal compensates them. Journals distinguish
+business occurrence date, accounting date (reporting period) and immutable system recording
+time. See [governed journals](governed-journals.md) and the learning panel on Journals.
+
+## Validated journal
+
+An unposted journal whose current eligibility has been checked. Validation is not approval
+and does not reserve an open period or guarantee later posting. Adding a line invalidates
+it; posting always rechecks the rules.
+
+## Compensating reversal
+
+A new posted journal that exactly swaps an original journal's debits and credits. The
+original remains Posted; Reversed is a display relationship, not deletion or exclusion
+from reports. V1 allows one full reversal per original, not partial reversals or chains.
+Source-owned documents require owner-coordinated corrections.
 
 ## Posting line
 

@@ -1,0 +1,31 @@
+ISA*00*          *00*          *01*007941529      *12*5077327994     *261116*1109*U*00401*000027164*0*P*>~
+GS*PO*007941529*5077327994*20261116*110908*6915*X*004010~
+ST*850*6863~
+BEG*00*DS*4353295**20261116~
+REF*WO*536296151*WEB~
+PER*BD*FDO~
+PER*BC*901~
+ITD*ZZ***********Net 60~
+DTM*002*20261117~
+N9*ZZ*SPECIAL INSTR~
+MSG*USPS~
+MSG*5416450197~
+MSG*If there is no binding written contract between the parties, this PO is issued~
+MSG*subject to the Terms and Conditions found at~
+MSG*http://www.advanceautoparts.com/english/PO_Terms/AAP_POTerms.pdf~
+MSG*which cannot be changed in any way  except by a writing signed by an officer~
+MSG*of Advance Stores Company, Inc., its affiliates and subsidiaries.~
+N1*ST*Barton Popenoe*92*1020~
+N3*6580 N 2250 W*PO Box 334~
+N4*TETONIA*ID*83452~
+N1*BT*ADVANCE AUTO~
+N3*P.O. BOX 2710~
+N4*ROANOKE*VA*24001~
+N1*VN*90196*92*90196~
+PO1*1*2*EA*4**BP*11642936*VP*33367~
+REF*WD*1 YR REPLACEMENT IF DEFECTIVE~
+REF*ID*Inner Axle Retaining Snap Ring~
+CTT*1*2~
+SE*27*6863~
+GE*1*6915~
+IEA*1*000027164~

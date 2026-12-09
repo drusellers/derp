@@ -14,15 +14,8 @@
                 {
                     @foreach (var dependency in module.Dependencies)
                     {
-                        @if (Model.Catalog is ModulesModel)
-                        {
-                            <a href="#@dependency">@dependency</a>
-                        }
-                        else
-                        {
-                            var target = ModuleCatalog.Current.Single(candidate => candidate.Name == dependency);
-                            <a asp-page="/Setup/ModuleDetails" asp-route-key="@target.Key" asp-route-includeHosts="@(Model.Catalog.IncludeHosts ? "true" : null)">@dependency</a>
-                        }
+                        var target = ModuleCatalog.Current.Single(candidate => candidate.Name == dependency);
+                        <a asp-page="/Setup/ModuleDetails" asp-route-key="@target.Key" asp-route-includeHosts="@(Model.Catalog.IncludeHosts ? "true" : null)">@dependency</a>
                         @(dependency == module.Dependencies[^1] ? "." : ", ")
                     }
                 }

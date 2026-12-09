@@ -1,0 +1,6 @@
+@model DERP.Web.Widgets.Finance.AccountingJournals
+<h2>Unposted journals</h2>
+<p>First ten unposted journals through the selected date. Validation does not reserve eligibility.</p>
+@if(Model.Journals.Count==0) { <p>No unposted journals in this selection.</p> }
+<ul>@foreach(var journal in Model.Journals) { <li><a href="/finance/journals/@journal.Id">@journal.Description</a> · @journal.AccountingDate.ToString("yyyy-MM-dd") · @journal.Status</li> }</ul>
+<a href="/finance/journals">All journals</a>

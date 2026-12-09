@@ -31,6 +31,7 @@ public sealed partial class CliApp
                 .Skip(p.GetValue(offset)).Take(p.GetValue(limit)).Select(j => new
                 {
                     j.Id, j.AccountingDate, j.Description, j.Status, j.SourceModule, j.SourceDocumentId,
+                    IsReversed = db.JournalEntries.Any(r => r.ReversesJournalId == j.Id),
                     Debit = j.Postings.Sum(line => line.Debit), Credit = j.Postings.Sum(line => line.Credit)
                 }).ToListAsync(ct));
         });
@@ -46,7 +47,8 @@ public sealed partial class CliApp
         var sourceModule = new Option<string?>("--source-module");
         var sourceDocument = new Option<string?>("--source-document-id");
         var file = new Option<string?>("--file") { Description = "Create one entire draft from strict JSON; '-' reads stdin. Cannot combine with header flags." };
-        var create = new Command("create", "Create a draft, optionally with all lines atomically from JSON.") { date, description, sourceModule, sourceDocument, file };
+        var intent = new Option<JournalPostingIntent>("--intent") { Description = "Standard or Adjustment; Adjustment requires separate posting authorization." };
+        var create = new Command("create", "Create a draft, optionally with all lines atomically from JSON.") { date, description, sourceModule, sourceDocument, file, intent };
         Bind(create, true, async (db, p, ct) =>
         {
             DraftInput draft;
@@ -69,10 +71,14 @@ public sealed partial class CliApp
                 };
             }
             if (draft.Lines is null) throw new ArgumentException("lines must be an array, not null.");
-            var journal = await JournalMaintenanceForCli(db, p).Create(new(Guid.NewGuid(), Date(draft.Date), draft.Description,
+            if (!Enum.IsDefined(p.GetValue(intent))) throw new ArgumentException("Choose Standard or Adjustment intent.");
+            var request = new CreateJournalDraft(draft.Id ?? Guid.NewGuid(), Date(draft.Date), draft.Description,
                 draft.SourceModule, draft.SourceDocumentId, draft.Lines.Select(line => line is null
                     ? throw new ArgumentException("Every line requires an account number.")
-                    : new JournalDraftLine(line.Account, line.Debit, line.Credit)).ToArray()), ct);
+                    : new JournalDraftLine(line.Account, line.Debit, line.Credit, line.DimensionSetId)).ToArray(), draft.LedgerId, draft.OccurrenceDate);
+            var service = JournalMaintenanceForCli(db, p);
+            var journal = p.GetValue(intent) == JournalPostingIntent.Adjustment
+                ? await service.CreateAdjustment(request, ct) : await service.Create(request, ct);
             return new(await JournalView(db, journal, ct));
         });
         group.Subcommands.Add(create);
@@ -81,11 +87,14 @@ public sealed partial class CliApp
         var accountNumber = Required("--account", "Exact account number.");
         var debit = new Option<string?>("--debit") { Description = "Positive decimal amount, maximum two decimal places." };
         var credit = new Option<string?>("--credit") { Description = "Positive decimal amount, maximum two decimal places." };
-        var add = new Command("add-line", "Append a debit or credit line to a draft.") { addId, accountNumber, debit, credit };
+        var dimensionSet = new Option<Guid?>("--dimension-set");
+        var appendCommand = new Option<Guid?>("--command-id");
+        var appendVersion = new Option<Guid?>("--version");
+        var add = new Command("add-line", "Append a debit or credit line; invalidates prior validation.") { addId, accountNumber, debit, credit, appendCommand, appendVersion, dimensionSet };
         Bind(add, true, async (db, p, ct) =>
         {
-            var journal = await JournalMaintenanceForCli(db, p).Append(new(p.GetValue(addId), null,
-                p.GetValue(accountNumber)!, Amount(p.GetValue(debit)), Amount(p.GetValue(credit))), ct);
+            var journal = await JournalMaintenanceForCli(db, p).Append(new(p.GetValue(addId), p.GetValue(appendVersion),
+                p.GetValue(accountNumber)!, Amount(p.GetValue(debit)), Amount(p.GetValue(credit)), p.GetValue(appendCommand), p.GetValue(dimensionSet)), ct);
             return new(await JournalView(db, journal, ct));
         });
         group.Subcommands.Add(add);
@@ -100,13 +109,16 @@ public sealed partial class CliApp
         group.Subcommands.Add(validate);
 
         var postId = new Argument<Guid>("id");
-        var post = new Command("post", "Post a balanced draft once. Posted journals cannot be changed or deleted.") { postId };
+        var postCommand = new Option<Guid?>("--command-id");
+        var postVersion = new Option<Guid?>("--version");
+        var post = new Command("post", "Post an editable journal once. Use a stable command ID to replay safely.") { postId, postCommand, postVersion };
         Bind(post, true, async (db, p, ct) =>
         {
-            var journal = await JournalMaintenanceForCli(db, p).Post(new(p.GetValue(postId)), ct);
+            var journal = await JournalMaintenanceForCli(db, p).Post(new(p.GetValue(postId), p.GetValue(postVersion), p.GetValue(postCommand)), ct);
             return new(await JournalView(db, journal, ct));
         });
         group.Subcommands.Add(post);
+        GovernedJournals(group);
         return group;
     }
 
@@ -114,9 +126,12 @@ public sealed partial class CliApp
     {
         var ids = journal.Postings.Select(p => p.AccountId).Distinct().ToArray();
         var accounts = await db.Accounts.AsNoTracking().Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id, ct);
+        var reversalId = await db.JournalEntries.AsNoTracking().Where(j => j.ReversesJournalId == journal.Id).Select(j => (Guid?)j.Id).SingleOrDefaultAsync(ct);
         return new
         {
-            journal.Id, journal.AccountingDate, journal.Description, journal.Status,
+            journal.Id, journal.AccountingDate, journal.OccurrenceDate, journal.RecordedAt, journal.Description, journal.Status,
+            DisplayStatus = reversalId is null ? journal.Status.ToString() : "Reversed", ReversalJournalId = reversalId,
+            journal.ReversesJournalId, journal.SourceEffect, journal.ValidatedAt, journal.ValidatedBy,
             journal.SourceModule, journal.SourceDocumentId, journal.PostedAt, journal.PostedBy,
             journal.CreatedAt, journal.CreatedBy, journal.ModifiedAt, journal.ModifiedBy, journal.Version,
             Debit = journal.Postings.Sum(p => p.Debit), Credit = journal.Postings.Sum(p => p.Credit),
@@ -131,8 +146,11 @@ public sealed partial class CliApp
 
     private sealed class DraftInput
     {
+        public Guid? Id { get; init; }
+        public DateOnly? OccurrenceDate { get; init; }
         public required string Date { get; init; }
         public required string Description { get; init; }
+        public Guid? LedgerId { get; init; }
         public string? SourceModule { get; init; }
         public string? SourceDocumentId { get; init; }
         public List<LineInput> Lines { get; init; } = [];
@@ -140,6 +158,7 @@ public sealed partial class CliApp
 
     private sealed class LineInput
     {
+        public Guid? DimensionSetId { get; init; }
         public required string Account { get; init; }
         public decimal Debit { get; init; }
         public decimal Credit { get; init; }

@@ -1,9 +1,8 @@
 @model IReadOnlyList<DERP.Web.Pages.Processes.ProcessLearningEntry>
-@inject DERP.Processes.ProcessPresentation Presentation
 <nav aria-label="Business process topics">
     @foreach (var entry in Model)
     {
-        <a href="#@entry.Definition.Id">@entry.Definition.Label</a><text> </text>
+        <a asp-page="/Setup/ProcessDetails" asp-route-processKey="@entry.Definition.Id">@entry.Definition.Label</a><text> </text>
     }
 </nav>
 @foreach (var entry in Model)
@@ -11,35 +10,6 @@
     var process = entry.Definition;
     <section id="@process.Id" aria-labelledby="@(process.Id + "-title")">
         <h2 id="@(process.Id + "-title")">@process.Label</h2>
-        <p>@process.Description</p>
-        <ul>
-        @foreach (var objective in process.Objectives ?? [])
-        {
-            <li>@objective</li>
-        }
-        </ul>
-        @if (entry.StartPage is not null || entry.ContinuePage is not null)
-        {
-            <nav aria-label="@process.Label entry points">
-                @if (entry.StartPage is not null) { <a asp-page="@entry.StartPage">@entry.StartLabel</a> }
-                @if (entry.ContinuePage is not null) { <a asp-page="@entry.ContinuePage">@entry.ContinueLabel</a> }
-            </nav>
-        }
-        @if (entry.HasWalkthrough && Presentation.Visible)
-        {
-            <p><a asp-page="/Processes/Details" asp-route-processKey="@process.Id">@(process.Id == "return-to-refund" ? "Explore RTR lessons (operations unavailable)" : "Start or resume guided walkthrough")</a></p>
-        }
-        @if (process.Steps?.Any(s => s.UnavailableReason is not null) == true)
-        {
-            <p><strong>Learning definition only. Return operations are not implemented.</strong></p>
-            <details><summary>Return lessons and capability limits</summary><ol>
-            @foreach (var step in process.Steps)
-            {
-                <li><strong>@step.Title</strong><p>@step.Lesson</p><p>Operation unavailable: @step.UnavailableReason</p></li>
-            }
-            </ol></details>
-        }
-        <partial name="/Pages/Shared/_ProcessDiagram.cshtml" model="@(new DERP.Web.Pages.ProcessPosition(process, ""))" />
-        <p>@process.OrientationNote</p>
+        <partial name="/Pages/Processes/_ProcessContent.cshtml" model="entry" />
     </section>
 }

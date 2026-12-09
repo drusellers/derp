@@ -13,6 +13,7 @@
     <label>Status <select asp-for="Status" asp-items="Html.GetEnumSelectList<JournalEntryStatus>()" autocomplete="off"><option value="">All</option></select></label>
     <button type="submit">Filter</button>
 </form>
+<p class="muted">Reversed journals remain posted in the books; the Posted filter includes originals and compensations.</p>
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.ModelState.IsValid)
 {
@@ -20,12 +21,12 @@
     else
     {
         <div class="table-scroll"><table>
-            <caption>Draft and posted journals</caption>
+            <caption>Journal history</caption>
             <thead><tr><th>Date</th><th>Description</th><th>Status</th><th>Source</th></tr></thead>
             <tbody>
             @foreach (var journal in Model.Journals)
             {
-                <tr><td>@journal.AccountingDate.ToString("yyyy-MM-dd")</td><td><a asp-page="./Details" asp-route-id="@journal.Id">@journal.Description</a></td><td>@journal.Status</td><td>@(journal.SourceModule ?? "Manual")</td></tr>
+                <tr><td>@journal.AccountingDate.ToString("yyyy-MM-dd")</td><td><a asp-page="./Details" asp-route-id="@journal.Id">@journal.Description</a></td><td>@(Model.ReversedIds.Contains(journal.Id) ? "Reversed" : journal.Status.ToString())</td><td>@(journal.SourceModule ?? "Manual")</td></tr>
             }
             </tbody>
         </table></div>

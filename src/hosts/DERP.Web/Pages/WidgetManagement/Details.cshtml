@@ -7,7 +7,7 @@
 @if (Model.Capability is { } capability) { <partial name="_UiCapabilitySummary" model="capability" /> }
 <entity-section key="widget-definition" title="Widget registration">
     <dl>
-        <dt>Owner</dt><dd><a asp-page="/Setup/Modules" asp-route-includeHosts="true" asp-fragment="@Model.Widget.Module">@Model.Widget.Module</a></dd>
+        <dt>Owner</dt><dd><a asp-page="/Setup/ModuleDetails" asp-route-key="@(DERP.Web.Pages.Setup.ModuleCatalog.Current.Single(m => m.Name == Model.Widget.Module).Key)" asp-route-includeHosts="true">@Model.Widget.Module</a></dd>
         <dt>Supported regions</dt><dd>@string.Join(", ", Model.Widget.SupportedRegions.Order(StringComparer.Ordinal))</dd>
         <dt>Context capability</dt><dd><code>@Model.Widget.ContextCapability.Name</code></dd>
         <dt>Required permission</dt><dd><code>@Model.Widget.Permission</code></dd>

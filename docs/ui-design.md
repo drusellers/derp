@@ -466,9 +466,28 @@ no-store headers and unchanged row versions. `ClientApp/browser-tests/configurat
 covers no-JavaScript filters/reset and both themes at 320/768/1440 widths. It needs a migrated
 database via `ConnectionStrings__Derp`; verification used a freshly migrated disposable database.
 
-## Setup ERD
+## Database reference
 
-`/documentation/erd` renders a locally bundled Mermaid `erDiagram` with native assembly subgraphs
+`/documentation` links to **Database reference** at `/documentation/database`. The landing page
+shows a responsive company-database ownership map with platform, business, setup/integration,
+cross-module read-model and PostgreSQL/other categories. Schema names and table/view counts
+come from a read-only PostgreSQL catalog query against the connected database, including empty
+schemas and migration history tables. Internal PostgreSQL schemas are omitted. Categories and
+purpose descriptions are documentation metadata, not permissions or transaction boundaries.
+Unknown or extension-owned namespaces remain visible under PostgreSQL/other. Dedicated read-model
+schemas are not invented when absent; search, reporting and messaging need not have separate schemas.
+A failed catalog read shows an unavailable state, not a fictitious zero-schema database.
+
+The model-based ERD and searchable table reference live beneath this landing page at
+`/documentation/database/erd`. Existing `/documentation/erd` routes remain readable aliases;
+all generated links use the new nested routes. ERD pages link back to Database reference.
+The live catalog overview and the ERD have deliberately different sources: deployment metadata
+versus current EF mappings. Only schemas covered by the ERD offer mapped-table links.
+No company rows are queried and no migrations or business operations are executed.
+
+## Database ERD
+
+`/documentation/database/erd` renders a locally bundled Mermaid `erDiagram` with native assembly subgraphs
 (requires Mermaid 11.17+). Crow’s-foot cardinalities reflect FK nullability and uniqueness;
 identifying relationships use solid lines, other relationships use dashed lines. `ErdCatalog` reads the current design-time EF relational models without opening
 database connections. Excluded cross-module stub tables are not duplicated; declared foreign
@@ -480,17 +499,17 @@ Subgraph titles are underlined native SVG links to their assembly diagrams, with
 activation and focus styling. The separate assembly link bar and color legend are removed;
 a collapsed **Assembly links** disclosure preserves navigation without JavaScript. Table links
 remain independent rather than being nested inside an assembly link.
-The root `/documentation/erd` is a compact overview: table names only inside assembly subgraphs,
-with no attribute rows. Assembly links navigate to `/documentation/erd/{assemblyName}` (for example,
-`/documentation/erd/DERP.Customers`), where entities show every mapped column in native attribute rows, including combined PK/FK
+The root `/documentation/database/erd` is a compact overview: table names only inside assembly subgraphs,
+with no attribute rows. Assembly links navigate to `/documentation/database/erd/{assemblyName}` (for example,
+`/documentation/database/erd/DERP.Customers`), where entities show every mapped column in native attribute rows, including combined PK/FK
 keys and nullable type markers (`?`). The viewer places column names before types by reordering
 Mermaid’s measured SVG cells and their divider; exported Mermaid retains its required type-first syntax.
 PostgreSQL type whitespace becomes underscores in Mermaid;
 exact SQL type names remain available in native table disclosures, with copyable Mermaid source
 available without JavaScript. Assembly selection uses route-based read-only GET links, not query
 strings, and limits edges to that assembly. Tables link through native SVG anchors to
-`/documentation/erd/tables/{schema.table}`, showing columns, keys, nullability and incoming/outgoing
-foreign-key links. `/documentation/erd/tables` provides a GET search by table or assembly, usable without
+`/documentation/database/erd/tables/{schema.table}`, showing columns, keys, nullability and incoming/outgoing
+foreign-key links. `/documentation/database/erd/tables` provides a GET search by table or assembly, usable without
 JavaScript. The same definition links appear in the diagram's fallback table list.
 The diagram panel expands to its full content height without internal scrollbars. Zoomed
 content uses page scrolling; Fit diagram returns it to the available width. Native SVG links

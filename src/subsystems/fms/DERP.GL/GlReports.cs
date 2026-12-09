@@ -23,13 +23,13 @@ public sealed class GlReports(GlDbContext db)
             .Select(a => new GlSetupReference(a.Id, a.Number, a.Name, a.IsActive, a.Version)).SingleOrDefaultAsync(ct)
         ?? throw new KeyNotFoundException("GL account was not found.");
 
-    public Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, CancellationToken cancellationToken = default) =>
+    public Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, CancellationToken cancellationToken = default, Guid? dimensionSetId = null) =>
         db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
     {
         // One snapshot for account labels and all movements; no mutable balance cache.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var accounts = await db.Accounts.AsNoTracking().OrderBy(a => a.Number).ToListAsync(cancellationToken);
-        var totals = await Posted(asOf).GroupBy(p => p.AccountId)
+        var totals = await Posted(asOf).Where(p => dimensionSetId == null || p.DimensionSetId == dimensionSetId).GroupBy(p => p.AccountId)
             .Select(g => new { Id = g.Key, Debit = g.Sum(p => p.Debit), Credit = g.Sum(p => p.Credit) })
             .ToDictionaryAsync(p => p.Id, cancellationToken);
         var balances = accounts.Select(a =>
@@ -49,7 +49,7 @@ public sealed class GlReports(GlDbContext db)
     }
 
     public Task<AccountLedger> LedgerAsync(string number, DateOnly from, DateOnly to,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default, Guid? dimensionSetId = null) =>
         db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
     {
         if (from > to) throw new ArgumentException("--from must not be after --to.");
@@ -58,7 +58,7 @@ public sealed class GlReports(GlDbContext db)
             ?? throw new KeyNotFoundException($"Account '{number}' was not found.");
         var movements = from posting in db.Postings.AsNoTracking()
                         join journal in db.JournalEntries.AsNoTracking() on posting.JournalEntryId equals journal.Id
-                        where posting.AccountId == account.Id && journal.Status == JournalEntryStatus.Posted
+                        where posting.AccountId == account.Id && (dimensionSetId == null || posting.DimensionSetId == dimensionSetId) && journal.Status == JournalEntryStatus.Posted
                             && journal.AccountingDate <= to
                         select new { Journal = journal, Posting = posting };
         var opening = await movements.Where(m => m.Journal.AccountingDate < from)
@@ -67,12 +67,13 @@ public sealed class GlReports(GlDbContext db)
             .OrderBy(m => m.Journal.AccountingDate).ThenBy(m => m.Journal.Id).ThenBy(m => m.Posting.LineNumber)
             .Select(m => new { m.Journal.AccountingDate, m.Journal.Id, m.Posting.LineNumber,
                 m.Journal.Description, m.Journal.SourceModule, m.Journal.SourceDocumentId, m.Posting.Debit, m.Posting.Credit })
-            .ToListAsync(cancellationToken);
+            .Take(200).ToListAsync(cancellationToken);
+        var closing = await movements.SumAsync(m => m.Posting.Debit - m.Posting.Credit, cancellationToken);
         var running = opening;
         var lines = rows.Select(m => new LedgerLine(m.AccountingDate, m.Id, m.LineNumber, m.Description,
             m.SourceModule, m.SourceDocumentId, m.Debit, m.Credit, running += m.Debit - m.Credit)).ToArray();
         await transaction.CommitAsync(cancellationToken);
-        return new AccountLedger(number, from, to, opening, lines, running);
+        return new AccountLedger(number, from, to, opening, lines, closing);
     });
 
     private IQueryable<Posting> Posted(DateOnly asOf) =>

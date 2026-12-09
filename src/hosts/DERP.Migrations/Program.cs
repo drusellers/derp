@@ -26,7 +26,7 @@ try
     {
         var directory = Path.GetFullPath(args.Length == 2 ? args[1] : "artifacts/migrations");
         Directory.CreateDirectory(directory);
-        var scripts = new List<string> { WarehouseBaselineGuard.Sql };
+        var scripts = new List<string> { WarehouseBaselineGuard.Sql, FinancialBaselineGuard.Sql };
         foreach (var context in contexts)
         {
             var sql = context.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
@@ -42,7 +42,10 @@ try
         var target = new NpgsqlConnectionStringBuilder(connectionString);
         Console.WriteLine($"Applying migrations to {target.Host}:{target.Port}/{target.Database}");
         if (await contexts[0].Database.CanConnectAsync())
+        {
             await contexts[0].Database.ExecuteSqlRawAsync(WarehouseBaselineGuard.Sql);
+            await contexts[0].Database.ExecuteSqlRawAsync(FinancialBaselineGuard.Sql);
+        }
         // Each module is independently transactional; a failure stops later modules.
         foreach (var context in contexts)
         {

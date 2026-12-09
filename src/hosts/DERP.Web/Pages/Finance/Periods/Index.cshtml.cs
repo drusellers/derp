@@ -8,7 +8,7 @@ public sealed class IndexModel(GlPeriodOperations periods, TimeProvider clock) :
 {
     [BindProperty(SupportsGet = true), Range(1, 9999)] public int? Year { get; set; }
     [BindProperty] public Guid CommandId { get; set; } = Guid.NewGuid();
-    public IReadOnlyList<AccountingPeriod> Periods { get; private set; } = [];
+    public IReadOnlyList<LedgerPeriod> Periods { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken ct)
     {

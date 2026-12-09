@@ -91,7 +91,7 @@ public sealed class ModulePageTests
         var catalog = new DERP.UserInterfaceManagement.NavigationRegistry();
         Assert.That(catalog.All.Select(screen => screen.Module).Except(ModuleCatalog.Current.Select(module => module.Name)), Is.Empty);
         Assert.That(catalog.All.Where(screen => screen.Module == "DERP.GL").Select(screen => screen.Id),
-            Is.EquivalentTo(new[] { "ledger", "accounts", "journals", "trial-balance", "periods" }));
+            Is.EquivalentTo(new[] { "ledger", "accounts", "journals", "trial-balance", "financial-books", "periods", "financial-dimensions", "income-statement", "balance-sheet", "general-ledger-detail" }));
         Assert.That(catalog.Find("customers")!.Module, Is.EqualTo("DERP.Customers"));
         Assert.That(catalog.Find("customer-invoices")!.Module, Is.EqualTo("DERP.Receivables"));
         Assert.That(catalog.Find("sales-process")!.Module, Is.EqualTo("DERP.SalesOperations"));
@@ -173,7 +173,7 @@ public sealed class ModulePageTests
         client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var html = await client.GetStringAsync("/documentation/modules");
         Assert.That(html, Does.Contain("<h1>Modules</h1>").And.Contain("Module directory")
-            .And.Contain("DERP.IAM").And.Contain("href=\"#DERP.Data\"")
+            .And.Contain("DERP.IAM").And.Contain("href=\"/documentation/modules/data\"")
             .And.Not.Contain("modules-source").And.Contain("/dist/modules.js")
             .And.Contain("href=\"/documentation/modules/graph\"")
             .And.Contain("Warehouse Management System").And.Contain("module-category-wms")

@@ -1,0 +1,41 @@
+@model DERP.Web.Pages.Finance.FinancialInquiryModel
+@using DERP.GL
+@{ ViewData["Title"]=Model.Kind.Replace("-"," "); }
+<h1>@Model.Kind.Replace("-"," ")</h1>
+<nav><a href="/finance/income-statement">Income statement</a> · <a href="/finance/balance-sheet">Balance sheet</a> · <a href="/finance/general-ledger">General ledger</a></nav>
+<form method="get" autocomplete="off">
+<label>Ledger <input asp-for="LedgerId" autocomplete="off" /></label>
+<label>From <input asp-for="From" type="date" autocomplete="off" /></label><label>To / As of <input asp-for="To" type="date" autocomplete="off" /></label>
+<label>Exact classification set <input asp-for="DimensionSetId" autocomplete="off" /></label>
+@if(Model.Kind=="general-ledger") { <label>Account identity <input asp-for="AccountId" autocomplete="off" /></label><label>Posting filter <select asp-for="FilterKind" autocomplete="off"><option value="all">All accounts</option><option value="earnings">Revenue and expenses</option></select></label> }
+<button>Run inquiry</button></form>
+<div asp-validation-summary="All" role="alert"></div>
+<p>Posted entries only, inclusive accounting dates, USD. Figures are derived from retained postings, not invented dashboard values. Optional classification slices need not balance. A manual journal has no upstream Accounting Engine trace.</p>
+@if(Model.Report is IncomeStatement income)
+{
+    <p>Revenue @income.Revenue.ToString("N2") · Expenses @income.Expenses.ToString("N2") · Net income @income.NetIncome.ToString("N2")</p>
+    <table><thead><tr><th>Account</th><th>Amount</th></tr></thead><tbody>@foreach(var a in income.Accounts)
+    { <tr><td><a href="@Model.Detail(a.AccountId,income.From,income.To)">@a.Number · @a.Name</a></td><td>@a.Amount.ToString("N2")</td></tr> }</tbody></table>
+}
+@if(Model.Report is BalanceSheet balance)
+{
+    <p>Assets @balance.Assets.ToString("N2") · Liabilities @balance.Liabilities.ToString("N2") · Posted equity @balance.Equity.ToString("N2")</p>
+    <p><a href="@Model.Detail(null,new DateOnly(balance.AsOf.Year,1,1),balance.AsOf,"earnings")">Current fiscal-year earnings</a> @balance.CurrentYearEarnings.ToString("N2")</p>
+    @if(balance.AsOf.Year>1) { <p><a href="@Model.Detail(null,DateOnly.MinValue,new DateOnly(balance.AsOf.Year,1,1).AddDays(-1),"earnings")">Unclosed prior-year earnings</a> @balance.UnclosedPriorYearEarnings.ToString("N2")</p> }
+    <p>Difference @balance.Difference.ToString("N2"). Earnings already transferred through posted closing entries are not added twice.</p>
+    <table><thead><tr><th>Account</th><th>Amount</th></tr></thead><tbody>@foreach(var a in balance.Accounts)
+    { <tr><td><a href="@Model.Detail(a.AccountId,DateOnly.MinValue,balance.AsOf)">@a.Number · @a.Name</a></td><td>@a.Amount.ToString("N2")</td></tr> }</tbody></table>
+}
+@{
+    var lines=Model.Report is GeneralLedgerDetail detail?detail.Lines:Model.Report is AccountActivity activity?activity.Lines:null;
+    var hasMore=Model.Report is GeneralLedgerDetail d?d.HasMore:Model.Report is AccountActivity a1&&a1.HasMore;
+}
+@if(Model.Report is AccountActivity account)
+{ <h2>@account.Account.Number · @account.Account.Name</h2><p>Opening @account.OpeningBalance.ToString("N2") · Debit movement @account.DebitMovement.ToString("N2") · Credit movement @account.CreditMovement.ToString("N2") · Closing @account.ClosingBalance.ToString("N2")</p> }
+@if(lines is not null)
+{
+    <table><thead><tr><th>Date</th><th>Journal</th><th>Account</th><th>Debit</th><th>Credit</th><th>Classification</th></tr></thead><tbody>
+    @foreach(var line in lines) { <tr><td>@line.Date.ToString("yyyy-MM-dd")</td><td><a href="/finance/journals/@line.JournalId">@line.Description · @line.LineNumber</a></td><td><a href="/finance/account-activity/@line.AccountId?From=@Model.From.Value.ToString("yyyy-MM-dd")&To=@Model.To.Value.ToString("yyyy-MM-dd")&DimensionSetId=@Model.DimensionSetId&LedgerId=@Model.LedgerId">@line.AccountNumber · @line.AccountName</a></td><td>@line.Debit.ToString("N2")</td><td>@line.Credit.ToString("N2")</td><td>@line.DimensionSetId</td></tr> }
+    </tbody></table>
+    @if(hasMore) { <a href="@Model.Detail(Model.AccountId,Model.From.Value,Model.To.Value,Model.FilterKind,Model.Offset+100)">Next 100 postings</a> }
+}

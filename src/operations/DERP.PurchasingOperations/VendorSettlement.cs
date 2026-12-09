@@ -51,7 +51,7 @@ public sealed partial class PurchasingAccounting
         if (expectedVersion is { } version && (version == Guid.Empty || payment.Version != version))
             throw new DbUpdateConcurrencyException("Vendor payment changed; reload before posting.");
         var evaluation = Ready(await EvaluatePayment(s,payment,accountingDate,ct));
-        var j = await Journal(s,"payables.payments",paymentId,accountingDate,$"Vendor payment {payment.Number}",payment.Amount,accounts.Payables,accounts.Cash,ct);
+        var j = await Journal(s,"payables.payments",paymentId,accountingDate,$"Vendor payment {payment.Number}",payment.Amount,accounts.Payables,accounts.Cash,ct, occurrenceDate: payment.PaymentDate);
         payment.Post(j.Id,accountingDate,timeProvider.GetUtcNow(),Actor()); await s.Payables.SaveChangesAsync(ct);
         await RecordPayables(s,commandId,paymentId,verb,request,evaluation,PaymentEvidence(payment),ct);
         return j.Id;

@@ -39,9 +39,14 @@ public static class ResourceCatalogSurfaces
         Cli("wms.picking", "warehouse-work", "queue", "claim assign start confirm-pick");
         Cli("wms.cartons", "warehouse-work", "", "add-carton pack close-carton");
         Cli("wms.execution-policy", "warehouse-work", "", "set-policy");
+        Cli("gl.financial-books", "gl ledger", "show", "initialize", "Explicit USD accrual setup; no implicit accounts, fiscal years or balances.");
+        Cli("gl.dimensions", "gl dimension", "list", "create create-value set activate activate-value");
+        Cli("gl.reports", "gl report", "trial-balance income-statement balance-sheet general-ledger account-activity", "");
+        Cli("gl.balances", "gl report", "reconcile", "rebuild");
         Cli("gl.accounts", "gl account", "list show", "create update activate deactivate");
-        Cli("gl.journals", "gl journal", "list show validate", "create add-line post", "Only drafts can change; posting must balance and satisfy period rules.");
-        Cli("gl.periods", "gl period", "list show", "create-year close reopen", "Close/reopen requires a reason and retains operation history; no balance changes.");
+        Cli("gl.journals", "gl journal", "list show validate", "create add-line mark-validated post cancel reverse", "Editable journals can change; posting rechecks balance/account/period rules. Manual reversals create a new journal; source corrections stay with the owner.");
+        Cli("gl.journal-history", "gl journal", "history", "");
+        Cli("gl.periods", "gl period", "list show", "create-year open restrict close reopen permanently-close", "New months are Future. Explicit transitions require version, command ID and reason; permanent close is terminal. No balance changes.");
         Cli("gl.period-history", "gl period", "history", "");
         Cli("payment-terms.definitions", "terms", "list", "create", "Immutable PREPAY/NetDays definitions; new rule requires a new unique code and stable creation UUID.");
         foreach (var (resource, group) in new[] { ("sales.orders", "sales order"), ("purchasing.orders", "purchasing order") })
@@ -92,6 +97,7 @@ public static class ResourceCatalogSurfaces
             ("vendors.vendors", "/master-data/vendors"), ("inventory.items", "/master-data/items"), ("inventory.measurements", "/master-data/items/{id:guid}/edit"),
             ("warehouse.warehouses", "/warehouse/warehouses"), ("warehouse.bins", "/warehouse/warehouses/{id:guid}/bins"), ("warehouse.allocations", "/warehouse/allocations"),
             ("wms.outbound", "/warehouse/work"), ("wms.picking", "/warehouse/work"), ("wms.cartons", "/warehouse/outbound/{id:guid}"), ("wms.execution-policy", "/warehouse/work"),
+            ("gl.financial-books", "/finance/books"), ("gl.financial-books", "/finance/ledgers/{id:guid}"),
             ("gl.accounts", "/finance/accounts"), ("gl.journals", "/finance/journals"), ("gl.periods", "/finance/periods"), ("gl.period-history", "/finance/periods/{id:guid}"),
             ("payment-terms.definitions", "/settings/payment-terms"), ("sales.posting-settings", "/settings/sales-posting"), ("sales.tax-settings", "/settings/tax"),
             ("sales.freight-settings", "/settings/freight"), ("sales.ship-via", "/settings/ship-via"), ("sales.orders", "/sales/orders"),

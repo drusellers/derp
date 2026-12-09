@@ -19,6 +19,7 @@ public static class DataLoaderPublicSurface
     ]);
     public static IReadOnlyList<ModulePermissionDefinition> Permissions { get; } = Array.AsReadOnly<ModulePermissionDefinition>(
     [
+        new("data-loader.permissions.read-ledger", "Read the ledger prerequisite before loading financial setup.", "ReadLedger"),
         new("data-loader.permissions.maintain-warehouse", "Resource authorization operation MaintainWarehouse; evaluated by the owning service.", "MaintainWarehouse"),
         new("data-loader.permissions.set-customer-financial-settings", "Resource authorization operation SetCustomerFinancialSettings; evaluated by the owning service.", "SetCustomerFinancialSettings"),
         new("data-loader.permissions.set-vendor-financial-settings", "Resource authorization operation SetVendorFinancialSettings; evaluated by the owning service.", "SetVendorFinancialSettings"),

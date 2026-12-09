@@ -79,25 +79,34 @@ public sealed class CliParsingTests
 [NonParallelizable]
 public sealed partial class CliPostgresTests
 {
-    private static string ConnectionString => Environment.GetEnvironmentVariable("DERP_CLI_TEST_POSTGRES_CONNECTION_STRING")
-        ?? "Host=localhost;Port=54329;Database=derp_cli_test;Username=derp;Password=derp";
+    private string ConnectionString = null!;
     private ServiceProvider services = null!;
 
     [SetUp]
     public async Task SetUp()
     {
+        var settings = new Npgsql.NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("DERP_CLI_TEST_POSTGRES_CONNECTION_STRING")
+            ?? "Host=localhost;Port=54329;Username=derp;Password=derp") { Database = "derp_cli_journal_" + Guid.NewGuid().ToString("N") };
+        ConnectionString = settings.ConnectionString;
         var collection = new ServiceCollection();
         collection.AddDerpGl(o => { o.ConnectionString = ConnectionString; o.EnableRetryOnFailure = false; });
         services = collection.BuildServiceProvider(validateScopes: true);
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<GlDbContext>();
-        await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        var contexts = DERP.Migrations.ModuleContexts.CreateAll(ConnectionString);
+        try { foreach (var module in contexts) await module.Database.MigrateAsync(); }
+        finally { foreach (var module in contexts) await module.DisposeAsync(); }
         await DERP.Testing.AccountingPeriodTestSetup.CreateYear(ConnectionString);
     }
 
     [TearDown]
-    public async Task TearDown() => await services.DisposeAsync();
+    public async Task TearDown()
+    {
+        if (services is not null) await services.DisposeAsync();
+        if (ConnectionString is not null)
+        {
+            await using var cleanup = new GlDbContext(new DbContextOptionsBuilder<GlDbContext>().UseNpgsql(ConnectionString).Options);
+            await cleanup.Database.EnsureDeletedAsync(); // Only this test's unique disposable database.
+        }
+    }
 
     [Test]
     public async Task Complete_account_and_manual_journal_loop()

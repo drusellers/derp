@@ -174,6 +174,23 @@ public sealed class FunctionalDesignOperations(NpgsqlDataSource source, TimeProv
         var accounts = command ? await s.Gl.Accounts.FromSqlInterpolated($"SELECT * FROM gl.accounts WHERE number = ANY({accountNumbers}) ORDER BY id FOR SHARE").AsNoTracking().ToListAsync(ct)
             : await s.Gl.Accounts.AsNoTracking().Where(a => accountNumbers.Contains(a.Number)).ToListAsync(ct);
         var facts = new List<DesignReference>();
+        if (definition.Header.Id == "accounting-periods" && definition.Header.Version >= 3)
+        {
+            await Require("ReadLedger", Guid.Empty, ct);
+            var ledgers = await s.Gl.Ledgers.AsNoTracking().Where(l => l.IsPrimary).ToListAsync(ct);
+            foreach (var ledger in ledgers)
+            {
+                await Require("ReadLedger", ledger.Id, ct);
+                await Require("ReadLegalEntity", ledger.LegalEntityId, ct);
+                var entity = await s.Gl.LegalEntities.AsNoTracking().SingleAsync(e => e.Id == ledger.LegalEntityId, ct);
+                facts.Add(new("financial-ledger", $"{ledger.FunctionalCurrency}:{ledger.AccountingBasis}", ledger.Id, ledger.Version, entity.IsActive));
+                facts.Add(new("financial-legal-entity", entity.Name, entity.Id, entity.Version, entity.IsActive));
+                var chart = await s.Gl.ChartsOfAccounts.AsNoTracking().SingleAsync(c => c.Id == ledger.ChartOfAccountsId, ct);
+                var calendar = await s.Gl.FiscalCalendars.AsNoTracking().SingleAsync(c => c.Id == ledger.FiscalCalendarId, ct);
+                facts.Add(new("financial-chart", chart.Name, chart.Id, chart.Version, true));
+                facts.Add(new("financial-calendar", calendar.Kind, calendar.Id, calendar.Version, true));
+            }
+        }
         if (definition.Header.Id == "accounting-periods" && answers.TryGetValue("setup-year", out var yearAnswer)
             && int.TryParse(yearAnswer.Value.GetString(), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out var setupYear) && setupYear is >= 1 and <= 9999)

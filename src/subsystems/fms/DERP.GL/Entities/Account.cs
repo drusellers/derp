@@ -9,18 +9,20 @@ public sealed class Account : Entity<Guid>
 {
     private Account() { }
 
-    public Account(string number, string name, AccountType type)
+    public Account(string number, string name, AccountType type, Guid chartOfAccountsId = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(number);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (number.Length > 50 || name.Length > 200 || !Enum.IsDefined(type))
             throw new ArgumentException("Invalid account number, name, or type.");
         Id = Guid.NewGuid();
+        ChartOfAccountsId = chartOfAccountsId;
         Number = number.Trim();
         Name = name.Trim();
         Type = type;
     }
 
+    public Guid ChartOfAccountsId { get; internal set; }
     public string Number { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public AccountType Type { get; private set; }

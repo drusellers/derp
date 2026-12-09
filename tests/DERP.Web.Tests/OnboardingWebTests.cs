@@ -31,6 +31,8 @@ public sealed class OnboardingWebTests
         try
         {
             foreach (var db in contexts) await db.Database.MigrateAsync();
+            await using var booksSource = Npgsql.NpgsqlDataSource.Create(connection);
+            await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(booksSource, company);
             var gl = contexts.OfType<GlDbContext>().Single();
             var entity = new Account("1000", "Cash", AccountType.Asset); gl.Add(entity); await gl.SaveChangesAsync(); account = entity.Id;
         }
@@ -134,6 +136,8 @@ public sealed class OnboardingWebTests
         using var scope = factory.Services.CreateScope();
         var periods = scope.ServiceProvider.GetRequiredService<GlPeriodOperations>();
         await periods.CreateYear(Guid.NewGuid(), 2030);
+        var futureJanuary = (await periods.List(2030)).Single(p => p.Month == 1);
+        await periods.Open(Guid.NewGuid(), futureJanuary.Id, futureJanuary.Version, "Explicit onboarding fixture opening");
         var january = (await periods.List(2030)).Single(p => p.Month == 1);
         var service = scope.ServiceProvider.GetRequiredService<IOnboardingService>();
         var fiscal = (await service.Items(company, id)).Rows.Single(i => i.Definition.Id == "gl.fiscal-year");
@@ -150,7 +154,7 @@ public sealed class OnboardingWebTests
         var html = await Html(path + "/items/" + fiscal.Id);
         Assert.That(html, Does.Contain("/finance/periods/" + january.Id).And.Contain("January 2030"));
         Assert.That((await periods.Detail(january.Id)).Period.Status, Is.EqualTo(AccountingPeriodStatus.Closed));
-        Assert.That(await periods.History(2030), Has.Count.EqualTo(2));
+        Assert.That(await periods.History(2030), Has.Count.EqualTo(3));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ItemDetail(Guid.NewGuid(), id, fiscal.Id));
     }
 

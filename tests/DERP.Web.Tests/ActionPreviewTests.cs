@@ -57,7 +57,7 @@ public sealed class ActionPreviewTests
         Assert.That(html, Does.Contain("data-preview-status=\"blocked\"").And.Contain("aria-hidden=\"true\"")
             .And.Contain("Predicted: Blocked").And.Contain("Not evaluated")
             .And.Contain("Rule definition version 1")
-            .And.Contain("process=" + process).And.Contain("operation=" + operation).And.Contain("version=1")
+            .And.Contain("/setup/decision-graphs/" + process + "/" + operation).And.Contain("version=1")
             .And.Contain("&lt;script&gt;Draft order?&lt;/script&gt;")
             .And.Not.Contain("@").And.Not.Contain("<form").And.Not.Contain("<script>"));
     }

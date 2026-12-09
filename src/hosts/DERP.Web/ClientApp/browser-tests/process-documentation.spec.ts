@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 test('swimlane borders contain role labels and stay aligned with nodes and arrows', async ({ page }) => {
-  await page.goto('/documentation/processes');
+  await page.goto('/documentation/processes/procure-to-pay');
   await page.addStyleTag({ content: '.process-map__lane .erp-role-badge > i { display: inline-block; inline-size: 1.25em; flex: none; }' });
-  await page.locator('#procure-to-pay .erp-role-badge > span').first().evaluate(label => {
+  await page.locator('.process-map .erp-role-badge > span').first().evaluate(label => {
     label.textContent = 'Purchasing and supplier coordination';
   });
   for (const width of [1440, 375]) {
@@ -37,13 +37,16 @@ test('swimlane borders contain role labels and stay aligned with nodes and arrow
 test('documentation links to OTC and PTP maps with start and continue entry points', async ({ page }) => {
   await page.goto('/documentation');
   await page.getByRole('link', { name: 'Order to Cash (OTC)', exact: true }).click();
-  await expect(page).toHaveURL(/\/documentation\/processes#order-to-cash$/);
-  await expect(page.getByRole('heading', { name: 'Business processes', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/documentation\/processes\/order-to-cash$/);
+  await expect(page.getByRole('heading', { name: 'Order to Cash', exact: true })).toBeVisible();
   const otc = page.getByRole('navigation', { name: 'Order to Cash entry points', exact: true });
   await expect(otc.getByRole('link', { name: 'Create sales order' })).toHaveAttribute('href', '/order-to-cash/orders/new');
   await expect(otc.getByRole('link', { name: 'Open existing sales orders' })).toHaveAttribute('href', '/order-to-cash/orders');
+  await page.reload();
+  await expect(otc).toBeVisible();
+  await page.getByRole('link', { name: 'Business process library', exact: true }).click();
   await page.getByRole('navigation', { name: 'Business process topics' }).getByRole('link', { name: 'Procure to Pay', exact: true }).click();
-  await expect(page).toHaveURL(/#procure-to-pay$/);
+  await expect(page).toHaveURL(/\/documentation\/processes\/procure-to-pay$/);
   const ptp = page.getByRole('navigation', { name: 'Procure to Pay entry points', exact: true });
   await expect(ptp.getByRole('link', { name: 'Create purchase order' })).toHaveAttribute('href', '/procure-to-pay/orders/new');
   await expect(ptp.getByRole('link', { name: 'Open existing purchase orders' })).toHaveAttribute('href', '/procure-to-pay/orders');

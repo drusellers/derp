@@ -27,7 +27,11 @@ public sealed partial class WebWriteTests
         var jan = await db.AccountingPeriods.AsNoTracking().SingleAsync(p => p.Year == year && p.Month == 1);
         var path = "/finance/periods/" + jan.Id;
         var detail = await Get(path);
-        Assert.That(detail, Does.Contain("1 unposted GL drafts").And.Contain(journal));
+        Assert.That(detail, Does.Contain("1 unposted GL journals").And.Contain(journal));
+        Assert.That(detail, Does.Contain("Future").And.Contain("Open period"));
+        using (var opened = await Post(path, new() { ["CommandId"] = Hidden(detail, "CommandId"), ["Version"] = Hidden(detail, "Version"), ["Reason"] = "Explicit opening", ["action"] = "open" }))
+            await AssertRedirect(opened);
+        detail = await Get(path);
         var closeId = Hidden(detail, "CommandId");
         var closeVersion = Hidden(detail, "Version");
         using (var blank = await Post(path, new() { ["CommandId"] = closeId, ["Version"] = closeVersion, ["Reason"] = "", ["action"] = "close" }))

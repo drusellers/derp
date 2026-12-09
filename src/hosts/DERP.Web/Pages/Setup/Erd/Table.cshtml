@@ -1,8 +1,8 @@
-@page "/documentation/erd/tables/{tableName}"
+@page "/documentation/database/erd/tables/{tableName}"
 @model DERP.Web.Pages.Setup.Erd.TableModel
 @{ ViewData["Title"] = Model.Table.Name; }
 <link rel="stylesheet" href="~/css/erd.css" asp-append-version="true" />
-<p><a asp-page="/Setup/Erd/Tables">All tables</a> · <a asp-page="/Setup/Erd">Back to ERD</a> · <a asp-page="/Setup/Erd" asp-route-assemblyName="@Model.Table.Assembly">Assembly diagram</a></p>
+<p><a asp-page="/Setup/Database">Database reference</a> · <a asp-page="/Setup/Erd/Tables">All tables</a> · <a asp-page="/Setup/Erd">Back to ERD</a> · <a asp-page="/Setup/Erd" asp-route-assemblyName="@Model.Table.Assembly">Assembly diagram</a></p>
 <section class="erd-table" style="--erd-color: @Model.Table.Color">
     <h1>@Model.Table.Name</h1>
     <p>Owning assembly: <strong>@Model.Table.Assembly</strong></p>

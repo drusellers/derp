@@ -76,17 +76,6 @@ This is interface completion for existing inquiries, **not** the separate, unimp
 
 **Evidence:** [receipt view](src/hosts/DERP.Web/Pages/OrderToCash/Receipts/Details.cshtml), [payment view](src/hosts/DERP.Web/Pages/ProcureToPay/Payments/Details.cshtml).
 
-### 7. Learning vocabulary — canonical glossary exists, in-app destination does not
-
-**Present:** `docs/glossary.md` provides canonical terminology; teaching guides and Learning navigation destinations exist. Decision graphs are already classified under Learning in the current registry.
-
-**Missing:** No glossary browser page or registered glossary destination was found. Several guides remain contextual rather than discoverable through one learning entry point.
-
-- [ ] Render the canonical glossary as a read-only in-app page with stable term anchors.
-- [ ] Register its Learning destination and expose existing business guides coherently.
-- [ ] Reconcile implementation-status language in `voice.md` after shipping; do not repeat the older claim that Decision graphs still belongs under Setup navigation.
-
-**Evidence:** [glossary](docs/glossary.md), [voice/design intent](voice.md), [current navigation registry](src/platform/DERP.UserInterfaceManagement/Navigation/NavigationRegistry.cs), [older cross-feature review](docs/feature-checklist.md).
 
 ### 8. Transient/interactive UI composition — contracts only
 

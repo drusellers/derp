@@ -23,7 +23,9 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
     protected override void ConfigureModel(ModelBuilder model)
     {
         DERP.PaymentTerms.PaymentTermMapping.Configure(model.Entity<DERP.PaymentTerms.PaymentTerm>(), reference: true);
+        Reference<LedgerReference>(model, "gl", "ledgers");
         var settings = model.Entity<VendorFinancialSettings>(); Columns(settings, "financial_settings");
+        settings.HasOne<LedgerReference>().WithMany().HasForeignKey(e => e.LedgerId).OnDelete(DeleteBehavior.Restrict);
         settings.Property(e => e.CreditLimit).HasPrecision(19, 2);
         settings.HasOne<VendorReference>().WithMany().HasForeignKey(e => e.Id).OnDelete(DeleteBehavior.Restrict);
         settings.HasOne<DERP.PaymentTerms.PaymentTerm>().WithMany().HasForeignKey(e => e.DefaultTermId).OnDelete(DeleteBehavior.Restrict);
@@ -194,6 +196,16 @@ public sealed class PayablesDbContext(DbContextOptions<PayablesDbContext> option
         if (ChangeTracker.Entries().Any(e => e.Entity is OrderFunding _ or OrderFinancialTerms
             && e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Order terms and payment assignments are retained and immutable.");
+        var changedSettings = ChangeTracker.Entries<VendorFinancialSettings>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToArray();
+        var ledgerId = changedSettings.Length == 0 ? Guid.Empty
+            : await Set<LedgerReference>().Select(l => l.Id).SingleOrDefaultAsync(cancellationToken);
+        foreach (var entry in changedSettings)
+        {
+            if (ledgerId == Guid.Empty) throw new InvalidOperationException("Configure financial books before financial settings.");
+            if (entry.State == EntityState.Added && entry.Entity.LedgerId == Guid.Empty) entry.Entity.LedgerId = ledgerId;
+            if (entry.Entity.LedgerId != ledgerId || entry.State == EntityState.Modified && entry.Property(e => e.LedgerId).IsModified)
+                throw new InvalidOperationException("Financial settings ledger ownership cannot change.");
+        }
         if (ChangeTracker.Entries<VendorFinancialSettings>().Any(e => e.State == EntityState.Deleted))
             throw new InvalidOperationException("Financial settings must be retained.");
 
@@ -279,5 +291,6 @@ internal sealed class VendorReference { public Guid Id { get; set; } }
 internal sealed class OrderReference { public Guid Id { get; set; } }
 internal sealed class OrderLineReference { public Guid Id { get; set; } }
 internal sealed class ItemReference { public Guid Id { get; set; } }
+internal sealed class LedgerReference { public Guid Id { get; set; } }
 internal sealed class JournalReference { public Guid Id { get; set; } }
 internal sealed class AccountReference { public Guid Id { get; set; } }

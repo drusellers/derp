@@ -66,6 +66,8 @@ public static class DerpApiEndpoints
                 ["bulkProposalRefresh"] = new("/api/ims/planning/proposals/refresh/bulk"),
                 ["planningShortages"] = new("/api/ims/planning/shortages"),
                 ["supplierItems"] = new("/api/pms/purchasing/supplier-items"),
+                ["financialBooks"] = new("/api/fms/gl/books"),
+                ["ledgers"] = new("/api/fms/gl/ledgers"),
                 ["vendorInvoices"] = new("/api/fms/payables/invoices"),
                 ["vendorBillOptions"] = new("/api/fms/payables/bill-options"),
                 ["payablesMcp"] = new("/mcp"),

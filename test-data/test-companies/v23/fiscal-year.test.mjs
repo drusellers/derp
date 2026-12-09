@@ -23,12 +23,20 @@ function fixture(today = november) {
                 assert.equal(state.periods.length, 0);
                 const year = Number(value(command, '--year'));
                 state.periods = Array.from({ length: 12 }, (_, i) => ({
-                    id: `period-${year}-${i + 1}`, year, month: i + 1, status: 'Open', version: `initial-${i + 1}`,
+                    id: `period-${year}-${i + 1}`, year, month: i + 1, status: 'Future', version: `initial-${i + 1}`,
                 }));
                 const operation = { id: value(command, '--command-id'), actor: 'v23-starter', operation: 'CreateYear', year,
                     periodId: null, occurredAt: today.toISOString() };
                 state.history.push(operation);
                 return json(operation);
+            }
+            case 'open': {
+                const period = state.periods.find(p => p.id === command[3]);
+                assert.equal(period.status, 'Future');
+                assert.equal(value(command, '--version'), period.version);
+                period.status = 'Open'; period.version = `opened-${period.month}`;
+                const operation = { id: value(command, '--command-id'), periodId: period.id, operation: 'OpenPeriod', resultingVersion: period.version };
+                state.history.push(operation); return json(operation);
             }
             case 'close': {
                 const period = state.periods.find(p => p.id === command[3]);
@@ -49,7 +57,7 @@ function fixture(today = november) {
     return state;
 }
 
-const writes = state => state.commands.filter(c => ['create-year', 'close', 'reopen'].includes(c[2]));
+const writes = state => state.commands.filter(c => ['create-year', 'open', 'close', 'reopen'].includes(c[2]));
 
 test('November opening creates 2026 with January–October empty/closed and November–December open', () => {
     const state = fixture();
@@ -58,9 +66,9 @@ test('November opening creates 2026 with January–October empty/closed and Nove
     assert.ok(state.periods.every(p => p.year === 2026));
     assert.deepEqual(state.periods.map(p => p.status), [...Array(10).fill('Closed'), 'Open', 'Open']);
     assert.equal(state.journals.length, 0);
-    assert.equal(state.history.length, 11);
+    assert.equal(state.history.length, 23);
     assert.equal(writes(state)[0][2], 'create-year');
-    assert.equal(new Set(writes(state).map(c => value(c, '--command-id'))).size, 11);
+    assert.equal(new Set(writes(state).map(c => value(c, '--command-id'))).size, 23);
 });
 
 for (const [date, year, closed] of [
@@ -103,7 +111,7 @@ test('partial failure resumes missing closes with stable command identities, not
     assert.equal(ensureOpeningFiscalYear(new Date('2026-12-01T00:00:00Z'), state.run), 0);
     const resumed = state.commands.find(c => c[2] === 'close' && c[3].endsWith('-4'));
     assert.deepEqual(resumed, failed);
-    assert.equal(state.history.length, 11);
+    assert.equal(state.history.length, 23);
     assert.equal(state.periods[10].status, 'Open');
     const other = fixture(); ensureOpeningFiscalYear(november, other.run);
     assert.equal(value(other.commands.find(c => c[2] === 'create-year'), '--command-id'), state.history[0].id);

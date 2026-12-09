@@ -17,7 +17,7 @@ This is not intended to become a production ERP. It is a learning project for ex
 
 - Build a modular ERP-shaped application.
 - Implement APIs in .NET with a PostgREST / PGRest-inspired style.
-- Use PostgreSQL as the database and lean on PostgreSQL/Npgsql capabilities where useful.
+- Build a PostgreSQL-native ERP: treat PostgreSQL as a strategic platform dependency, not an interchangeable persistence provider.
 - Start with common platform capabilities before building business modules.
 - Embed a controlled JavaScript scripting engine using Jint.
 - Model traditional ERP ideas while also considering SaaS business models.
@@ -63,6 +63,10 @@ The project will be built around shared platform capabilities and independently 
 ```
 
 ## Database Decision
+
+DERP is a PostgreSQL-native modular ERP. PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider. DERP actively leverages PostgreSQL capabilities for transactional integrity, concurrency, search, messaging, operational reporting and data lifecycle management.
+
+Business semantics and orchestration remain primarily in .NET. PostgreSQL is responsible for durable state, data integrity, atomicity and efficient set-based operations. This is an architectural direction, not a claim that every capability is already implemented; database capabilities complement rather than replace .NET domain logic and module ownership.
 
 DERP targets PostgreSQL only, with local development and tests running on PostgreSQL 18. Earlier thoughts about supporting Microsoft SQL Server were dropped so the project can confidently use PostgreSQL data types, constraints, indexing options, and Npgsql/EF Core provider features instead of designing around a cross-database subset. PostgreSQL 19 property graph capabilities are expected to be evaluated when they ship.
 

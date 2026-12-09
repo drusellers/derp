@@ -23,9 +23,16 @@ public sealed class DetailsModel(GlPeriodOperations periods) : WritePageModel
         if (!await Load(id, ct)) return NotFound();
         if (ModelState.IsValid && await TryWriteAsync(async () =>
         {
-            if (action == "close") await periods.Close(CommandId, id, Version, Reason, ct);
+            if (action == "open") await periods.Open(CommandId, id, Version, Reason, ct);
+            else if (action == "restrict") await periods.Restrict(CommandId, id, Version, Reason, ct);
+            else if (action == "permanently-close")
+            {
+                if (Request.Form["confirmPermanent"] != "true") throw new ArgumentException("Confirm irreversible permanent close.");
+                await periods.PermanentlyClose(CommandId, id, Version, Reason, ct);
+            }
+            else if (action == "close") await periods.Close(CommandId, id, Version, Reason, ct);
             else if (action == "reopen") await periods.Reopen(CommandId, id, Version, Reason, ct);
-            else throw new ArgumentException("Choose close or reopen.");
+            else throw new ArgumentException("Choose an available period transition.");
         })) return RedirectToPage(new { id });
         await Load(id, ct);
         return Page();

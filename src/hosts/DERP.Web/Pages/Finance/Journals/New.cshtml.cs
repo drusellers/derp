@@ -11,6 +11,7 @@ public sealed class NewModel(JournalMaintenance maintenance, TimeProvider clock)
     public sealed class JournalInput
     {
         public Guid Id { get; set; }
+        [EnumDataType(typeof(JournalPostingIntent))] public JournalPostingIntent PostingIntent { get; set; }
         [Required] public DateOnly? Date { get; set; }
         [Required, StringLength(500)] public string Description { get; set; } = "";
     }
@@ -20,7 +21,9 @@ public sealed class NewModel(JournalMaintenance maintenance, TimeProvider clock)
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {
-            await maintenance.Create(new(Input.Id, Input.Date!.Value, Input.Description), ct);
+            var request = new CreateJournalDraft(Input.Id, Input.Date!.Value, Input.Description);
+            if (Input.PostingIntent == JournalPostingIntent.Adjustment) await maintenance.CreateAdjustment(request, ct);
+            else await maintenance.Create(request, ct);
         });
         return saved ? RedirectToPage("./Details", new { id = Input.Id }) : Page();
     }

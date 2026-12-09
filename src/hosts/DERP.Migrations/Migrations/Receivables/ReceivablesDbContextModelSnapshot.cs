@@ -18,7 +18,7 @@ namespace DERP.Migrations.Migrations.Receivables
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("receivables")
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -113,6 +113,10 @@ namespace DERP.Migrations.Migrations.Receivables
                         .HasColumnType("uuid")
                         .HasColumnName("default_term_id");
 
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ledger_id");
+
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at");
@@ -130,6 +134,8 @@ namespace DERP.Migrations.Migrations.Receivables
                     b.HasKey("Id");
 
                     b.HasIndex("DefaultTermId");
+
+                    b.HasIndex("LedgerId");
 
                     b.ToTable("financial_settings", "receivables", t =>
                         {
@@ -486,6 +492,20 @@ namespace DERP.Migrations.Migrations.Receivables
                         });
                 });
 
+            modelBuilder.Entity("DERP.Receivables.LedgerReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ledgers", "gl", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
             modelBuilder.Entity("DERP.Receivables.OrderFinancialTerms", b =>
                 {
                     b.Property<Guid>("Id")
@@ -811,6 +831,12 @@ namespace DERP.Migrations.Migrations.Receivables
                     b.HasOne("DERP.Receivables.CustomerReference", null)
                         .WithMany()
                         .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.Receivables.LedgerReference", null)
+                        .WithMany()
+                        .HasForeignKey("LedgerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -20,6 +20,8 @@ public sealed class DecisionGraphsModel : PageModel
             .Select(verb => new GraphEntry("planning", "Purchase proposals", PurchaseProposalOperations.Graph(verb))))
         .Concat(new[] { "CreateDesign", "SaveDesignAnswers", "ApplyDesign" }
             .Select(verb => new GraphEntry("setup", "Functional design", DesignGraphs.Get(verb))))
+        .Concat(DERP.GL.GlPeriodDecisions.Operations.Prepend("CreateYear").Select(verb => new GraphEntry("gl-periods", "Ledger periods", DERP.GL.GlPeriodDecisions.Graph(verb))))
+        .Concat(DERP.GL.GlJournalDecisions.Operations.Select(verb => new GraphEntry("gl", "General Ledger", DERP.GL.GlJournalDecisions.Graph(verb))))
         .Append(new("stock", "Stock", StockOperations.PostingGraph)).ToArray();
 
     public GraphEntry Selected { get; private set; } = null!;
@@ -31,6 +33,7 @@ public sealed class DecisionGraphsModel : PageModel
         ("sales", "ScheduleOrderLine") or ("purchasing", "SchedulePurchaseOrderLine") or ("planning", _) => "planning",
         ("sales", "PrepareInvoice" or "CancelDraftInvoice" or "PostInvoice" or "RecordReceipt" or "PostReceipt" or "ApplyReceipt" or "AssignOrderPayment") => "receivables",
         ("purchasing", "PrepareVendorInvoice" or "CancelDraftVendorInvoice" or "PostVendorInvoice" or "RecordVendorPayment" or "PostVendorPayment" or "ApplyVendorPayment" or "AssignOrderPayment") => "payables",
+        ("gl" or "gl-periods", _) => "accounting",
         ("sales", _) => "sales",
         ("purchasing", _) => "purchasing",
         _ => "setup"
@@ -40,7 +43,11 @@ public sealed class DecisionGraphsModel : PageModel
 
     public IActionResult OnGet(string process = "sales", string operation = "SubmitOrder", int? version = null)
     {
-        if (!ModelState.IsValid) return BadRequest();
+        if (!ModelState.IsValid || Request.Query["process"].Count > 1 ||
+            Request.Query["operation"].Count > 1 || Request.Query["version"].Count > 1 ||
+            RouteData.Values.ContainsKey("process") && Request.Query.ContainsKey("process") ||
+            RouteData.Values.ContainsKey("operation") && Request.Query.ContainsKey("operation"))
+            return BadRequest();
         Selected = Catalog.SingleOrDefault(e => e.Process == process && e.Graph.Id == operation)!;
         if (Selected is null) return NotFound();
         try
@@ -51,12 +58,17 @@ public sealed class DecisionGraphsModel : PageModel
                 "purchasing" => PurchasingAccounting.OperationGraph(operation, version),
                 "planning" => PurchaseProposalOperations.Graph(operation, version ?? 1),
                 "setup" => DesignGraphs.Get(operation, version ?? 1),
+                "gl-periods" => DERP.GL.GlPeriodDecisions.Graph(operation, version),
+                "gl" => DERP.GL.GlJournalDecisions.Graph(operation, version ?? 1),
                 "stock" => StockOperations.Graph(version ?? StockOperations.PostingGraph.Version),
                 _ => throw new ArgumentException("Unknown graph version.")
             };
             Graph.ToMermaid(); // Validate the same definition used for execution and export.
         }
         catch (ArgumentException) { return NotFound(); }
+        if (!RouteData.Values.ContainsKey("process") &&
+            (Request.Query.ContainsKey("process") || Request.Query.ContainsKey("operation")))
+            return RedirectToPage("./DecisionGraphs", new { process, operation, version });
         return Page();
     }
 

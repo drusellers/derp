@@ -36,7 +36,7 @@ test('renders real branches, fits, zooms, pans, and cannot edit definitions', as
 
 test('version navigation and narrow-screen dark mode retain the viewer', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(path + '?process=sales&operation=SubmitOrder&version=1');
+  await page.goto(path + '/sales/SubmitOrder?version=1');
   await expect(page.locator('.react-flow__node')).not.toHaveCount(0);
   await expect(page.getByText('Definition version 1 · Start: permitted')).toBeVisible();
   const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -66,7 +66,7 @@ test('other process definitions render without clipping labels', async ({ page }
     ['setup', 'ApplyDesign'],
     ['stock', 'StockPosting'],
   ]) {
-    await page.goto(path + '?process=' + process + '&operation=' + operation);
+    await page.goto(path + '/' + process + '/' + operation);
     const definition = await page.locator('#decision-graph-definition').evaluate((element) => JSON.parse(element.textContent!));
     await expect(page.locator('.react-flow__node')).toHaveCount(definition.nodes.length + definition.outcomes.length);
     await expect(page.locator('.react-flow__edge')).toHaveCount(definition.nodes.length * 2);

@@ -1,0 +1,23 @@
+@using DERP.WarehouseManagement
+@model DERP.Web.Pages.Warehouse.Outbound.OutboundSummary
+<p><a asp-page="/Warehouse/Work" asp-route-warehouseId="@Model.Read.Shipment.WarehouseId">Warehouse execution · @Model.Read.WarehouseCode</a> · <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Read.Shipment.OrderId">Sales order @Model.Read.OrderNumber</a></p>
+<h1>@ViewData["Title"]</h1>
+<p>Status: <strong>@Model.Read.Shipment.Status</strong> · Picking @(Model.Read.Shipment.PickingRequired ? "required" : "optional") · Packing @(Model.Read.Shipment.PackingRequired ? "required" : "optional")</p>
+@if (Model.Read.Detail.PickTicket is { } ticket)
+{ <p>Pick ticket @ticket.Number · @ticket.Status · Assigned to @(ticket.AssignedTo ?? "nobody")</p> }
+@if (Model.Read.Shipment.Status != OutboundStatus.Dispatched)
+{ <p>This is preparation work, not proof of dispatch. A packing slip does not record a shipment, invoice or carrier acceptance.</p> }
+<table><caption>Shipment quantities · item descriptions and units retained when work was created</caption>
+<thead><tr><th>Item</th><th>Source bin</th><th>Planned</th><th>Picked</th><th>Shorted</th><th>Unit</th></tr></thead><tbody>
+@foreach (var line in Model.Read.Shipment.Lines)
+{
+    <tr><td><a href="/master-data/items/@line.ItemId">@line.ItemNumber · @line.Description</a></td><td>@Model.Read.BinLabels[line.SourceBinId]</td><td>@line.Planned.ToString("0.####")</td><td>@line.Picked.ToString("0.####")</td><td>@line.Shorted.ToString("0.####")</td><td>@line.StockingUnit</td></tr>
+}
+</tbody></table>
+<h2>Cartons and contents</h2>
+@foreach (var carton in Model.Read.Shipment.Cartons.Where(c => !Model.PackingSlip || c.Contents.Count > 0))
+{
+    <h3>@carton.Label · @(carton.IsClosed ? "Closed" : "Open")</h3>
+    <ul>@foreach (var content in carton.Contents)
+    { var line = Model.Read.Shipment.Lines.Single(l => l.Id == content.LineId); <li>@line.ItemNumber · @line.Description · @content.Quantity.ToString("0.####") @line.StockingUnit</li> }</ul>
+}

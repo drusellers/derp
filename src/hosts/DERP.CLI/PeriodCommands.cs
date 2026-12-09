@@ -14,7 +14,7 @@ public sealed partial class CliApp
         var list = new Command("list", "List the twelve configured months, including version tokens.") { year };
         BindPeriod(list, false, async (service, p, ct) => new(await service.List(p.GetValue(year), ct)), (result, _) =>
         {
-            var rows = (IReadOnlyList<AccountingPeriod>)result.Value;
+            var rows = (IReadOnlyList<LedgerPeriod>)result.Value;
             if (rows.Count == 0) output.WriteLine("No accounting periods configured. Create the year before posting.");
             foreach (var row in rows)
                 output.WriteLine($"{row.Label}: {row.Status} | {row.StartDate:yyyy-MM-dd}–{row.EndDate:yyyy-MM-dd} | ID {row.Id} | Version {row.Version}");
@@ -23,20 +23,25 @@ public sealed partial class CliApp
 
         var createYear = new Option<int>("--year") { Required = true };
         var createId = CallerId("--command-id");
-        var create = new Command("create-year", "Explicitly create twelve open monthly periods atomically.") { createYear, createId };
+        var create = new Command("create-year", "Create twelve Future monthly periods atomically; open each explicitly before posting.") { createYear, createId };
         BindPeriod(create, true, async (service, p, ct) => new(await service.CreateYear(p.GetValue(createId), p.GetValue(createYear), ct)));
         group.Subcommands.Add(create);
 
-        foreach (var (name, operation) in new[] { ("close", "ClosePeriod"), ("reopen", "ReopenPeriod") })
+        foreach (var (name, operation) in new[] { ("open", "OpenPeriod"), ("restrict", "RestrictPeriod"), ("close", "ClosePeriod"), ("reopen", "ReopenPeriod"), ("permanently-close", "PermanentlyClosePeriod") })
         {
             var id = new Argument<Guid>("id");
             var commandId = CallerId("--command-id");
             var version = new Option<Guid>("--version") { Required = true, Description = "Expected period version from list/show." };
             var reason = Required("--reason", "Single-line reason (1–500 characters), retained in history.");
             var command = new Command(name, "Change the period posting lock with an audit reason.") { id, commandId, version, reason };
-            BindPeriod(command, true, async (service, p, ct) => new(operation == "ClosePeriod"
-                ? await service.Close(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct)
-                : await service.Reopen(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct)));
+            BindPeriod(command, true, async (service, p, ct) => new(operation switch
+            {
+                "OpenPeriod" => await service.Open(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct),
+                "RestrictPeriod" => await service.Restrict(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct),
+                "ClosePeriod" => await service.Close(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct),
+                "ReopenPeriod" => await service.Reopen(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct),
+                _ => await service.PermanentlyClose(p.GetValue(commandId), p.GetValue(id), p.GetValue(version), p.GetValue(reason)!, ct)
+            }));
             group.Subcommands.Add(command);
         }
         var showId = new Argument<Guid>("id");

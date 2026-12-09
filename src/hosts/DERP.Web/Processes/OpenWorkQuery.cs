@@ -160,10 +160,10 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
         "warehouse" => [Physical(false), Physical(true)],
         "receivables" => [BillOrders(false), Invoices(false, false), Cash(false, false), Invoices(false, true), Cash(false, true)],
         "payables" => [BillOrders(true), Invoices(true, false), Cash(true, false), Invoices(true, true), Cash(true, true)],
-        "accounting" => [new("journals", "Review draft manual journals", """
+        "accounting" => [new("journals", "Review unposted manual journals", """
             SELECT id, id resource_id, description label, accounting_date work_date,
                 'Review lines and validate before posting.' reason, NULL::text operation
-            FROM gl.journal_entries WHERE status = 'Draft' AND source_module IS NULL
+            FROM gl.journal_entries WHERE status IN ('Draft', 'Validated') AND source_module IS NULL
             """, "/Finance/Journals/Details", "ReadJournal")],
         "setup" => [new("interviews", "Complete draft setup interviews")],
         _ => throw new ArgumentException("Unknown workspace role.")

@@ -10,6 +10,7 @@ public sealed class CustomerFinancialSettings : Entity<Guid>
         if (customerId == Guid.Empty) throw new ArgumentException("A counterparty is required.");
         Id = customerId; Change(termId, creditLimit);
     }
+    public Guid LedgerId { get; internal set; }
     public Guid DefaultTermId { get; private set; }
     public decimal CreditLimit { get; private set; }
     public void Change(Guid termId, decimal creditLimit)

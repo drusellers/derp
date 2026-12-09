@@ -166,6 +166,7 @@ public sealed class GlPageTests
             Assert.That(panel, Does.Contain("at least two lines, equal total debits and credits"));
             Assert.That(panel, Does.Contain("Drafts may be incomplete or unbalanced"));
             Assert.That(panel, Does.Contain("cannot be edited"));
+            Assert.That(panel, Does.Contain("Business occurrence date").And.Contain("System recording time").And.Contain("Validated").And.Contain("compensating reversal"));
             Assert.That(panel, Does.Contain("href=\"/finance/accounts\""));
             Assert.That(panel, Does.Not.Contain("<form").And.Not.Contain("<input"));
         });
@@ -221,7 +222,7 @@ public sealed class GlPageTests
             Assert.That(input, Does.Contain("autocomplete=\"off\"").And.Contain("data-1p-ignore=\"true\""), name);
         }
         var journalForms = forms.Cast<Match>().Where(m => m.Value.Contains("/finance/journals/", StringComparison.Ordinal)).ToArray();
-        Assert.That(journalForms.Length, Is.EqualTo(2));
+        Assert.That(journalForms.Length, Is.EqualTo(4), "Append, post, durable validation and cancellation.");
         foreach (var form in journalForms)
             Assert.That(form.Value, Does.Contain("data-1p-ignore=\"true\""));
         Assert.That(html, Does.Contain("list=\"posting-account-options\""));

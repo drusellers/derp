@@ -7,6 +7,7 @@
 <h1>Trial balance</h1>
 <form method="get" class="filters" autocomplete="off">
     <label>As of <input asp-for="AsOf" type="date" autocomplete="off" /></label>
+    <label>Exact classification set <input asp-for="DimensionSetId" autocomplete="off" /></label>
     <button type="submit">Run report</button>
 </form>
 <div asp-validation-summary="All" role="alert"></div>

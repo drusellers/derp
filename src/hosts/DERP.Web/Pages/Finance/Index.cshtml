@@ -1,11 +1,27 @@
 @page "/finance"
+@model DERP.Web.Pages.Finance.IndexModel
 @{
     ViewData["Title"] = "General Ledger";
 }
 <p class="eyebrow">Finance</p>
-<h1>General Ledger</h1>
-<p>One chart of accounts. Posted balances derived from journal entries.</p>
+<h1>General Accounting</h1>
+<p>General Ledger · One chart of accounts. Posted balances derived from journal entries.</p>
+<form method="get" autocomplete="off"><label>As of <input asp-for="Date" type="date" autocomplete="off" /></label><input type="hidden" name="LedgerId" value="@Model.Books?.Ledger.Id" /><button>Refresh financial context</button></form>
+<div asp-validation-summary="All" role="alert"></div>
+@if(!Model.StorageReady) { <p role="status">Financial storage is not ready. Check connectivity and apply reviewed deployment migrations; this page never initializes or migrates a database.</p> }
+@if(Model.Books is null) { <p>Initialize financial books first, then create accounts, a fiscal year and explicitly open the required periods. Setup creates no balances.</p> }
+else
+{
+    <p>@Model.Books.LegalEntity.Name · @Model.Books.Ledger.Name · @Model.FinancialContext.Currency · @Model.AsOf.ToString("yyyy-MM-dd")</p>
+    <screen-region name="summary" aria-label="Financial position" /><screen-region name="main" aria-label="Accounting work" />
+    <details><summary>Rebuild derived balance cache</summary><p>This replaces only the cache under a posting barrier, never journal truth. Separate authorization is required.</p><form method="post" asp-page-handler="Rebuild" autocomplete="off"><input type="hidden" name="commandId" value="@Guid.NewGuid()" /><label>Reason <input name="reason" required maxlength="500" autocomplete="off" /></label><button>Reconcile and rebuild cache</button></form></details>
+}
 <div class="cards">
+    <a class="card" href="/finance/dimensions"><h2>Financial dimensions</h2><p>Maintain optional classifications and retained sets.</p></a>
+    <a class="card" href="/finance/income-statement"><h2>Income statement</h2><p>Revenue, expenses and earnings by accounting dates.</p></a>
+    <a class="card" href="/finance/balance-sheet"><h2>Balance sheet</h2><p>Financial position and unclosed earnings.</p></a>
+    <a class="card" href="/finance/general-ledger"><h2>General ledger detail</h2><p>Bounded exact filtered posting drill-through.</p></a>
+    <a class="card" asp-page="/Finance/Books/Index"><h2>Financial books</h2><p>Initialize legal entity, primary ledger, chart and fiscal calendar.</p></a>
     <a class="card" asp-page="/Finance/Periods/Index"><h2>Accounting periods</h2><p>Create calendar years and close or reopen monthly posting periods.</p></a>
     <a class="card" asp-page="/Finance/Accounts/Index"><h2>Chart of accounts</h2><p>Find accounts and inspect posted activity.</p></a>
     <a class="card" asp-page="/Finance/Journals/Index"><h2>Journals</h2><p>Inspect draft and posted accounting documents.</p></a>

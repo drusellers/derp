@@ -76,6 +76,8 @@ public sealed class MigrationPostgresTests
                 }
             }
 
+            await using var source = NpgsqlDataSource.Create(settings.ConnectionString);
+            await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(source);
             await using var inspect = new NpgsqlConnection(settings.ConnectionString);
             await inspect.OpenAsync();
             await using var tables = new NpgsqlCommand("""
@@ -111,7 +113,10 @@ public sealed class MigrationPostgresTests
                 "warehouse.warehouses", "warehouse.bins", "warehouse.__EFMigrationsHistory",
                 "warehouse.allocation_grants", "warehouse.allocation_events", "warehouse.allocation_commands",
                 "stock.movements", "stock.__EFMigrationsHistory",
-                "gl.accounts", "gl.journal_entries", "gl.postings", "gl.accounting_periods", "gl.period_operations", "gl.__EFMigrationsHistory",
+                "gl.ledger_account_balances", "gl.journal_balance_effects", "gl.balance_rebuild_receipts",
+                "gl.financial_dimensions", "gl.financial_dimension_values", "gl.dimension_sets", "gl.dimension_set_members",
+                "gl.accounts", "gl.journal_entries", "gl.journal_operations", "gl.postings", "gl.accounting_periods", "gl.period_operations", "gl.__EFMigrationsHistory",
+                "gl.legal_entities", "gl.ledgers", "gl.charts_of_accounts", "gl.fiscal_calendars", "gl.financial_books_operations", "gl.fiscal_years", "gl.fiscal_periods", "gl.financial_identity_fence",
                 "sales.sales_order_freight_calculations", "sales.sales_order_tax_calculations", "sales.sales_orders_tax", "sales.sales_orders", "sales.sales_order_lines", "sales.order_operations", "sales.__EFMigrationsHistory",
                 "sales.line_schedules", "sales.shipments", "sales.shipment_lines",
                 "receivables.invoice_taxes", "receivables.invoices", "receivables.invoice_lines", "receivables.receipts",

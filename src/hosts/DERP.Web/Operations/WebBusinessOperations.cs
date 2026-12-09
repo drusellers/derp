@@ -44,7 +44,7 @@ public sealed class WebBusinessOperations(NpgsqlDataSource source, IConfiguratio
             ? new PurchasingAccounts(Guid.Empty, Guid.Empty, await Account("Purchasing:Accounts:Payables", ct),
                 cash ? await Account("Purchasing:Accounts:Cash", ct) : Guid.Empty)
             : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
-        return new(source, accounts, clock, actor, authorizer);
+        return new(source, accounts, clock, actor, authorizer, eventPublishers);
     }
 
     private static ArgumentException AccountFailure(string key, string message) =>

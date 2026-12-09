@@ -1,6 +1,6 @@
 # Inventory costing and COGS
 
-Status: implementation started; only the pure arithmetic foundation is implemented. Posting, persistence, setup and interfaces below are not yet delivered.
+Status: **runtime direction superseded by FIFO** in [FMS evolution](fms-evolution.md). Only the historical pure moving-average arithmetic foundation is implemented; retain its code/tests and the design below as history, not the current implementation instruction. No FIFO runtime, valuation or COGS capability is implemented by Mature Ledger Phase 1. Cost Management requires its own later detailed approval.
 
 ## Confirmed direction
 

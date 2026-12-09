@@ -66,12 +66,16 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(Stock());
         root.Subcommands.Add(new EdiCommands(input, output, error).Create());
         gl.Subcommands.Add(Accounts());
+        gl.Subcommands.Add(Ledgers());
         gl.Subcommands.Add(Journals());
         gl.Subcommands.Add(Periods());
+        gl.Subcommands.Add(Dimensions());
+        gl.Subcommands.Add(FinancialInquiries());
         var asOf = Required("--as-of", "Inclusive accounting date (yyyy-MM-dd).");
-        var trial = new Command("trial-balance", "Posted account balances, including inactive and zero-balance accounts.") { asOf };
+        var dimensionSet = new Option<Guid?>("--dimension-set");
+        var trial = new Command("trial-balance", "Posted account balances, including inactive and zero-balance accounts.") { asOf, dimensionSet };
         Bind(trial, false, async (db, parse, ct) =>
-            new(await new GlReports(db).TrialBalanceAsync(Date(parse.GetValue(asOf)!), ct)));
+            new(await new GlReports(db).TrialBalanceAsync(Date(parse.GetValue(asOf)!), ct, parse.GetValue(dimensionSet))));
         gl.Subcommands.Add(trial);
         return root;
     }

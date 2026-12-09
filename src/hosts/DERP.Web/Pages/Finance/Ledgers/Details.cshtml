@@ -1,0 +1,20 @@
+@page "/finance/ledgers/{id:guid}"
+@model DERP.Web.Pages.Finance.Ledgers.DetailsModel
+@{ ViewData["Title"] = Model.Books.Ledger.Name; }
+<p class="eyebrow">General Ledger</p>
+<h1>@Model.Books.Ledger.Name</h1>
+<dl>
+    <dt>Legal entity</dt><dd>@Model.Books.LegalEntity.Name</dd>
+    <dt>Chart of accounts</dt><dd>@Model.Books.Chart.Name</dd>
+    <dt>Fiscal calendar</dt><dd>@Model.Books.Calendar.Name — twelve calendar months</dd>
+    <dt>Functional currency</dt><dd>@Model.Books.Ledger.FunctionalCurrency</dd>
+    <dt>Accounting basis</dt><dd>@Model.Books.Ledger.AccountingBasis</dd>
+    <dt>Accounting policy label</dt><dd>@Model.Books.Ledger.AccountingPolicy</dd>
+</dl>
+<p>These retained definitions identify the books; they do not create an opening balance or certify compliance.</p>
+<nav aria-label="Ledger operations">
+    <a href="/finance/accounts">Chart accounts</a>
+    <a href="/finance/periods">Accounting periods</a>
+    <a href="/finance/journals">Journals</a>
+    <a href="/finance/trial-balance">Trial balance</a>
+</nav>

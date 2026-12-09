@@ -1,0 +1,7 @@
+@page "/finance/dimensions/{id:guid}"
+@model DERP.Web.Pages.Finance.Dimensions.DetailsModel
+@{ ViewData["Title"] = Model.Dimension.Name; }
+<h1>@Model.Dimension.Code · @Model.Dimension.Name</h1>
+<p>@(Model.Dimension.IsActive ? "Active" : "Inactive") · Retained classification</p>
+<ul>@foreach (var value in Model.Values) { <li>@value.Code · @value.Name · @(value.IsActive ? "Active" : "Inactive")</li> }</ul>
+<a href="/finance/dimensions">Maintain dimensions and canonical sets</a>

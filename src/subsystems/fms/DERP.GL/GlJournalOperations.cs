@@ -14,7 +14,7 @@ public sealed class GlJournalOperations(GlDbContext db)
             .SingleOrDefaultAsync(j => j.Id == id, cancellationToken)
             ?? throw new KeyNotFoundException($"Journal '{id}' was not found.");
         var errors = new List<string>();
-        if (journal.Status != JournalEntryStatus.Draft)
+        if (journal.Status is not (JournalEntryStatus.Draft or JournalEntryStatus.Validated))
             errors.Add("The journal entry is already posted.");
         try { journal.ValidateBalance(); }
         catch (InvalidOperationException exception) { errors.Add(exception.Message); }
@@ -23,9 +23,15 @@ public sealed class GlJournalOperations(GlDbContext db)
             .Select(a => a.Id).ToListAsync(cancellationToken);
         foreach (var idMissing in ids.Except(active))
             errors.Add($"Account '{idMissing}' does not exist or is inactive.");
-        if (journal.Status == JournalEntryStatus.Draft
-            && await GlPeriodEligibility.Preview(db, journal.AccountingDate, cancellationToken) is { } periodError)
+        if (journal.Status is JournalEntryStatus.Draft or JournalEntryStatus.Validated
+            && await GlPeriodEligibility.Preview(db, journal.AccountingDate, cancellationToken, journal.LedgerId, journal.PostingIntent) is { } periodError)
             errors.Add(periodError);
+        var setIds = journal.Postings.Where(p => p.DimensionSetId != null).Select(p => p.DimensionSetId!.Value).Distinct().ToArray();
+        if (await db.DimensionSets.CountAsync(s => setIds.Contains(s.Id) && s.LedgerId == journal.LedgerId, cancellationToken) != setIds.Length)
+            errors.Add("Choose existing dimension sets owned by this ledger.");
+        if (await (from m in db.DimensionSetMembers join v in db.FinancialDimensionValues on m.ValueId equals v.Id
+            join d in db.FinancialDimensions on m.DimensionId equals d.Id where setIds.Contains(m.DimensionSetId) && (!v.IsActive || !d.IsActive) select m.Id).AnyAsync(cancellationToken))
+            errors.Add("New posting requires active dimensions and values.");
         var debit = journal.Postings.Sum(p => p.Debit);
         var credit = journal.Postings.Sum(p => p.Credit);
         return new(journal.Id, errors.Count == 0, debit, credit, debit - credit, errors);

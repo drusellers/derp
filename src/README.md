@@ -40,6 +40,8 @@ Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name co
 
 ## Ownership and persistence boundaries
 
+DERP is PostgreSQL-native: PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider. Business semantics and cross-module orchestration remain primarily in .NET; PostgreSQL owns durable state, data integrity, atomicity and efficient set-based operations. Use its native capabilities without weakening module ownership or transaction boundaries. See the [database decision](../README.md#database-decision) for the architectural direction.
+
 A subsystem can contain multiple independent module schemas. WMS is the clearest example:
 
 | Module | Schema | Authoritative for |

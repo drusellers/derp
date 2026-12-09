@@ -1,0 +1,5 @@
+@model DERP.Web.Widgets.Finance.AccountingPeriods
+<h2>Fiscal period controls</h2>
+@if(Model.Periods.Count==0) { <p>No fiscal year configured. Explicitly create the year and open the months you need.</p> }
+<ul>@foreach(var period in Model.Periods) { <li><a href="/finance/periods/@period.Id">@period.Label</a> · @period.Status</li> }</ul>
+<p>These posting locks are not close certification or subledger reconciliation.</p>

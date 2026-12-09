@@ -7,6 +7,7 @@ public sealed class GLModule : IModule
     public ModuleDefinition Definition { get; } = new("general-ledger", "DERP.GL", "GL",
         "General Ledger accounts, journals, postings and trial balances.", "subsystems", new("fms", "Financial Management System"))
     {
+        Events = global::DERP.GL.JournalEvents.Definitions,
         Projections = GLProjections.All,
         Resources = GLResources.All,
         Settings = GLSettings.All,

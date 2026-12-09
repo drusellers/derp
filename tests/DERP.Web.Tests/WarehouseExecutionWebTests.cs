@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DERP.Abstractions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using DERP.Migrations;
 using DERP.Stock;
 using DERP.Warehouse;
@@ -11,6 +15,12 @@ namespace DERP.Web.Tests;
 
 public sealed partial class WebWriteTests
 {
+    private sealed class PackingSlipDeniedReader : IOperationAuthorizer
+    {
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(operation != "ReadOrder");
+    }
+
     [Test, Category("WarehouseWeb")]
     public async Task Outbound_work_pages_and_API_support_picking_packing_dispatch_and_antiforgery()
     {
@@ -90,9 +100,25 @@ public sealed partial class WebWriteTests
             await Command("/ready", new { commandId = Guid.NewGuid(), expectedVersion = closed.GetProperty("version") });
             await Action("Dispatch");
             Assert.That(await stock.OnHand(itemId, staging.Id), Is.Zero);
-            var slip = await Get(path + "?packingSlip=true");
+            using (var legacy = await client.GetAsync(path + "?packingSlip=true"))
+            {
+                Assert.That(legacy.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+                Assert.That(legacy.Headers.Location?.ToString(), Is.EqualTo(path + "/packing-slip"));
+            }
+            var slip = await Get(path + "/packing-slip");
+            Assert.That(slip, Does.Contain("href=\"" + path + "\""));
+            using (var rejected = await client.PostAsync(path + "/packing-slip", new FormUrlEncodedContent(new Dictionary<string, string>())))
+                Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
             Assert.That(slip, Does.Contain("Packing slip").And.Contain("WEB-CARTON").And.Contain("Execution item").And.Contain("Dispatched"));
             Assert.That(slip, Does.Not.Contain("name=\"Input.Action\""));
+            await using var deniedHost = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IOperationAuthorizer>();
+                services.AddSingleton<IOperationAuthorizer, PackingSlipDeniedReader>();
+            }));
+            using var deniedClient = deniedHost.CreateClient();
+            foreach (var destination in new[] { path, path + "/packing-slip", path + "?packingSlip=true" })
+                Assert.That((await deniedClient.GetAsync(destination)).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), destination);
         }
         finally { client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN"); }
     }

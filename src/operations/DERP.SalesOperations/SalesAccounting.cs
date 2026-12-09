@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace DERP.OrderToCash;
 
-public sealed record AccountingAccounts(Guid Receivables, Guid Revenue, Guid Cash, Guid TaxPayable = default, Guid ShippingRevenue = default);
+public sealed record AccountingAccounts(Guid Receivables, Guid Revenue, Guid Cash, Guid TaxPayable = default, Guid ShippingRevenue = default, Guid LedgerId = default);
 public sealed record OpenInvoice(Guid InvoiceId, string Number, DateOnly DueDate, decimal Original, decimal Remaining);
 public sealed record UnappliedReceipt(Guid ReceiptId, string Number, decimal Original, decimal Remaining);
 public sealed record CustomerStatement(IReadOnlyList<OpenInvoice> Invoices, IReadOnlyList<UnappliedReceipt> Receipts)
@@ -83,17 +83,15 @@ public sealed partial class SalesAccounting(
             return invoice.JournalEntryId!.Value;
         }
         var evaluation = RequireReady("PostInvoice", await EvaluateInvoice(session, invoice, "PostInvoice", true, ct));
-        var journal = new JournalEntry(accountingDate, $"Invoice {invoice.Number}", "receivables", invoice.Id.ToString());
+        var journal = new JournalEntry(accountingDate, $"Invoice {invoice.Number}", "receivables", invoice.Id.ToString(), accounts.LedgerId, occurrenceDate: invoice.InvoiceDate);
         journal.AddPosting(accounts.Receivables, invoice.Total, 0);
         if (invoice.Subtotal > 0) journal.AddPosting(accounts.Revenue, 0, invoice.Subtotal);
         if (invoice.TaxAmount > 0) journal.AddPosting(accounts.TaxPayable, 0, invoice.TaxAmount);
         if (invoice.ShippingAmount > 0) journal.AddPosting(accounts.ShippingRevenue, 0, invoice.ShippingAmount);
         var now = timeProvider.GetUtcNow();
         var actor = Actor();
-        journal.Post(now, actor);
+        await new GlPosting(authorizer, currentActor, timeProvider, eventPublishers).PostInTransaction(session.Gl, journal, ct);
         invoice.Post(journal.Id, accountingDate, now, actor);
-        session.Gl.Add(journal);
-        await session.Gl.SaveChangesAsync(ct);
         await session.Receivables.SaveChangesAsync(ct);
         var order = await session.Sales.SalesOrders.SingleAsync(o => o.Id == invoice.SalesOrderId, ct);
         await Record(session, journal.Id, order.Id, "PostInvoice", $"{invoiceId}:{accountingDate:O}", order.Status, order.Status,
@@ -140,15 +138,13 @@ public sealed partial class SalesAccounting(
             return receipt.JournalEntryId!.Value;
         }
         Decide("PostReceipt", ("state", receipt.Status == DocumentStatus.Draft), ("accounts", await AccountsValid(session, ct)));
-        var journal = new JournalEntry(accountingDate, $"Receipt {receipt.Number}", "receivables", receipt.Id.ToString());
+        var journal = new JournalEntry(accountingDate, $"Receipt {receipt.Number}", "receivables", receipt.Id.ToString(), accounts.LedgerId, occurrenceDate: receipt.ReceiptDate);
         journal.AddPosting(accounts.Cash, receipt.Amount, 0);
         journal.AddPosting(accounts.Receivables, 0, receipt.Amount);
         var now = timeProvider.GetUtcNow();
         var actor = Actor();
-        journal.Post(now, actor);
+        await new GlPosting(authorizer, currentActor, timeProvider, eventPublishers).PostInTransaction(session.Gl, journal, ct);
         receipt.Post(journal.Id, accountingDate, now, actor);
-        session.Gl.Add(journal);
-        await session.Gl.SaveChangesAsync(ct);
         await session.Receivables.SaveChangesAsync(ct);
         return journal.Id;
     }, ct);

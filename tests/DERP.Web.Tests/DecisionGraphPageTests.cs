@@ -30,9 +30,9 @@ public sealed class DecisionGraphPageTests
         {
             for (var version = 1; version <= entry.Graph.Version; version++)
             {
-                var model = new DecisionGraphsModel();
+                var model = new DecisionGraphsModel { PageContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext(), RouteData = new() } };
                 model.OnGet(entry.Process, entry.Graph.Id, version);
-                var path = $"/setup/decision-graphs?process={entry.Process}&operation={entry.Graph.Id}&version={version}";
+                var path = $"/setup/decision-graphs/{entry.Process}/{entry.Graph.Id}?version={version}";
                 var html = await client.GetStringAsync(path);
                 var payload = Regex.Match(html, """<script type="application/json" id="decision-graph-definition">(.*?)</script>""", RegexOptions.Singleline).Groups[1].Value;
                 var definition = JsonSerializer.Deserialize<DecisionGraph>(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
@@ -45,6 +45,29 @@ public sealed class DecisionGraphPageTests
                 Assert.That(html, Does.Contain($"Definition version {version}"), path);
             }
         }
+    }
+
+    [Test]
+    public async Task Graph_identity_uses_paths_and_legacy_queries_redirect_without_conflicting_selectors()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var legacy = await client.GetAsync("/setup/decision-graphs?process=sales&operation=SubmitOrder&version=1");
+        Assert.That(legacy.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(legacy.Headers.Location?.ToString(), Is.EqualTo("/setup/decision-graphs/sales/SubmitOrder?version=1"));
+        var html = await client.GetStringAsync("/setup/decision-graphs/sales/SubmitOrder?version=1");
+        Assert.That(html, Does.Contain("href=\"/setup/decision-graphs/sales/SubmitOrder?version=1\"")
+            .And.Not.Contain("?process=").And.Not.Contain("&amp;operation="));
+        foreach (var path in new[]
+        {
+            "/setup/decision-graphs/sales/SubmitOrder?process=purchasing",
+            "/setup/decision-graphs/sales/SubmitOrder?operation=ShipOrder",
+            "/setup/decision-graphs?process=sales&process=purchasing",
+            "/setup/decision-graphs/sales/SubmitOrder?version=1&version=2"
+        })
+            Assert.That((await client.GetAsync(path)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), path);
+        foreach (var path in new[] { "/setup/decision-graphs/unknown/SubmitOrder", "/setup/decision-graphs/sales/Unknown", "/setup/decision-graphs/sales/SubmitOrder?version=99" })
+            Assert.That((await client.GetAsync(path)).StatusCode, Is.EqualTo(HttpStatusCode.NotFound), path);
     }
 
     [TestCase("process=unknown&operation=SubmitOrder")]

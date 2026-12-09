@@ -31,6 +31,7 @@ public sealed class AccountingPeriodTests
         periods = Service();
         await using var db = Db();
         await db.Database.EnsureCreatedAsync();
+        await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(source);
         var a = new Account("1000", "Cash", AccountType.Asset);
         var b = new Account("3000", "Equity", AccountType.Equity);
         db.AddRange(a, b); await db.SaveChangesAsync();
@@ -63,14 +64,14 @@ public sealed class AccountingPeriodTests
         var rows = await periods.List(year);
         Assert.That(rows.Count, Is.EqualTo(12));
         Assert.That(rows.Select(p => p.Month), Is.EqualTo(Enumerable.Range(1, 12)));
-        Assert.That(rows.All(p => p.Status == AccountingPeriodStatus.Open), Is.True);
+        Assert.That(rows.All(p => p.Status == AccountingPeriodStatus.Future), Is.True);
         Assert.That(rows[1].EndDate.Day, Is.EqualTo(februaryDays));
         Assert.That(rows[0].StartDate, Is.EqualTo(new DateOnly(year, 1, 1)));
         Assert.That(rows[11].EndDate, Is.EqualTo(new DateOnly(year, 12, 31)));
         Assert.That((await periods.CreateYear(command, year)).Id, Is.EqualTo(receipt.Id));
         Assert.That((await periods.History(year)).Count, Is.EqualTo(1));
         Assert.That(receipt.Evaluation.GraphId, Is.EqualTo("CreateYear"));
-        Assert.That(receipt.Evaluation.DefinitionVersion, Is.EqualTo(1));
+        Assert.That(receipt.Evaluation.DefinitionVersion, Is.EqualTo(2));
         Assert.ThrowsAsync<InvalidOperationException>(() => Service(actor: "other").CreateYear(command, year));
         Assert.ThrowsAsync<OperationBlockedException>(() => periods.CreateYear(Guid.NewGuid(), year));
     }
@@ -98,7 +99,7 @@ public sealed class AccountingPeriodTests
     [Test]
     public async Task Close_reopen_preserves_balances_warns_about_drafts_and_enforces_history_and_versions()
     {
-        await periods.CreateYear(Guid.NewGuid(), 2026);
+        await CreateOpenYear();
         Guid draftId;
         await using (var db = Db(true))
         {
@@ -139,13 +140,13 @@ public sealed class AccountingPeriodTests
         var savedDraft = await sync.JournalEntries.Include(j => j.Postings).SingleAsync(j => j.Id == draftId);
         savedDraft.Post(DateTimeOffset.UtcNow, "accountant");
         sync.SaveChanges();
-        Assert.That((await periods.History(2026)).Count, Is.EqualTo(3));
+        Assert.That((await periods.History(2026)).Count(o => o.Operation != "OpenPeriod"), Is.EqualTo(3));
     }
 
     [Test]
     public async Task Authorization_preview_and_reason_validation_are_shared_and_side_effect_free()
     {
-        await periods.CreateYear(Guid.NewGuid(), 2026);
+        await CreateOpenYear();
         var jan = (await periods.List(2026))[0];
         var preview = await periods.Preview(jan.Id, "ClosePeriod");
         Assert.That(preview.Evaluation.Outcome, Is.EqualTo("closed"));
@@ -156,7 +157,7 @@ public sealed class AccountingPeriodTests
         Assert.Throws<ArgumentException>(() => periods.Close(Guid.NewGuid(), jan.Id, jan.Version, " "));
         Assert.Throws<ArgumentException>(() => periods.Close(Guid.NewGuid(), jan.Id, jan.Version, "two\nlines"));
         Assert.Throws<ArgumentException>(() => periods.Close(Guid.NewGuid(), jan.Id, jan.Version, new string('x', 501)));
-        Assert.That((await periods.History(2026)).Count, Is.EqualTo(1));
+        Assert.That((await periods.History(2026)).Count(o => o.Operation != "OpenPeriod"), Is.EqualTo(1));
     }
 
     [Test]
@@ -195,7 +196,7 @@ public sealed class AccountingPeriodTests
     [TestCase(IsolationLevel.Serializable)]
     public async Task Posting_holds_period_lock_until_caller_commits_and_close_waits(IsolationLevel isolation)
     {
-        await periods.CreateYear(Guid.NewGuid(), 2026);
+        await CreateOpenYear();
         var jan = (await periods.List(2026))[0];
         await using var db = Db();
         await using var transaction = await db.Database.BeginTransactionAsync(isolation);
@@ -214,7 +215,7 @@ public sealed class AccountingPeriodTests
     [TestCase(IsolationLevel.Serializable)]
     public async Task Posting_waits_for_close_and_cannot_commit_in_closed_month(IsolationLevel isolation)
     {
-        await periods.CreateYear(Guid.NewGuid(), 2026);
+        await CreateOpenYear();
         await using var locker = await source.OpenConnectionAsync();
         await using var transaction = await locker.BeginTransactionAsync();
         // Hold the same row update performed by ClosePeriod until the test releases commit.
@@ -238,7 +239,7 @@ public sealed class AccountingPeriodTests
     [Test]
     public async Task Multi_month_save_is_atomic_and_caller_rollback_releases_locks_and_changes()
     {
-        await periods.CreateYear(Guid.NewGuid(), 2026);
+        await CreateOpenYear();
         var jan = (await periods.List(2026))[0];
         await periods.Close(Guid.NewGuid(), jan.Id, jan.Version, "January reviewed");
         await using (var db = Db())
@@ -270,14 +271,21 @@ public sealed class AccountingPeriodTests
         Assert.ThrowsAsync<DbUpdateException>(() => periods.CreateYear(Guid.NewGuid(), 2026));
         Assert.That(await db.AccountingPeriods.CountAsync(), Is.Zero);
         await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_history ON gl.period_operations");
-        await periods.CreateYear(Guid.NewGuid(), 2026);
+        await CreateOpenYear();
         var jan = (await periods.List(2026))[0];
         await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER fail_history BEFORE INSERT ON gl.period_operations FOR EACH ROW EXECUTE FUNCTION gl.fail_period_history()");
         Assert.ThrowsAsync<DbUpdateException>(() => periods.Close(Guid.NewGuid(), jan.Id, jan.Version, "Must roll back"));
         var actual = (await periods.List(2026))[0];
         Assert.That(actual.Status, Is.EqualTo(AccountingPeriodStatus.Open));
         Assert.That(actual.Version, Is.EqualTo(jan.Version));
-        Assert.That((await periods.History(2026)).Count, Is.EqualTo(1));
+        Assert.That((await periods.History(2026)).Count(o => o.Operation != "OpenPeriod"), Is.EqualTo(1));
+    }
+
+    private async Task CreateOpenYear()
+    {
+        await periods.CreateYear(Guid.NewGuid(), 2026);
+        foreach (var period in await periods.List(2026))
+            await periods.Open(Guid.NewGuid(), period.Id, period.Version, "Explicit test opening");
     }
 
     private async Task WaitForLock(CancellationToken ct)

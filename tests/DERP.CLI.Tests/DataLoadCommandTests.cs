@@ -143,6 +143,16 @@ public sealed class DataLoadParsingTests
 [NonParallelizable]
 public sealed class DataLoadPostgresTests
 {
+    private static async Task SetupFinancialBooks(string connection)
+    {
+        await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(connection);
+        // The directory explicitly references NET30; configuration is not invented by the loader.
+        var error = new StringWriter();
+        var code = await new CliApp(new StringReader(""), TextWriter.Null, error).RunAsync(
+            ["--connection", connection, "--actor", "cli-loader", "terms", "create", "--code", "NET30",
+                "--description", "Net 30", "--kind", "NetDays", "--days", "30"]);
+        Assert.That(code, Is.Zero, error.ToString());
+    }
     [TestCase(false)]
     [TestCase(true)]
     public async Task Human_run_reports_committed_results_with_opt_in_detail_and_unchanged_JSON(bool detailed)
@@ -153,6 +163,7 @@ public sealed class DataLoadPostgresTests
         try
         {
             foreach (var db in contexts) await db.Database.MigrateAsync();
+            await SetupFinancialBooks(settings.ConnectionString);
             async Task<(int Code, string Output, string Error)> Execute(string directory, params string[] options)
             {
                 var output = new StringWriter(); var error = new StringWriter();
@@ -216,7 +227,8 @@ public sealed class DataLoadPostgresTests
             Assert.That(detailedJson.Output, Is.EqualTo(json.Output));
             using var document = JsonDocument.Parse(json.Output);
             Assert.That(document.RootElement.GetProperty("committed").GetBoolean(), Is.True);
-            Assert.That(document.RootElement.GetProperty("changes").GetArrayLength(), Is.EqualTo(63));
+            Assert.That(document.RootElement.GetProperty("changes").GetArrayLength(), Is.EqualTo(64),
+                "The current directory includes explicit customer/vendor financial-setting records as well as master/bin/posting records.");
 
             var failure = await Execute(Path.Combine(DataLoadParsingTests.DataDirectory, "missing"), "--detailed");
             Assert.That(failure.Code, Is.EqualTo(2));
@@ -241,6 +253,7 @@ public sealed class DataLoadPostgresTests
         try
         {
             foreach (var db in contexts) await db.Database.MigrateAsync();
+            await SetupFinancialBooks(settings.ConnectionString);
             async Task<JsonElement> Run(params string[] args)
             {
                 var output = new StringWriter(); var error = new StringWriter();

@@ -1,0 +1,29 @@
+@page "/finance/dimensions"
+@model DERP.Web.Pages.Finance.Dimensions.IndexModel
+@{ ViewData["Title"] = "Financial dimensions"; }
+<h1>Financial dimensions</h1>
+<p>Optional classifications such as department or project supplement, not replace, the account. A canonical set contains at most one value per dimension. Deactivation blocks new postings but preserves history and exact reversals. No mandatory-dimension policy is configured here.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<h2>Create a dimension</h2>
+<form method="post" autocomplete="off"><input type="hidden" name="action" value="create" /><input type="hidden" name="id" value="@Guid.NewGuid()" />
+<label>Code <input name="code" required maxlength="50" autocomplete="off" /></label><label>Name <input name="name" required maxlength="200" autocomplete="off" /></label><button>Create dimension</button></form>
+@foreach (var dimension in Model.Catalog.Dimensions)
+{
+    <h2><a href="/finance/dimensions/@dimension.Id">@dimension.Code · @dimension.Name</a> · @(dimension.IsActive ? "Active" : "Inactive")</h2>
+    <form method="post" autocomplete="off"><input type="hidden" name="action" value="activate" /><input type="hidden" name="id" value="@dimension.Id" /><input type="hidden" name="version" value="@dimension.Version" /><input type="hidden" name="active" value="@(!dimension.IsActive)" /><button>@(dimension.IsActive ? "Deactivate" : "Activate") dimension</button></form>
+    <ul>@foreach (var value in Model.Catalog.Values.Where(v => v.DimensionId == dimension.Id))
+    {
+        <li>@value.Code · @value.Name · @(value.IsActive ? "Active" : "Inactive")
+        <form method="post" autocomplete="off"><input type="hidden" name="action" value="activate-value" /><input type="hidden" name="id" value="@value.Id" /><input type="hidden" name="version" value="@value.Version" /><input type="hidden" name="active" value="@(!value.IsActive)" /><button>@(value.IsActive ? "Deactivate" : "Activate") value</button></form></li>
+    }</ul>
+    <form method="post" autocomplete="off"><input type="hidden" name="action" value="value" /><input type="hidden" name="id" value="@Guid.NewGuid()" /><input type="hidden" name="dimensionId" value="@dimension.Id" /><label>Value code <input name="code" required maxlength="50" autocomplete="off" /></label><label>Value name <input name="name" required maxlength="200" autocomplete="off" /></label><button>Create value</button></form>
+}
+<h2>Create a canonical classification set</h2>
+<form method="post" autocomplete="off"><input type="hidden" name="action" value="set" />
+@foreach (var dimension in Model.Catalog.Dimensions.Where(d => d.IsActive))
+{
+    <fieldset><legend>@dimension.Code</legend>@foreach (var value in Model.Catalog.Values.Where(v => v.DimensionId == dimension.Id && v.IsActive))
+    { <label><input type="checkbox" name="valueIds" value="@value.Id" autocomplete="off" /> @value.Code · @value.Name</label> }</fieldset>
+}
+<button>Create or find set</button></form>
+<ul>@foreach (var set in Model.Catalog.Sets) { <li>@(set.CanonicalKey == "_" ? "Unclassified" : Model.SetLabel(set.Id)) · @set.Id</li> }</ul>

@@ -133,15 +133,14 @@ public sealed partial class PurchasingAccounting
         if (expectedVersion is { } version && (version == Guid.Empty || invoice.Version != version))
             throw new DbUpdateConcurrencyException("Vendor invoice changed; reload before posting.");
         var evaluation = Ready(await EvaluateInvoice(s,invoice,accountingDate,verb,ct));
-        var j = new DERP.GL.JournalEntry(accountingDate, $"Vendor invoice {invoice.Number}", "payables.invoices", invoiceId.ToString());
+        var j = new DERP.GL.JournalEntry(accountingDate, $"Vendor invoice {invoice.Number}", "payables.invoices", invoiceId.ToString(), accounts.LedgerId, occurrenceDate: invoice.InvoiceDate);
         if (invoice.Kind == InvoiceKind.ExpenseBill)
             foreach (var line in invoice.ExpenseLines.OrderBy(l => l.LineNumber)) j.AddPosting(line.AccountId, line.Amount, 0);
         else j.AddPosting(accounts.ReceivedNotInvoiced, invoice.GoodsAmount, 0);
         if (invoice.FreightAmount > 0) j.AddPosting(accounts.FreightExpense, invoice.FreightAmount, 0);
         if (invoice.TaxAmount > 0) j.AddPosting(accounts.PurchaseTaxExpense, invoice.TaxAmount, 0);
         j.AddPosting(accounts.Payables, 0, invoice.Total);
-        j.Post(timeProvider.GetUtcNow(), Actor());
-        s.Gl.Add(j); await s.Gl.SaveChangesAsync(ct);
+        await new DERP.GL.GlPosting(authorizer, currentActor, timeProvider, eventPublishers).PostInTransaction(s.Gl, j, ct);
         invoice.Post(j.Id,accountingDate,timeProvider.GetUtcNow(),Actor());
         await s.Payables.SaveChangesAsync(ct);
         await RecordPayables(s,commandId,invoiceId,verb,request,evaluation,InvoiceEvidence(invoice),ct);

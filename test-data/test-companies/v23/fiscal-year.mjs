@@ -34,7 +34,7 @@ export function ensureOpeningFiscalYear(today, run) {
         if (!Array.isArray(periods)) throw new Error('Expected an accounting-period array.');
         if (periods.length !== 0 && (periods.length !== 12 || new Set(periods.map(p => p.month)).size !== 12
             || periods.some(p => p.year !== year || !Number.isInteger(p.month) || p.month < 1 || p.month > 12
-                || !p.id || !p.version || !['Open', 'Closed'].includes(p.status))))
+                || !p.id || !p.version || !['Future', 'Open', 'Restricted', 'Closed', 'PermanentlyClosed'].includes(p.status))))
             throw new Error(`Year ${year} has incomplete or incompatible periods; review Finance → Accounting periods.`);
         return periods;
     };
@@ -69,11 +69,20 @@ export function ensureOpeningFiscalYear(today, run) {
             || creation.year !== year || !Number.isFinite(openedAt.getTime()) || openedAt.getUTCFullYear() !== year)
             throw new Error('Opening-year creation receipt conflicts with the starter. Review accounting-period history.');
         const openingMonth = openedAt.getUTCMonth() + 1;
-        const toClose = periods.filter(p => p.month < openingMonth && p.status === 'Open'
-            && !history.some(operation => operation.periodId === p.id)).sort((a, b) => a.month - b.month);
-        if (toClose.length === 0) return 0;
+        const operatorTouched = period => history.some(operation => operation.periodId === period.id
+            && !['open', 'close'].some(action => operation.id === commandId(`${year}:${period.month}:${action}`)));
+        const pendingOpen = periods.filter(p => p.status === 'Future' && !operatorTouched(p));
+        const pendingClose = () => periods.filter(p => p.month < openingMonth && p.status === 'Open'
+            && !operatorTouched(p)).sort((a, b) => a.month - b.month);
+        if (pendingOpen.length === 0 && pendingClose().length === 0) return 0;
         requireEmpty(openingMonth);
-        for (const period of toClose)
+        for (const period of pendingOpen) {
+            const opened = invoke(['gl', 'period', 'open', period.id, '--version', period.version,
+                '--command-id', commandId(`${year}:${period.month}:open`), '--reason', 'Explicit V23 opening-year month setup']);
+            period.status = 'Open'; period.version = opened.resultingVersion;
+            history.push(opened);
+        }
+        for (const period of pendingClose())
             invoke(['gl', 'period', 'close', period.id, '--version', period.version,
                 '--command-id', commandId(`${year}:${period.month}:close`), '--reason', reason]);
         return 0;

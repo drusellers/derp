@@ -15,6 +15,7 @@ public sealed class IndexModel(GlDbContext db) : PageModel
     public int PageNumber { get; set; } = 1;
     public IReadOnlyList<JournalEntry> Journals { get; private set; } = [];
     public bool HasNext { get; private set; }
+    public IReadOnlySet<Guid> ReversedIds { get; private set; } = new HashSet<Guid>();
 
     public async Task OnGetAsync(CancellationToken ct)
     {
@@ -25,5 +26,8 @@ public sealed class IndexModel(GlDbContext db) : PageModel
             .Skip((PageNumber - 1) * PageSize).Take(PageSize + 1).ToListAsync(ct);
         HasNext = rows.Count > PageSize;
         Journals = rows.Take(PageSize).ToArray();
+        var ids = Journals.Select(j => j.Id).ToArray();
+        ReversedIds = (await db.JournalEntries.AsNoTracking().Where(j => j.ReversesJournalId != null && ids.Contains(j.ReversesJournalId.Value))
+            .Select(j => j.ReversesJournalId!.Value).ToListAsync(ct)).ToHashSet();
     }
 }

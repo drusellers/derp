@@ -39,6 +39,7 @@ public sealed partial class LoadTests
         contexts = ModuleContexts.CreateAll(connection);
         foreach (var db in contexts) await db.Database.MigrateAsync();
         source = NpgsqlDataSource.Create(connection);
+        await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(source);
         // Company setup references shared configuration; it does not define terms.
         await new DERP.PaymentTerms.PaymentTermOperations(source, TimeProvider.System, new Actor(), new Allow())
             .Create(new(Guid.Parse("83b22b88-e850-4f29-b835-dc7d8404cd30"), "NET30", "Net 30", DERP.PaymentTerms.PaymentTermKind.NetDays, 30));
@@ -360,7 +361,7 @@ public sealed partial class LoadTests
         count.Count = 0;
         await loader.PreviewAsync(fixture.Directory);
         Assert.That(count.Count, Is.EqualTo(small));
-        Assert.That(small, Is.EqualTo(10), "Configuration, masters, accounts, supplier links, shared terms and two financial-settings batches are each resolved once.");
+        Assert.That(small, Is.EqualTo(11), "Ledger prerequisite, configuration, masters, accounts, supplier links, shared terms and two financial-settings batches are each resolved once.");
     }
     private sealed class SelectCounter : DbCommandInterceptor
     {

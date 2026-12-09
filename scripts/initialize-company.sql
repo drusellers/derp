@@ -12,7 +12,15 @@ BEGIN
     END IF;
 END $$;
 INSERT INTO onboarding.local_company_binding (id, company_id)
-SELECT 1, COALESCE((SELECT company_id FROM onboarding.onboarding LIMIT 1), gen_random_uuid())
+SELECT 1, COALESCE((SELECT company_id FROM onboarding.onboarding LIMIT 1),
+    (SELECT id FROM gl.legal_entities WHERE is_active), gen_random_uuid())
 ON CONFLICT (id) DO NOTHING;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM onboarding.local_company_binding b
+        JOIN gl.legal_entities e ON e.is_active WHERE b.company_id <> e.id) THEN
+        RAISE EXCEPTION 'Financial books conflict with the database company; no automatic rebinding is supported';
+    END IF;
+END $$;
 SELECT company_id AS database_company FROM onboarding.local_company_binding;
 COMMIT;

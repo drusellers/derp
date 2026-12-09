@@ -44,7 +44,7 @@ public static class DesignBindings
         "ship-via" => [DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey, DERP.OrderToCash.FreightCatalog.Key],
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey, DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
-        "erp-roles-and-contacts" or "accounting-periods" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation" => [],
+        "erp-roles-and-contacts" or "accounting-periods" or "financial-dimensions" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation" => [],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -54,13 +54,14 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "event-worker-enabled" or "event-worker-hosting" or "event-worker-actor" or "event-worker-consumers" or "event-worker-bounds" or "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "event-worker-enabled" or "event-worker-hosting" or "event-worker-actor" or "event-worker-consumers" or "event-worker-bounds" or "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "financial-books" or "functional-currency" or "accounting-basis" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
         "event-worker-enabled" => kind == "boolean", "event-worker-hosting" or "event-worker-consumers" => kind == "single",
         "event-worker-actor" => kind == "text", "event-worker-bounds" => kind == "json",
         "warehouse-facility" or "warehouse-default-bin" or "warehouse-staging-bin" => kind == "reference",
         "warehouse-allocation-policy" or "warehouse-receiving-policy" or "warehouse-picking-policy" or "warehouse-packing-policy" => kind == "single",
+        "financial-books" => kind == "boolean", "functional-currency" or "accounting-basis" => kind == "single",
         "accounting-calendar" => kind == "single", "accounting-year" => kind == "text",
         "ship-via-catalog" => kind == "json", "ship-via-default" => kind == "text",
         "freight-catalog" => kind == "json", "freight-catalog-default" => kind == "text",
@@ -198,6 +199,19 @@ public static class DesignBindings
                     items.Add(new(q.Id, answer.Value.GetString() == "direct-bins" ? "decision" : "blocked",
                         "Only direct receiving into storage bins is implemented. Split bins retain one commercial receipt line and accrual extension. No putaway tasks or settings are created."));
                     break;
+                case "financial-books":
+                    var configuredBooks = facts.References.Count(r => r.Kind == "financial-ledger" && r.Number == "USD:Accrual" && r.IsActive) == 1
+                        && facts.References.Count(r => r.Kind == "financial-legal-entity" && r.IsActive) == 1;
+                    items.Add(new(q.Id, answer.Value.GetBoolean() && configuredBooks ? "ready" : "blocked",
+                        configuredBooks ? "Explicit USD accrual books exist; confirmation records reviewed intent only."
+                            : "Initialize financial books before reviewing fiscal setup. This interview creates no financial records.", null, "/finance/books"));
+                    break;
+                case "functional-currency":
+                case "accounting-basis":
+                    var supportedBooks = answer.Value.GetString() == (q.Binding == "functional-currency" ? "usd" : "accrual");
+                    items.Add(new(q.Id, supportedBooks ? "decision" : "blocked",
+                        "V1 supports USD accrual books only. This answer does not change ledger configuration or certify accounting policy."));
+                    break;
                 case "accounting-calendar":
                     items.Add(new(q.Id, answer.Value.GetString() == "calendar-months" ? "decision" : "blocked",
                         "Only January–December with twelve calendar months is supported. This records intent, not a configuration override."));
@@ -331,7 +345,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("event-management" or "erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation"))
+        if (definition.Header.Id is not ("event-management" or "erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "financial-dimensions" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

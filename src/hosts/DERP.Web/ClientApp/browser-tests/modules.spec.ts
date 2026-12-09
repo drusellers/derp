@@ -124,16 +124,11 @@ test('directory starts collapsed with subsystems first and reveals linked groups
   await page.keyboard.press('Enter');
   await expect(wms).toHaveAttribute('open', '');
   await expect(wms.locator('article[id="DERP.Warehouse"]')).toBeVisible();
-  const dependency = wms.locator('article[id="DERP.WarehouseManagement"] a[href="#DERP.SalesOperations"]');
+  const dependency = wms.locator('article[id="DERP.WarehouseManagement"] a[href="/documentation/modules/sales-operations"]');
   await dependency.click();
-  await expect(page.locator('#module-category-operations')).toHaveAttribute('open', '');
-  await expect(page.locator('article[id="DERP.SalesOperations"]')).toBeInViewport();
-  await page.getByRole('button', { name: 'Collapse all groups', exact: true }).click();
-  await expect(page.locator('details.module-category[open]')).toHaveCount(0);
-  // The fragment is already current; reopening a linked group must not rely solely on hashchange.
-  await wms.locator(':scope > summary').click();
-  await dependency.click();
-  await expect(page.locator('article[id="DERP.SalesOperations"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/documentation\/modules\/sales-operations$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Sales');
+  await page.goBack();
   await page.getByRole('button', { name: 'Expand all groups', exact: true }).click();
   await expect(page.locator('details.module-category[open]')).toHaveCount(count);
   await page.getByRole('button', { name: 'Collapse all groups', exact: true }).click();

@@ -1,0 +1,5 @@
+@page "/warehouse/outbound/{id:guid}/packing-slip"
+@model DERP.Web.Pages.Warehouse.Outbound.PackingSlipModel
+@{ ViewData["Title"] = "Packing slip · " + Model.Read.Shipment.Number; }
+<p><a asp-page="./Details" asp-route-id="@Model.Read.Shipment.Id">Return to outbound shipment @Model.Read.Shipment.Number</a></p>
+<partial name="_OutboundSummary" model="@(new DERP.Web.Pages.Warehouse.Outbound.OutboundSummary(Model.Read, true))" />

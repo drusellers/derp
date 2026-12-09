@@ -35,6 +35,9 @@ public static class ApplicationServiceRegistration
         services.TryAddScoped<GlJournalOperations>();
         services.TryAddScoped<GlPeriodOperations>();
         services.TryAddScoped<GlReports>();
+        services.TryAddScoped<FinancialBooksOperations>();
+        services.TryAddScoped<LocalFinancialCompanyBinding>();
+        services.TryAddScoped<DERP.Abstractions.IFinancialCompanyBinding>(sp => sp.GetRequiredService<LocalFinancialCompanyBinding>());
         services.TryAddScoped<DERP.PaymentTerms.PaymentTermOperations>();
         services.TryAddScoped<DERP.Planning.PlanningOperations>();
         services.TryAddScoped<DERP.Planning.InventoryPlanningInquiry>();

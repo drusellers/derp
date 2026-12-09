@@ -3,8 +3,9 @@
 @{ ViewData["Title"] = "Accounting periods"; }
 <p class="eyebrow">General Ledger</p>
 <h1>Accounting periods</h1>
+<p>First configure <a href="/finance/books">financial books</a>: the legal entity, primary ledger, chart and fiscal calendar.</p>
 <p>An accounting period groups activity by its accounting date. Each calendar year has twelve monthly periods.</p>
-<p>Closing a period blocks new postings dated in that month. It does not change balances or certify reconciliation. Reopen it with a reason to post corrections.</p>
+<p>New months start Future and require explicit opening. Restricted months accept only authorized adjustment-intent postings. Closed blocks all posting until reopened with a reason; PermanentlyClosed cannot be reopened. These controls do not change balances or certify reconciliation.</p>
 <form method="get" class="filters" autocomplete="off">
     <label>Year <input asp-for="Year" autocomplete="off" type="number" min="1" max="9999" required /></label>
     <button type="submit">View year</button>

@@ -30,10 +30,15 @@ public sealed class NavigationRegistry
             "Explore optional guided business processes.", Feature: "processes", PageSection: "/Processes/", Module: "DERP.Processes"),
         Page("all-pages", "All pages", "Workspace", "/AllPages"),
         Page("settings", "Settings", "Configuration", "/Settings/Index"),
-        Page("ledger", "Ledger overview", "General Ledger", "/Finance/Index", module: "DERP.GL"),
+        Page("ledger", "General Accounting", "General Ledger", "/Finance/Index", module: "DERP.GL"),
+        Page("financial-dimensions", "Financial dimensions", "General Ledger", "/Finance/Dimensions/Index", "/Finance/Dimensions/", module: "DERP.GL"),
+        Page("income-statement", "Income statement", "General Ledger", "/Finance/IncomeStatement", module: "DERP.GL"),
+        Page("balance-sheet", "Balance sheet", "General Ledger", "/Finance/BalanceSheet", module: "DERP.GL"),
+        Page("general-ledger-detail", "General ledger detail", "General Ledger", "/Finance/GeneralLedger", module: "DERP.GL"),
         Page("accounts", "Chart of accounts", "General Ledger", "/Finance/Accounts/Index", "/Finance/Accounts/", module: "DERP.GL"),
         Page("journals", "Journals", "General Ledger", "/Finance/Journals/Index", "/Finance/Journals/", module: "DERP.GL"),
         Page("trial-balance", "Trial balance", "General Ledger", "/Finance/TrialBalance", module: "DERP.GL"),
+        Page("financial-books", "Financial books", "General Ledger", "/Finance/Books/Index", "/Finance/Ledgers/", module: "DERP.GL"),
         Page("periods", "Accounting periods", "General Ledger", "/Finance/Periods/Index", "/Finance/Periods/", module: "DERP.GL"),
         Page("sales-orders", "Sales orders", "Sales & Receivables", "/Sales/Orders/Index", "/Sales/Orders/", module: "DERP.Sales"),
         Page("sales-approvals", "Sales order approvals", "Sales & Receivables", "/Sales/Orders/Approvals", module: "DERP.Sales"),
@@ -82,7 +87,8 @@ public sealed class NavigationRegistry
         Page("documentation", "Documentation", "Documentation", "/Setup/Documentation"),
         Page("process-reference", "Business process library", "Documentation", "/Setup/Processes", module: "DERP.Processes"),
         Page("modules", "Modules", "Documentation", "/Setup/Modules", "/Setup/Modules"),
-        Page("erd", "ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
+        Page("database-reference", "Database reference", "Documentation", "/Setup/Database"),
+        Page("erd", "Database ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
         Page("api", "API", "Documentation", "/Setup/Api"),
         Page("cli", "CLI reference", "Documentation", "/Setup/Cli"),
         Page("decision-graphs", "Decision graphs", "Learning", "/Setup/DecisionGraphs"),
@@ -106,7 +112,7 @@ public sealed class NavigationRegistry
         new StarterWorkspace(SalesWorkspaceId, "Sales & Receivables", [new("Sales", ["sales-orders", "sales-approvals", "sales-process"]), new("Receivables", ["customer-invoices", "customer-receipts"]), new("Masters", ["customers"])]),
         new StarterWorkspace(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Purchasing & Payables", [new("Purchasing", ["purchase-orders", "purchase-approvals", "purchase-process"]), new("Payables", ["vendor-invoices", "vendor-payments"]), new("Masters", ["vendors", "vendor-items"])]),
         new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations", "warehouse-work"])]),
-        new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Ledger", ["ledger", "accounts", "journals", "trial-balance", "periods"])]),
-        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Platform operations", ["events"]), new("Documentation", ["modules", "erd", "api"]), new("Learning", ["decision-graphs", "roles"])])
+        new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Accounting", ["ledger", "financial-books", "accounts", "journals", "financial-dimensions", "trial-balance", "income-statement", "balance-sheet", "general-ledger-detail", "periods"])]),
+        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Platform operations", ["events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["decision-graphs", "roles"])])
     });
 }

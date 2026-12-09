@@ -11,7 +11,7 @@ using Npgsql;
 namespace DERP.ProcureToPay;
 
 public sealed record PurchasingAccounts(Guid Inventory, Guid ReceivedNotInvoiced, Guid Payables, Guid Cash,
-    Guid FreightExpense = default, Guid PurchaseTaxExpense = default);
+    Guid FreightExpense = default, Guid PurchaseTaxExpense = default, Guid LedgerId = default);
 public sealed record ReceivingSelection(Guid OrderLineId, Guid BinId, decimal Quantity);
 
 /// <summary>Single-company/currency, receipt-accrual purchase-to-pay integration. No price variances or valued issues.</summary>
@@ -96,11 +96,11 @@ public sealed partial class PurchasingAccounting(NpgsqlDataSource dataSource, Pu
         await s.Payables.SaveChangesAsync(ct);
     }
     private async Task<JournalEntry> Journal(PurchasingSession s, string source, Guid documentId, DateOnly date,
-        string description, decimal amount, Guid debit, Guid credit, CancellationToken ct)
+        string description, decimal amount, Guid debit, Guid credit, CancellationToken ct, DateOnly? occurrenceDate = null)
     {
-        var j = new JournalEntry(date, description, source, documentId.ToString());
-        j.AddPosting(debit, amount, 0); j.AddPosting(credit, 0, amount); j.Post(timeProvider.GetUtcNow(), Actor());
-        s.Gl.Add(j); await s.Gl.SaveChangesAsync(ct); return j;
+        var j = new JournalEntry(date, description, source, documentId.ToString(), accounts.LedgerId, occurrenceDate: occurrenceDate ?? date);
+        j.AddPosting(debit, amount, 0); j.AddPosting(credit, 0, amount);
+        return await new GlPosting(authorizer, currentActor, timeProvider, eventPublishers).PostInTransaction(s.Gl, j, ct);
     }
     private OperationPreview Preview(Guid id, Guid version, string verb, DecisionEvaluation evaluation) =>
         new(id, version, timeProvider.GetUtcNow(), verb, evaluation);

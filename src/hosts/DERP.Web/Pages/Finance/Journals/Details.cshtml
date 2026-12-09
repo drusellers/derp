@@ -5,25 +5,45 @@
     var accountOptionIndex = 0;
 }
 <p><a asp-page="./Index">Journals</a></p>
+<p>Posting intent: <strong>@Model.Journal.PostingIntent</strong></p>
 <h1>@Model.Journal.Description</h1>
 <div asp-validation-summary="All" role="alert"></div>
 <partial name="_StatusBar" model='@(new StatusBar("Journal status",
-    new("Status", Model.Journal.Status.ToString(), Badge: true),
+    new("Status", Model.DisplayStatus, Badge: true),
     new("Accounting date", Model.Journal.AccountingDate.ToString("yyyy-MM-dd")),
     new("Source module", Model.Journal.SourceModule ?? "Manual")))' />
 <dl>
     <dt>Journal ID</dt><dd>@Model.Journal.Id</dd>
+    <dt>Business occurrence date</dt><dd>@Model.Journal.OccurrenceDate.ToString("yyyy-MM-dd")</dd>
+    <dt>System recorded at (UTC)</dt><dd>@Model.Journal.RecordedAt.ToString("u")</dd>
+    <dt>Financial effect</dt><dd>@Model.Journal.SourceEffect</dd>
     <dt>Source document</dt><dd>@(Model.Journal.SourceDocumentId ?? "None")</dd>
     <dt>Posted at (UTC)</dt><dd>@(Model.Journal.PostedAt?.ToString("u") ?? "Not posted")</dd>
     <dt>Posted by</dt><dd>@(Model.Journal.PostedBy ?? "Not posted")</dd>
 </dl>
-@if (Model.Journal.Status == JournalEntryStatus.Draft)
+@if (Model.Journal.Status is JournalEntryStatus.Draft or JournalEntryStatus.Validated)
 {
-    <p class="notice">Draft — these lines do not affect account balances.</p>
+    <p class="notice">@Model.Journal.Status — these lines do not affect account balances. Appending a line invalidates validation; posting always rechecks current rules.</p>
+}
+else if (Model.Journal.Status == JournalEntryStatus.Cancelled)
+{
+    <p class="muted">Cancelled — retained for history, with no balance effect.</p>
 }
 else
 {
-    <p class="muted">Posted — this journal and its lines are immutable.</p>
+    <p class="muted">Posted — this journal and its lines are immutable. Corrections use a new compensating journal.</p>
+}
+@if (Model.ReversalJournalId is { } reversal)
+{
+    <p>This journal was reversed by a <a href="/finance/journals/@reversal">compensating journal</a>. The original remains posted.</p>
+}
+@if (Model.Journal.ReversesJournalId is { } original)
+{
+    <p>This is the full reversal of the <a href="/finance/journals/@original">original journal</a>.</p>
+}
+@if (Model.Journal.SourceModule is not null)
+{
+    <p>Source journals are managed by their business process. Correct the financial document through its owning module, not the manual journal editor.</p>
 }
 <div class="table-scroll"><table>
     <caption>Journal postings</caption>
@@ -31,12 +51,12 @@ else
     <tbody>
     @foreach (var posting in Model.Postings)
     {
-        <tr><td>@posting.LineNumber</td><td><a asp-page="/Finance/Accounts/Details" asp-route-id="@posting.AccountId">@posting.Number · @posting.Name</a></td><td class="number">@posting.Debit.ToString("N2")</td><td class="number">@posting.Credit.ToString("N2")</td></tr>
+        <tr><td>@posting.LineNumber</td><td><a asp-page="/Finance/Accounts/Details" asp-route-id="@posting.AccountId">@posting.Number · @posting.Name</a><br /><span>@posting.Dimensions</span></td><td class="number">@posting.Debit.ToString("N2")</td><td class="number">@posting.Credit.ToString("N2")</td></tr>
     }
     </tbody>
     <tfoot><tr><th colspan="2">Total</th><td class="number">@Model.Postings.Sum(p => p.Debit).ToString("N2")</td><td class="number">@Model.Postings.Sum(p => p.Credit).ToString("N2")</td></tr></tfoot>
 </table></div>
-@if (Model.Journal.Status == JournalEntryStatus.Draft && Model.Journal.SourceModule is null)
+@if (Model.Journal.Status is JournalEntryStatus.Draft or JournalEntryStatus.Validated && Model.Journal.SourceModule is null)
 {
     <section class="decision-action" aria-labelledby="append-action-title">
     <partial name="_OperationHeader" model='@("Business-rule action")' />
@@ -45,6 +65,7 @@ else
     <form method="post" asp-page-handler="Add" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="append-action-title" aria-describedby="append-action-guidance">
         <div class="decision-action__fields decision-action__fields--posting">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
+        <input type="hidden" name="commandId" value="@Model.AppendCommandId" />
         <div class="decision-action__field">
             <label for="posting-account">Account number</label>
             <div class="journal-account-picker" data-journal-account-picker>
@@ -79,6 +100,8 @@ else
                 <option value="@account.Number" label="@account.Name · @account.Type"></option>
             }
         </datalist>
+        <label>Classification <select name="dimensionSetId" autocomplete="off"><option value="">Unclassified</option>@foreach (var set in Model.DimensionChoices) { <option value="@set.Key">@set.Value</option> }</select></label>
+        <p><a href="/finance/dimensions">Maintain optional dimensions</a></p>
         <label>Debit <input name="debit" type="number" step="0.01" min="0" value="0" required autocomplete="off" data-1p-ignore="true" /></label>
         <label>Credit <input name="credit" type="number" step="0.01" min="0" value="0" required autocomplete="off" data-1p-ignore="true" /></label>
         </div>
@@ -96,9 +119,63 @@ else
     }
     <form method="post" asp-page-handler="Post" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="post-journal-title" aria-describedby="post-journal-guidance">
         <input type="hidden" name="version" value="@Model.Journal.Version" />
+        <input type="hidden" name="commandId" value="@Model.PostCommandId" />
         <button type="submit" disabled="@(!Model.Validation.CanPost)">Post journal <span aria-hidden="true">→</span></button>
     </form>
     </section>
+}
+@if (Model.Journal.Status is JournalEntryStatus.Draft or JournalEntryStatus.Validated && Model.Journal.SourceModule is null)
+{
+    <section class="decision-action">
+        <p class="eyebrow">Business-rule action</p>
+        <h2>Validation and cancellation</h2>
+        <h3 id="validate-journal-title">Validate journal</h3>
+        <p id="validate-journal-guidance">Record current eligibility without affecting balances. Posting checks the rules again.</p>
+        <form method="post" asp-page-handler="Validate" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="validate-journal-title" aria-describedby="validate-journal-guidance">
+            <input type="hidden" name="version" value="@Model.Journal.Version" />
+            <input type="hidden" name="commandId" value="@Model.ValidateCommandId" />
+            <button type="submit" disabled="@(!Model.Validation.CanPost)">Validate journal</button>
+        </form>
+        <h3 id="cancel-journal-title">Cancel unposted journal</h3>
+        <p id="cancel-journal-guidance">Retain the journal and your reason without posting its amounts.</p>
+        <form method="post" asp-page-handler="Cancel" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="cancel-journal-title" aria-describedby="cancel-journal-guidance">
+            <input type="hidden" name="version" value="@Model.Journal.Version" />
+            <input type="hidden" name="commandId" value="@Model.CancelCommandId" />
+            <label>Cancellation reason <input name="reason" required maxlength="500" autocomplete="off" /></label>
+            <button type="submit">Cancel unposted journal</button>
+        </form>
+    </section>
+}
+@if (Model.Journal.Status == JournalEntryStatus.Posted && Model.Journal.SourceModule is null && Model.Journal.ReversesJournalId is null && Model.ReversalJournalId is null)
+{
+    <section class="decision-action">
+        <p class="eyebrow">Business-rule action</p>
+        <h2 id="reverse-journal-title">Reverse manual journal</h2>
+        <p id="reverse-journal-guidance">Create an exact opposite journal in an eligible period. This does not edit the original, reopen a period or reverse any financial document.</p>
+        <form method="post" asp-page-handler="Reverse" class="decision-action__form" autocomplete="off" data-1p-ignore="true" aria-labelledby="reverse-journal-title" aria-describedby="reverse-journal-guidance">
+            <input type="hidden" name="version" value="@Model.Journal.Version" />
+            <input type="hidden" name="commandId" value="@Model.ReverseCommandId" />
+            <input type="hidden" name="reversalId" value="@Model.NewReversalId" />
+            <label>Reversal accounting date <input name="accountingDate" type="date" value="@Model.Journal.AccountingDate.ToString("yyyy-MM-dd")" required autocomplete="off" /></label>
+            <label>Reversal reason <input name="reason" required maxlength="500" autocomplete="off" /></label>
+            <button type="submit">Create compensating journal</button>
+        </form>
+    </section>
+}
+@if (Model.History.Count > 0)
+{
+    <h2>Journal command history</h2>
+    <table>
+        <thead><tr><th>Command</th><th>Actor</th><th>Recorded at (UTC)</th><th>Reason</th><th>Result</th></tr></thead>
+        <tbody>
+        @foreach (var receipt in Model.History)
+        {
+            <tr><td><a asp-page="/Setup/DecisionGraphs" asp-route-process="gl" asp-route-operation="@receipt.Evaluation.GraphId" asp-route-version="@receipt.Evaluation.DefinitionVersion">@receipt.Operation · v@(receipt.Evaluation.DefinitionVersion)</a></td><td>@receipt.Actor</td><td>@receipt.OccurredAt.ToString("u")</td><td>@receipt.Reason</td>
+                <td><a href="/finance/journals/@receipt.ResultJournalId">@receipt.ResultStatus journal</a></td></tr>
+        }
+        </tbody>
+    </table>
+    <p class="muted">Showing at most the latest 20 receipts. The CLI and API provide paged history. Manual journals have no upstream Accounting Engine trace.</p>
 }
 @section Scripts {
     <script src="~/js/journal-account-picker.js" asp-append-version="true" defer></script>

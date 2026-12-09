@@ -11,6 +11,6 @@
         }
         </ul>
     }
-    <a asp-page="/Processes/Index" asp-fragment="@Model.Definition.Id">Explore the process</a>
+    <a asp-page="/Setup/ProcessDetails" asp-route-processKey="@Model.Definition.Id">Explore the process</a>
     <p>Learning guidance only. Work as roles do not change permissions.</p>
 </details>

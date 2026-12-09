@@ -45,6 +45,8 @@ public static class FunctionalDesignPublicSurface
         new("functional-design.permissions.create-functional-design", "Resource authorization operation CreateFunctionalDesign; evaluated by the owning service.", "CreateFunctionalDesign"),
         new("functional-design.permissions.list-functional-designs", "Resource authorization operation ListFunctionalDesigns; evaluated by the owning service.", "ListFunctionalDesigns"),
         new("functional-design.permissions.read-account", "Resource authorization operation ReadAccount; evaluated by the owning service.", "ReadAccount"),
+        new("functional-design.permissions.read-ledger", "Read reviewed ledger setup prerequisites.", "ReadLedger"),
+        new("functional-design.permissions.read-legal-entity", "Read reviewed financial ownership prerequisites.", "ReadLegalEntity"),
         new("functional-design.permissions.read-accounting-periods", "Resource authorization operation ReadAccountingPeriods; evaluated by the owning service.", "ReadAccountingPeriods"),
         new("functional-design.permissions.read-configuration", "Resource authorization operation ReadConfiguration; evaluated by the owning service.", "ReadConfiguration"),
         new("functional-design.permissions.read-customer", "Resource authorization operation ReadCustomer; evaluated by the owning service.", "ReadCustomer"),

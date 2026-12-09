@@ -33,6 +33,9 @@ public sealed class DetailsModel(ProcessRegistry registry, ProcessWizard wizard,
     public async Task<IActionResult> OnGetAsync(string processKey, Guid? subjectId, string? step, CancellationToken ct)
     {
         if (!presentation.Visible) return NotFound(); // Before subject lookup, authorization or projection loading.
+        if (Request.Query.ContainsKey("processKey") ||
+            RouteData.Values.ContainsKey("step") && Request.Query.ContainsKey("step"))
+            return BadRequest();
         Definition = registry.Find(processKey)!;
         if (Definition?.Steps is not { Count: > 0 }) return NotFound();
         if (step is not null && !Definition.Steps.Any(s => s.Key == step)) return NotFound();
@@ -57,6 +60,9 @@ public sealed class DetailsModel(ProcessRegistry registry, ProcessWizard wizard,
         SubjectId = subjectId;
         var chosen = step ?? (Attachment is null ? Definition.Steps[0].Key : Attachment.RecommendedStep ?? Definition.Steps[0].Key);
         Current = Definition.Steps.Single(s => s.Key == chosen);
+        // Validate and authorize legacy bookmarks before emitting a canonical destination.
+        if (!RouteData.Values.ContainsKey("step") && Request.Query.ContainsKey("step"))
+            return RedirectToPage("./Details", new { processKey, step = chosen, subjectId });
         var index = Definition.Steps.ToList().FindIndex(s => s.Key == chosen);
         Previous = index > 0 ? Definition.Steps[index - 1] : null;
         Next = index + 1 < Definition.Steps.Count ? Definition.Steps[index + 1] : null;

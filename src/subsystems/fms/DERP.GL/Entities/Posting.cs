@@ -7,7 +7,7 @@ public sealed class Posting : Entity<Guid>
 {
     private Posting() { }
 
-    internal Posting(Guid journalEntryId, int lineNumber, Guid accountId, decimal debit, decimal credit)
+    internal Posting(Guid journalEntryId, int lineNumber, Guid accountId, decimal debit, decimal credit, Guid? dimensionSetId = null)
     {
         if (accountId == Guid.Empty)
             throw new ArgumentException("An account is required.", nameof(accountId));
@@ -23,8 +23,11 @@ public sealed class Posting : Entity<Guid>
         AccountId = accountId;
         Debit = debit;
         Credit = credit;
+        DimensionSetId = dimensionSetId;
     }
 
+    public Guid? DimensionSetId { get; internal set; }
+    public Guid ChartOfAccountsId { get; internal set; }
     public Guid JournalEntryId { get; private set; }
     public int LineNumber { get; private set; }
     public Guid AccountId { get; private set; }

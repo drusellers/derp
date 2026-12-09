@@ -1,0 +1,22 @@
+# Agent guidance
+
+## Browser routing
+
+Give independently navigable pages, resources and lessons real path routes (for example `/documentation/processes/order-to-cash`). Do not use fragments or query-string selectors as substitutes for subpages. Generate links to canonical routes and test direct loads and unknown identities.
+
+Fragments are appropriate for sections within one page, skip links and editor tabs that preserve unsaved form state. Query strings are appropriate for filters, pagination, revision selection, diagnostics and contextual state (such as an attached document or an action within the current workspace), not choosing a different page. Preserve authorization and command boundaries when splitting routes.
+
+## PostgreSQL-native architecture
+
+DERP is a PostgreSQL-native modular ERP. PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider. DERP actively leverages PostgreSQL capabilities for transactional integrity, concurrency, search, messaging, operational reporting and data lifecycle management.
+
+Business semantics and orchestration remain primarily in .NET. PostgreSQL is responsible for durable state, data integrity, atomicity and efficient set-based operations.
+
+When designing or changing code:
+
+- Use PostgreSQL/Npgsql capabilities directly where they fit; do not introduce database-provider portability abstractions or reduce designs to a cross-database lowest common denominator.
+- Keep domain decisions and cross-module workflow orchestration primarily in .NET, while enforcing durable invariants and atomic state changes in PostgreSQL.
+- Preserve module ownership and transaction boundaries when using database capabilities across modules.
+- Treat these statements as architectural direction, not a claim that every capability is already implemented.
+
+See [Database Decision](README.md#database-decision) and the [source map](src/README.md) for project context and ownership boundaries.

@@ -40,7 +40,7 @@ Standard ERP teaching about required business controls, operation previews and t
 
 ## Where to learn and start
 
-Open **Documentation → Order to Cash (OTC)** or **Procure to Pay (PTP)**. Both lead to `/documentation/processes` with a stable topic anchor. This read-only business process library remains available even when guided presentation is disabled or learning mode is Independent. It reuses the registered maps and objectives and resolves no business subjects.
+Open **Documentation → Order to Cash (OTC)** or **Procure to Pay (PTP)**. They lead to independent reference pages at `/documentation/processes/order-to-cash` and `/documentation/processes/procure-to-pay`; `/documentation/processes` is the linked topic index. This read-only business process library remains available even when guided presentation is disabled or learning mode is Independent. It reuses the registered maps and objectives and resolves no business subjects.
 
 Each process provides **Create sales order / Create purchase order** and **Open existing sales orders / Open existing purchase orders** links to the existing operational forms and workspaces. Expense bills have equivalent entry points. Opening a link neither creates a document nor starts a persisted learning session. The optional `/processes` learning area shares the same maps and entry points when enabled. OTC/PTP now provide **Start or resume guided walkthrough** links when enabled. RTR provides conceptual lessons and explicit capability limits, not return operations.
 
@@ -61,7 +61,7 @@ With guided presentation enabled:
 - Open `/processes/order-to-cash` or `/processes/procure-to-pay`.
 - Create an order through the existing form or attach by its exact business order number.
 - Existing order, invoice, origin-linked cash and physical fulfillment/receiving screens provide **Continue guided walkthrough** links. They open a new tab to preserve unsaved operation-form input.
-- Canonical step bookmarks use `?subjectId={orderUuid}&step={stableStepKey}`. Reopen or refresh to resolve authorized current facts again; there is no persisted learning session.
+- Canonical step bookmarks use `/processes/{processKey}/steps/{stableStepKey}?subjectId={orderUuid}`. Reopen or refresh to resolve authorized current facts again; there is no persisted learning session.
 - Select any lesson, including blocked/completed/optional activities. Previous/Next moves instructional focus only, never business state.
 - Open the normal ERP screen for the selected activity. Wizard handlers implement no commands and create no business documents. Return afterward to refresh.
 
@@ -75,7 +75,7 @@ Available is navigation readiness, **not command approval**: selection-specific 
 
 ## RTR: Return to Refund (learning definition only)
 
-Dru explicitly chose the learning-definition scope. `/documentation/processes#return-to-refund` is always-readable reference; `/processes/return-to-refund` provides the shared lesson shell when guided presentation is enabled.
+Dru explicitly chose the learning-definition scope. `/documentation/processes/return-to-refund` is always-readable reference; `/processes/return-to-refund` provides the shared lesson shell when guided presentation is enabled.
 
 Seven lessons cover request, RMA authorization, receipt, inspection, disposition, customer credit and credit application/refund. The map includes credit without physical return as an alternative. Every operation is **Unavailable** with a capability explanation; there is no subject attachment, command destination, fake completion or invented return record. Registry validation rejects unavailable steps that advertise executable destinations.
 

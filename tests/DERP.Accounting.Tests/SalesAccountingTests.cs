@@ -418,7 +418,7 @@ public sealed partial class SalesAccountingTests
         await Reject($"UPDATE receivables.receipts SET amount = -1 WHERE id = '{receipt.Id}'", PostgresErrorCodes.CheckViolation);
         await Reject($"DELETE FROM sales.sales_orders WHERE id = '{order.Id}'", PostgresErrorCodes.RestrictViolation);
         await Reject($"DELETE FROM sales.sales_order_lines WHERE id = '{line.Id}'", PostgresErrorCodes.RestrictViolation);
-        await Reject($"DELETE FROM gl.journal_entries WHERE id = '{(await Rm.Receipts.SingleAsync()).JournalEntryId}'", PostgresErrorCodes.RestrictViolation);
+        await Reject($"DELETE FROM gl.journal_entries WHERE id = '{(await Rm.Receipts.SingleAsync()).JournalEntryId}'", PostgresErrorCodes.RaiseException);
     }
 
     private sealed class AllowOperations : IOperationAuthorizer

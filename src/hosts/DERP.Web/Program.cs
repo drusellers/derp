@@ -108,10 +108,12 @@ DERP.Web.UserInterfaceManagement.WorkspaceNavigationServices.AddWorkspaceNavigat
 builder.Services.AddCustomerScreenWidgets();
 builder.Services.AddMasterRecordWidgets();
 DERP.Web.Widgets.Events.EventUiRegistration.AddEventWidgets(builder.Services);
+DERP.Web.Widgets.Finance.AccountingUiRegistration.AddAccountingWidgets(builder.Services);
 builder.Services.AddReceivablesScreenWidgets();
 builder.Services.AddSalesScreenWidgets();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<ResourceCatalog>();
+builder.Services.AddScoped<DERP.Web.Pages.Setup.IDatabaseSchemaQuery, DERP.Web.Pages.Setup.DatabaseSchemaQuery>();
 builder.Services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, ModuleUiSurfaceProvider>();
 builder.Services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, ModuleHttpSurfaceProvider>();
 // Keep malformed/missing JSON and query values as 400s in Development too.
@@ -162,6 +164,40 @@ builder.Services.AddRazorPages(options =>
             model.Filters.Add(new MasterOperationExceptionFilter()));
     options.Conventions.AddFolderApplicationModelConvention("/Edi", model =>
         model.Filters.Add(new DERP.Web.Pages.Edi.EdiAuthorizationFilter()));
+    // Keep existing ERD bookmarks working, while generating links under Database reference.
+    foreach (var (page, legacy) in new[]
+    {
+        ("/Setup/Erd", "/documentation/erd/{assemblyName?}"),
+        ("/Setup/Erd/Tables", "/documentation/erd/tables"),
+        ("/Setup/Erd/Table", "/documentation/erd/tables/{tableName}")
+    })
+    {
+        options.Conventions.AddPageRoute(page, legacy);
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors.Where(s =>
+                s.AttributeRouteModel?.Template?.Contains("documentation/database/", StringComparison.Ordinal) == true))
+            {
+                selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+                selector.AttributeRouteModel.Order = -2;
+            }
+        });
+    }
+    // Bare entry routes retain first/recommended lesson and default graph behavior.
+    // Required identity segments on the primary routes make generated detail links canonical.
+    options.Conventions.AddPageRoute("/Processes/Details", "/processes/{processKey}");
+    options.Conventions.AddPageRoute("/Setup/DecisionGraphs", "/setup/decision-graphs");
+    foreach (var page in new[] { "/Processes/Details", "/Setup/DecisionGraphs" })
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors.Where(s =>
+                s.AttributeRouteModel?.Template?.Contains("/steps/", StringComparison.Ordinal) == true ||
+                s.AttributeRouteModel?.Template?.Contains("{operation}", StringComparison.Ordinal) == true))
+            {
+                selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+                selector.AttributeRouteModel.Order = -2;
+            }
+        });
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
     options.Conventions.AddPageRoute("/MasterData/Customers/Edit", "/master-data/customers/new");
     options.Conventions.AddPageRouteModelConvention("/MasterData/Customers/Edit", model =>
@@ -318,6 +354,7 @@ app.MapFunctionalDesignApi();
 app.MapOnboardingApi();
 app.MapPurchaseProposalApi();
 app.MapPayablesApi();
+app.MapGlApi();
 app.MapDerpSystemEndpoints();
 if (app.Environment.IsDevelopment()) app.MapMcp("/mcp");
 

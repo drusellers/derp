@@ -25,6 +25,7 @@ public sealed class AccountingPeriodMigrationTests
             Assert.That(await gl.AccountingPeriods.CountAsync(), Is.Zero);
             Assert.That(await gl.PeriodOperations.CountAsync(), Is.Zero);
             await using var source = NpgsqlDataSource.Create(settings.ConnectionString);
+            await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(source);
             await new GlPeriodOperations(source, TimeProvider.System, new Actor(), new Access()).CreateYear(Guid.NewGuid(), 2028);
             await using var connection = await source.OpenConnectionAsync();
             foreach (var sql in new[]
@@ -39,9 +40,9 @@ public sealed class AccountingPeriodMigrationTests
             {
                 await using var command = new NpgsqlCommand(sql, connection);
                 var failure = Assert.ThrowsAsync<PostgresException>(async () => await command.ExecuteNonQueryAsync(), sql);
-                Assert.That(failure!.SqlState, Is.EqualTo("23514"));
+                Assert.That(failure!.SqlState, Is.EqualTo("P0001"));
             }
-            await using var duplicate = new NpgsqlCommand("INSERT INTO gl.accounting_periods SELECT gen_random_uuid(), year, month, start_date, end_date, status, created_at, created_by, modified_at, modified_by, version FROM gl.accounting_periods WHERE month = 1", connection);
+            await using var duplicate = new NpgsqlCommand("INSERT INTO gl.accounting_periods (id, ledger_id, fiscal_calendar_id, fiscal_period_id, year, month, start_date, end_date, status, created_at, created_by, modified_at, modified_by, version) SELECT gen_random_uuid(), ledger_id, fiscal_calendar_id, fiscal_period_id, year, month, start_date, end_date, status, created_at, created_by, modified_at, modified_by, version FROM gl.accounting_periods WHERE month = 1", connection);
             Assert.That(Assert.ThrowsAsync<PostgresException>(async () => await duplicate.ExecuteNonQueryAsync())!.SqlState, Is.EqualTo("23505"));
         }
         finally

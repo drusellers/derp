@@ -5,7 +5,7 @@
 <p><a asp-page="/Setup/Documentation">Documentation</a></p>
 <h1>Business processes</h1>
 <p>Learn how Order to Cash (OTC) and Procure to Pay (PTP) connect commercial commitments, physical goods and financial settlement. Study a map, then open the relevant ERP screen to try the work.</p>
-<p>Create a new order or open an existing one below. These links open ordinary ERP forms and workspaces; opening a link does not create or post a document. When guided presentation is enabled, OTC/PTP walkthroughs attach to existing orders and evaluate current facts. Step URLs are bookmarks, not persisted learning sessions. RTR is a learning definition only; its operations are not implemented.</p>
+<p>Choose a process reference below, then create a new document or open an existing one. These links open ordinary ERP forms and workspaces; opening a link does not create or post a document. When guided presentation is enabled, OTC/PTP walkthroughs attach to existing orders and evaluate current facts. Step URLs are bookmarks, not persisted learning sessions. RTR is a learning definition only; its operations are not implemented.</p>
 @if (!Presentation.Visible)
 {
     <p>Guided presentation is off. These reference maps and standard ERP entry points remain available. To use document-attached walkthroughs and contextual guidance, enable <code>Processes:Enabled</code> and choose Guided or Assisted learning mode.</p>
@@ -14,4 +14,14 @@ else
 {
     <p><a asp-page="/Processes/Index">Open the process learning area</a>. Contextual guidance is also available on supported ERP screens.</p>
 }
-<partial name="/Pages/Processes/_ProcessLibrary.cshtml" model="Model.Processes" />
+<nav aria-label="Business process topics">
+    <ul>
+    @foreach (var entry in Model.Processes)
+    {
+        <li id="@entry.Definition.Id">
+            <a asp-page="/Setup/ProcessDetails" asp-route-processKey="@entry.Definition.Id">@entry.Definition.Label</a>
+            <p>@entry.Definition.Description</p>
+        </li>
+    }
+    </ul>
+</nav>

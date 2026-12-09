@@ -20,7 +20,7 @@ public sealed partial class WebWriteTests
     {
         var key = order.Split('/', StringSplitOptions.RemoveEmptyEntries)[0];
         var id = order.Split('/').Last();
-        var html = await Get($"/processes/{key}?subjectId={id}&step={step}");
+        var html = await Get($"/processes/{key}/steps/{step}?subjectId={id}");
         var row = Regex.Match(html, $"""<li data-step-key="{step}"[^>]*>""").Value;
         Assert.That(row, Is.Not.Empty);
         Assert.That(row, Does.Contain($"data-completion=\"{completion}\""));
@@ -66,7 +66,7 @@ public sealed partial class WebWriteTests
             await evaluator.Evaluate(subject, default);
             Assert.That(await evaluator.Context(subject, default), Is.SameAs(first));
         }
-        var path = $"/processes/{key}?subjectId={id}&step=entry";
+        var path = $"/processes/{key}/steps/entry?subjectId={id}";
         var html = await Get(path);
         await using (var tracedHost = RoleTraceHost())
         using (var browser = RoleBrowser(tracedHost))
@@ -88,7 +88,7 @@ public sealed partial class WebWriteTests
             Assert.That(System.Text.Json.JsonSerializer.Serialize(trace), Does.Not.Contain("Wizard partner").And.Not.Contain(id.ToString()));
         }
         Assert.That(html, Does.Contain("Wizard partner").And.Contain(number).And.Contain("data-completion=\"NotStarted\""));
-        Assert.That(await Get($"/processes/{key}?OrderNumber={number}&step=approval"), Does.Contain("Wizard partner"));
+        Assert.That(await Get($"/processes/{key}/steps/approval?OrderNumber={number}"), Does.Contain("Wizard partner"));
         var beforeExplicitWrite = purchasing
             ? await services.GetRequiredService<PurchasingDbContext>().PurchaseOrders.AsNoTracking().Where(o => o.Id == id).Select(o => o.Version).SingleAsync()
             : await services.GetRequiredService<SalesDbContext>().SalesOrders.AsNoTracking().Where(o => o.Id == id).Select(o => o.Version).SingleAsync();

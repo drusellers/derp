@@ -1,0 +1,12 @@
+@page "/documentation/processes/{processKey}"
+@model DERP.Web.Pages.Setup.ProcessDetailsModel
+@inject DERP.Processes.ProcessPresentation Presentation
+@{ ViewData["Title"] = Model.Entry.Definition.Label; }
+<p><a asp-page="/Setup/Documentation">Documentation</a> · <a asp-page="/Setup/Processes">Business process library</a></p>
+<h1>@Model.Entry.Definition.Label</h1>
+<p>Opening these links does not create or post a document. Walkthrough bookmarks are not persisted learning sessions.</p>
+@if (!Presentation.Visible)
+{
+    <p>Guided presentation is off. This reference and its standard ERP entry points remain available.</p>
+}
+<partial name="/Pages/Processes/_ProcessContent.cshtml" model="Model.Entry" />

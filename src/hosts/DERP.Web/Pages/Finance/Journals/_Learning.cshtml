@@ -1,10 +1,12 @@
 <p>A journal entry records a financial event in the general ledger (GL). It is one document comprised of individual lines called <strong>postings</strong>.</p>
 <h3>The entry: context for the event</h3>
 <dl class="learning-definitions">
-    <div><dt>Accounting date</dt><dd>The date used to include the entry in ledger reports. It can differ from the time the entry was posted.</dd></div>
+    <div><dt>Business occurrence date</dt><dd>When the business activity happened. It need not be the date used in the books.</dd></div>
+    <div><dt>Accounting date</dt><dd>The date used to include the entry in ledger reports and select its posting period.</dd></div>
+    <div><dt>System recording time</dt><dd>When DERP first retained the journal, recorded as a UTC timestamp. It is not a substitute for either business date.</dd></div>
     <div><dt>Description</dt><dd>Why the event is being recorded. Open the description in this list to inspect the entry and its postings.</dd></div>
-    <div><dt>Status</dt><dd>Draft means preparation only; Posted means the postings affect account balances.</dd></div>
-    <div><dt>Source</dt><dd>Manual entries are entered here. Process-generated entries retain a source module and document reference, connecting accounting to the business event.</dd></div>
+    <div><dt>Status</dt><dd>Draft and Validated mean preparation only. Posting always rechecks the current rules. Cancelled journals stay in history without affecting balances; Posted journals affect the books.</dd></div>
+    <div><dt>Source</dt><dd>Manual entries are entered here. Financial-module entries retain a source module, document and effect reference, connecting accounting to the business event.</dd></div>
 </dl>
 <h3>The postings: account-level effects</h3>
 <p>Each posting belongs to one journal entry and identifies a line number, an account, and a positive amount on either the debit or credit side—not both. A debit is not always an increase, and a credit is not always a decrease; the effect depends on the account type.</p>
@@ -22,5 +24,7 @@
 </table></div>
 <p>This example is not a live transaction or the customer-invoice workflow. An invoice normally records receivables; cash is recorded separately when received.</p>
 <h3>Draft is not posted</h3>
-<p>Create a manual draft, add its postings, then review and post. Drafts may be incomplete or unbalanced and do not affect ledger balances. Posted entries and their postings cannot be edited; corrections need a new offsetting entry. Process-owned entries cannot be edited through the manual journal editor.</p>
+<p>Create a manual draft, add its postings, then review and post. Drafts may be incomplete or unbalanced. Validation records a review of current eligibility; adding a line invalidates it. Neither a draft nor a validated journal changes balances.</p>
+<p>Posted entries and their postings cannot be edited. Cancel an unposted journal when it is no longer needed. To correct a posted manual journal, create its full compensating reversal with an explicit accounting date and reason. The original stays posted and both entries remain visible in the books. A Reversed label identifies that relationship; it does not remove the original postings.</p>
+<p>Source-owned journals must be corrected through the financial module that owns the document, not through the manual editor. This prevents the GL and receivables or payables from silently disagreeing.</p>
 <p><a href="/finance/accounts">Browse the chart of accounts</a> to understand the accounts each posting uses, or <a href="/functional-design/learn/general-ledger">learn how business documents reach the ledger</a>.</p>

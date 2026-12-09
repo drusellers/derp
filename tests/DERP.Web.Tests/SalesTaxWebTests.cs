@@ -70,7 +70,7 @@ public sealed partial class WebWriteTests
             using (var detail = await client.GetFromJsonAsync<JsonDocument>(api))
             {
                 var data = detail!.RootElement.GetProperty("data");
-                Assert.That(data.GetProperty("order").GetProperty("total").GetDecimal(), Is.EqualTo(49.5m));
+                Assert.That(data.GetProperty("order").GetProperty("total").GetDecimal(), Is.EqualTo(55m));
                 Assert.That(data.GetProperty("calculations").GetArrayLength(), Is.EqualTo(2));
             }
             var billId = Guid.NewGuid();
@@ -101,14 +101,14 @@ public sealed partial class WebWriteTests
                 Assert.That(Hidden(addressDetail, "Input.Id"), Is.EqualTo(addressId.ToString()));
             }
             var totals = Regex.Match(orderHtml, "<dl[^>]*aria-label=\"Order totals\"[\\s\\S]*?</dl>").Value;
-            foreach (var (label, value) in new[] { ("Subtotal", "40.00"), ("Freight", "5.00"), ("Tax", "4.50"), ("Total", "49.50") })
+            foreach (var (label, value) in new[] { ("Subtotal", "40.00"), ("Freight", "10.00"), ("Tax", "5.00"), ("Total", "55.00") })
                 Assert.That(totals, Does.Match($"<dt>{label}</dt>\\s*<dd>\\s*{Regex.Escape(value)}\\s*</dd>"));
             Assert.That(orderHtml.IndexOf("aria-label=\"Order totals\"", StringComparison.Ordinal),
                 Is.GreaterThan(orderHtml.IndexOf("</table>", StringComparison.Ordinal)));
             await OrderAction(sale, "Submit");
             var invoice = await OrderAction(sale, "PrepareInvoice");
             var invoiceHtml = await Get(invoice);
-            Assert.That(invoiceHtml, Does.Contain("49.50"));
+            Assert.That(invoiceHtml, Does.Contain("55.00"));
             Assert.That(invoiceHtml, Does.Contain($"href=\"{CustomerTabPath(customerPath)}\""));
             Assert.That(invoiceHtml, Does.Contain("Line 1"));
             Assert.That(invoiceHtml, Does.Contain("Shipping"));

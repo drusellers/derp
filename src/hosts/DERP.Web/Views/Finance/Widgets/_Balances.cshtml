@@ -1,0 +1,5 @@
+@model DERP.GL.BalanceSheet
+<h2>Financial position</h2>
+<p>@Model.Context.Currency as of @Model.AsOf.ToString("yyyy-MM-dd")</p>
+<dl><dt>Assets</dt><dd>@Model.Assets.ToString("N2")</dd><dt>Liabilities</dt><dd>@Model.Liabilities.ToString("N2")</dd><dt>Posted equity</dt><dd>@Model.Equity.ToString("N2")</dd><dt>Current-year earnings</dt><dd>@Model.CurrentYearEarnings.ToString("N2")</dd><dt>Unclosed prior-year earnings</dt><dd>@Model.UnclosedPriorYearEarnings.ToString("N2")</dd></dl>
+<a href="/finance/balance-sheet?LedgerId=@Model.Context.LedgerId&To=@Model.AsOf.ToString("yyyy-MM-dd")">Open financial position</a>

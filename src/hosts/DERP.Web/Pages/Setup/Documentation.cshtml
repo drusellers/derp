@@ -6,9 +6,9 @@
     <h2>Learn business processes</h2>
     <p>Follow the business flow, understand departmental handoffs, and open the ERP screens to try the work.</p>
     <ul>
-        <li><a asp-page="/Setup/Processes" asp-fragment="order-to-cash">Order to Cash (OTC)</a><p>Sales orders, fulfillment, customer invoices, cash receipts and settlement.</p></li>
-        <li><a asp-page="/Setup/Processes" asp-fragment="procure-to-pay">Procure to Pay (PTP)</a><p>Purchase orders, receiving, vendor invoices, payments and settlement.</p></li>
-        <li><a asp-page="/Setup/Processes" asp-fragment="return-to-refund">Return to Refund (RTR)</a><p>Learn return authorization, physical disposition, credit and refund concepts. Operational capabilities are not available yet.</p></li>
+        <li><a asp-page="/Setup/ProcessDetails" asp-route-processKey="order-to-cash">Order to Cash (OTC)</a><p>Sales orders, fulfillment, customer invoices, cash receipts and settlement.</p></li>
+        <li><a asp-page="/Setup/ProcessDetails" asp-route-processKey="procure-to-pay">Procure to Pay (PTP)</a><p>Purchase orders, receiving, vendor invoices, payments and settlement.</p></li>
+        <li><a asp-page="/Setup/ProcessDetails" asp-route-processKey="return-to-refund">Return to Refund (RTR)</a><p>Learn return authorization, physical disposition, credit and refund concepts. Operational capabilities are not available yet.</p></li>
         <li><a asp-page="/Setup/Processes">Business process library</a><p>Explore process maps and choose where to start or continue.</p></li>
     </ul>
 </section>
@@ -16,7 +16,7 @@
     <h2>System reference</h2>
     <ul>
         <li><a asp-page="/Setup/Modules">Modules and subsystems</a><p>Browse the module directory and direct assembly dependencies.</p></li>
-        <li><a asp-page="/Setup/Erd">Entity relationship diagram</a><p>Explore database tables, ownership boundaries and relationships.</p></li>
+        <li><a asp-page="/Setup/Database">Database reference</a><p>Explore the company database, PostgreSQL schema categories, entity relationship diagram and table definitions.</p></li>
         <li><a asp-page="/Setup/Api">API reference</a><p>Inspect the JSON endpoints and contracts exposed by this host.</p></li>
         <li><a asp-page="/Setup/Cli">CLI reference</a><p>Find commands, arguments and options for local administration.</p></li>
     </ul>

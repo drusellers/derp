@@ -19,6 +19,7 @@ public sealed class OpeningFiscalYearStarterTests
         try
         {
             foreach (var db in contexts) await db.Database.MigrateAsync();
+            await DERP.Testing.AccountingPeriodTestSetup.CreateBooks(settings.ConnectionString);
             var today = DateTimeOffset.UtcNow;
             var year = today.Year.ToString();
             await RunStarter();
@@ -30,14 +31,14 @@ public sealed class OpeningFiscalYearStarterTests
             foreach (var period in periods.EnumerateArray())
                 Assert.That(period.GetProperty("status").GetString(), Is.EqualTo(
                     period.GetProperty("month").GetInt32() < openingMonth ? "Closed" : "Open"));
-            Assert.That(history.GetArrayLength(), Is.EqualTo(openingMonth));
+            Assert.That(history.GetArrayLength(), Is.EqualTo(openingMonth + 12));
             var gl = contexts.OfType<GlDbContext>().Single();
             Assert.That(await gl.AccountingPeriods.CountAsync(), Is.EqualTo(12));
             Assert.That(await gl.JournalEntries.CountAsync(), Is.Zero);
             Assert.That(await gl.Accounts.CountAsync(), Is.Zero, "Fiscal setup does not create chart masters or opening journals.");
             await RunStarter();
             Assert.That((await Cli("gl", "period", "list", "--year", year)).GetRawText(), Is.EqualTo(periods.GetRawText()));
-            Assert.That((await Cli("gl", "period", "history", "--year", year)).GetArrayLength(), Is.EqualTo(openingMonth));
+            Assert.That((await Cli("gl", "period", "history", "--year", year)).GetArrayLength(), Is.EqualTo(openingMonth + 12));
 
             var january = periods[0];
             await Cli("gl", "period", openingMonth == 1 ? "close" : "reopen", january.GetProperty("id").GetString()!,
@@ -46,7 +47,7 @@ public sealed class OpeningFiscalYearStarterTests
             var manuallyChanged = await Cli("gl", "period", "list", "--year", year);
             await RunStarter();
             Assert.That((await Cli("gl", "period", "list", "--year", year)).GetRawText(), Is.EqualTo(manuallyChanged.GetRawText()));
-            Assert.That((await Cli("gl", "period", "history", "--year", year)).GetArrayLength(), Is.EqualTo(openingMonth + 1));
+            Assert.That((await Cli("gl", "period", "history", "--year", year)).GetArrayLength(), Is.EqualTo(openingMonth + 13));
 
             async Task<JsonElement> Cli(params string[] command)
             {

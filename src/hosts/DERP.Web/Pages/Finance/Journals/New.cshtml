@@ -15,6 +15,8 @@
     <div class="decision-action__fields">
     <label>Accounting date <input asp-for="Input.Date" type="date" autocomplete="off" /></label>
     <label>Description <input asp-for="Input.Description" autocomplete="off" /></label>
+    <label>Posting intent <select asp-for="Input.PostingIntent" autocomplete="off" asp-items="Html.GetEnumSelectList<DERP.GL.JournalPostingIntent>()"></select></label>
+    <p>Adjustment intent requires separate authorization. It can post in a Restricted period; it never bypasses balance, ownership or Closed/PermanentlyClosed period controls.</p>
     </div>
     <button type="submit">Create draft</button>
 </form>

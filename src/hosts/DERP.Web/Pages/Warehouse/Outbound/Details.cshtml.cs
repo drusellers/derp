@@ -6,18 +6,16 @@ using DERP.Warehouse;
 using DERP.WarehouseManagement;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Warehouse.Outbound;
 
 public sealed class DetailsModel(WebBusinessOperations processes, SalesDbContext sales, WarehouseDbContext warehouses,
     IOperationAuthorizer authorizer, TimeProvider clock) : WritePageModel
 {
-    public WarehouseExecutionDetail Detail { get; private set; } = null!;
-    public OutboundShipment Shipment => Detail.Shipment;
-    public string OrderNumber { get; private set; } = "";
-    public string WarehouseCode { get; private set; } = "";
-    public IReadOnlyDictionary<Guid, string> BinLabels { get; private set; } = new Dictionary<Guid, string>();
+    public OutboundReadModel Read { get; private set; } = null!;
+    public WarehouseExecutionDetail Detail => Read.Detail;
+    public OutboundShipment Shipment => Read.Shipment;
+    public IReadOnlyDictionary<Guid, string> BinLabels => Read.BinLabels;
     [BindProperty(SupportsGet = true)] public bool PackingSlip { get; set; }
     [BindProperty] public InputModel Input { get; set; } = new();
     public sealed class InputModel
@@ -40,7 +38,12 @@ public sealed class DetailsModel(WebBusinessOperations processes, SalesDbContext
         $"{Shipment.Lines.First(l => l.OrderLineId == grant.OrderLineId && l.ItemId == grant.ItemId).ItemNumber} · {BinLabels[grant.BinId]} · {grant.Outstanding:0.####} reserved";
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
     {
-        try { await Load(id, true, ct); return Page(); }
+        if (!ModelState.IsValid || Request.Query["packingSlip"].Count > 1) return BadRequest();
+        try
+        {
+            await Load(id, true, ct);
+            return PackingSlip ? RedirectToPage("./PackingSlip", new { id }) : Page();
+        }
         catch (UnauthorizedAccessException) { return StatusCode(403); }
     }
     public async Task<IActionResult> OnPostAsync(Guid id, CancellationToken ct)
@@ -74,15 +77,7 @@ public sealed class DetailsModel(WebBusinessOperations processes, SalesDbContext
     }
     private async Task Load(Guid id, bool initialize, CancellationToken ct)
     {
-        Detail = await (await processes.Warehouse(ct)).Inspect(id, ct);
-        if (!await authorizer.IsAllowed("ReadOrder", Shipment.OrderId, ct)) throw new UnauthorizedAccessException();
-        OrderNumber = await sales.SalesOrders.Where(o => o.Id == Shipment.OrderId).Select(o => o.Number).SingleAsync(ct);
-        if (!await authorizer.IsAllowed("ReadWarehouse", Shipment.WarehouseId, ct)) throw new UnauthorizedAccessException();
-        WarehouseCode = await warehouses.Warehouses.Where(w => w.Id == Shipment.WarehouseId).Select(w => w.Code).SingleAsync(ct);
-        var ids = Shipment.Lines.Select(l => l.SourceBinId).Concat(Detail.Allocations.Select(g => g.BinId))
-            .Concat(Shipment.StagingBinId is { } staging ? new[] { staging } : []).Distinct().ToArray();
-        foreach (var bin in ids) if (!await authorizer.IsAllowed("ReadWarehouse", bin, ct)) throw new UnauthorizedAccessException();
-        BinLabels = await warehouses.Bins.Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.Code, ct);
+        Read = await OutboundReadModel.Load(id, processes, sales, warehouses, authorizer, ct);
         if (initialize) Input = new() { CommandId = Guid.NewGuid(), ExpectedVersion = Shipment.Version,
             NewCartonId = Guid.NewGuid(), Date = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime) };
     }

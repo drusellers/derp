@@ -22,7 +22,7 @@ public sealed class ErpRolePageTests
             .And.Contain("role-action-header")
             .And.Contain("erp-role-card__name"));
         Assert.That(html, Does.Not.Contain("Decision-graph action"));
-        var graph = await client.GetStringAsync("/setup/decision-graphs?process=sales&operation=ShipOrder");
+        var graph = await client.GetStringAsync("/setup/decision-graphs/sales/ShipOrder");
         Assert.That(graph, Does.Contain("Business owner:").And.Contain("fa-duotone fa-warehouse"));
     }
 
@@ -33,7 +33,7 @@ public sealed class ErpRolePageTests
     [TestCase("planning", "RefreshPurchaseProposals", "planning")]
     public void Graph_orientation_maps_to_a_business_role(string process, string operation, string role)
     {
-        var model = new DecisionGraphsModel();
+        var model = new DecisionGraphsModel { PageContext = new() { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext(), RouteData = new() } };
         model.OnGet(process, operation);
         Assert.That(model.ResponsibleRole.Id, Is.EqualTo(role));
     }

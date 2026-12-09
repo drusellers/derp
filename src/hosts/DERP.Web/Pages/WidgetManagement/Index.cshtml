@@ -21,7 +21,7 @@
         <tbody>@foreach (var widget in Model.Widgets) {
             <tr data-widget-definition="@widget.Key">
                 <td><a asp-page="./Details" asp-route-WidgetKey="@widget.Key">@widget.DisplayName</a><br /><code>@widget.Key</code></td>
-                <td><a asp-page="/Setup/Modules" asp-route-includeHosts="true" asp-fragment="@widget.Module">@widget.Module</a></td>
+                <td><a asp-page="/Setup/ModuleDetails" asp-route-key="@(DERP.Web.Pages.Setup.ModuleCatalog.Current.Single(m => m.Name == widget.Module).Key)" asp-route-includeHosts="true">@widget.Module</a></td>
                 <td>@string.Join(", ", widget.SupportedRegions.Order(StringComparer.Ordinal))</td>
                 <td>@(widget.RequiredFeature ?? "Always available") · @(Model.Enabled(widget) ? "Enabled" : "Disabled")</td>
                 <td><code>@widget.Permission</code></td>

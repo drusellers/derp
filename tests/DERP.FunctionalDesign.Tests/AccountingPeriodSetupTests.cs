@@ -19,6 +19,8 @@ public sealed partial class FunctionalDesignOperationsTests
         Assert.That(missing.Items.Single(i => i.QuestionId == "setup-year").ActionLink, Is.EqualTo("/finance/periods"));
         var periods = new GlPeriodOperations(source, TimeProvider.System, new Actor(), new Access());
         await periods.CreateYear(Guid.NewGuid(), 2028);
+        var futureJanuary = (await periods.List(2028))[0];
+        await periods.Open(Guid.NewGuid(), futureJanuary.Id, futureJanuary.Version, "Explicit setup opening");
         var ready = await service.Preview(created.SessionId);
         Assert.That(ready.CanApply, Is.True);
         Assert.That(ready.References.Count(r => r.Kind == "accounting-period"), Is.EqualTo(12));
@@ -31,7 +33,7 @@ public sealed partial class FunctionalDesignOperationsTests
         await service.Apply(created.SessionId, ApplyRequest(refreshed));
         Assert.That((await periods.List(2028))[0].Status, Is.EqualTo(AccountingPeriodStatus.Closed));
         Assert.That(await Config.ConfigurationEntries.CountAsync(), Is.Zero);
-        Assert.That((await periods.History(2028)).Count, Is.EqualTo(2));
+        Assert.That((await periods.History(2028)).Count, Is.EqualTo(3));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ReadAccountingPeriods").Preview(created.SessionId));
     }
 
@@ -64,6 +66,28 @@ public sealed partial class FunctionalDesignOperationsTests
         Assert.That((await periods.History(2026)).Count, Is.EqualTo(historyBefore));
         Assert.That(await Config.ConfigurationEntries.CountAsync(), Is.Zero);
         Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Books_questionnaire_v3_checks_real_ownership_and_preserves_historical_versions()
+    {
+        Assert.That(DesignCatalog.Get("accounting-periods", 1).Questions.Count, Is.EqualTo(2));
+        Assert.That(DesignCatalog.Get("accounting-periods", 2).Questions.Count, Is.EqualTo(3));
+        var service = Service();
+        var created = await service.Create(new(Guid.NewGuid(), Guid.NewGuid(), "Books review", "accounting-periods", 3, ""));
+        await service.SaveAnswers(created.SessionId, new(Guid.NewGuid(), created.Version,
+            [DesignDocumentTests.Answer("financial-books", true), DesignDocumentTests.Answer("functional-currency", "usd"),
+                DesignDocumentTests.Answer("accounting-basis", "accrual"), DesignDocumentTests.Answer("calendar", "calendar-months"),
+                DesignDocumentTests.Answer("setup-year", "2026"),
+                DesignDocumentTests.Answer("opening-period-review", "Reviewed opening months.", true, "Confirmed actual ledger setup.")]));
+        var plan = await service.Preview(created.SessionId);
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes, Is.Empty);
+        Assert.That(plan.References.Count(r => r.Kind.StartsWith("financial-", StringComparison.Ordinal)), Is.EqualTo(4));
+        await service.Apply(created.SessionId, ApplyRequest(plan));
+        Assert.That(await Gl.JournalEntries.CountAsync(), Is.Zero);
+        Assert.That(await Config.ConfigurationEntries.CountAsync(), Is.Zero);
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service("ReadLedger").Preview(created.SessionId));
     }
 
     [TestCase("other-fiscal-year", "2028")]

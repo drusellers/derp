@@ -46,7 +46,9 @@ public sealed class CashOrderOriginMigrationTests
                 INSERT INTO payables.payments (id, vendor_id, payment_date, amount, reference, status, created_at, created_by, version)
                 VALUES ({paymentId}, {vendor.Id}, DATE '2026-01-15', 10, 'Legacy PO reference', 0, CURRENT_TIMESTAMP, 'upgrade-test', gen_random_uuid())
                 """);
-            await ar.Database.MigrateAsync(); await ap.Database.MigrateAsync();
+            // This historical regression tests CashOrderOrigin, not the later fresh-baseline ledger cutover.
+            await ar.GetService<IMigrator>().MigrateAsync(ar.Database.GetMigrations().Single(m => m.EndsWith("_CashOrderOrigin", StringComparison.Ordinal)));
+            await ap.GetService<IMigrator>().MigrateAsync(ap.Database.GetMigrations().Single(m => m.EndsWith("_CashOrderOrigin", StringComparison.Ordinal)));
             Assert.That((await ar.Receipts.SingleAsync()).SourceOrderId, Is.Null);
             Assert.That((await ap.Payments.SingleAsync()).SourceOrderId, Is.Null);
             Assert.That(await ar.OrderFunding.CountAsync(), Is.Zero);

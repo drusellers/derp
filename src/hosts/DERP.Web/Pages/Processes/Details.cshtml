@@ -1,9 +1,9 @@
-@page "/processes/{processKey}"
+@page "/processes/{processKey}/steps/{step}"
 @model DERP.Web.Pages.Processes.DetailsModel
 @{ ViewData["Title"] = Model.Definition.Label + " walkthrough";
    var evaluation = Model.Evaluation(Model.Current);
    var owner = Model.Definition.Lanes.Single(l => l.Id == Model.Definition.Stages.Single(s => s.Id == Model.Current.Stage).Lane); }
-<p><a asp-page="/Setup/Processes" asp-fragment="@Model.Definition.Id">Business process library</a> · <a asp-page="./Index">Processes</a></p>
+<p><a asp-page="/Setup/ProcessDetails" asp-route-processKey="@Model.Definition.Id">Business process library</a> · <a asp-page="./Index">Processes</a></p>
 <h1>@Model.Definition.Label walkthrough</h1>
 <p>@Model.Definition.Description</p>
 <ul>@foreach (var objective in Model.Definition.Objectives ?? []) { <li>@objective</li> }</ul>
