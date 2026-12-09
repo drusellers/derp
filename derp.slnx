@@ -1,4 +1,5 @@
 <Solution>
+  <Folder Name="/src/" />
   <Folder Name="/src/business-configuration/">
     <Project Path="src/business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
     <Project Path="src/business-configuration/DERP.Onboarding/DERP.Onboarding.csproj" />
@@ -7,8 +8,10 @@
     <Project Path="src/hosts/DERP.CLI/DERP.CLI.csproj" />
     <Project Path="src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
     <Project Path="src/hosts/DERP.Web/DERP.Web.csproj" />
+    <Project Path="src/hosts/DERP.Worker/DERP.Worker.csproj" />
   </Folder>
   <Folder Name="/src/integrations/">
+    <Project Path="src/integrations/DERP.ApplicationComposition/DERP.ApplicationComposition.csproj" />
     <Project Path="src/integrations/DERP.DataLoader/DERP.DataLoader.csproj" />
     <Project Path="src/integrations/DERP.EDI/DERP.EDI.csproj" />
     <Project Path="src/integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />
@@ -18,8 +21,10 @@
     <Project Path="src/platform/DERP.Configuration/DERP.Configuration.csproj" />
     <Project Path="src/platform/DERP.Data/DERP.Data.csproj" />
     <Project Path="src/platform/DERP.Email/DERP.Email.csproj" />
+    <Project Path="src/platform/DERP.EventManagement/DERP.EventManagement.csproj" />
     <Project Path="src/platform/DERP.IAM/DERP.IAM.csproj" />
     <Project Path="src/platform/DERP.Llm/DERP.Llm.csproj" />
+    <Project Path="src/platform/DERP.ModuleManagement/DERP.ModuleManagement.csproj" />
     <Project Path="src/platform/DERP.Tax/DERP.Tax.csproj" />
     <Project Path="src/platform/DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
   </Folder>
@@ -30,6 +35,7 @@
     <Project Path="src/operations/DERP.SalesOperations/DERP.SalesOperations.csproj" />
     <Project Path="src/operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
   </Folder>
+  <Folder Name="/src/subsystems/" />
   <Folder Name="/src/subsystems/fms/">
     <Project Path="src/subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <Project Path="src/subsystems/fms/DERP.Payables/DERP.Payables.csproj" />
@@ -66,11 +72,13 @@
     <Project Path="tests/DERP.EDI.Tests/DERP.EDI.Tests.csproj" />
     <Project Path="tests/DERP.EdiIntegration.Tests/DERP.EdiIntegration.Tests.csproj" />
     <Project Path="tests/DERP.Email.Tests/DERP.Email.Tests.csproj" />
+    <Project Path="tests/DERP.EventManagement.Tests/DERP.EventManagement.Tests.csproj" />
     <Project Path="tests/DERP.FunctionalDesign.Tests/DERP.FunctionalDesign.Tests.csproj" />
     <Project Path="tests/DERP.GL.Tests/DERP.GL.Tests.csproj" />
     <Project Path="tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj" />
     <Project Path="tests/DERP.Inventory.Tests/DERP.Inventory.Tests.csproj" />
     <Project Path="tests/DERP.Migrations.Tests/DERP.Migrations.Tests.csproj" />
+    <Project Path="tests/DERP.ModuleManagement.Tests/DERP.ModuleManagement.Tests.csproj" />
     <Project Path="tests/DERP.Onboarding.Tests/DERP.Onboarding.Tests.csproj" />
     <Project Path="tests/DERP.Payables.Tests/DERP.Payables.Tests.csproj" />
     <Project Path="tests/DERP.PaymentTerms.Tests/DERP.PaymentTerms.Tests.csproj" />

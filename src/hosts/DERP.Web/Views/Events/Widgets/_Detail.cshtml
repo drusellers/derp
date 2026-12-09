@@ -1,0 +1,9 @@
+@model DERP.EventManagement.EventDetail
+<entity-section title="Event detail" kind="Fields">
+<h3>@Model.Event.Type</h3><p>@Model.Event.Subject · source @Model.Event.Source</p>
+<dl><dt>Event diagnostic UUID</dt><dd>@Model.Event.Id</dd><dt>Occurred</dt><dd>@Model.Event.OccurredAt.ToString("u")</dd><dt>Published</dt><dd>@Model.Event.PublishedAt.ToString("u")</dd><dt>Correlation diagnostic UUID</dt><dd>@Model.Event.CorrelationId</dd></dl>
+<a asp-page="/Events/Trace" asp-route-Id="@Model.Event.Id">Inspect causal trace</a>
+<h4>Typed entity references</h4><ul>@foreach (var entity in Model.Entities) { <li>@entity.EntityType · diagnostic UUID @entity.EntityId · <a asp-page="/Events/Entities" asp-route-EntityType="@entity.EntityType" asp-route-EntityId="@entity.EntityId">Event history</a></li> }</ul>
+@if (Model.Envelope is { } envelope) { <h4>Protected CloudEvent envelope</h4><pre>@System.Text.Json.JsonSerializer.Serialize(envelope, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre> }
+else { <p>Payload not requested. Enable the explicit payload option only when permitted.</p> }
+</entity-section>

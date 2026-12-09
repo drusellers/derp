@@ -43,7 +43,7 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(replay.Lines.Single().Id, Is.EqualTo(commercial.Id));
         Assert.That(replay.Lines.Single().Bins.Select(b => b.StockMovementId), Is.EquivalentTo(commercial.Bins.Select(b => b.StockMovementId)));
         Assert.That((await workflow.OrderLineage(order.Id)).Lines.Single().Received, Is.EqualTo(10));
-        var stock = new StockOperations(source, new Actor("purchase-test"), new FixedTime(), new Allow());
+        var stock = new StockOperations(source, new Actor("purchase-test"), new FixedTime(), new Allow(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("purchase-test")));
         Assert.That(await stock.OnHand(item.Id, warehouse.DefaultBinId), Is.EqualTo(3));
         Assert.That(await stock.OnHand(item.Id, second.Id), Is.EqualTo(7));
         Assert.That(await Stock.ByWarehouse().Where(q => q.ItemId == item.Id && q.WarehouseId == warehouse.Id).Select(q => q.Quantity).SingleAsync(), Is.EqualTo(10));

@@ -13,5 +13,6 @@
     <Using Include="NUnit.Framework" />
     <ProjectReference Include="../../src/integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />
     <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
+    <ProjectReference Include="../../src/integrations/DERP.ApplicationComposition/DERP.ApplicationComposition.csproj" />
   </ItemGroup>
 </Project>

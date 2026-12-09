@@ -1,0 +1,4 @@
+@page "/events/catalog/{type}"
+@model DERP.Web.Pages.Events.ContractModel
+@{ ViewData["Title"] = Model.Definition.Title; }
+<partial name="_Workspace" model="Model" />

@@ -1,0 +1,71 @@
+@page "/master-data/items/{id:guid}/measurements"
+@model DERP.Web.Pages.MasterData.Items.MeasurementsModel
+@{ ViewData["Title"] = "Packaged measurements · " + Model.Item.Number; }
+<p><a asp-route="item.detail" asp-route-id="@Model.Item.Id">@Model.Item.Number · @Model.Item.Name</a></p>
+<h1>Packaged measurements</h1>
+<p>Record the outer height, width and length of a complete package and its gross weight, including packaging. Represented quantity is the package's contents in <strong>@Model.Item.StockingUnit</strong>, the item's immutable stocking unit.</p>
+<p>For example, a package containing 12 EA is not a new CASE unit or a quantity conversion. Measure that package; do not multiply a single item's dimensions. No profile means measurements are unknown, not zero. Saving measurements does not move stock or change shipment history.</p>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Profiles.Count == 0)
+{
+    <p>No packaged measurements recorded.</p>
+}
+else
+{
+    <div class="table-scroll" role="region" aria-label="Packaged measurement profiles" tabindex="0"><table>
+        <caption>Recorded package defaults. Bounding volume is height × width × length, not carrier billable volume.</caption>
+        <thead><tr><th>Contents</th><th>Outer H × W × L</th><th>Gross weight</th><th>Bounding volume</th><th>Maintenance</th></tr></thead>
+        <tbody>
+        @foreach (var profile in Model.Profiles)
+        {
+            <tr>
+                <td>@profile.Quantity.ToString("0.####") @Model.Item.StockingUnit</td>
+                <td>@profile.Height.ToString("0.####") × @profile.Width.ToString("0.####") × @profile.Length.ToString("0.####") @profile.DimensionUnit</td>
+                <td>@profile.Weight.ToString("0.####") @profile.WeightUnit</td>
+                <td>@profile.BoundingVolume.ToString("0.############") @profile.BoundingVolumeUnit</td>
+                <td>
+                    @if (Model.CanMaintain)
+                    {
+                        <a asp-page="./Measurements" asp-route-id="@Model.Item.Id" asp-route-profileId="@profile.Id">Edit package for @profile.Quantity.ToString("0.####") @Model.Item.StockingUnit</a>
+                    }
+                    else { <span>Read only</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}
+@if (Model.CanMaintain)
+{
+    <section aria-labelledby="measurement-editor-title">
+        <h2 id="measurement-editor-title">@(Model.Selected is null ? "Add packaged measurements" : "Edit packaged measurements")</h2>
+        <form method="post" asp-page-handler="Save" class="editor" autocomplete="off">
+            <input asp-for="Input.ProfileId" type="hidden" />
+            <input asp-for="Input.Version" type="hidden" />
+            <label>Represented quantity (@Model.Item.StockingUnit)
+                <input asp-for="Input.Quantity" type="number" min="0.0001" max="999999999999999.9999" step="0.0001" required readonly="@(Model.Selected is not null)" autocomplete="off" />
+            </label>
+            <p class="muted">An existing profile's item, packaged presentation and represented quantity cannot change. Remove it and add a new profile to change scope. Only one package profile is supported for each represented quantity.</p>
+            <label>Outer height <input asp-for="Input.Height" type="number" min="0.0001" max="999999.9999" step="0.0001" required autocomplete="off" /></label>
+            <label>Outer width <input asp-for="Input.Width" type="number" min="0.0001" max="999999.9999" step="0.0001" required autocomplete="off" /></label>
+            <label>Outer length <input asp-for="Input.Length" type="number" min="0.0001" max="999999.9999" step="0.0001" required autocomplete="off" /></label>
+            <label asp-for="Input.DimensionUnit">Length unit for all three dimensions</label>
+            <select asp-for="Input.DimensionUnit" asp-items="Html.GetEnumSelectList<DERP.Inventory.LengthUnit>()" required autocomplete="off"><option value="">Choose a length unit</option></select>
+            <label>Gross weight including packaging <input asp-for="Input.Weight" type="number" min="0.0001" max="999999.9999" step="0.0001" required autocomplete="off" /></label>
+            <label asp-for="Input.WeightUnit">Mass unit</label>
+            <select asp-for="Input.WeightUnit" asp-items="Html.GetEnumSelectList<DERP.Inventory.MassUnit>()" required autocomplete="off"><option value="">Choose a mass unit</option></select>
+            <p class="muted">All measurements must be positive, with at most four decimal places. Bounding volume is calculated, never entered.</p>
+            <button type="submit">Save packaged measurements</button>
+        </form>
+        @if (Model.Selected is { } selected)
+        {
+            <p><a asp-page="./Measurements" asp-route-id="@Model.Item.Id">Cancel editing / add another package</a></p>
+            <form method="post" asp-page-handler="Remove" autocomplete="off">
+                <input type="hidden" name="profileId" value="@selected.Id" />
+                <input type="hidden" name="version" value="@selected.Version" />
+                <p>Remove this profile only when its measurements are obsolete or unknown. This does not delete the item or move stock.</p>
+                <button type="submit">Remove package for @selected.Quantity.ToString("0.####") @Model.Item.StockingUnit</button>
+            </form>
+        }
+    </section>
+}

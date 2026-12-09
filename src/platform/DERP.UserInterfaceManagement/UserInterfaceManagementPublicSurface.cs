@@ -1,0 +1,75 @@
+using DERP.Abstractions.Modules;
+
+namespace DERP.ModuleDeclarations;
+
+/// <summary>Explicit code-owned application methods and legacy authorization mappings. Never invokes or discovers handlers.</summary>
+public static class UserInterfaceManagementPublicSurface
+{
+    public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
+    [
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.UiCapabilityQueries), "ui.capabilities.list", "List UI capabilities",
+            "Inspect bounded UI definitions; no execution or business values.", ModuleOperationKind.Query,
+            nameof(global::DERP.UserInterfaceManagement.UiCapabilityQueries.ListAsync),
+            [typeof(global::DERP.UserInterfaceManagement.UiCapabilityQuery), typeof(CancellationToken)], ["user-interface-management.permissions.read-screen-layouts"]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.UiCapabilityQueries), "ui.capabilities.get", "Get UI capability",
+            "Inspect one registered UI definition and its relationships.", ModuleOperationKind.Query,
+            nameof(global::DERP.UserInterfaceManagement.UiCapabilityQueries.GetAsync),
+            [typeof(string), typeof(string), typeof(CancellationToken)], ["user-interface-management.permissions.read-screen-layouts"]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenAddressResolver), "ui.addresses.resolve", "Resolve UI address",
+            "Resolve an authorized semantic address; no rendering or business execution.", ModuleOperationKind.Query,
+            nameof(global::DERP.UserInterfaceManagement.ScreenAddressResolver.ResolveAsync),
+            [typeof(global::DERP.UserInterfaceManagement.ScreenAddress), typeof(CancellationToken)], ["user-interface-management.permissions.read-screen-layouts"]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.get-role-layout-edit-state", "Get Role Layout Edit State",
+            "Get Role Layout Edit State through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.GetRoleLayoutEditState),
+            [typeof(global::System.String), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.save-role-layout-edit", "Save Role Layout Edit",
+            "Save Role Layout Edit through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.SaveRoleLayoutEdit),
+            [typeof(global::System.String), typeof(global::System.String), typeof(global::DERP.UserInterfaceManagement.SaveRoleLayoutEdit), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.effective-selection", "Effective Selection",
+            "Effective Selection through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.EffectiveSelection),
+            [typeof(global::System.String), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.get-role-override", "Get Role Override",
+            "Get Role Override through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.GetRoleOverride),
+            [typeof(global::System.String), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.save-role-override", "Save Role Override",
+            "Save Role Override through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.SaveRoleOverride),
+            [typeof(global::System.String), typeof(global::System.String), typeof(global::DERP.UserInterfaceManagement.SaveRoleLayoutOverride), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.read-management-snapshot", "Read Management Snapshot",
+            "Read Management Snapshot through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.ReadManagementSnapshot),
+            [typeof(global::System.Collections.Generic.IReadOnlyList<global::System.String>), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.selection", "Selection",
+            "Selection through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.Selection),
+            [typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.payload", "Payload",
+            "Payload through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.Payload),
+            [typeof(global::DERP.UserInterfaceManagement.LayoutSelection), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.get", "Get",
+            "Get through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.Get),
+            [typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.list", "List",
+            "List through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.List),
+            [typeof(global::System.String), typeof(global::System.Int32), typeof(global::System.Int32), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.ScreenLayoutStore), "user-interface-management.screen-layout-store.save", "Save",
+            "Save through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.ScreenLayoutStore.Save),
+            [typeof(global::System.Guid), typeof(global::DERP.UserInterfaceManagement.SaveScreenLayout), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore), "user-interface-management.workspace-navigation-store.read", "Read",
+            "Read through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore.Read),
+            [typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore), "user-interface-management.workspace-navigation-store.effective", "Effective",
+            "Effective through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore.Effective),
+            [typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore), "user-interface-management.workspace-navigation-store.save", "Save",
+            "Save through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore.Save),
+            [typeof(global::System.Nullable<global::System.Guid>), typeof(global::DERP.UserInterfaceManagement.WorkspaceDocument), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore), "user-interface-management.workspace-navigation-store.save-workspace", "Save Workspace",
+            "Save Workspace through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore.SaveWorkspace),
+            [typeof(global::System.Nullable<global::System.Guid>), typeof(global::DERP.UserInterfaceManagement.WorkspaceDefinition), typeof(global::System.Int32), typeof(global::System.Boolean), typeof(global::System.Threading.CancellationToken)]),
+    ]);
+    public static IReadOnlyList<ModulePermissionDefinition> Permissions { get; } = Array.AsReadOnly<ModulePermissionDefinition>(
+    [
+        new("user-interface-management.permissions.manage-screen-layouts", "Resource authorization operation ManageScreenLayouts; evaluated by the owning service.", "ManageScreenLayouts"),
+        new("user-interface-management.permissions.manage-workspace-navigation", "Resource authorization operation ManageWorkspaceNavigation; evaluated by the owning service.", "ManageWorkspaceNavigation"),
+        new("user-interface-management.permissions.read-screen-layouts", "Resource authorization operation ReadScreenLayouts; evaluated by the owning service.", "ReadScreenLayouts"),
+        new("user-interface-management.permissions.read-workspace-navigation", "Resource authorization operation ReadWorkspaceNavigation; evaluated by the owning service.", "ReadWorkspaceNavigation"),
+    ]);
+}

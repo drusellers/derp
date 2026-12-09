@@ -39,6 +39,22 @@ public sealed class MasterParsingTests
         Assert.That(output.ToString(), Does.Contain("text").And.Contain("--limit").And.Contain("--offset").And.Contain("--inactive"));
     }
 
+    [TestCase("list")]
+    [TestCase("add")]
+    [TestCase("update")]
+    [TestCase("remove")]
+    public async Task Item_measurement_help_needs_no_connection(string verb)
+    {
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var code = await new CliApp(new StringReader(""), output, error).RunAsync(["item", "measurements", verb, "--help"]);
+        Assert.That(code, Is.Zero);
+        Assert.That(error.ToString(), Is.Empty);
+        Assert.That(output.ToString(), Does.Contain("number"));
+        if (verb is "update" or "remove") Assert.That(output.ToString(), Does.Contain("--version"));
+        if (verb is "add" or "update") Assert.That(output.ToString(), Does.Contain("--dimension-unit").And.Contain("--weight-unit"));
+    }
+
     [TestCase("customer", "search")]
     [TestCase("item", "deactivate", "WIDGET")]
     [TestCase("customer", "delete", "ACME")]
@@ -86,6 +102,32 @@ public sealed class MasterPostgresTests
 
     [TearDown]
     public async Task TearDown() => await services.DisposeAsync();
+
+    private sealed class MasterServiceAuthorizer : DERP.Abstractions.IOperationAuthorizer
+    {
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    }
+
+    [Test]
+    public async Task Shared_customer_service_preserves_omission_clears_explicit_null_and_fences_stale_or_invalid_updates()
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CustomersDbContext>();
+        var operations = new CustomerMasterOperations(db, new MasterServiceAuthorizer());
+        var row = await operations.Create(new(Guid.NewGuid(), "Shared customer", "APP-01", "Contact", "contact@example.com", "123"));
+        var originalVersion = row.Version;
+        await operations.Update(new(row.Id, originalVersion, ContactName: new(true, null)));
+        var updated = await operations.Get(row.Id);
+        Assert.That(updated!.ContactName, Is.Null);
+        Assert.That(updated.Email, Is.EqualTo("contact@example.com"));
+        Assert.That(updated.Phone, Is.EqualTo("123"));
+        Assert.That(updated.Version, Is.Not.EqualTo(originalVersion));
+        Assert.ThrowsAsync<DbUpdateConcurrencyException>(async () => await operations.Update(new(row.Id, originalVersion, Name: new(true, "Stale"))));
+        Assert.ThrowsAsync<ArgumentException>(async () => await operations.Update(new(row.Id, updated.Version,
+            Name: new(true, "Must not leak"), Email: new(true, new string('x', 321)))));
+        Assert.That(db.ChangeTracker.HasChanges(), Is.False);
+        Assert.That((await operations.Get(row.Id))!.Name, Is.EqualTo("Shared customer"));
+    }
 
     [TestCase("customer", "number")]
     [TestCase("vendor", "number")]
@@ -242,6 +284,84 @@ public sealed class MasterPostgresTests
         Assert.That(result.Code, Is.EqualTo(2));
         Assert.That(result.Output, Is.Empty);
         Assert.That(JsonDocument.Parse(result.Error).RootElement.GetProperty("code").GetInt32(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Item_packaged_measurements_round_trip_with_audit_and_versioned_updates_and_removal()
+    {
+        var item = await Ok("item", "create", "--number", "PACK", "--name", "Packaged item", "--stocking-unit", "EA");
+        Assert.That((await Ok("item", "measurements", "list", "pack", "--actor", "")).GetArrayLength(), Is.Zero);
+        var originalCulture = CultureInfo.CurrentCulture;
+        JsonElement profile;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            profile = await Ok(PackageArgs("add", "pack", "--quantity", "12.5"));
+        }
+        finally { CultureInfo.CurrentCulture = originalCulture; }
+        var id = profile.GetProperty("id").GetGuid().ToString();
+        var version = profile.GetProperty("version").GetGuid().ToString();
+        Assert.Multiple(() =>
+        {
+            Assert.That(profile.GetProperty("quantity").GetDecimal(), Is.EqualTo(12.5m));
+            Assert.That(profile.GetProperty("boundingVolume").GetDecimal(), Is.EqualTo(1920000m));
+            Assert.That(profile.GetProperty("dimensionUnit").GetString(), Is.EqualTo("Millimeter"));
+            Assert.That(profile.GetProperty("weightUnit").GetString(), Is.EqualTo("Gram"));
+            Assert.That(profile.GetProperty("createdBy").GetString(), Is.EqualTo("master-tester"));
+        });
+        var updated = await Ok(PackageArgs("update", "pack", id, "--version", version, "--height", "100.1234"));
+        Assert.That(updated.GetProperty("quantity").GetDecimal(), Is.EqualTo(12.5m));
+        Assert.That(updated.GetProperty("height").GetDecimal(), Is.EqualTo(100.1234m));
+        Assert.That(updated.GetProperty("modifiedBy").GetString(), Is.EqualTo("master-tester"));
+        Assert.That(updated.GetProperty("version").GetGuid().ToString(), Is.Not.EqualTo(version));
+        Assert.That((await Run(PackageArgs("update", "pack", id, "--version", version))).Code, Is.EqualTo(4));
+        Assert.That((await Run("item", "measurements", "remove", "pack", id, "--version", version)).Code, Is.EqualTo(4));
+        var unchangedItem = await Ok("item", "show", "pack");
+        Assert.That(unchangedItem.GetProperty("stockingUnit").GetString(), Is.EqualTo("EA"));
+        Assert.That(unchangedItem.GetProperty("version").GetGuid(), Is.EqualTo(item.GetProperty("version").GetGuid()));
+        Assert.That(unchangedItem.GetProperty("measurementProfiles").GetArrayLength(), Is.EqualTo(1));
+        await Ok("item", "measurements", "remove", "pack", id, "--version", updated.GetProperty("version").GetGuid().ToString());
+        Assert.That((await Ok("item", "measurements", "list", "pack")).GetArrayLength(), Is.Zero);
+        Assert.That((await Ok("item", "show", "pack")).GetProperty("id").GetGuid(), Is.EqualTo(item.GetProperty("id").GetGuid()));
+    }
+
+    [Test]
+    public async Task Item_measurements_reject_invalid_sets_scope_changes_duplicates_and_foreign_profiles()
+    {
+        await Ok("item", "create", "--number", "PACK", "--name", "Package");
+        await Ok("item", "create", "--number", "OTHER", "--name", "Other item");
+        foreach (var (option, value) in new[] { ("--quantity", "0"), ("--quantity", "1.00001"),
+            ("--height", "-1"), ("--width", "0"), ("--length", "1000000"), ("--weight", "1.00001"),
+            ("--dimension-unit", "99"), ("--weight-unit", "Stone"), ("--height", "12,3") })
+            Assert.That((await Run(PackageArgs("add", "pack", "--quantity", "12", option, value))).Code, Is.EqualTo(2), option + "=" + value);
+        Assert.That((await Ok("item", "measurements", "list", "pack")).GetArrayLength(), Is.Zero);
+        var profile = await Ok(PackageArgs("add", "pack", "--quantity", "12"));
+        Assert.That((await Run(PackageArgs("add", "pack", "--quantity", "12"))).Code, Is.EqualTo(2));
+        var id = profile.GetProperty("id").GetGuid().ToString();
+        var version = profile.GetProperty("version").GetGuid().ToString();
+        Assert.That((await Run(PackageArgs("update", "other", id, "--version", version))).Code, Is.EqualTo(3));
+        Assert.That((await Run("item", "measurements", "remove", "other", id, "--version", version)).Code, Is.EqualTo(3));
+        Assert.That((await Run(PackageArgs("update", "pack", id, "--version", version, "--weight-unit", "99"))).Code, Is.EqualTo(2));
+        Assert.That((await Run(PackageArgs("update", "pack", id, "--version", version, "--quantity", "24"))).Code, Is.EqualTo(1));
+        Assert.That((await Run(PackageArgs("update", "pack", id))).Code, Is.EqualTo(1));
+        var retained = (await Ok("item", "measurements", "list", "pack"))[0];
+        Assert.That(retained.GetProperty("version").GetGuid().ToString(), Is.EqualTo(version));
+        Assert.That(retained.GetProperty("height").GetDecimal(), Is.EqualTo(120m));
+    }
+
+    private static string[] PackageArgs(string verb, string number, params string[] extra)
+    {
+        // Overrides replace defaults so each option appears exactly once.
+        var values = new Dictionary<string, string> { ["--height"] = "120", ["--width"] = "80", ["--length"] = "200",
+            ["--dimension-unit"] = "millimeter", ["--weight"] = "450", ["--weight-unit"] = "gram" };
+        var args = new List<string> { "item", "measurements", verb, number };
+        for (var i = 0; i < extra.Length; i++)
+        {
+            if (extra[i].StartsWith("--")) values[extra[i]] = extra[++i];
+            else args.Add(extra[i]);
+        }
+        foreach (var pair in values) args.AddRange([pair.Key, pair.Value]);
+        return args.ToArray();
     }
 
     private async Task<JsonElement> Ok(params string[] args)

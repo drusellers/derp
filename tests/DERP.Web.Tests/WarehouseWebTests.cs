@@ -109,7 +109,7 @@ public sealed partial class WebWriteTests
         await using var db = new WarehouseDbContext(ModuleContexts.Options<WarehouseDbContext>("warehouse", connectionString));
         var binId = await db.Warehouses.Where(w => w.Id == warehouseId).Select(w => w.DefaultBinId).SingleAsync();
         await using var source = NpgsqlDataSource.Create(connectionString);
-        var stock = new StockOperations(source, new WarehouseActor(), TimeProvider.System, new WarehouseAccess());
+        var stock = new StockOperations(source, new WarehouseActor(), TimeProvider.System, new WarehouseAccess(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new WarehouseActor()));
         await stock.Receive(Guid.NewGuid(), itemId, binId, 10, new(2026, 1, 15), "Opening warehouse web stock");
         var html = await Get(path);
         Assert.That(html, Does.Contain("Allocate &amp; ship").And.Contain("DEFAULT").And.Contain("Unallocated stock"));

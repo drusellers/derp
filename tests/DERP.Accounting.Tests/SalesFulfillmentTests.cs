@@ -19,7 +19,7 @@ public sealed partial class SalesAccountingTests
         var warehouses = contexts.OfType<WarehouseDbContext>().Single();
         var warehouse = new WarehouseFacility("Shipping warehouse");
         warehouses.Add(warehouse); await warehouses.SaveChangesAsync();
-        await new StockOperations(source, new Actor(), new FixedTime(), new AllowOperations())
+        await new StockOperations(source, new Actor(), new FixedTime(), new AllowOperations(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()))
             .Receive(Guid.NewGuid(), item.Id, warehouse.DefaultBinId, quantity, Date, "Opening stock");
         await workflow.ScheduleOrderLine(Guid.NewGuid(), order.Id, line.Id, warehouse.Id, Date);
         return warehouse;
@@ -126,7 +126,7 @@ public sealed partial class SalesAccountingTests
         var attempts = await Task.WhenAll(Capture(async () => await workflow.AllocateAndShipOrder(Guid.NewGuid(), order.Id, Date, [new(line.Id, warehouse.DefaultBinId, 1.5m)])),
             Capture(async () => await workflow.AllocateAndShipOrder(Guid.NewGuid(), secondId, Date, [new(secondLine, warehouse.DefaultBinId, 1.5m)])));
         Assert.That(attempts.Count(e => e is null), Is.EqualTo(1));
-        Assert.That(await new StockOperations(source, new Actor(), new FixedTime(), new AllowOperations()).OnHand(item.Id, warehouse.DefaultBinId), Is.EqualTo(.5m));
+        Assert.That(await new StockOperations(source, new Actor(), new FixedTime(), new AllowOperations(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor())).OnHand(item.Id, warehouse.DefaultBinId), Is.EqualTo(.5m));
     }
 
     [Test]
@@ -135,7 +135,7 @@ public sealed partial class SalesAccountingTests
         var warehouse = await SeedShippingStock(2);
         var id = Guid.NewGuid();
         await workflow.AllocateAndShipOrder(id, order.Id, Date, [new(line.Id, warehouse.DefaultBinId, 1)]);
-        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new DenyIssue());
+        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new DenyIssue(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.AllocateAndShipOrder(id, order.Id, Date, [new(line.Id, warehouse.DefaultBinId, 1)]));
         Assert.That((await denied.ExplainAllocateAndShip(order.Id, Date, [new(line.Id, warehouse.DefaultBinId, 1)])).Evaluation.Outcome, Is.EqualTo("denied"));
         Assert.ThrowsAsync<PostgresException>(async () => await Sales.Database.ExecuteSqlRawAsync("UPDATE sales.shipments SET shipment_date = shipment_date"));

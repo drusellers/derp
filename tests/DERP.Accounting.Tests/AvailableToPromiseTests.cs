@@ -74,7 +74,7 @@ public sealed partial class PurchasingAccountingTests
     public async Task Atp_reports_inactive_stock_but_does_not_offer_it_or_incoming_receipts()
     {
         await workflow.SchedulePurchaseOrderLine(Guid.NewGuid(), order.Id, lineId, warehouse.Id, Date.AddDays(2));
-        await new StockOperations(source, new Actor("atp-test"), new FixedTime(), new Allow())
+        await new StockOperations(source, new Actor("atp-test"), new FixedTime(), new Allow(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("atp-test")))
             .Receive(Guid.NewGuid(), item.Id, warehouse.DefaultBinId, 5, Date, "Inventory");
         warehouse.Deactivate();
         await contexts.OfType<DERP.Warehouse.WarehouseDbContext>().Single().SaveChangesAsync();

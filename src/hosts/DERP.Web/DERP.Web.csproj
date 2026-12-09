@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../integrations/DERP.ApplicationComposition/DERP.ApplicationComposition.csproj" />
     <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
     <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
@@ -50,17 +51,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <GraphClientSource Include="ClientApp/src/**/*;ClientApp/build.mjs;ClientApp/tsconfig.json;ClientApp/package.json;ClientApp/package-lock.json" />
-    <Content Remove="wwwroot/dist/**" />
+    <EmbeddedResource Include="Reference/cli.json" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="$(IntermediateOutputPath)module-catalog.json" LogicalName="DERP.Web.ModuleCatalog.json" />
+    <GraphClientSource Include="ClientApp/src/**/*;ClientApp/build.mjs;ClientApp/tsconfig.json;ClientApp/package.json;ClientApp/package-lock.json" />
+    <Content Remove="wwwroot/dist/**" />
   </ItemGroup>
-  <!-- Always evaluate metadata so added/removed projects and imported references stay current. -->
-  <Target Name="GenerateModuleCatalog" BeforeTargets="PrepareResources">
-    <Exec Command="node &quot;$(MSBuildProjectDirectory)/../../../scripts/module-catalog.mjs&quot; &quot;$(MSBuildProjectDirectory)/../..&quot; &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)module-catalog.json&quot; &quot;$(Configuration)&quot;" />
-  </Target>
 
   <!-- Discover Mermaid's split chunks after the client build, including on a clean checkout. -->
   <Target Name="IncludeGraphClientAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildGraphClient">

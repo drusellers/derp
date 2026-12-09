@@ -4,6 +4,8 @@ using DERP.GL;
 using DERP.Email;
 using DERP.Llm;
 using DERP.Tax;
+using Microsoft.Extensions.Configuration;
+using DERP.EventManagement;
 
 namespace DERP.FunctionalDesign;
 
@@ -36,6 +38,7 @@ public static class DesignBindings
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
     public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
     {
+        "event-management" => EventWorkerConfiguration.Keys,
         "purchasing-posting" => [.. DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => r.Key), "Sales:Accounts:Cash"],
         "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),
         "ship-via" => [DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey, DERP.OrderToCash.FreightCatalog.Key],
@@ -51,9 +54,11 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "event-worker-enabled" or "event-worker-hosting" or "event-worker-actor" or "event-worker-consumers" or "event-worker-bounds" or "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
+        "event-worker-enabled" => kind == "boolean", "event-worker-hosting" or "event-worker-consumers" => kind == "single",
+        "event-worker-actor" => kind == "text", "event-worker-bounds" => kind == "json",
         "warehouse-facility" or "warehouse-default-bin" or "warehouse-staging-bin" => kind == "reference",
         "warehouse-allocation-policy" or "warehouse-receiving-policy" or "warehouse-picking-policy" or "warehouse-packing-policy" => kind == "single",
         "accounting-calendar" => kind == "single", "accounting-year" => kind == "text",
@@ -127,6 +132,21 @@ public static class DesignBindings
             }
             switch (q.Binding)
             {
+                case "event-worker-enabled":
+                case "event-worker-hosting":
+                case "event-worker-actor":
+                case "event-worker-consumers":
+                case "event-worker-bounds":
+                    try
+                    {
+                        var configuration = new ConfigurationBuilder().AddInMemoryCollection(EventWorkerConfiguration.Keys.Select(key => new KeyValuePair<string, string?>(key, Effective(key)?.Value)).Where(pair => pair.Value is not null)).Build();
+                        using var lifetime = configuration as IDisposable;
+                        var check = EventWorkerConfiguration.Check(q.Binding, answer.Value, EventWorkerConfiguration.Read(configuration));
+                        items.Add(new(q.Id, check.Matches ? "completed" : "blocked", check.Explanation, check.Target, "/events"));
+                    }
+                    catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or JsonException or OverflowException)
+                    { items.Add(new(q.Id, "blocked", "Use the exact owner-validated deployment settings and one complete bounded policy object. No configuration or privilege change is inferred.", "Events:Worker", "/events")); }
+                    break;
                 case "warehouse-facility":
                     var facility = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == answer.Value.GetString());
                     var ownedDefault = facility is null ? null : facts.References.SingleOrDefault(r => r.Kind == "warehouse-bin" && r.Id == facility.DefaultBinId && r.WarehouseId == facility.Id);
@@ -311,7 +331,7 @@ public static class DesignBindings
                     break;
             }
         }
-        if (definition.Header.Id is not ("erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation"))
+        if (definition.Header.Id is not ("event-management" or "erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation"))
         {
             // Validate the complete post-apply mapping, including inactive-question mappings that are preserved.
             var resolved = roles.Values.Select(role => new { role.Key, role.Type,

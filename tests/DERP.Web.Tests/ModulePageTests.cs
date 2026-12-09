@@ -7,10 +7,10 @@ namespace DERP.Web.Tests;
 public sealed class ModulePageTests
 {
     [Test]
-    public void Embedded_catalog_contains_descriptions_and_direct_project_dependencies_including_unhosted_modules()
+    public void Csharp_catalog_contains_owner_descriptions_and_declared_dependencies_including_supporting_modules()
     {
         var modules = ModuleCatalog.Current;
-        Assert.That(modules, Has.Count.EqualTo(32));
+        Assert.That(modules, Has.Count.EqualTo(36));
         Assert.That(modules.Select(module => module.Name), Is.Unique);
         Assert.That(modules.Select(module => module.Key), Is.Unique);
         Assert.That(modules.All(module => !string.IsNullOrWhiteSpace(module.Key)), Is.True);
@@ -97,6 +97,72 @@ public sealed class ModulePageTests
         Assert.That(catalog.Find("sales-process")!.Module, Is.EqualTo("DERP.SalesOperations"));
         Assert.That(catalog.Find("screens")!.Module, Is.EqualTo("DERP.UserInterfaceManagement"));
         Assert.That(catalog.Find("overview")!.Module, Is.EqualTo("DERP.Web"));
+    }
+
+    [Test]
+    public async Task Every_module_and_subsystem_has_linked_details_without_javascript()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var directory = await client.GetStringAsync("/documentation/modules?includeHosts=true");
+        foreach (var module in ModuleCatalog.Current)
+        {
+            var url = $"/documentation/modules/{module.Key}";
+            Assert.That(directory, Does.Contain($"href=\"{url}?includeHosts=true\""));
+            var detail = await client.GetStringAsync(url);
+            Assert.That(detail, Does.Contain(module.Name).And.Contain("Module sections")
+                .And.Contain("CLI commands").And.Contain("Used by")
+                .And.Not.Contain("Contributed screens").And.Not.Contain("Contributed widgets"));
+        }
+        foreach (var subsystem in ModuleCatalog.DirectoryGroups(ModuleCatalog.Select(false)).Where(group => group.IsSubsystem))
+        {
+            var url = $"/documentation/subsystems/{subsystem.Key}";
+            Assert.That(directory, Does.Contain($"href=\"{url}?includeHosts=true\""));
+            var detail = await client.GetStringAsync(url + "?includeHosts=true");
+            Assert.That(detail, Does.Contain($"<h1>{subsystem.Name}</h1>"));
+            foreach (var module in subsystem.Modules)
+                Assert.That(detail, Does.Contain($"href=\"/documentation/modules/{module.Key}?includeHosts=true\""));
+        }
+        var events = await client.GetStringAsync("/documentation/modules/event-management/operations");
+        Assert.That(events, Does.Contain("<h1>Event Management</h1>").And.Contain("Public operations"));
+        var stock = await client.GetStringAsync("/documentation/modules/stock?includeHosts=true");
+        Assert.That(stock, Does.Contain("href=\"/documentation/subsystems/wms?includeHosts=true\"")
+            .And.Contain("href=\"/documentation/modules/inventory?includeHosts=true\""));
+        foreach (var url in new[] { "/documentation/modules/unknown", "/documentation/subsystems/unknown", "/documentation/subsystems/platform" })
+        {
+            using var response = await client.GetAsync(url);
+            Assert.That(response.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
+    public async Task Module_sections_show_only_the_selected_inventory_and_cli_commands_use_owner_roots()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var overview = await client.GetStringAsync("/documentation/modules/general-ledger?includeHosts=true");
+        Assert.That(overview, Does.Contain("Used by").And.Contain("Declared dependencies")
+            .And.Contain("/documentation/modules/general-ledger/cli?includeHosts=true")
+            .And.Not.Contain("mise run cli --"));
+        var screens = await client.GetStringAsync("/documentation/modules/general-ledger/screens");
+        Assert.That(screens, Does.Contain("Contributed screens").And.Contain("Chart of accounts")
+            .And.Not.Contain("Used by").And.Not.Contain("Contributed widgets"));
+        var widgets = await client.GetStringAsync("/documentation/modules/customers/widgets");
+        Assert.That(widgets, Does.Contain("Contributed widgets").And.Contain("sales.customer-details")
+            .And.Not.Contain("Contributed screens"));
+        var cli = await client.GetStringAsync("/documentation/modules/general-ledger/cli");
+        Assert.That(cli, Does.Contain("account list").And.Contain("journal list")
+            .And.Contain("mise run cli -- gl account list --help").And.Not.Contain("customer list")
+            .And.Not.Contain("Used by"));
+        foreach (var section in new[] { "events", "resources", "permissions" })
+        {
+            var html = await client.GetStringAsync($"/documentation/modules/general-ledger/{section}");
+            Assert.That(html, Does.Not.Contain("Used by").And.Not.Contain("Contributed screens"));
+        }
+        var empty = await client.GetStringAsync("/documentation/modules/data/cli");
+        Assert.That(empty, Does.Contain("No registered CLI commands for this module."));
+        using var invalid = await client.GetAsync("/documentation/modules/general-ledger/unknown");
+        Assert.That(invalid.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
     }
 
     [Test]

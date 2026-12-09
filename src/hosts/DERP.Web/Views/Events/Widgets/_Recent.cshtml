@@ -1,0 +1,9 @@
+@model DERP.EventManagement.EventPage<DERP.EventManagement.EventSummary>
+<entity-section title="Event history" kind="RelatedCollection">
+<p>@Model.Items.Count shown · @Model.Total authorized matches · offset @Model.Offset</p>
+@if (Model.Items.Count == 0) { <p>No authorized events in this window. This does not certify that no business activity occurred.</p> }
+else { <div class="table-scroll"><table><thead><tr><th>Event</th><th>Subject</th><th>Occurred (UTC)</th><th>Published (UTC)</th><th>Trace</th></tr></thead><tbody>
+@foreach (var row in Model.Items) { <tr><td><a asp-page="/Events/Detail" asp-route-Id="@row.Id">@row.Type</a></td><td>@row.Subject</td><td>@row.OccurredAt.ToString("u")</td><td>@row.PublishedAt.ToString("u")</td><td><a asp-page="/Events/Trace" asp-route-Id="@row.Id">Causal trace</a></td></tr> }
+</tbody></table></div> }
+@if (Model.Offset + Model.Items.Count < Model.Total) { <p>More results are available. Increase the offset in Filters; window/entity filters remain explicit.</p> }
+</entity-section>

@@ -54,5 +54,6 @@ public sealed record ResourceProjectionDefinition(
     IReadOnlyList<string> DerivedFrom,
     string Caveats)
 {
+    public string? Owner { get; init; }
     public IReadOnlyList<ResourceSurface> Surfaces { get; init; } = [];
 }

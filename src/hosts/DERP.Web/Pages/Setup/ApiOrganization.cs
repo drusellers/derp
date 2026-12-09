@@ -16,29 +16,8 @@ public static class ApiOrganization
 
     // Projections have source resources, not a primary persisted resource. Declare their inquiry owner
     // explicitly rather than treating the first source, URL prefix or adapter tag as ownership.
-    public static IReadOnlyDictionary<string, string> ProjectionOwners { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["wms.work"] = "DERP.WarehouseManagement",
-        ["planning.shortages"] = "DERP.Planning",
-        ["planning.inventory"] = "DERP.Planning",
-        ["planning.atp"] = "DERP.Planning",
-        ["planning.proposal-preview"] = "DERP.Planning",
-        ["stock.on-hand"] = "DERP.Stock",
-        ["payables.statement"] = "DERP.Payables",
-        ["payables.bill-options"] = "DERP.Payables",
-        ["payables.posting-preview"] = "DERP.Payables",
-        ["receivables.statement"] = "DERP.Receivables",
-        ["gl.balance"] = "DERP.GL",
-        ["edi.purchase-preview"] = "DERP.EdiIntegration",
-        ["sales.order-preview"] = "DERP.Sales",
-        ["purchasing.order-preview"] = "DERP.Purchasing",
-        ["warehouse.allocation-preview"] = "DERP.Warehouse",
-        ["sales.shipment-preview"] = "DERP.Sales",
-        ["purchasing.receipt-preview"] = "DERP.Purchasing",
-        ["purchasing.schedule-preview"] = "DERP.Purchasing",
-        ["functional-design.plan"] = "DERP.FunctionalDesign",
-        ["onboarding.preview"] = "DERP.Onboarding"
-    }.AsReadOnly();
+    public static IReadOnlyDictionary<string, string> ProjectionOwners { get; } = ResourceCatalogDefinitions.Projections
+        .ToDictionary(projection => projection.Id, projection => projection.Owner!, StringComparer.Ordinal).AsReadOnly();
 
     public static Placement Place(ApiDescription api, ApiBusinessResourceCatalog catalog)
     {

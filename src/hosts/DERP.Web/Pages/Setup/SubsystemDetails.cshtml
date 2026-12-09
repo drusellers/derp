@@ -1,0 +1,20 @@
+@page "/documentation/subsystems/{key}"
+@model DERP.Web.Pages.Setup.SubsystemDetailsModel
+@{ ViewData["Title"] = Model.Subsystem.Name; }
+<nav aria-label="Documentation breadcrumbs">
+    <a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Modules</a>
+</nav>
+<h1>@Model.Subsystem.Name</h1>
+<p><code>@Model.Subsystem.Key.ToUpperInvariant()</code> · @Model.Subsystem.Modules.Count modules</p>
+<p>A subsystem groups related business capabilities. Membership describes ownership; it does not grant permissions or change configuration.</p>
+<section aria-labelledby="subsystem-modules-heading">
+    <h2 id="subsystem-modules-heading">Modules</h2>
+    @foreach (var module in Model.Subsystem.Modules)
+    {
+        <article class="module-entry">
+            <h3><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@(Model.Definition(module.Name)?.Name ?? module.Name)</a></h3>
+            <p><code>@module.Name</code></p>
+            <p>@module.Description</p>
+        </article>
+    }
+</section>

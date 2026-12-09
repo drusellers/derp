@@ -69,7 +69,7 @@ public sealed partial class PurchasingAccountingTests
     [Test]
     public async Task Inventory_snapshot_stays_consistent_during_concurrent_receipt()
     {
-        var stock = new StockOperations(source,new Actor("inventory-test"),new FixedTime(),new Allow());
+        var stock = new StockOperations(source,new Actor("inventory-test"),new FixedTime(),new Allow(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("inventory-test")));
         await stock.Receive(Guid.NewGuid(),item.Id,warehouse.DefaultBinId,5,Date,"Before snapshot");
         var gate = new InventoryGate();
         var read = Inventory(gate).Read(new(null,null,Date));
@@ -113,7 +113,7 @@ public sealed partial class PurchasingAccountingTests
         var east=new WarehouseFacility("EAST","East"); places.Add(east); await places.SaveChangesAsync();
         var masters=contexts.OfType<DERP.Inventory.InventoryDbContext>().Single();
         var other=new DERP.Inventory.Item("OTHER","Other item",stockingUnit:"LB"); masters.Add(other); await masters.SaveChangesAsync();
-        var stock=new StockOperations(source,new Actor("inventory-test"),new FixedTime(),new Allow());
+        var stock=new StockOperations(source,new Actor("inventory-test"),new FixedTime(),new Allow(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("inventory-test")));
         await stock.Receive(Guid.NewGuid(),item.Id,warehouse.DefaultBinId,6,Date,"Opening");
         await stock.Receive(Guid.NewGuid(),item.Id,east.DefaultBinId,10,Date,"Other warehouse");
         await stock.Issue(Guid.NewGuid(),item.Id,warehouse.DefaultBinId,1,Date,"Usage");

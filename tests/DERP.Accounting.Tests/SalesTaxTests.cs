@@ -25,7 +25,7 @@ public sealed partial class SalesAccountingTests
         Gl.AddRange(payable, freight); await Gl.SaveChangesAsync();
         var mappings = accounts with { TaxPayable = payable.Id, ShippingRevenue = freight.Id };
         var taxes = provider ?? new StubTaxProvider([new("State", "sales", .05m), new("County", "sales", .0125m)]);
-        var wf = new SalesAccounting(source, mappings, new FixedTime(), new Actor(), new AllowOperations(), taxes);
+        var wf = new SalesAccounting(source, mappings, new FixedTime(), new Actor(), new AllowOperations(), taxes, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var id = Guid.NewGuid();
         await wf.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
         await wf.AddOrderLine(Guid.NewGuid(), id, item.Id, quantity, price);
@@ -164,7 +164,7 @@ public sealed partial class SalesAccountingTests
         Assert.That(provider.Calls, Is.EqualTo(1));
         Assert.That((await s.Workflow.TaxHistory(s.OrderId)).Calculations, Is.Empty);
         var failing = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new AllowOperations(),
-            new CallbackTax(_ => throw new InvalidOperationException("provider unavailable")));
+            new CallbackTax(_ => throw new InvalidOperationException("provider unavailable")), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<TaxProviderException>(async () => await failing.CalculateOrderTax(Guid.NewGuid(), s.OrderId));
         Assert.That((await failing.TaxHistory(s.OrderId)).Order.CurrentTaxCalculationId, Is.Null);
     }
@@ -215,7 +215,7 @@ public sealed partial class SalesAccountingTests
     {
         var provider = new CallbackTax(r => StubTaxProvider.FromJson(null).Calculate(r));
         var s = await TaxDraft(provider);
-        var denied = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new DenyTax(), provider);
+        var denied = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new DenyTax(), provider, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var command = Guid.NewGuid();
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.CalculateOrderTax(command, s.OrderId));
         Assert.That(provider.Calls, Is.Zero);
@@ -242,7 +242,7 @@ public sealed partial class SalesAccountingTests
         var s = await TaxDraft(provider, quantity: 2, price: .005m);
         Assert.ThrowsAsync<TaxProviderException>(async () => await s.Workflow.CalculateOrderTax(Guid.NewGuid(), s.OrderId));
         Assert.That((await s.Workflow.TaxHistory(s.OrderId)).Calculations, Is.Empty);
-        var valid = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new AllowOperations(), StubTaxProvider.FromJson(null));
+        var valid = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new AllowOperations(), StubTaxProvider.FromJson(null), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         await valid.CalculateOrderTax(Guid.NewGuid(), s.OrderId); await valid.SubmitAndApproveOrder(Guid.NewGuid(), s.OrderId);
         var preview = await valid.ExplainPreparation(s.OrderId, new Dictionary<Guid, decimal> { [s.LineId] = 1 });
         Assert.That(preview.DefinitionVersion, Is.EqualTo(2));
@@ -280,7 +280,7 @@ public sealed partial class SalesAccountingTests
         var detail = await s.Workflow.TaxHistory(s.OrderId);
         Assert.That(detail.Order.TaxAmount, Is.EqualTo(10m));
         Assert.That(detail.Taxes.Single(t => t.SalesOrderLineId is null).TaxableAmount, Is.Zero);
-        var zero = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new AllowOperations(), StubTaxProvider.FromJson(null));
+        var zero = new SalesAccounting(source, s.Accounts, new FixedTime(), new Actor(), new AllowOperations(), StubTaxProvider.FromJson(null), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         await zero.CalculateOrderTax(Guid.NewGuid(), s.OrderId);
         Assert.That((await zero.TaxHistory(s.OrderId)).Order.TaxAmount, Is.Zero);
         Assert.That((await zero.TaxHistory(s.OrderId)).Calculations.Count, Is.EqualTo(2));

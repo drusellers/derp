@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Finance.Journals;
 
-public sealed class NewModel(GlDbContext db, TimeProvider clock) : WritePageModel
+public sealed class NewModel(JournalMaintenance maintenance, TimeProvider clock) : WritePageModel
 {
     [BindProperty] public JournalInput Input { get; set; } = new();
     public sealed class JournalInput
@@ -20,16 +20,7 @@ public sealed class NewModel(GlDbContext db, TimeProvider clock) : WritePageMode
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {
-            if (Input.Id == Guid.Empty) throw new ArgumentException("A journal ID is required. Reload the form.");
-            var existing = await db.JournalEntries.AsNoTracking().SingleOrDefaultAsync(j => j.Id == Input.Id, ct);
-            if (existing is not null)
-            {
-                if (existing.Description != Input.Description || existing.AccountingDate != Input.Date || existing.SourceModule is not null)
-                    throw new ArgumentException("This journal ID belongs to another request.");
-                return;
-            }
-            db.Add(new JournalEntry(Input.Date!.Value, Input.Description) { Id = Input.Id });
-            await db.SaveChangesAsync(ct);
+            await maintenance.Create(new(Input.Id, Input.Date!.Value, Input.Description), ct);
         });
         return saved ? RedirectToPage("./Details", new { id = Input.Id }) : Page();
     }

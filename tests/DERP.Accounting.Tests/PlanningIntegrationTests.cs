@@ -23,7 +23,7 @@ public sealed partial class PurchasingAccountingTests
         var customers = contexts.OfType<CustomersDbContext>().Single();
         var customer = new Customer("Planning customer"); customers.Add(customer); await customers.SaveChangesAsync();
         // Shipping/planning never reads these accounting accounts; accounting remains independently configured.
-        var sales = new SalesAccounting(source, new AccountingAccounts(Guid.NewGuid(), Guid.NewGuid(), accounts.Cash), new FixedTime(), new Actor("purchase-test"), new Allow());
+        var sales = new SalesAccounting(source, new AccountingAccounts(Guid.NewGuid(), Guid.NewGuid(), accounts.Cash), new FixedTime(), new Actor("purchase-test"), new Allow(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("purchase-test")));
         await sales.SetCustomerFinancialSettings(customer.Id, "NET30", 1000000,
             (await sales.GetCustomerFinancialSettings(customer.Id))!.Version);
         var id = Guid.NewGuid();

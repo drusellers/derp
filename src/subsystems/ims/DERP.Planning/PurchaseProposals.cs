@@ -14,7 +14,10 @@ public sealed record ProposalResult(Guid CommandId, DecisionEvaluation Evaluatio
 public sealed record ProposalException(string Code, Guid SourceId, decimal Quantity, string Explanation);
 public sealed record ProposalPlan(ShortagePreview Snapshot, ShortageCalculation Calculation, IReadOnlyList<ProposalException> Exceptions);
 public sealed record ProposalDetail(PurchaseProposal Proposal, IReadOnlyList<ProposalAllocation> Allocations,
-    IReadOnlyList<ProposalOperation> History);
+    IReadOnlyList<ProposalOperation> History)
+{
+    public ProposalStockChangeSummary StockChanges { get; init; } = ProposalStockChangeSummary.Empty;
+}
 
 /// <summary>A retained recommendation, not stock reservation or a commercial commitment.</summary>
 public sealed class PurchaseProposal : Entity<Guid>
@@ -89,4 +92,7 @@ internal sealed class ProposalScope : Entity<Guid>
     internal ProposalScope(Guid item, Guid warehouse) { Id = Guid.NewGuid(); ItemId = item; WarehouseId = warehouse; }
     public Guid ItemId { get; private set; }
     public Guid WarehouseId { get; private set; }
+    public Guid? LastRefreshId { get; private set; }
+    public string? LastObservedSnapshot { get; private set; }
+    internal void Observe(Guid refreshId, string snapshot) { LastRefreshId = refreshId; LastObservedSnapshot = snapshot; }
 }

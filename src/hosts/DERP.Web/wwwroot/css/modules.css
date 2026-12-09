@@ -6,7 +6,7 @@
 #modules-diagram svg text * { fill: var(--text-on-surface-1) !important; }
 #modules-diagram .flowchart-link { stroke: var(--text-secondary) !important; }
 #modules-diagram marker path { fill: var(--text-secondary) !important; stroke: var(--text-secondary) !important; }
-.modules-tabs { display: flex; gap: var(--space-1); border-block-end: 1px solid var(--border-default); margin-block: var(--space-4); }
+.modules-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-block-end: 1px solid var(--border-default); margin-block: var(--space-4); }
 .modules-tabs a { display: block; padding: var(--space-3) var(--space-4); border-block-end: 3px solid transparent; text-decoration: none; font-weight: 650; color: var(--text-secondary); }
 .modules-tabs a:hover { background: var(--surface-2); color: var(--text-on-surface-2); }
 .modules-tabs a[aria-current="page"] { border-block-end-color: var(--action-link-fg); color: var(--text-on-surface-0); }

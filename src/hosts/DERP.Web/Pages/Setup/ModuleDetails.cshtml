@@ -1,0 +1,114 @@
+@page "/documentation/modules/{key}/{section?}"
+@model DERP.Web.Pages.Setup.ModuleDetailsModel
+@{ ViewData["Title"] = Model.Module.Name; }
+<nav aria-label="Documentation breadcrumbs">
+    <a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Modules</a>
+    @if (Model.Module.Subsystem is { } subsystem)
+    {
+        <span> / </span><a asp-page="/Setup/SubsystemDetails" asp-route-key="@subsystem.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@subsystem.Name</a>
+    }
+</nav>
+<h1>@(Model.Definition(Model.Module.Name)?.Name ?? Model.Module.Name)</h1>
+<p><code>@Model.Module.Name</code> · Category: @Model.Module.Category</p>
+<link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
+<nav class="modules-tabs" aria-label="Module sections">
+@foreach (var tab in ModuleDetailsModel.Sections)
+{
+    <a asp-page="/Setup/ModuleDetails" asp-route-key="@Model.Module.Key" asp-route-section="@(tab.Key == "overview" ? null : tab.Key)" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-current="@(tab.Key == Model.Section ? "page" : null)">@tab.Label</a>
+}
+</nav>
+<partial name="_ModuleDetails" model="new ModuleDetailsView(Model.Module, Model, Model.Section)" />
+@if (Model.Section == "overview")
+{
+<section aria-labelledby="dependents-heading">
+    <h2 id="dependents-heading">Used by</h2>
+    <p>Modules with a declared semantic dependency on this module, not measured build edges.</p>
+    @if (Model.Dependents.Count == 0)
+    {
+        <p>No declared dependents in the selected view.</p>
+    }
+    else
+    {
+        <ul>
+        @foreach (var module in Model.Dependents)
+        {
+            <li><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@module.Name</a></li>
+        }
+        </ul>
+    }
+</section>
+}
+@if (Model.Section == "cli")
+{
+    <h2>CLI commands</h2>
+    <p>Run from the repository root with <code>mise run cli --</code>. Add <code>--help</code> for defaults and allowed values. <a asp-page="/Setup/Cli">Full CLI reference and global options</a>.</p>
+    @if (Model.Commands.Count == 0)
+    {
+        <p>No registered CLI commands for this module.</p>
+    }
+    @foreach (var command in Model.Commands)
+    {
+        <details>
+            <summary><code>@command.Path</code> · @command.Description</summary>
+            <p>Help: <code>mise run cli -- @command.Path --help</code></p>
+            @if (command.Parameters.Length == 0) { <p>No command-specific arguments or options.</p> }
+            else
+            {
+                <div class="table-scroll"><table>
+                    <caption>Arguments and options for @command.Path</caption>
+                    <thead><tr><th>Name</th><th>Kind</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+                    <tbody>
+                    @foreach (var parameter in command.Parameters)
+                    {
+                        <tr><td><code>@parameter.Name</code></td><td>@parameter.Kind</td><td>@parameter.Type</td><td>@(parameter.Required ? "Yes" : "No")</td><td>@parameter.Description</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+        </details>
+    }
+}
+@if (Model.Section == "settings")
+{
+    <partial name="_ModuleSettings" model="@(Model.Definition(Model.Module.Name)?.Settings ?? [])" />
+}
+@if (Model.Definition(Model.Module.Name) is { } definition)
+{
+    @if (Model.Section == "events")
+    {
+        <h2>Events</h2>
+        @if (definition.Events.Count == 0) { <p>No declared events.</p> }
+        <ul>
+        @foreach (var entry in definition.Events)
+        {
+            <li><code>@entry.EventType</code> · @(entry.Publishes ? "Publishes" : "Consumes")
+                @if (entry.SubscriptionKey is { } subscription) { <span> · Subscription: <code>@subscription</code></span> }
+                <p>@entry.Description</p>
+            </li>
+        }
+        </ul>
+    }
+    @if (Model.Section == "resources")
+    {
+        <h2>Resources</h2>
+        <p>Owned business resources. Capability declarations never grant execution permissions.</p>
+        @if (definition.Resources.Count == 0) { <p>No declared business resources.</p> }
+        <ul>
+        @foreach (var resource in definition.Resources)
+        {
+            <li><code>@resource.Id</code> · @resource.Name</li>
+        }
+        </ul>
+    }
+    @if (Model.Section == "permissions")
+    {
+        <h2>Permissions</h2>
+        @if (definition.Permissions.Count == 0) { <p>No declared permissions. This does not grant execution access.</p> }
+        <ul>
+        @foreach (var permission in definition.Permissions)
+        {
+            <li><code>@permission.Id</code> · @permission.Description</li>
+        }
+        </ul>
+    }
+}

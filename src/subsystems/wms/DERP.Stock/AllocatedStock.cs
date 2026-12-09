@@ -58,6 +58,7 @@ public sealed partial class StockOperations
         }
         // Reduced reservations and the issue commit together. Failure rolls both back.
         await warehouses.SaveAllocations(ct);
-        return await PostInTransaction(request, inventory, warehouses, stock, ct);
+        return await PostInTransaction(request, inventory, warehouses, stock, ct, new(commandId,
+            [new("oms.sales.order", orderId), new("oms.sales.shipment", commandId)]));
     }
 }

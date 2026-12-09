@@ -35,7 +35,7 @@ public sealed partial class WebWriteTests
         var salesLink = Regex.Match(incomplete, $"<a[^>]*href=\"{Regex.Escape(sale)}\"[^>]*>.*?</a>", RegexOptions.Singleline).Value;
         Assert.That(salesLink, Does.Contain("Sales order "));
         Assert.That(salesLink, Does.Not.Contain(Id(sale).ToString() + " <"));
-        Assert.That(WebUtility.HtmlDecode(incomplete), Does.Contain($"href=\"{vendorPath}\"").And.Contain("PROP-V · Proposal vendor"));
+        Assert.That(WebUtility.HtmlDecode(incomplete), Does.Contain($"href=\"/master-data/vendors/{vendorId}\"").And.Contain("PROP-V · Proposal vendor"));
         Assert.That(incomplete, Does.Not.Contain("Complete: False").And.Not.Contain("Eligible vendors (UUID"));
         await OrderAction(sale, "Schedule", new() { ["Input.WarehouseCode"] = "PROP-L" });
         var html = await Get(workspace);

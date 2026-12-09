@@ -4,7 +4,7 @@
 <partial name="_ModuleCatalogHeader" model="new ModuleCatalog.ViewOptions(Model.IncludeHosts, true)" />
 <section id="modules-graph" aria-labelledby="modules-graph-heading">
     <h2 id="modules-graph-heading">Dependency graph</h2>
-    <p id="modules-status" role="status">The diagram requires JavaScript. The Modules directory lists descriptions and direct dependencies.</p>
+    <p id="modules-status" role="status">The diagram requires JavaScript. The Modules directory lists descriptions and declared semantic dependencies, not measured build edges.</p>
     <p><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Browse the module directory</a></p>
     <div id="modules-controls" hidden>
         <button type="button" data-modules-zoom="out" aria-label="Zoom out">−</button>

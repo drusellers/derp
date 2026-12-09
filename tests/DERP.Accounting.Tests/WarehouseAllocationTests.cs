@@ -26,7 +26,7 @@ public sealed partial class SalesAccountingTests
         var db = contexts.OfType<WarehouseDbContext>().Single();
         var facility = new WarehouseFacility("ALLOC", "Allocation warehouse");
         db.Add(facility); await db.SaveChangesAsync();
-        var stock = new StockOperations(source, new Actor(), new FixedTime(), new AllowOperations());
+        var stock = new StockOperations(source, new Actor(), new FixedTime(), new AllowOperations(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         await stock.Receive(Guid.NewGuid(), item.Id, facility.DefaultBinId, 10, Date, "Opening bin stock");
         await workflow.ScheduleOrderLine(Guid.NewGuid(), demand.OrderId, demand.LineId, facility.Id, Date);
         return (demand.OrderId, demand.LineId, facility, stock);
@@ -216,7 +216,7 @@ public sealed partial class SalesAccountingTests
         Assert.That(consumed.GrantId, Is.Not.EqualTo(earlier.Id));
         Assert.That(consumed.StockMovementId, Is.EqualTo(shipment.Lines.Single().StockMovementId));
         Assert.That((await db.AllocationCommands.SingleAsync(c => c.Id == id)).GraphId, Is.EqualTo(preview.GraphId));
-        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new AllocationDeny("ConsumeAllocation"));
+        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new AllocationDeny("ConsumeAllocation"), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.AllocateAndShipOrder(id, s.OrderId, Date, [new(s.LineId, binId, 2)]));
     }
 
@@ -267,7 +267,7 @@ public sealed partial class SalesAccountingTests
         var s = await AllocationScenario();
         var id = Guid.NewGuid();
         await workflow.AllocateOrderStock(id, s.OrderId, [new(s.LineId, s.Warehouse.DefaultBinId, 6)]);
-        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new AllocationDeny("AllocateStock"));
+        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new AllocationDeny("AllocateStock"), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.AllocateOrderStock(id, s.OrderId, [new(s.LineId, s.Warehouse.DefaultBinId, 6)]));
         Assert.That((await denied.ExplainAllocation(s.OrderId, [new(s.LineId, s.Warehouse.DefaultBinId, 1)])).Evaluation.Outcome, Is.EqualTo("denied"));
         var db = contexts.OfType<WarehouseDbContext>().Single();

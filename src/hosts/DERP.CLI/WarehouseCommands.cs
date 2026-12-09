@@ -18,17 +18,8 @@ public sealed partial class CliApp
         var offset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };
         var inactive = new Option<bool>("--inactive") { Description = "Include inactive records." };
         var list = new Command("list", "List by code, with stable pagination.") { limit, offset, inactive };
-        BindCommand(list, false, async (db, p, ct) =>
-        {
-            var pageSize = p.GetValue(limit);
-            var skip = p.GetValue(offset);
-            if (pageSize is < 1 or > 1000 || skip < 0)
-                throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
-            var query = db.Warehouses.AsNoTracking().AsQueryable();
-            if (!p.GetValue(inactive)) query = query.Where(e => e.IsActive);
-            return new(await query.OrderBy(e => e.Code).ThenBy(e => e.Id).Skip(skip).Take(pageSize)
-                .Select(e => new { e.Id, e.Code, e.Name, e.IsActive }).ToListAsync(ct));
-        });
+        BindCommand(list, false, async (db, p, ct) => new(await WarehouseMasters(db).List(
+            new(p.GetValue(inactive), p.GetValue(limit), p.GetValue(offset)), ct)));
         group.Subcommands.Add(list);
 
         var lookup = new Argument<string>("code") { Description = "Public code, normalized to uppercase; not UUID." };
@@ -44,15 +35,8 @@ public sealed partial class CliApp
             global::System.Text.Json.JsonSerializer.Deserialize<WarehouseAddressData>(json,
                 new global::System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true, UnmappedMemberHandling = global::System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow });
         var create = new Command("create", "Create a warehouse; never creates transactions.") { number, name, addressJson };
-        BindCommand(create, true, async (db, p, ct) =>
-        {
-            var entity = new WarehouseFacility(p.GetValue(name)!);
-            if (p.GetValue(number) is { } explicitKey) entity.ChangeCode(explicitKey);
-            if (p.GetValue(addressJson) is { } postal) entity.SetAddress(Address(postal));
-            db.Warehouses.Add(entity);
-            await db.SaveChangesAsync(ct);
-            return new(entity);
-        });
+        BindCommand(create, true, async (db, p, ct) => new(await WarehouseMasters(db).Create(new(Guid.NewGuid(),
+            p.GetValue(name)!, p.GetValue(number), p.GetValue(addressJson) is { } postal ? Address(postal) : null), ct)));
         group.Subcommands.Add(create);
 
         var currentKey = new Argument<string>("code");
@@ -62,14 +46,9 @@ public sealed partial class CliApp
         var update = new Command("update", "Update supplied fields only; empty optional text clears it.") { currentKey, newKey, newName, addressJson };
         BindCommand(update, true, async (db, p, ct) =>
         {
-            if (p.GetValue(newKey) is null && p.GetValue(newName) is null && p.GetValue(addressJson) is null)
-                throw new ArgumentException("Supply at least one field to update.");
             var entity = await WarehouseAsync(db, p.GetValue(currentKey)!, ct);
-            if (p.GetValue(newKey) is { } keyValue) entity.ChangeCode(keyValue);
-            if (p.GetValue(newName) is { } nameValue) entity.Rename(nameValue);
-            if (p.GetValue(addressJson) is { } postal) entity.SetAddress(Address(postal));
-            await db.SaveChangesAsync(ct);
-            return new(entity);
+            return new(await WarehouseMasters(db).Update(new(entity.Id, Code: Change(p.GetValue(newKey)),
+                Name: Change(p.GetValue(newName)), Address: p.GetValue(addressJson) is { } postal ? new(true, Address(postal)) : default), ct));
         });
         group.Subcommands.Add(update);
 
@@ -80,9 +59,7 @@ public sealed partial class CliApp
             BindCommand(command, true, async (db, p, ct) =>
             {
                 var entity = await WarehouseAsync(db, p.GetValue(keyArgument)!, ct);
-                if (verb == "activate") entity.Activate(); else entity.Deactivate();
-                await db.SaveChangesAsync(ct);
-                return new(entity);
+                return new(await WarehouseMasters(db).Update(new(entity.Id, IsActive: verb == "activate"), ct));
             });
             group.Subcommands.Add(command);
         }
@@ -91,10 +68,6 @@ public sealed partial class CliApp
         return group;
     }
 
-    private static async Task<WarehouseFacility> WarehouseAsync(WarehouseDbContext db, string key, CancellationToken ct)
-    {
-        var normalized = WarehouseFacility.NormalizeCode(key);
-        return await db.Warehouses.SingleOrDefaultAsync(e => e.Code == normalized, ct)
-            ?? throw new KeyNotFoundException($"Warehouse '{normalized}' was not found.");
-    }
+    private static Task<WarehouseFacility> WarehouseAsync(WarehouseDbContext db, string key, CancellationToken ct) =>
+        WarehouseMasters(db).GetByCode(key, ct);
 }

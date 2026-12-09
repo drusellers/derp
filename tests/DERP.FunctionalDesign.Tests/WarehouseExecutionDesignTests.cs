@@ -21,7 +21,7 @@ public sealed partial class FunctionalDesignOperationsTests
         var mismatch = await Service().Preview(created.SessionId);
         Assert.That(mismatch.CanApply, Is.False);
         Assert.That(mismatch.Changes, Is.Empty, "The interview checks policies; it does not write domain setup.");
-        var sales = new SalesAccounting(source, new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), new Access());
+        var sales = new SalesAccounting(source, new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), new Access(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var work = new WarehouseExecutionOperations(source, new Actor(), TimeProvider.System, new Access(), sales);
         warehouse = await work.SetPolicy(Guid.NewGuid(), warehouse.Id, warehouse.Version, false, true);
         var ready = await Service().Preview(created.SessionId);

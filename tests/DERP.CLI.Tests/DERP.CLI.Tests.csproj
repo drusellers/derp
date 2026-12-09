@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../AccountingPeriodTestSetup.cs" Link="AccountingPeriodTestSetup.cs" />
+    <None Include="../../src/hosts/DERP.Web/Reference/cli.json" Link="cli-reference.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -85,7 +85,8 @@ public sealed class ApiReferenceTests
         var model = new ApiModel(provider, catalog);
         model.OnGet(null);
         var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Endpoints).ToArray();
-        Assert.That(endpoints, Has.Length.EqualTo(129), "Route relocation must not add alias endpoints or drop operations.");
+        Assert.That(endpoints, Has.Length.EqualTo(150), "Includes four module and seventeen Event Management endpoints; existing operational coverage is retained.");
+        Assert.That(endpoints.Count(e => e.RelativePath?.StartsWith("api/events", StringComparison.Ordinal) == true), Is.EqualTo(17));
         var routeKeys = endpoints.Select(api => api.HttpMethod + "|" + api.RelativePath).ToHashSet(StringComparer.Ordinal);
         var business = endpoints.Select(api => (Api: api, Placement: ApiOrganization.Place(api, catalog.Current)))
             .Where(entry => entry.Placement.IsSubsystem).ToArray();

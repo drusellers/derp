@@ -59,7 +59,7 @@ public sealed partial class CliApp
             context.Planning = new DERP.Planning.PlanningOperations(source, TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
             context.Proposals = new DERP.Planning.PurchaseProposalOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             context.Workflow = new PurchasingAccounting(source, mappings, TimeProvider.System,
-                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
+                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer(), DERP.ApplicationComposition.EventPublisherComposition.Create(new CliActor(actorId)));
             return await action(context, parse, ct);
         });
     }

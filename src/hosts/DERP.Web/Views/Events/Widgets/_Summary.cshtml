@@ -1,0 +1,5 @@
+@model DERP.EventManagement.EventMetrics
+<entity-section title="Current delivery summary" kind="Metrics">
+<p>Published @Model.Published · Completed @Model.Completed · Pending @Model.Pending · Processing @Model.Processing · Retrying @Model.Retrying · Dead letters @Model.DeadLetters</p>
+<p>Publishing window: @Model.From.ToString("u") → @Model.To.ToString("u"). Counts reflect authorized facts only, not all database activity.</p>
+</entity-section>

@@ -18,17 +18,8 @@ public sealed partial class CliApp
         var offset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };
         var inactive = new Option<bool>("--inactive") { Description = "Include inactive records." };
         var list = new Command("list", "List by number, with stable pagination.") { limit, offset, inactive };
-        BindCommand(list, false, async (db, p, ct) =>
-        {
-            var pageSize = p.GetValue(limit);
-            var skip = p.GetValue(offset);
-            if (pageSize is < 1 or > 1000 || skip < 0)
-                throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
-            var query = db.Customers.AsNoTracking().AsQueryable();
-            if (!p.GetValue(inactive)) query = query.Where(e => e.IsActive);
-            return new(await query.OrderBy(e => e.Number).ThenBy(e => e.Id).Skip(skip).Take(pageSize)
-                .Select(e => new { e.Id, e.Number, e.Name, e.IsActive }).ToListAsync(ct));
-        });
+        BindCommand(list, false, async (db, p, ct) => new(await CustomerMasters(db).List(
+            new(p.GetValue(inactive), p.GetValue(limit), p.GetValue(offset)), ct)));
         group.Subcommands.Add(list);
 
         var searchText = new Argument<string>("text") { Description = "Plain-text tokens to match across customer number, name and contact fields." };
@@ -37,15 +28,8 @@ public sealed partial class CliApp
         var searchInactive = new Option<bool>("--inactive") { Description = "Include inactive customers." };
         var search = new Command("search", "Search customers by relevance (pg_search); ties sort by UUID.")
             { searchText, searchLimit, searchOffset, searchInactive };
-        BindCommand(search, false, async (db, p, ct) =>
-        {
-            var pageSize = p.GetValue(searchLimit);
-            var skip = p.GetValue(searchOffset);
-            if (pageSize is < 1 or > 1000 || skip < 0)
-                throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
-            return new(await db.Customers.SearchCustomers(p.GetValue(searchText)!, p.GetValue(searchInactive))
-                .Skip(skip).Take(pageSize).ToListAsync(ct));
-        });
+        BindCommand(search, false, async (db, p, ct) => new(await CustomerMasters(db).Search(
+            new(p.GetValue(searchText)!, p.GetValue(searchInactive), p.GetValue(searchLimit), p.GetValue(searchOffset)), ct)));
         group.Subcommands.Add(search);
 
         var lookup = new Argument<string>("number") { Description = "Public number, normalized to uppercase; not UUID." };
@@ -59,15 +43,8 @@ public sealed partial class CliApp
         var email = new Option<string?>("--email");
         var phone = new Option<string?>("--phone");
         var create = new Command("create", "Create a customer; never creates transactions.") { number, name, contactName, email, phone };
-        BindCommand(create, true, async (db, p, ct) =>
-        {
-            var entity = new Customer(p.GetValue(name)!);
-            if (p.GetValue(number) is { } explicitKey) entity.ChangeNumber(explicitKey);
-            entity.UpdateContact(p.GetValue(contactName), p.GetValue(email), p.GetValue(phone));
-            db.Customers.Add(entity);
-            await db.SaveChangesAsync(ct);
-            return new(entity);
-        });
+        BindCommand(create, true, async (db, p, ct) => new(await CustomerMasters(db).Create(new(
+            Guid.NewGuid(), p.GetValue(name)!, p.GetValue(number), p.GetValue(contactName), p.GetValue(email), p.GetValue(phone)), ct)));
         group.Subcommands.Add(create);
 
         var currentKey = new Argument<string>("number");
@@ -79,15 +56,10 @@ public sealed partial class CliApp
         var update = new Command("update", "Update supplied fields only; empty optional text clears it.") { currentKey, newKey, newName, newContactName, newEmail, newPhone };
         BindCommand(update, true, async (db, p, ct) =>
         {
-            if (p.GetValue(newKey) is null && p.GetValue(newName) is null && p.GetValue(newContactName) is null && p.GetValue(newEmail) is null && p.GetValue(newPhone) is null)
-                throw new ArgumentException("Supply at least one field to update.");
             var entity = await CustomerAsync(db, p.GetValue(currentKey)!, ct);
-            if (p.GetValue(newKey) is { } keyValue) entity.ChangeNumber(keyValue);
-            if (p.GetValue(newName) is { } nameValue) entity.Rename(nameValue);
-            entity.UpdateContact(p.GetValue(newContactName) ?? entity.ContactName,
-                p.GetValue(newEmail) ?? entity.Email, p.GetValue(newPhone) ?? entity.Phone);
-            await db.SaveChangesAsync(ct);
-            return new(entity);
+            return new(await CustomerMasters(db).Update(new(entity.Id, Number: Change(p.GetValue(newKey)),
+                Name: Change(p.GetValue(newName)), ContactName: Change(p.GetValue(newContactName)),
+                Email: Change(p.GetValue(newEmail)), Phone: Change(p.GetValue(newPhone))), ct));
         });
         group.Subcommands.Add(update);
 
@@ -98,9 +70,7 @@ public sealed partial class CliApp
             BindCommand(command, true, async (db, p, ct) =>
             {
                 var entity = await CustomerAsync(db, p.GetValue(keyArgument)!, ct);
-                if (verb == "activate") entity.Activate(); else entity.Deactivate();
-                await db.SaveChangesAsync(ct);
-                return new(entity);
+                return new(await CustomerMasters(db).Update(new(entity.Id, IsActive: verb == "activate"), ct));
             });
             group.Subcommands.Add(command);
         }
@@ -108,10 +78,6 @@ public sealed partial class CliApp
         return group;
     }
 
-    private static async Task<Customer> CustomerAsync(CustomersDbContext db, string key, CancellationToken ct)
-    {
-        var normalized = Customer.NormalizeNumber(key);
-        return await db.Customers.SingleOrDefaultAsync(e => e.Number == normalized, ct)
-            ?? throw new KeyNotFoundException($"Customer '{normalized}' was not found.");
-    }
+    private static Task<Customer> CustomerAsync(CustomersDbContext db, string key, CancellationToken ct) =>
+        CustomerMasters(db).GetByNumber(key, ct);
 }

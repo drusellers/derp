@@ -8,7 +8,7 @@ namespace DERP.Web.Pages.Finance.Journals;
 public sealed record PostingRow(int LineNumber, Guid AccountId, string Number, string Name, decimal Debit, decimal Credit);
 public sealed record PostingAccountChoice(string Number, string Name, AccountType Type);
 
-public sealed class DetailsModel(GlDbContext db, GlJournalOperations operations, TimeProvider clock, ICurrentActor actor) : WritePageModel
+public sealed class DetailsModel(GlDbContext db, GlJournalOperations operations, JournalMaintenance maintenance) : WritePageModel
 {
     public JournalEntry Journal { get; private set; } = null!;
     public IReadOnlyList<PostingRow> Postings { get; private set; } = [];
@@ -19,37 +19,22 @@ public sealed class DetailsModel(GlDbContext db, GlJournalOperations operations,
         await Load(id, ct) ? Page() : NotFound();
 
     public Task<IActionResult> OnPostAddAsync(Guid id, Guid version, string accountNumber, decimal debit, decimal credit, CancellationToken ct) =>
-        Change(id, version, async journal =>
+        Change(id, async () =>
         {
             if (!ModelState.IsValid) throw new ArgumentException("Enter a valid account number and decimal amounts.");
-            var number = accountNumber?.Trim();
-            var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Number == number, ct)
-                ?? throw new ArgumentException("Account number was not found.");
-            if (!account.IsActive) throw new ArgumentException("Select an active account.");
-            journal.AddPosting(account.Id, debit, credit);
+            await maintenance.Append(new(id, version, accountNumber?.Trim() ?? "", debit, credit), ct);
         }, ct);
 
     public Task<IActionResult> OnPostPostAsync(Guid id, Guid version, CancellationToken ct) =>
-        Change(id, version, journal =>
+        Change(id, async () =>
         {
             if (!ModelState.IsValid) throw new ArgumentException("Invalid posting request.");
-            journal.Post(clock.GetUtcNow(), actor.ActorId);
-            return Task.CompletedTask;
+            await maintenance.Post(new(id, version), ct);
         }, ct);
 
-    private async Task<IActionResult> Change(Guid id, Guid version, Func<JournalEntry, Task> change, CancellationToken ct)
+    private async Task<IActionResult> Change(Guid id, Func<Task> change, CancellationToken ct)
     {
-        var journal = await db.JournalEntries.Include(j => j.Postings).SingleOrDefaultAsync(j => j.Id == id, ct);
-        if (journal is null) return NotFound();
-        var saved = await TryWriteAsync(async () =>
-        {
-            CheckVersion(journal.Version, version);
-            // Process documents must be posted through their owning coordinator, never this editor.
-            if (journal.SourceModule is not null) throw new ArgumentException("Source journals are managed by their business process.");
-            await change(journal);
-            await db.SaveChangesAsync(ct);
-        });
-        if (saved) return RedirectToPage(new { id });
+        if (await TryWriteAsync(change)) return RedirectToPage(new { id });
         db.ChangeTracker.Clear();
         await Load(id, ct);
         return Page();

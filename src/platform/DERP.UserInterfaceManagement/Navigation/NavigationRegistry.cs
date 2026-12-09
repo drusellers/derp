@@ -72,6 +72,7 @@ public sealed class NavigationRegistry
         Page("email", "Email settings", "Configuration", "/Settings/Email", module: "DERP.Email"),
         Page("llm", "LLM Settings", "Configuration", "/Llm/Index", "/Llm/", module: "DERP.Llm"),
         Page("configuration", "Configuration", "Configuration", "/Configuration/Index", permission: "ReadConfiguration", module: "DERP.Configuration"),
+        Page("events", "Events", "Platform operations", "/Events/Index", permission: "events.catalog.read", screen: "events.workspace", module: "DERP.EventManagement"),
         Page("ui", "User interface management", "Configuration", "/Ui/Index", module: "DERP.UserInterfaceManagement"),
         Page("ui-capabilities", "UI capability explorer", "Configuration", "/ScreenManagement/Capabilities", permission: "ReadScreenLayouts", module: "DERP.UserInterfaceManagement"),
         Page("screens", "Screen Management", "Configuration", "/ScreenManagement/Index", permission: "ReadScreenLayouts", module: "DERP.UserInterfaceManagement"),
@@ -83,6 +84,7 @@ public sealed class NavigationRegistry
         Page("modules", "Modules", "Documentation", "/Setup/Modules", "/Setup/Modules"),
         Page("erd", "ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
         Page("api", "API", "Documentation", "/Setup/Api"),
+        Page("cli", "CLI reference", "Documentation", "/Setup/Cli"),
         Page("decision-graphs", "Decision graphs", "Learning", "/Setup/DecisionGraphs"),
         Page("roles", "ERP roles", "Learning", "/Setup/Roles")
     });
@@ -105,6 +107,6 @@ public sealed class NavigationRegistry
         new StarterWorkspace(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Purchasing & Payables", [new("Purchasing", ["purchase-orders", "purchase-approvals", "purchase-process"]), new("Payables", ["vendor-invoices", "vendor-payments"]), new("Masters", ["vendors", "vendor-items"])]),
         new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations", "warehouse-work"])]),
         new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Ledger", ["ledger", "accounts", "journals", "trial-balance", "periods"])]),
-        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Documentation", ["modules", "erd", "api"]), new("Learning", ["decision-graphs", "roles"])])
+        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Platform operations", ["events"]), new("Documentation", ["modules", "erd", "api"]), new("Learning", ["decision-graphs", "roles"])])
     });
 }

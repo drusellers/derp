@@ -87,7 +87,7 @@ public sealed partial class PurchasingAccounting
             var evaluation = Ready(facts.Evaluation);
             var journal = await Journal(s, "purchasing.receipts", receiptId, accountingDate, $"Purchase receipt for {order.Number}", facts.Total, accounts.Inventory, accounts.ReceivedNotInvoiced, ct);
             var receipt = new PurchaseReceipt(receiptId, orderId, accountingDate, journal.Id);
-            var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer);
+            var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer, eventPublishers);
             foreach (var group in selected.GroupBy(l => l.OrderLineId)
                 .OrderBy(g => order.Lines.Single(l => l.Id == g.Key).ItemId).ThenBy(g => g.Key))
             {
@@ -100,7 +100,7 @@ public sealed partial class PurchasingAccounting
                 {
                     var movement = await stock.PostInTransaction(new StockRequest(Guid.NewGuid(), StockMovementKind.Receipt,
                         line.ItemId, null, selection.BinId, selection.Quantity, accountingDate, $"Purchase receipt {receiptId}"),
-                        s.Inventory, s.Warehouses, s.Stock, ct);
+                        s.Inventory, s.Warehouses, s.Stock, ct, new(receiptId, [new("pms.purchasing.order", orderId), new("pms.purchasing.receipt", receiptId)]));
                     var bin = await s.Warehouses.Bins.SingleAsync(b => b.Id == selection.BinId, ct);
                     var warehouse = await s.Warehouses.Warehouses.SingleAsync(w => w.Id == bin.WarehouseId, ct);
                     receiptLine.AddBin(bin.Id, movement.Id, selection.Quantity, warehouse.Code, bin.Code, bin.Name);

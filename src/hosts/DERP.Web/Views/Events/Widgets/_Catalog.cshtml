@@ -1,0 +1,11 @@
+@model DERP.EventManagement.EventCatalogWidgetModel
+<entity-section title="Code-owned event contracts" kind="RelatedCollection">
+@if (Model.Selected is null)
+{
+<p>@Model.Page.Events.Count shown · @Model.Page.Total registered matches. An empty catalog is not fabricated activity.</p>
+<div class="table-scroll"><table><thead><tr><th>Type</th><th>Owner</th><th>Classification</th><th>Status</th></tr></thead><tbody>
+@foreach (var row in Model.Page.Events) { <tr><td><a asp-page="/Events/Contract" asp-route-Type="@row.Type">@row.Type</a></td><td>@row.OwnerModule</td><td>@row.Classification</td><td>@row.Status</td></tr> }
+</tbody></table></div>
+}
+@if (Model.Selected is { } selected) { <h3>@selected.DisplayName</h3><p>@selected.Description</p><p>Version @selected.Version · source @selected.Source · payload @selected.PayloadContract</p><h4>Registered JSON Schema</h4><pre>@System.Text.Json.JsonSerializer.Serialize(selected.Schema, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre> }
+</entity-section>

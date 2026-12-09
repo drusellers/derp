@@ -35,7 +35,7 @@ public sealed partial class PartnerOperationsTests
         var preview = await imports.Preview(setup.Profile.Id, setup.Text);
         Assert.That(preview.Lines.Single().UnitPrice, Is.EqualTo(10.1234m));
         await using var source = NpgsqlDataSource.Create(connection);
-        var sales = new SalesAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), authorizer);
+        var sales = new SalesAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), authorizer, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var concurrent = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
         {
             await using var child = provider.CreateAsyncScope();
@@ -75,7 +75,7 @@ public sealed partial class PartnerOperationsTests
         Assert.ThrowsAsync<ArgumentException>(() => imports.Preview(setup.Profile.Id, Inbound850Tests.Example("MISSING")));
         Assert.ThrowsAsync<X12Exception>(() => imports.Preview(setup.Profile.Id, setup.Text.Replace("ACME", "OTHER")));
         await using var source = NpgsqlDataSource.Create(connection);
-        var sales = new SalesAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), authorizer);
+        var sales = new SalesAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), authorizer, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<ArgumentException>(() => imports.Create(sales, setup.Profile.Id, setup.Text, "stale"));
         var operations = scope.ServiceProvider.GetRequiredService<PartnerOperations>();
         var customers = scope.ServiceProvider.GetRequiredService<CustomersDbContext>();
@@ -112,7 +112,7 @@ public sealed partial class PartnerOperationsTests
         var imports = scope.ServiceProvider.GetRequiredService<Inbound850Operations>();
         var preview = await imports.Preview(setup.Profile.Id, setup.Text);
         await using var source = NpgsqlDataSource.Create(connection);
-        var sales = new SalesAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), authorizer);
+        var sales = new SalesAccounting(source, new(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, new Actor(), authorizer, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var id = Guid.NewGuid();
         Assert.ThrowsAsync<ArgumentException>(() => sales.CreateImportedDraft(id, setup.CustomerId, preview.Order.Date,
             preview.Order.PurchaseOrderNumber, preview.SourceFingerprint,

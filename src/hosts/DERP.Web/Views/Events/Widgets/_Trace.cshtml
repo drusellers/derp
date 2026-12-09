@@ -1,0 +1,8 @@
+@model DERP.EventManagement.EventTrace
+<entity-section title="Actual causal trace" kind="Timeline">
+<p>Traverses authorized causal edges, not every event sharing a correlation ID.</p>
+@if (Model.Truncated) { <p role="status">Trace truncated at the configured depth/node bounds.</p> }
+<ol>@foreach (var row in Model.Nodes) { <li><a asp-page="/Events/Detail" asp-route-Id="@row.Id">@row.Type</a> · @row.PublishedAt.ToString("u") · event @row.Id
+@if (row.CausationId is { } parent) { <span> · causal parent diagnostic ID @parent</span> }
+</li> }</ol>
+</entity-section>

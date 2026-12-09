@@ -68,17 +68,11 @@ public sealed partial class CliApp
                     SourceModule = p.GetValue(sourceModule), SourceDocumentId = p.GetValue(sourceDocument)
                 };
             }
-            var journal = new JournalEntry(Date(draft.Date), draft.Description, draft.SourceModule, draft.SourceDocumentId);
             if (draft.Lines is null) throw new ArgumentException("lines must be an array, not null.");
-            foreach (var line in draft.Lines)
-            {
-                if (line is null || string.IsNullOrWhiteSpace(line.Account))
-                    throw new ArgumentException("Every line requires an account number.");
-                var account = await AccountAsync(db, line.Account, ct);
-                journal.AddPosting(account.Id, line.Debit, line.Credit);
-            }
-            db.JournalEntries.Add(journal);
-            await db.SaveChangesAsync(ct);
+            var journal = await JournalMaintenanceForCli(db, p).Create(new(Guid.NewGuid(), Date(draft.Date), draft.Description,
+                draft.SourceModule, draft.SourceDocumentId, draft.Lines.Select(line => line is null
+                    ? throw new ArgumentException("Every line requires an account number.")
+                    : new JournalDraftLine(line.Account, line.Debit, line.Credit)).ToArray()), ct);
             return new(await JournalView(db, journal, ct));
         });
         group.Subcommands.Add(create);
@@ -90,10 +84,8 @@ public sealed partial class CliApp
         var add = new Command("add-line", "Append a debit or credit line to a draft.") { addId, accountNumber, debit, credit };
         Bind(add, true, async (db, p, ct) =>
         {
-            var journal = await JournalAsync(db, p.GetValue(addId), ct);
-            var account = await AccountAsync(db, p.GetValue(accountNumber)!, ct);
-            journal.AddPosting(account.Id, Amount(p.GetValue(debit)), Amount(p.GetValue(credit)));
-            await db.SaveChangesAsync(ct);
+            var journal = await JournalMaintenanceForCli(db, p).Append(new(p.GetValue(addId), null,
+                p.GetValue(accountNumber)!, Amount(p.GetValue(debit)), Amount(p.GetValue(credit))), ct);
             return new(await JournalView(db, journal, ct));
         });
         group.Subcommands.Add(add);
@@ -111,9 +103,7 @@ public sealed partial class CliApp
         var post = new Command("post", "Post a balanced draft once. Posted journals cannot be changed or deleted.") { postId };
         Bind(post, true, async (db, p, ct) =>
         {
-            var journal = await JournalAsync(db, p.GetValue(postId), ct);
-            journal.Post(DateTimeOffset.UtcNow, p.GetValue(actor) ?? Environment.GetEnvironmentVariable("DERP_ACTOR")!);
-            await db.SaveChangesAsync(ct);
+            var journal = await JournalMaintenanceForCli(db, p).Post(new(p.GetValue(postId)), ct);
             return new(await JournalView(db, journal, ct));
         });
         group.Subcommands.Add(post);

@@ -5,4 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,100 @@
+@model ModuleDetailsView
+@{ var module = Model.Module; }
+                <div class="module-entry-body">
+                @if (Model.Section is null or "overview")
+                {
+                <p class="module-description">@module.Description</p>
+                <p>Module key: <code>@module.Key</code>@if (module.Subsystem is { } subsystem) { <span> · Subsystem: <a asp-page="/Setup/SubsystemDetails" asp-route-key="@subsystem.Key" asp-route-includeHosts="@(Model.Catalog.IncludeHosts ? "true" : null)">@subsystem.Name</a></span> }</p>
+                <p class="module-dependencies"><span class="module-dependencies-label">Declared dependencies</span>
+                @if (module.Dependencies.Count == 0)
+                {
+                    <span>None.</span>
+                }
+                else
+                {
+                    @foreach (var dependency in module.Dependencies)
+                    {
+                        @if (Model.Catalog is ModulesModel)
+                        {
+                            <a href="#@dependency">@dependency</a>
+                        }
+                        else
+                        {
+                            var target = ModuleCatalog.Current.Single(candidate => candidate.Name == dependency);
+                            <a asp-page="/Setup/ModuleDetails" asp-route-key="@target.Key" asp-route-includeHosts="@(Model.Catalog.IncludeHosts ? "true" : null)">@dependency</a>
+                        }
+                        @(dependency == module.Dependencies[^1] ? "." : ", ")
+                    }
+                }
+                </p>
+                }
+                @if ((Model.Section is null or "operations") && Model.Catalog.Definition(module.Name) is { } definition)
+                {
+                    <div class="module-public-surface">
+                        <h5>Public operations</h5>
+                        @if (!definition.PublicSurfaceReviewed)
+                        {
+                            <p>Operation inventory not yet reviewed. This does not mean the module has no operations.</p>
+                        }
+                        @if (definition.Operations.Count == 0 && definition.PublicSurfaceReviewed)
+                        {
+                            <p>No declared public operations.</p>
+                        }
+                        else if (definition.Operations.Count > 0)
+                        {
+                            <ul>
+                            @foreach (var operation in definition.Operations)
+                            {
+                                <li><code>@operation.Id</code> · @operation.Kind · @operation.Name<br />@operation.Description</li>
+                            }
+                            </ul>
+                        }
+                        <p>Operation declarations never grant execution permissions.</p>
+                    </div>
+                }
+                @if (Model.Section is null or "screens")
+                {
+                <div class="module-screens">
+                    <h5>Contributed screens</h5>
+                    @{ var screens = Model.Catalog.Screens(module.Name).ToArray(); }
+                    @if (screens.Length == 0)
+                    {
+                        <p>No registered screen entry points available.</p>
+                    }
+                    else
+                    {
+                        <ul>
+                        @foreach (var screen in screens)
+                        {
+                            <li><a href="@screen.Url">@screen.Destination.Label</a></li>
+                        }
+                        </ul>
+                    }
+                </div>
+                }
+                @if (Model.Section is null or "widgets")
+                {
+                <div class="module-widgets">
+                    <h5>Contributed widgets</h5>
+                    @{ var widgets = Model.Catalog.Widgets(module.Name).ToArray(); }
+                    @if (widgets.Length == 0)
+                    {
+                        <p>No registered widgets.</p>
+                    }
+                    else
+                    {
+                        <ul>
+                        @foreach (var widget in widgets)
+                        {
+                            <li data-widget-definition="@widget.Key">
+                                <strong><a asp-page="/WidgetManagement/Details" asp-route-WidgetKey="@widget.Key">@widget.DisplayName</a></strong> · <code>@widget.Key</code>
+                                <br />Regions: @string.Join(", ", widget.SupportedRegions.Order(StringComparer.Ordinal)).
+                                Feature: @(widget.RequiredFeature ?? "Always available") · @(Model.Catalog.Enabled(widget) ? "Enabled" : "Disabled").
+                                Permission: <code>@widget.Permission</code>.
+                            </li>
+                        }
+                        </ul>
+                    }
+                </div>
+                }
+                </div>

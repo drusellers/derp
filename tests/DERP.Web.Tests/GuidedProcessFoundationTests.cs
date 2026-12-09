@@ -106,7 +106,7 @@ public sealed class GuidedProcessFoundationTests
             }
             Visit(project);
         }
-        Assert.That(typeof(ProcessRegistry).Assembly.GetReferencedAssemblies().Select(a => a.Name).Where(n => n!.StartsWith("DERP.", StringComparison.Ordinal)), Is.Empty);
+        Assert.That(typeof(ProcessRegistry).Assembly.GetReferencedAssemblies().Select(a => a.Name).Where(n => n!.StartsWith("DERP.", StringComparison.Ordinal)), Is.EquivalentTo(new[] { "DERP.Abstractions" }), "Module declarations use dependency-light contracts, never business execution dependencies.");
     }
 
     [Test]

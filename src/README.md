@@ -1,6 +1,6 @@
 # Source map
 
-DERP is organized as subsystems, cross-module business processes and shared supporting capabilities. All 31 existing source assemblies are accounted for; no placeholder assemblies are introduced. Grouping does not change namespaces, database schemas, module identity or transaction boundaries.
+DERP is organized as subsystems, cross-module business processes and shared supporting capabilities. All source assemblies are accounted for by owner module definitions or explicit host inventory; no placeholder assemblies are introduced. Grouping does not change namespaces, database schemas, module identity or transaction boundaries.
 
 [Business data classification](../docs/data-classification.md) defines configuration, master and transaction **resources**, independently of these folders. `/api/resources` describes implemented interfaces; discovery and subsystem membership never grant permission or enable CRUD.
 
@@ -23,12 +23,16 @@ TMS (Transportation Management System) is a capability label, **not an extracted
 | --- | --- |
 | [operations](operations/) | DERP.SalesOperations and DERP.PurchasingOperations own commercial lifecycle, quantity/financial posting and settlement across modules |
 | [processes](processes/) | DERP.Processes owns optional code-defined learning metadata and evaluation contracts, never business execution |
-| [integrations](integrations/) | DERP.EDI, DERP.EdiIntegration, DERP.DataLoader: generic X12, reviewed ERP adapters and explicit atomic setup loading |
+| [integrations](integrations/) | DERP.ApplicationComposition explicitly shares host registration; DERP.EDI, DERP.EdiIntegration, DERP.DataLoader: generic X12, reviewed ERP adapters and explicit atomic setup loading |
 | [business-configuration](business-configuration/README.md) | DERP.FunctionalDesign and DERP.Onboarding: reviewed decisions/application evidence, discovery/progress and explicit verification; setup stays with the domain owner |
-| [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UserInterfaceManagement: shared contracts, infrastructure and technical services |
-| [hosts](hosts/) | DERP.Web, DERP.CLI, DERP.Migrations: composition and entry points |
+| [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UserInterfaceManagement, DERP.ModuleManagement, DERP.EventManagement: shared contracts, infrastructure and technical services |
+| [hosts](hosts/) | DERP.Web, DERP.CLI, DERP.Migrations and independent DERP.Worker: composition and entry points |
 
 Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name covers both operation coordinators and WMS integration. Routes such as `/order-to-cash`, `/procure-to-pay` and `/master-data` remain unchanged; they are not filesystem aliases.
+
+## Event Management
+
+`platform/DERP.EventManagement` owns native PostgreSQL transactional publication, durable leased delivery, bounded authorized inspection and retained operator receipts. `hosts/DERP.Worker` is thin continuous hosting; optional Web hosting and finite CLI drain use the same engine. Stock owns its four immutable movement contracts; Planning retains deduplicated advisory notices without automatic refresh, buying or accounting. See [architecture](../docs/event-management.md) and [operations](../docs/event-operations.md). Scope is local single-database only; no production tenancy/RLS claim.
 
 ## User Interface Management
 
@@ -50,7 +54,7 @@ Modules retain their existing entities, invariants, schemas, migration contexts/
 
 ## Existing dependencies and architectural exceptions
 
-The directory hierarchy is an ownership map, not an assertion of a perfectly layered assembly graph. The catalog shows **actual direct ProjectReference edges**, not conceptual collaboration, transitive closure or database foreign keys.
+The directory hierarchy is an ownership map, not an assertion of a perfectly layered assembly graph. The offline architecture audit measures **actual direct ProjectReference edges**; the runtime module directory labels owner-declared semantic dependencies separately from event topology and database relationships.
 
 | Caller | Existing non-platform dependencies | Reason / boundary |
 | --- | --- | --- |
@@ -69,10 +73,10 @@ The operation assemblies preserve their public `DERP.OrderToCash` / `DERP.Procur
 
 ## Subsystem/module discovery
 
-`subsystems/catalog.json` is the code-owned registry of six subsystem keys/names and their 13 module keys/assembly names. Other source assemblies remain in their supporting category and have no subsystem membership.
+Owner `*Module.cs` definitions now declare the six subsystem keys/names and their 13 module keys/assembly aliases. `DERP.ModuleManagement` validates immutable metadata; `DERP.ApplicationComposition` explicitly composes the same modules for hosts. Supporting modules have no subsystem membership. Short keys and assembly aliases are preserved, with a qualified identity such as `wms.stock`. See [module management](../docs/module-management.md).
 
-`scripts/module-catalog.mjs` recursively discovers source projects, excluding build/dependency directories, and evaluates MSBuild Description, AssemblyName and ProjectReference metadata. It rejects duplicate keys/assemblies, missing descriptions, references outside the discovered catalog, stale membership and membership inconsistent with source location. No placeholder project or compiler-pruned assembly reference is used to infer membership.
+`scripts/module-catalog.mjs` remains an offline structural audit of actual source projects and evaluated MSBuild dependencies; the old JSON membership file has been retired. Neither the script nor its emitted JSON supplies runtime semantic discovery. C# module coverage tests independently compare registered definitions with source projects. Declared semantic dependencies must not be presented as measured project-reference edges.
 
-The embedded module catalog carries a stable module `key`, existing assembly `name`, source `category`, optional `{key,name}` subsystem and direct dependencies. `/documentation/modules` is the default directory; `/documentation/modules/graph` is the separate Mermaid graph page. Both use real GET navigation links that preserve the optional host filter and group modules by subsystem, with processes/business configuration/integrations/platform/optional hosts alongside them. The directory lists the six subsystems first, then supporting groups, with each group collapsed initially. Native disclosure controls work without JavaScript; enhanced controls expand/collapse all groups and reveal groups targeted by module/dependency links. This is presentation only; the graph and dependency metadata are unchanged. Membership is descriptive: it does not alter onboarding, navigation, configuration, composable-screen registration or authorization.
+The C# module registry carries a stable module `key`, existing assembly alias, source category, optional subsystem and declared semantic dependencies. Web no longer embeds a generated module catalog. `/documentation/modules` is the default directory; `/documentation/modules/graph` is the separate Mermaid graph page. Both use real GET navigation links that preserve the optional host filter and group modules by subsystem, with processes/business configuration/integrations/platform/optional hosts alongside them. The directory lists the six subsystems first, then supporting groups, with each group collapsed initially. Native disclosure controls work without JavaScript; enhanced controls expand/collapse all groups and reveal groups targeted by module/dependency links. The graph now explicitly labels declared semantic dependencies; actual project-reference auditing remains separate. Membership is descriptive: it does not alter onboarding, navigation, configuration, composable-screen registration or authorization.
 
-Vocabulary: **ERP (DERP) → subsystem (WMS) → module (WarehouseManagement) → capability (Picking) → operation (Confirm pick)**. Only subsystem/module membership is catalog metadata in this change; capabilities and operations are not invented as new registry entities.
+Vocabulary: **ERP (DERP) → subsystem (WMS) → module (WarehouseManagement) → capability (Picking) → operation (Confirm pick)**. The module registry also supports typed commands/queries, permissions, events, owned business resources and host adapter projections. Application method/permission inventories and owner CLI roots are declared in C#. Host surfaces come from actual command trees/API descriptors and existing UI registries; registration is not readiness or an execution grant. Existing UI registry inspection remains separately authorized.

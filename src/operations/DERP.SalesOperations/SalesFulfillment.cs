@@ -187,7 +187,7 @@ public sealed partial class SalesAccounting
             var evaluation = RequireReady(verb, await EvaluateShipment(s, order, selected, date, true, ct, verb, plannedGrant: allocate, workId: workId));
             if (allocate) await GrantInTransaction(s, order, shipmentId, selected, ct);
             var shipment = new Shipment(shipmentId, orderId, date, freightProvider);
-            var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer);
+            var stock = new StockOperations(dataSource, currentActor, timeProvider, authorizer, eventPublishers);
             var outstanding = await s.Warehouses.OutstandingAllocations().Where(g => g.OrderId == orderId && g.WorkId == workId && (!allocate || g.CommandId == shipmentId))
                 .OrderBy(g => g.Id).ToListAsync(ct);
             foreach (var selection in selected.OrderBy(l => order.Lines.Single(ol => ol.Id == l.OrderLineId).ItemId).ThenBy(l => l.BinId))

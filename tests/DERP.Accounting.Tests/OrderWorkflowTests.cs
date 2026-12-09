@@ -194,7 +194,7 @@ public sealed partial class SalesAccountingTests
     [Test]
     public async Task Authorization_is_explicit_and_applies_even_to_retries_and_read_models()
     {
-        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new DenyOperations());
+        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new DenyOperations(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.SubmitOrder(Guid.NewGuid(), order.Id));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.OrderLineage(order.Id));
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await denied.OrderHistory(order.Id));

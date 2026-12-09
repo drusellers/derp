@@ -19,7 +19,7 @@ public sealed class DetailsModel(NpgsqlDataSource source, ICurrentActor actor, T
 
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken ct)
     {
-        var movement = await new StockOperations(source, actor, clock, authorizer).History(id, ct);
+        var movement = await new StockOperations(source, actor, clock, authorizer, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(actor)).History(id, ct);
         if (movement is null) return NotFound();
         Movement = movement;
         ItemLabel = await items.Items.AsNoTracking().Where(i => i.Id == movement.ItemId)

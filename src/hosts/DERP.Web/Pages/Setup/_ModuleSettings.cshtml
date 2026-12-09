@@ -1,0 +1,50 @@
+@model IReadOnlyList<DERP.Abstractions.Modules.ModuleSettingDefinition>
+@using DERP.Abstractions.Modules
+<h2>Settings</h2>
+<p>Code-owned setting definitions, not current database or runtime values. Defaults describe behavior when no value is configured; they do not create required setup records. This reference never reads credentials or changes settings.</p>
+@if (Model.Count == 0)
+{
+    <p>No settings declared for this module. This is a documentation inventory, not proof that the module has no configurable behavior.</p>
+}
+@foreach (var group in Model.GroupBy(setting => setting.Kind))
+{
+    var title = group.Key switch
+    {
+        ModuleSettingKind.Configuration => "Application configuration",
+        ModuleSettingKind.Record => "Record settings and policy",
+        ModuleSettingKind.Deployment => "Deployment configuration",
+        _ => "Settings"
+    };
+    <h3>@title</h3>
+    @if (group.Key == ModuleSettingKind.Configuration)
+    {
+        <p>Stored through Configuration. Environment-scoped values override global values; host environment and command-line overrides can take precedence. Saved values may await polling or restart before runtime use.</p>
+    }
+    @if (group.Key == ModuleSettingKind.Record)
+    {
+        <p>Owned business records, not Configuration keys. Maintain them through the owning screen or operation; environment overrides do not apply.</p>
+    }
+    @if (group.Key == ModuleSettingKind.Deployment)
+    {
+        <p>Host startup policy. Verify effective deployment overrides and restart requirements; documenting a grant or enabled flag never activates it.</p>
+    }
+    <div class="table-scroll">
+        <table>
+            <caption>@title definitions</caption>
+            <thead><tr><th scope="col">Name / key or field</th><th scope="col">Type</th><th scope="col">Description and rules</th><th scope="col">Scope</th><th scope="col">Default / fallback</th><th scope="col">Maintain via</th></tr></thead>
+            <tbody>
+            @foreach (var setting in group)
+            {
+                <tr data-setting-definition="@setting.Key">
+                    <th scope="row">@setting.Name<br /><code>@setting.Key</code>@if (setting.Sensitive) { <br /><span>Secret · values never shown</span> }</th>
+                    <td>@setting.Type</td>
+                    <td><p>@setting.Description</p><p><strong>Rules:</strong> @setting.Constraints</p></td>
+                    <td>@setting.Scope</td>
+                    <td>@setting.Default</td>
+                    <td>@setting.Maintenance</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

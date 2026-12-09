@@ -1,0 +1,6 @@
+@model DERP.EventManagement.EventModulesWidgetModel
+<entity-section title="Module event surfaces" kind="RelatedCollection">
+<div class="table-scroll"><table><thead><tr><th>Module</th><th>Publishes</th><th>Consumes</th></tr></thead><tbody>
+@foreach (var row in Model.Modules) { <tr><td>@row.ModuleId</td><td>@(row.Publishes.Count == 0 ? "No declared publications" : string.Join(", ", row.Publishes.Select(e => e.Type)))</td><td>@(row.Consumes.Count == 0 ? "No declared consumers" : string.Join(", ", row.Consumes.Select(e => e.Key)))</td></tr> }
+</tbody></table></div>
+</entity-section>

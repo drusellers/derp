@@ -1,0 +1,8 @@
+@model DERP.EventManagement.EventTopologyWidgetModel
+<entity-section title="Configured event topology" kind="RelatedCollection">
+<p>Registration relationships only. These rows do not prove that an event occurred or a handler succeeded.</p>
+@if (Model.Edges.Count == 0) { <p>No registered durable consumer relationships.</p> }
+else { <div class="table-scroll"><table><thead><tr><th>Publisher</th><th>Event type</th><th>Consumer</th><th>Subscription</th></tr></thead><tbody>
+@foreach (var row in Model.Edges) { <tr><td>@row.Publisher</td><td>@row.EventType</td><td>@row.Consumer</td><td>@row.SubscriptionKey</td></tr> }
+</tbody></table></div> }
+</entity-section>

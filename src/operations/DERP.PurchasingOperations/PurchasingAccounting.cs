@@ -16,7 +16,7 @@ public sealed record ReceivingSelection(Guid OrderLineId, Guid BinId, decimal Qu
 
 /// <summary>Single-company/currency, receipt-accrual purchase-to-pay integration. No price variances or valued issues.</summary>
 public sealed partial class PurchasingAccounting(NpgsqlDataSource dataSource, PurchasingAccounts accounts,
-    TimeProvider timeProvider, ICurrentActor currentActor, IOperationAuthorizer authorizer)
+    TimeProvider timeProvider, ICurrentActor currentActor, IOperationAuthorizer authorizer, DERP.Abstractions.Events.IEventPublisherFactory? eventPublishers = null)
 {
     private string Actor() => !string.IsNullOrWhiteSpace(currentActor.ActorId) && currentActor.ActorId.Length <= 200
         ? currentActor.ActorId : throw new InvalidOperationException("A valid actor is required.");

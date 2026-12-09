@@ -87,7 +87,6 @@ builder.Services.AddScoped<DERP.OrderToCash.TaxSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.FreightSettingsOperations>();
 builder.Services.AddScoped<DERP.Web.Pages.OrderFreightForms>();
 builder.Services.AddSingleton<DERP.OrderToCash.IFreightProvider, DERP.OrderToCash.SimulatedFreightProvider>();
-builder.Services.AddScoped<DERP.PaymentTerms.PaymentTermOperations>();
 builder.Services.AddScoped<DERP.Llm.LlmSettingsOperations>();
 builder.Services.AddScoped<DERP.Llm.LlmStore>();
 builder.Services.AddScoped<DERP.Llm.LlmCatalogOperations>();
@@ -108,22 +107,22 @@ builder.Services.AddGuidedProcesses();
 DERP.Web.UserInterfaceManagement.WorkspaceNavigationServices.AddWorkspaceNavigation(builder.Services);
 builder.Services.AddCustomerScreenWidgets();
 builder.Services.AddMasterRecordWidgets();
+DERP.Web.Widgets.Events.EventUiRegistration.AddEventWidgets(builder.Services);
 builder.Services.AddReceivablesScreenWidgets();
 builder.Services.AddSalesScreenWidgets();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<ResourceCatalog>();
+builder.Services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, ModuleUiSurfaceProvider>();
+builder.Services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, ModuleHttpSurfaceProvider>();
 // Keep malformed/missing JSON and query values as 400s in Development too.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddMcpServer()
     .WithHttpTransport(options => options.SessionMode = ModelContextProtocol.AspNetCore.HttpServerSessionMode.Stateless)
     .WithTools<DERP.Web.Mcp.PayablesTools>()
-    .WithTools<DERP.Web.Mcp.UiCapabilityTools>();
-builder.Services.AddScoped<DERP.Planning.PlanningOperations>();
-builder.Services.AddScoped<DERP.Planning.InventoryPlanningInquiry>();
-builder.Services.AddScoped<DERP.Planning.AvailableToPromiseInquiry>();
-builder.Services.AddScoped<DERP.Planning.BulkProposalRefresh>();
-builder.Services.AddScoped<DERP.Planning.PurchaseProposalOperations>();
+    .WithTools<DERP.Web.Mcp.UiCapabilityTools>()
+    .WithTools<DERP.Web.Mcp.ModuleTools>()
+    .WithTools<DERP.Web.Mcp.EventTools>();
 builder.Services.AddScoped<PlanningWorkspace>();
 builder.Services.AddScoped<OpenWorkQuery>();
 builder.Services.AddScoped<DERP.FunctionalDesign.FunctionalDesignOperations>();
@@ -138,7 +137,6 @@ builder.Services.AddScoped<IOnboardingReferenceValidator, GlOnboardingReferences
 builder.Services.AddScoped<IOnboardingReferenceValidator, GlAccountingPeriodReferences>();
 builder.Services.AddScoped<IOnboardingReferenceValidator, FunctionalDesignOnboardingReferences>();
 builder.Services.AddScoped<IOnboardingReferenceValidator, FunctionalDesignReceiptReferences>();
-builder.Services.AddScoped<DERP.Customers.CustomerAddressOperations>();
 builder.Services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();
@@ -159,6 +157,9 @@ builder.Services.AddRazorPages(options =>
             .Where(a => a is ScreenTemplateAttribute or ScreenAttribute))
             model.EndpointMetadata.Add(metadata);
     });
+    foreach (var folder in new[] { "/MasterData", "/Finance/Accounts", "/Finance/Journals", "/Warehouse/Warehouses" })
+        options.Conventions.AddFolderApplicationModelConvention(folder, model =>
+            model.Filters.Add(new MasterOperationExceptionFilter()));
     options.Conventions.AddFolderApplicationModelConvention("/Edi", model =>
         model.Filters.Add(new DERP.Web.Pages.Edi.EdiAuthorizationFilter()));
     options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
@@ -201,41 +202,23 @@ builder.Services.AddRazorPages(options =>
         });
 });
 // Deliberate local dev/test identity. No login or production authorization is implied.
-builder.Services.AddScoped<ICurrentActor, DevWebActor>();
-builder.Services.AddSingleton<IOperationAuthorizer, DevWorkflowAuthorizer>();
+builder.Services.AddScoped<DERP.Abstractions.Events.IEventResourceVisibility, DERP.EventManagement.TrustedLocalEventResourceVisibility>();
+builder.Services.AddScoped<DevWebActor>();
+builder.Services.AddSingleton<DevWorkflowAuthorizer>();
+// Background handler scopes resolve only the explicit consumer principal, never the initiating browser user.
+builder.Services.AddScoped<ICurrentActor>(sp => sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal
+    is { } principal ? principal : sp.GetRequiredService<DevWebActor>());
+builder.Services.AddScoped<IOperationAuthorizer>(sp => sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal
+    is { } principal ? principal : sp.GetRequiredService<DevWorkflowAuthorizer>());
+var eventWorkerOptions = DERP.ApplicationComposition.EventHostConfiguration.WorkerOptions(builder.Configuration);
+builder.Services.AddSingleton(eventWorkerOptions);
+if (builder.Configuration.GetValue<bool>("Events:Worker:Enabled"))
+    builder.Services.AddHostedService<DERP.EventManagement.EventWorkerHostedService>();
 builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
     sp.GetRequiredService<IConfiguration>().GetConnectionString("Derp") ?? string.Empty));
 builder.Services.AddScoped<WebBusinessOperations>();
-builder.Services.AddDerpSales(options =>
+DERP.ApplicationComposition.ApplicationServiceRegistration.AddDerpBusinessData(builder.Services, options =>
     options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpReceivables(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpPurchasing(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpPayables(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddScoped<GlJournalOperations>();
-builder.Services.AddDerpGl(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddScoped<GlReports>();
-builder.Services.AddDerpCustomers(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-DERP.EdiIntegration.EdiServiceCollectionExtensions.AddDerpEdiIntegration(builder.Services, options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpVendors(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpInventory(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpWarehouse(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpStock(options =>
-    options.ConnectionString = builder.Configuration.GetConnectionString("Derp") ?? string.Empty);
-builder.Services.AddDerpDataCore();
-builder.Services.AddDerpConfiguration((serviceProvider, options) =>
-{
-    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
-    options.ConnectionString = configuration.GetConnectionString("Derp") ?? string.Empty;
-});
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy("Process is running."), tags: ["live"])
     .AddCheck<PostgresHealthCheck>("postgresql", failureStatus: HealthStatus.Unhealthy, tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
@@ -324,6 +307,8 @@ app.MapControllers();
 app.MapDerpApi();
 app.MapScreenLayoutApi();
 app.MapUiCapabilityApi();
+app.MapModuleApi();
+app.MapEventApi();
 app.MapPlanningApi();
 app.MapWarehouseApi();
 app.MapWarehouseExecutionApi();

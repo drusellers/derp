@@ -1,0 +1,8 @@
+@model DERP.EventManagement.EventSubscriptionsWidgetModel
+<entity-section title="Subscriptions" kind="RelatedCollection">
+<p>@Model.Page.Items.Count shown · @Model.Page.Total matches. Pause stops new claims, not future fan-out. Already in-flight work may finish.</p>
+@foreach (var row in Model.Page.Items) { <section><h3>@row.Key</h3><p>@row.EventType → @row.ConsumerModule · @(row.Registered ? "Code available" : "Code unavailable") · @(row.Enabled ? "Enabled" : "Paused") · @row.MaxAttempts attempts per budget · @row.LeaseSeconds second lease</p>
+@if (Model.CanManage) { <partial name="/Views/Events/Widgets/_Control.cshtml" model="@(new DERP.Web.Widgets.Events.EventUiControl(row.Enabled ? "disable" : "enable", row.Id, row.Revision))" /> }
+</section> }
+@if (Model.Page.Items.Count == 0) { <p>No persisted subscribers match. Code declarations reconcile before publication or worker execution.</p> }
+</entity-section>

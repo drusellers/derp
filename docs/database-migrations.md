@@ -1,5 +1,13 @@
 # PostgreSQL migrations
 
+## Event Management
+
+`EventDbContext` owns schema `events` and its separate migration history; it runs immediately after System bootstrap. `EventFoundation` creates immutable CloudEvents/reference history, code-owned subscription identities, leased deliveries, retained attempts/operator receipts and a monotonic registry manifest fence. Partial queue/expired-lease indexes support native PostgreSQL dispatch. SQL triggers protect identities, completed deliveries and closed attempts; Down refuses to discard retained events or operator history. No business facts or subscriptions are seeded by migrations, and runtime hosts never create tables.
+
+Publication accepts only the caller's active PostgreSQL transaction. Envelopes, reference indexing and fan-out commit/roll back with the business fact. Pause preserves future fan-out. Replays compare the immutable envelope/reference set and do not backfill later subscriptions. Registry initialization occurs under a short transaction lock; changed definitions require a deliberate code manifest-version bump, cannot re-enable paused subscriptions or reuse keys, and incompatible old hosts fail closed. Registry row locks detect stale SERIALIZABLE snapshots across deployment.
+
+Planning `StockActivityNotices` adds retained scope notices and refresh snapshot markers without rewriting existing proposal evidence. Its triggers preserve notice identity and monotonic first observation; Down refuses to discard retained notice/snapshot evidence. The immutable `published_transaction` xid8 records the original publishing transaction for PostgreSQL snapshot-based advisory observation; it is not a commit-order/FIFO promise. Real production multi-tenant identity/RLS and retention deletion remain out of scope.
+
 ## Warehouse fresh-database baseline
 
 The Warehouse refactor is a breaking pre-production baseline, not an upgrade path. Use a **new, explicitly named database**. The runner and combined script reject the old `locations` schema; neither converts, drops nor resets it. Individual context scripts also require a fresh target. Do not apply this rewritten migration history over a populated database.

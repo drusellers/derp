@@ -87,7 +87,10 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         var commands = links.Select(l => l.CommandId).Append(proposal.RefreshId).Concat(proposal.SupersededById is { } superseding ? new[] { superseding } : []).ToArray();
         var history = await s.Db.Operations.AsNoTracking().Where(o => commands.Contains(o.Id)).OrderBy(o => o.Sequence).ToListAsync(ct);
         await AuthorizeEvidence(s, history.Select(h => h.EvidenceJson).Append(proposal.EvidenceJson), ct);
-        return new ProposalDetail(proposal, links, history);
+        var notices = s.Db.StockChanges.AsNoTracking().Where(n => n.ItemId == proposal.ItemId && n.WarehouseId == proposal.WarehouseId);
+        var stockChanges = new ProposalStockChangeSummary(await notices.LongCountAsync(ct), await notices.LongCountAsync(n => n.ObservedByRefreshId == null, ct),
+            await notices.OrderByDescending(n => n.RecordedAt).ThenBy(n => n.Id).Take(100).ToArrayAsync(ct));
+        return new ProposalDetail(proposal, links, history) { StockChanges = stockChanges };
     }, ct);
 
     public Task<OperationPreview> ExplainRefresh(ProposalRefresh request, CancellationToken ct = default) => Run(false, async s =>
@@ -132,6 +135,7 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         Record(s, request.CommandId, request.ItemId, request.WarehouseId, "RefreshPurchaseProposals", canonical, plan, result);
         s.Db.Proposals.AddRange(proposals);
         await s.Db.SaveChangesAsync(ct);
+        await ObserveStockSnapshot(s, request, ct);
         return result;
     }, ct);
 
@@ -322,6 +326,23 @@ public sealed class PurchaseProposalOperations(NpgsqlDataSource source, TimeProv
         else scope.Version = Guid.NewGuid();
         await s.Db.SaveChangesAsync(ct); // Forces concurrent refresh/conversion to retry with a fresh snapshot.
     }
+    private static async Task ObserveStockSnapshot(Session s, ProposalRefresh request, CancellationToken ct)
+    {
+        // SERIALIZABLE retains the snapshot used by Plan, not a timestamp approximation of commit order.
+        await using var snapshot = new NpgsqlCommand("SELECT pg_current_snapshot()::text", s.Connection, s.Transaction);
+        var observed = (string)(await snapshot.ExecuteScalarAsync(ct))!;
+        var scope = await s.Db.Scopes.SingleAsync(p => p.ItemId == request.ItemId && p.WarehouseId == request.WarehouseId, ct);
+        scope.Observe(request.CommandId, observed); await s.Db.SaveChangesAsync(ct);
+        await using var acknowledge = new NpgsqlCommand("""
+            UPDATE planning.stock_change_notices n SET observed_by_refresh_id = @refresh, observed_at = clock_timestamp()
+            FROM events.event e WHERE n.scope_id = @scope AND n.event_id = e.id AND n.observed_by_refresh_id IS NULL
+              AND e.scope_id = 'local' AND e.tenant_id IS NULL AND e.legal_entity_id IS NULL
+              AND pg_visible_in_snapshot(e.published_transaction, @snapshot::pg_snapshot)
+            """, s.Connection, s.Transaction);
+        acknowledge.Parameters.AddWithValue("refresh", request.CommandId); acknowledge.Parameters.AddWithValue("scope", scope.Id);
+        acknowledge.Parameters.AddWithValue("snapshot", observed); await acknowledge.ExecuteNonQueryAsync(ct);
+    }
+
     private async Task<T> Run<T>(bool write, Func<Session, Task<T>> action, CancellationToken ct)
     {
         for (var attempt = 0; ; attempt++)

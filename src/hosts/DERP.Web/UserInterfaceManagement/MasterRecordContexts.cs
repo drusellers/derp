@@ -24,8 +24,9 @@ public sealed record VendorScreenContext(Vendor Vendor, RecordScreenDefinition S
     public string Status => Vendor.IsActive ? "Active" : "Inactive";
     public DateTimeOffset CreatedAt => Vendor.CreatedAt; public DateTimeOffset? ModifiedAt => Vendor.ModifiedAt;
 }
-public sealed record ItemScreenContext(Item Item, RecordScreenDefinition Screen) : IItemScreenContext, IMasterRecordContext
+public sealed record ItemScreenContext(Item Item, RecordScreenDefinition Screen) : IItemScreenContext, IMasterRecordContext, DERP.EventManagement.IEventEntityContext
 {
+    public string EventEntityType => "ims.inventory.item"; public Guid EventEntityId => Item.Id;
     public Guid Id => Item.Id; public string Number => Item.Number; public string Name => Item.Name;
     public string? Status => null; // Item has no active-status field.
     public DateTimeOffset CreatedAt => Item.CreatedAt; public DateTimeOffset? ModifiedAt => Item.ModifiedAt;

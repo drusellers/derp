@@ -82,7 +82,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('ui', 'system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
+                  AND table_schema IN ('events', 'ui', 'system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -91,7 +91,7 @@ public sealed class MigrationPostgresTests
                     actualTables.Add(reader.GetString(0));
             Assert.That(actualTables, Is.EquivalentTo(new[]
             {
-                "planning.__EFMigrationsHistory", "planning.purchase_proposals", "planning.proposal_operations", "planning.proposal_scopes", "planning.proposal_allocations",
+                "planning.__EFMigrationsHistory", "planning.purchase_proposals", "planning.proposal_operations", "planning.proposal_scopes", "planning.proposal_allocations", "planning.stock_change_notices",
                 "functional_design.__EFMigrationsHistory", "functional_design.sessions", "functional_design.operations",
                 "onboarding.__EFMigrationsHistory", "onboarding.onboarding", "onboarding.onboarding_item", "onboarding.onboarding_entry",
                 "onboarding.onboarding_attachment", "onboarding.onboarding_item_dependency", "onboarding.onboarding_operation", "onboarding.local_company_binding",
@@ -99,6 +99,8 @@ public sealed class MigrationPostgresTests
                 "receivables.financial_settings", "receivables.order_terms", "receivables.order_funding",
                 "payables.financial_settings", "payables.order_terms", "payables.order_funding",
                 "llm.__EFMigrationsHistory", "llm.catalog_providers", "llm.catalog_models", "llm.catalog_state", "llm.approved_models", "llm.profiles", "llm.profile_entries", "llm.environment_defaults",
+                "events.__EFMigrationsHistory", "events.event", "events.entity_reference", "events.subscription",
+                "events.delivery", "events.delivery_attempt", "events.operation", "events.registry_state",
                 "system.__EFMigrationsHistory",
                 "ui.screen_layouts", "ui.widget_placements", "ui.role_layout_overrides", "ui.workspace_navigation", "ui.__EFMigrationsHistory",
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",

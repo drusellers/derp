@@ -1,0 +1,7 @@
+@model DERP.EventManagement.EventMetrics
+<entity-section title="Published throughput" kind="RelatedCollection">
+@if (Model.Buckets.Count == 0) { <p>No authorized facts in this window.</p> }
+else { <div class="table-scroll"><table><thead><tr><th>Bucket start (UTC)</th><th>Published</th></tr></thead><tbody>
+@foreach (var bucket in Model.Buckets) { <tr><td>@bucket.From.ToString("u")</td><td>@bucket.Published</td></tr> }
+</tbody></table></div> }
+</entity-section>

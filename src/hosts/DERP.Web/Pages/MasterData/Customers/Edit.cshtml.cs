@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.MasterData.Customers;
 
-public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations addresses,
+public sealed class EditModel(CustomerMasterOperations masters, CustomerAddressOperations addresses,
     PaymentTermOperations paymentTerms, WebBusinessOperations processes) : WritePageModel
 {
     public Guid? Id { get; private set; }
@@ -70,7 +70,7 @@ public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations a
     {
         Id = id;
         if (id is null) { Input.NewId = Guid.NewGuid(); return Page(); }
-        var row = await db.Customers.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
+        var row = await masters.Get(id.Value, ct);
         if (row is null) return NotFound();
         Input = new() { Number = row.Number, Name = row.Name, Version = row.Version, ContactName = row.ContactName, Email = row.Email, Phone = row.Phone, IsActive = row.IsActive };
         await LoadRelatedSetup(ct);
@@ -86,7 +86,7 @@ public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations a
         addressShipTo = shipTo;
         ActiveTab = shipTo ? "ship-to" : "bill-to";
         // Bind only this handler’s form; customer fields are neither validated nor saved here.
-        var row = await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
+        var row = await masters.Get(id, ct);
         if (row is null) return NotFound();
         Input = new() { Number = row.Number, Name = row.Name, Version = row.Version, ContactName = row.ContactName,
             Email = row.Email, Phone = row.Phone, IsActive = row.IsActive };
@@ -106,7 +106,7 @@ public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations a
         TermsInput = termsInput;
         TermsAttempt = true;
         ActiveTab = "terms";
-        var row = await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
+        var row = await masters.Get(id, ct);
         if (row is null) return NotFound();
         Input = new() { Number = row.Number, Name = row.Name, Version = row.Version, ContactName = row.ContactName,
             Email = row.Email, Phone = row.Phone, IsActive = row.IsActive };
@@ -127,27 +127,16 @@ public sealed class EditModel(CustomersDbContext db, CustomerAddressOperations a
     {
         Id = id;
         Input = input;
-        var row = id is null ? null : await db.Customers.SingleOrDefaultAsync(a => a.Id == id, ct);
+        var row = id is null ? null : await masters.Get(id.Value, ct);
         if (id is not null && row is null) return NotFound();
         if (!ModelState.IsValid) { await LoadRelatedSetup(ct); return Page(); }
         var saved = await TryWriteAsync(async () =>
         {
-            if (row is null)
-            {
-                if (Input.NewId == Guid.Empty) throw new ArgumentException("Reload the new-record form.");
-                row = new Customer(Input.Name) { Id = Input.NewId };
-                db.Add(row);
-                if (!string.IsNullOrWhiteSpace(Input.Number)) row.ChangeNumber(Input.Number);
-            }
-            else
-            {
-                CheckVersion(row.Version, Input.Version);
-                row.ChangeNumber(Input.Number ?? "");
-                row.Rename(Input.Name);
-            }
-            row.UpdateContact(Input.ContactName, Input.Email, Input.Phone);
-            if (Input.IsActive) row.Activate(); else row.Deactivate();
-            await db.SaveChangesAsync(ct);
+            row = row is null
+                ? await masters.Create(new(Input.NewId, Input.Name, string.IsNullOrWhiteSpace(Input.Number) ? null : Input.Number,
+                    Input.ContactName, Input.Email, Input.Phone, Input.IsActive), ct)
+                : await masters.Update(new(row.Id, Input.Version, new(true, Input.Number), new(true, Input.Name),
+                    new(true, Input.ContactName), new(true, Input.Email), new(true, Input.Phone), Input.IsActive), ct);
         });
         if (saved) return RedirectToPage("./Edit", new { id = row!.Id });
         await LoadRelatedSetup(ct);

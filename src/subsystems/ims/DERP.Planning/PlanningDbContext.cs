@@ -11,6 +11,7 @@ public sealed class PlanningDbContext(DbContextOptions<PlanningDbContext> option
     public DbSet<PurchaseProposal> Proposals => Set<PurchaseProposal>();
     public DbSet<ProposalAllocation> Allocations => Set<ProposalAllocation>();
     public DbSet<ProposalOperation> Operations => Set<ProposalOperation>();
+    public DbSet<ProposalStockChangeNotice> StockChanges => Set<ProposalStockChangeNotice>();
     internal DbSet<ProposalScope> Scopes => Set<ProposalScope>();
     internal bool Workflow { get; set; }
 
@@ -45,8 +46,16 @@ public sealed class PlanningDbContext(DbContextOptions<PlanningDbContext> option
         o.Property(e => e.ResultJson).HasColumnType("jsonb");
         o.Property(e => e.EvidenceJson).HasColumnType("jsonb");
         var s = model.Entity<ProposalScope>();
-        s.ToTable("proposal_scopes");
+        s.ToTable("proposal_scopes", t => t.HasCheckConstraint("ck_proposal_scope_observation", "(last_refresh_id IS NULL) = (last_observed_snapshot IS NULL)"));
         s.HasIndex(e => new { e.ItemId, e.WarehouseId }).IsUnique();
+        s.HasOne<ProposalOperation>().WithMany().HasForeignKey(e => e.LastRefreshId).OnDelete(DeleteBehavior.Restrict);
+        var notice = model.Entity<ProposalStockChangeNotice>();
+        notice.ToTable("stock_change_notices", t => t.HasCheckConstraint("ck_stock_notice_observation", "(observed_by_refresh_id IS NULL) = (observed_at IS NULL)"));
+        notice.Property(n => n.SubscriptionKey).HasMaxLength(200); notice.Property(n => n.EventType).HasMaxLength(200); notice.Property(n => n.RecordedBy).HasMaxLength(200);
+        notice.HasIndex(n => new { n.ScopeId, n.EventId, n.SubscriptionKey }).IsUnique();
+        notice.HasIndex(n => new { n.ItemId, n.WarehouseId, n.RecordedAt, n.Id });
+        notice.HasOne<ProposalScope>().WithMany().HasForeignKey(n => n.ScopeId).OnDelete(DeleteBehavior.Restrict);
+        notice.HasOne<ProposalOperation>().WithMany().HasForeignKey(n => n.ObservedByRefreshId).OnDelete(DeleteBehavior.Restrict);
         Reference<ItemReference>(model, "inventory", "items");
         Reference<WarehouseReference>(model, "warehouses", "warehouses");
         Reference<OrderReference>(model, "purchasing", "purchase_orders");
@@ -76,7 +85,7 @@ public sealed class PlanningDbContext(DbContextOptions<PlanningDbContext> option
         ChangeTracker.DetectChanges();
         var changes = ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
         if (!Workflow && changes.Length > 0) throw new InvalidOperationException("Use purchase proposal operations.");
-        if (changes.Any(e => e.State == EntityState.Deleted || (e.Entity is ProposalOperation or ProposalAllocation && e.State == EntityState.Modified)))
+        if (changes.Any(e => e.State == EntityState.Deleted || (e.Entity is ProposalOperation or ProposalAllocation or ProposalStockChangeNotice && e.State == EntityState.Modified)))
             throw new InvalidOperationException("Proposal history and allocations are retained and immutable.");
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }

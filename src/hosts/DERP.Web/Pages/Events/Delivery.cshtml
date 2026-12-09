@@ -1,0 +1,4 @@
+@page "/events/deliveries/{deliveryId:guid}"
+@model DERP.Web.Pages.Events.DeliveryModel
+@{ ViewData["Title"] = Model.Definition.Title; }
+<partial name="_Workspace" model="Model" />

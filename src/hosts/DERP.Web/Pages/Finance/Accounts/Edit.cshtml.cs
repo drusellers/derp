@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Finance.Accounts;
 
-public sealed class EditModel(GlDbContext db) : WritePageModel
+public sealed class EditModel(AccountMasterOperations masters) : WritePageModel
 {
     [BindProperty] public AccountInput Input { get; set; } = new();
     public Guid? Id { get; private set; }
@@ -22,7 +22,7 @@ public sealed class EditModel(GlDbContext db) : WritePageModel
     {
         Id = id;
         if (id is null) return Page();
-        var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
+        var account = await masters.Get(id.Value, ct);
         if (account is null) return NotFound();
         Input = new() { Number = account.Number, Name = account.Name, Type = account.Type,
             IsActive = account.IsActive, Version = account.Version };
@@ -32,25 +32,14 @@ public sealed class EditModel(GlDbContext db) : WritePageModel
     public async Task<IActionResult> OnPostAsync(Guid? id, CancellationToken ct)
     {
         Id = id;
-        var account = id is null ? null : await db.Accounts.SingleOrDefaultAsync(a => a.Id == id, ct);
+        var account = id is null ? null : await masters.Get(id.Value, ct);
         if (id is not null && account is null) return NotFound();
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {
-            if (account is null)
-            {
-                account = new Account(Input.Number, Input.Name, Input.Type);
-                db.Add(account);
-            }
-            else
-            {
-                CheckVersion(account.Version, Input.Version);
-                if (Input.Number != account.Number || Input.Type != account.Type)
-                    throw new ArgumentException("An existing account's number and type cannot be changed.");
-                account.Rename(Input.Name);
-            }
-            if (Input.IsActive) account.Activate(); else account.Deactivate();
-            await db.SaveChangesAsync(ct);
+            account = account is null
+                ? await masters.Create(new(Guid.NewGuid(), Input.Number, Input.Name, Input.Type, Input.IsActive), ct)
+                : await masters.Update(new(account.Id, Input.Version, Input.Name, Input.IsActive, Input.Number, Input.Type), ct);
         });
         return saved ? RedirectToPage("./Details", new { id = account!.Id }) : Page();
     }

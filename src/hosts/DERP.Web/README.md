@@ -31,6 +31,22 @@ Customer detail and its role layout editor use the Master/Editor anatomy: contro
 
 Business JSON operations are canonical under `/api/{oms|wms|fms|pms|ims|mdm}/...`, retaining the existing resource path after that prefix. Example: `/api/fms/payables/bill-options`. Allocation routes with a sales-order context belong under `/api/wms/sales/orders/{id}/allocations`; commercial shipment results remain under `/api/oms/sales/orders/{id}/shipments`. Old operational paths are removed, not aliased or redirected. Supporting APIs, including antiforgery, keep their paths. See [route map](../../../docs/web-routes.md#subsystem-scoped-json-api-routes). This changes paths only, not command contracts, authorization or transaction behavior.
 
+## CLI reference
+
+Documentation → CLI reference (`/documentation/cli`) provides searchable, read-only command definitions,
+arguments, options and local administration guidance. The embedded snapshot comes from the actual CLI
+command tree; Web does not reference or execute the CLI host. Search and disclosure controls work without JavaScript.
+
+After changing CLI registrations, regenerate from the repository root:
+
+```sh
+dotnet build src/hosts/DERP.CLI
+dotnet run --no-build --project src/hosts/DERP.CLI -- reference > src/hosts/DERP.Web/Reference/cli.json
+```
+
+`CommandReferenceTests` checks the snapshot against registered commands without database access.
+Rebuild Web to embed the updated reference. This metadata does not grant permissions or promise runtime readiness.
+
 ## Module documentation
 
 Documentation → Modules (`/documentation/modules`) opens the subsystem-first, collapsible module directory.
@@ -127,7 +143,7 @@ There is no login, personal assignment, notification, reservation or automatic b
 and UUID record/edit forms at `/{id}`. Customers use the existing ranked pg_search query (including inactive
 records). Blank public keys on creation use database sequence defaults. Master edits carry concurrency
 versions. Customers/vendors/warehouses can be deactivated, never deleted. Item stocking units stay immutable;
-item measurements are not yet exposed in this UI.
+packaged measurements are inspected/maintained at `/master-data/items/{id}/measurements`, linked from the item overview and editor. Explicit represented quantity, complete outer H/W/L, length unit, gross weight and mass unit are required. Editing preserves scope; remove/recreate to change represented quantity. Profiles have independent optimistic versions/audit stamps; this does not move stock or alter historical shipments. The page checks owning-item `ReadItem` on every read/redisplay and `MaintainItem` on writes; forms retain antiforgery and invalid input.
 
 ### Processes
 

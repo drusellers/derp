@@ -26,6 +26,10 @@ public static class ResourceCatalogSurfaces
             result.Add(new([], new("inspect", channel, "read", channel == "cli" ? "trusted-local-admin" : "local-development", invocation,
                 "Read-only projection; no new write interface or production-readiness claim.", Format: format), id));
 
+        Cli("events.events", "events", "list show trace metrics", "", "Bounded scope/resource checks; payload requires independent permission; no administrative publication.");
+        Cli("events.subscriptions", "events subscriptions", "list show", "enable disable", "Command UUID, expected revision and audit reason; pause preserves fan-out.");
+        Cli("events.deliveries", "events deliveries", "list show", "redrive", "Dead letters only; new bounded budget preserves lifetime attempts and pause state.");
+        Cli("events.attempts", "events deliveries", "attempts", "", "No raw exception text, payloads or lease capability tokens.");
         Cli("customers.customers", "customer", "list search show", "create update activate deactivate");
         Cli("vendors.vendors", "vendor", "list show", "create update activate deactivate");
         Cli("inventory.items", "item", "list show", "create update");

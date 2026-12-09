@@ -80,7 +80,7 @@ public sealed partial class SalesAccountingTests
     {
         var setup = await TaxDraft(); var origin = await FreightOrigin();
         IReadOnlyList<FreightCarrier> catalog = [new("demo-postal", "Teaching Mail", [new("first-class", "Economy", null, 7.25m)])];
-        var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(), freightCatalog: () => catalog);
+        var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(), freightCatalog: () => catalog, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var command = Guid.NewGuid();
         await wf.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "first-class", Date, carrierId: "demo-postal");
         var receipt = (await wf.FreightHistory(setup.OrderId)).Calculations.Single();
@@ -99,7 +99,7 @@ public sealed partial class SalesAccountingTests
             {
                 catalog = [new("demo-postal", "Renamed", [new("first-class", "Economy", null, 88m)])];
                 return await new SimulatedFreightProvider().Quote(request);
-            }), freightCatalog: () => catalog);
+            }), freightCatalog: () => catalog, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<OperationBlockedException>(() => late.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
             origin.Id, setup.ShipToId, null, "first-class", Date));
         Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Count, Is.EqualTo(1));
@@ -111,7 +111,7 @@ public sealed partial class SalesAccountingTests
         var setup = await TaxDraft(); var origin = await FreightOrigin();
         IReadOnlyList<ShipViaPolicy> policies = ShipViaCatalog.Defaults;
         var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(),
-            shipViaCatalog: () => policies);
+            shipViaCatalog: () => policies, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         var command = Guid.NewGuid();
         await wf.QuoteOrderFreight(command, setup.OrderId, origin.Id, setup.ShipToId, null, "", Date, shipViaId: "standard");
         var receipt = (await wf.FreightHistory(setup.OrderId)).Calculations.Single();
@@ -127,7 +127,7 @@ public sealed partial class SalesAccountingTests
             {
                 policies = [new("standard", "Changed while quoting", 1, ["one-day"])];
                 return await new SimulatedFreightProvider().Quote(request);
-            }), shipViaCatalog: () => policies);
+            }), shipViaCatalog: () => policies, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<OperationBlockedException>(() => late.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
             origin.Id, setup.ShipToId, null, "", Date, shipViaId: "standard"));
         Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations.Count, Is.EqualTo(1));
@@ -146,12 +146,12 @@ public sealed partial class SalesAccountingTests
     {
         var setup = await TaxDraft(); var origin = await FreightOrigin();
         var failing = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(),
-            freightProvider: new CallbackFreight(_ => throw new InvalidOperationException("Test provider failure")));
+            freightProvider: new CallbackFreight(_ => throw new InvalidOperationException("Test provider failure")), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<InvalidOperationException>(() => failing.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
             origin.Id, setup.ShipToId, null, "three-day", Date));
         foreach (var permission in new[] { "QuoteOrderFreight", "ReadWarehouse", "ReadCustomerAddress" })
         {
-            var denied = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new DenyFreight(permission));
+            var denied = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new DenyFreight(permission), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
             Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId,
                 origin.Id, setup.ShipToId, null, "three-day", Date));
         }
@@ -172,7 +172,7 @@ public sealed partial class SalesAccountingTests
             origin.Deactivate(); await contexts.OfType<WarehouseDbContext>().Single().SaveChangesAsync();
             return await new SimulatedFreightProvider().Quote(request);
         });
-        var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(), freightProvider: provider);
+        var wf = new SalesAccounting(source, setup.Accounts, new FixedTime(), new Actor(), new AllowOperations(), freightProvider: provider, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.ThrowsAsync<OperationBlockedException>(() => wf.QuoteOrderFreight(Guid.NewGuid(), setup.OrderId, origin.Id, setup.ShipToId, null, "three-day", Date));
         Assert.That((await wf.FreightHistory(setup.OrderId)).Calculations, Is.Empty);
         Assert.That((await wf.TaxHistory(setup.OrderId)).Order.ShippingAmount, Is.EqualTo(10.01m));

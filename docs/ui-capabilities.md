@@ -110,6 +110,12 @@ WidgetUsageDefinition distinguishes Display/Input/Action/Composite and conservat
 
 Transient overlay/standalone requests are **contract-only**. The descriptor advertises executionSupported=false, at most 128 placements and 16 KiB per configuration, plus future authorized user/session ownership and bounded expiry requirements. There is no accepting render/preview/store endpoint, session persistence, saved-layout override or interactive widget extraction. Sales Posting remains a conventional form, not a newly invented widget. Guidance runtime, runtime contributions and business-state conditions remain deferred.
 
+## Event workspace adoption
+
+`events.workspace` is the `/events` Razor workspace with the registered `event-workspace` typed context/semantic address. Twelve owner-shared widgets contribute summary/throughput, contract catalog, modules/topology, recent/detail/causal history, subscriptions, deliveries/dead letters and typed entity history. Distinct Razor routes select only their own reads, without query-string page switching; each page renders resource-specific filters. Summary/throughput share an authorized request read. Business models/payloads remain outside definition discovery. Item records implement `IEventEntityContext` and contribute a fixed Event history tab, not a copied query.
+
+Subscription/delivery widgets honestly declare composite submission metadata and their registered action target; each row owns a native confirmed antiforgery form to the existing shared control boundary. UUID/revision/reason checks remain authoritative, and standalone rendering is unsupported. Read-only widgets declare display usage. Scope/resource checks precede metadata totals and payload requires an independent permission. See [Event Management](event-management.md).
+
 ## Adopting another capability
 
 1. Reuse an existing owner registry/operation and contribute typed definitions through DI; do not add a parallel catalog.

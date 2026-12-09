@@ -1,0 +1,8 @@
+@model DERP.Web.Widgets.Events.EventUiControl
+@{ var command = Guid.NewGuid(); }
+<form method="post" asp-page="/Events/Control">
+<input type="hidden" name="operation" value="@Model.Operation" /><input type="hidden" name="commandId" value="@command" /><input type="hidden" name="targetId" value="@Model.TargetId" /><input type="hidden" name="expectedRevision" value="@Model.Revision" />
+<label for="reason-@command">Audit reason</label><input id="reason-@command" name="reason" required maxlength="1000" />
+<label for="confirm-@command"><input id="confirm-@command" type="checkbox" name="confirm" value="true" required /> I confirm this @Model.Operation operation</label>
+<button type="submit" derp-action="events.control">@Model.Operation</button>
+</form>

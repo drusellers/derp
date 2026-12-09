@@ -33,6 +33,7 @@ public static class ErdCatalog
         Add<DERP.Payables.PayablesDbContext>("payables", o => new(o));
         Add<DERP.GL.GlDbContext>("accounting", o => new(o));
         Add<DERP.Planning.PlanningDbContext>("planning", o => new(o));
+        Add<DERP.EventManagement.EventDbContext>("setup", o => new(o));
         Add<DERP.Configuration.ConfigurationDbContext>("setup", o => new(o));
         Add<DERP.FunctionalDesign.FunctionalDesignDbContext>("setup", o => new(o));
         Add<DERP.Llm.LlmDbContext>("setup", o => new(o));

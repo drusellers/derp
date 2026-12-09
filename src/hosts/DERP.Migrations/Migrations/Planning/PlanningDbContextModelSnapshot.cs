@@ -18,7 +18,7 @@ namespace DERP.Migrations.Migrations.Planning
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("planning")
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -53,20 +53,6 @@ namespace DERP.Migrations.Migrations.Planning
                         });
                 });
 
-            modelBuilder.Entity("DERP.Planning.PlanningDbContext+WarehouseReference", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("warehouses", "warehouse", t =>
-                        {
-                            t.ExcludeFromMigrations();
-                        });
-                });
-
             modelBuilder.Entity("DERP.Planning.PlanningDbContext+OrderReference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -76,6 +62,20 @@ namespace DERP.Migrations.Migrations.Planning
                     b.HasKey("Id");
 
                     b.ToTable("purchase_orders", "purchasing", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Planning.PlanningDbContext+WarehouseReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("warehouses", "warehouses", t =>
                         {
                             t.ExcludeFromMigrations();
                         });
@@ -183,10 +183,6 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("WarehouseId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("warehouse_id");
-
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at");
@@ -223,12 +219,16 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("version");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
 
-                    b.HasIndex("WarehouseId");
+                    b.HasKey("Id");
 
                     b.HasIndex("Sequence")
                         .IsUnique();
+
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("ItemId", "WarehouseId", "Sequence");
 
@@ -254,9 +254,13 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("WarehouseId")
+                    b.Property<string>("LastObservedSnapshot")
+                        .HasColumnType("text")
+                        .HasColumnName("last_observed_snapshot");
+
+                    b.Property<Guid?>("LastRefreshId")
                         .HasColumnType("uuid")
-                        .HasColumnName("warehouse_id");
+                        .HasColumnName("last_refresh_id");
 
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
@@ -272,14 +276,98 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("version");
 
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("LastRefreshId");
 
                     b.HasIndex("WarehouseId");
 
                     b.HasIndex("ItemId", "WarehouseId")
                         .IsUnique();
 
-                    b.ToTable("proposal_scopes", "planning");
+                    b.ToTable("proposal_scopes", "planning", t =>
+                        {
+                            t.HasCheckConstraint("ck_proposal_scope_observation", "(last_refresh_id IS NULL) = (last_observed_snapshot IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.Planning.ProposalStockChangeNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("event_type");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<Guid>("MovementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("movement_id");
+
+                    b.Property<DateTimeOffset?>("ObservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("observed_at");
+
+                    b.Property<Guid?>("ObservedByRefreshId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("observed_by_refresh_id");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("recorded_by");
+
+                    b.Property<Guid>("ScopeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scope_id");
+
+                    b.Property<string>("SubscriptionKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subscription_key");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObservedByRefreshId");
+
+                    b.HasIndex("ScopeId", "EventId", "SubscriptionKey")
+                        .IsUnique();
+
+                    b.HasIndex("ItemId", "WarehouseId", "RecordedAt", "Id");
+
+                    b.ToTable("stock_change_notices", "planning", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_notice_observation", "(observed_by_refresh_id IS NULL) = (observed_at IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("DERP.Planning.PurchaseProposal", b =>
@@ -316,10 +404,6 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
-                    b.Property<Guid>("WarehouseId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("warehouse_id");
-
                     b.Property<DateTimeOffset?>("ModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at");
@@ -355,13 +439,17 @@ namespace DERP.Migrations.Migrations.Planning
                         .HasColumnType("uuid")
                         .HasColumnName("version");
 
-                    b.HasKey("Id");
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
 
-                    b.HasIndex("WarehouseId");
+                    b.HasKey("Id");
 
                     b.HasIndex("RefreshId");
 
                     b.HasIndex("SupersededById");
+
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("ItemId", "WarehouseId", "Superseded");
 
@@ -421,9 +509,28 @@ namespace DERP.Migrations.Migrations.Planning
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DERP.Planning.ProposalOperation", null)
+                        .WithMany()
+                        .HasForeignKey("LastRefreshId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DERP.Planning.PlanningDbContext+WarehouseReference", null)
                         .WithMany()
                         .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.Planning.ProposalStockChangeNotice", b =>
+                {
+                    b.HasOne("DERP.Planning.ProposalOperation", null)
+                        .WithMany()
+                        .HasForeignKey("ObservedByRefreshId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.Planning.ProposalScope", null)
+                        .WithMany()
+                        .HasForeignKey("ScopeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -433,12 +540,6 @@ namespace DERP.Migrations.Migrations.Planning
                     b.HasOne("DERP.Planning.PlanningDbContext+ItemReference", null)
                         .WithMany()
                         .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("DERP.Planning.PlanningDbContext+WarehouseReference", null)
-                        .WithMany()
-                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -452,6 +553,12 @@ namespace DERP.Migrations.Migrations.Planning
                         .WithMany()
                         .HasForeignKey("SupersededById")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.Planning.PlanningDbContext+WarehouseReference", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

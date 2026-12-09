@@ -1,5 +1,7 @@
 using System.Text.Json;
 using DERP.Abstractions;
+using DERP.Abstractions.Events;
+using Microsoft.EntityFrameworkCore.Storage;
 using DERP.Data;
 using DERP.Inventory;
 using DERP.Warehouse;
@@ -18,7 +20,7 @@ public sealed record StockPreview(DecisionEvaluation Evaluation, DateTimeOffset 
 
 /// <summary>Quantity-only posting boundary. Hosts must supply resource-aware authorization.</summary>
 public sealed partial class StockOperations(NpgsqlDataSource dataSource, ICurrentActor currentActor,
-    TimeProvider timeProvider, IOperationAuthorizer authorizer)
+    TimeProvider timeProvider, IOperationAuthorizer authorizer, IEventPublisherFactory? eventPublishers = null)
 {
     public static DecisionGraph PostingGraph { get; } = Graph(2);
     public static DecisionGraph Graph(int version)
@@ -60,7 +62,7 @@ public sealed partial class StockOperations(NpgsqlDataSource dataSource, ICurren
     // Trusted integration enlists the same posting rules in its existing transaction.
     // Caller owns whole-transaction commit/retry; authorization and locks remain here.
     internal async Task<StockMovement> PostInTransaction(StockRequest request, InventoryDbContext inventory,
-        WarehouseDbContext warehouses, StockDbContext stock, CancellationToken ct)
+        WarehouseDbContext warehouses, StockDbContext stock, CancellationToken ct, StockEventProvenance? provenance = null)
     {
         request = request.Canonical();
         await Authorize(request, ct);
@@ -90,10 +92,21 @@ public sealed partial class StockOperations(NpgsqlDataSource dataSource, ICurren
             DestinationWarehouseCode = facts.DestinationWarehouse?.Code, DestinationWarehouseName = facts.DestinationWarehouse?.Name,
             facts.SourceOnHand, facts.DestinationOnHand, facts.SourceAllocated, facts.DestinationAllocated
         });
+        var publisher = eventPublishers?.ForModule<DERP.ModuleDeclarations.StockModule>()
+            ?? throw new InvalidOperationException("Configure the shared transactional event publisher before posting Stock facts.");
         var movement = new StockMovement(request, facts.Item.StockingUnit, evidence) { CreatedBy = actor };
         stock.Posting = true;
         stock.Add(movement);
         await stock.SaveChangesAsync(ct);
+        var entities = new List<EventEntityReference> { new("wms.stock.movement", movement.Id), new("ims.inventory.item", movement.ItemId) };
+        foreach (var warehouse in new[] { facts.SourceWarehouse?.Id, facts.DestinationWarehouse?.Id }.OfType<Guid>().Distinct()) entities.Add(new("wms.warehouse", warehouse));
+        foreach (var bin in new[] { movement.SourceBinId, movement.DestinationBinId }.OfType<Guid>().Distinct()) entities.Add(new("wms.bin", bin));
+        if (provenance is not null) entities.AddRange(provenance.Entities);
+        var fact = new StockMovementFact(movement.Id, movement.ItemId, facts.SourceWarehouse?.Id, facts.DestinationWarehouse?.Id,
+            movement.SourceBinId, movement.DestinationBinId, movement.Quantity, movement.StockingUnit, movement.MovementDate);
+        var transaction = stock.Database.CurrentTransaction?.GetDbTransaction() ?? throw new InvalidOperationException("Stock publication requires the shared transaction.");
+        await publisher.Publish(transaction, StockEvents.Type(movement.Kind), new EventPublication<StockMovementFact>(movement.Id, fact, movement.CreatedAt,
+            CorrelationId: provenance?.CorrelationId, Entities: entities), ct);
         return movement;
     }
 

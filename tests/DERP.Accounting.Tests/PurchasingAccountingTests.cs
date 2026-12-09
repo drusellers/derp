@@ -76,7 +76,7 @@ public sealed partial class PurchasingAccountingTests
         await workflow.ApprovePurchaseOrder(Guid.NewGuid(), order.Id, submitted.OrderVersion, submitted.Id);
     }
     private PurchasingAccounting Make(IOperationAuthorizer? authorizer = null, string actor = "purchase-test", PurchasingAccounts? configuration = null) =>
-        new(source,configuration ?? accounts,new FixedTime(),new Actor(actor),authorizer ?? new Allow());
+        new(source,configuration ?? accounts,new FixedTime(),new Actor(actor),authorizer ?? new Allow(), DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor(actor)));
     private sealed class FixedTime : TimeProvider { public override DateTimeOffset GetUtcNow() => Now; }
     private sealed class Actor(string actor) : ICurrentActor { public string ActorId => actor; }
     private sealed class Allow : IOperationAuthorizer { public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) => Task.FromResult(true); }

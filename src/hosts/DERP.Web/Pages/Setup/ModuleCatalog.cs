@@ -1,5 +1,5 @@
 using System.Text;
-using System.Text.Json;
+using DERP.ApplicationComposition;
 
 namespace DERP.Web.Pages.Setup;
 
@@ -14,13 +14,14 @@ public static class ModuleCatalog
         public string GroupName => Subsystem?.Name ?? Category;
     }
 
-    private static readonly Lazy<IReadOnlyList<Module>> Catalog = new(() =>
-    {
-        using var stream = typeof(ModuleCatalog).Assembly.GetManifestResourceStream("DERP.Web.ModuleCatalog.json")
-            ?? throw new InvalidOperationException("The build-generated module catalog is missing.");
-        return JsonSerializer.Deserialize<Module[]>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new InvalidOperationException("The module catalog is empty.");
-    });
+    // Semantic declarations come from owner C# modules, not generated MSBuild metadata.
+    // Dependencies here are declared semantic edges; actual project edges are audited offline.
+    private static readonly Lazy<IReadOnlyList<Module>> Catalog = new(() => Array.AsReadOnly(
+        DerpModules.CreateRegistry().All.Select(module => new Module(module.AssemblyName, module.Description,
+            module.Category, module.Dependencies, module.Key,
+            module.Subsystem is { } subsystem ? new SubsystemMembership(subsystem.Key, subsystem.Name) : null))
+        .Concat(DerpApplications.All.Select(app => new Module(app.AssemblyName, app.Description, "hosts", [], app.Key)))
+        .OrderBy(module => module.Name, StringComparer.Ordinal).ToArray()));
 
     public static IReadOnlyList<Module> Current => Catalog.Value;
 

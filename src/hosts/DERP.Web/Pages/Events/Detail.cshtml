@@ -1,0 +1,4 @@
+@page "/events/explorer/{id:guid}"
+@model DERP.Web.Pages.Events.DetailModel
+@{ ViewData["Title"] = Model.Definition.Title; }
+<partial name="_Workspace" model="Model" />

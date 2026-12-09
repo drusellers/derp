@@ -14,6 +14,8 @@ namespace DERP.CLI;
 /// <summary>Trusted local administration host. Database credentials confer access; actor is an audit label, not authentication.</summary>
 public sealed partial class CliApp(TextReader input, TextWriter output, TextWriter error)
 {
+    private sealed record CommandEffect(bool Writes);
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Command, CommandEffect> commandEffects = new();
     private readonly Option<bool> json = new("--json") { Description = "Write structured JSON results.", Recursive = true };
     private readonly Option<string?> connection = new("--connection")
     {
@@ -26,12 +28,26 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
 
     public Task<int> RunAsync(string[] args, CancellationToken cancellationToken = default)
     {
+        var root = CreateRoot();
+        return root.Parse(args).InvokeAsync(new InvocationConfiguration
+        {
+            Output = output, Error = error, EnableDefaultExceptionHandler = false
+        }, cancellationToken);
+    }
+
+    private RootCommand CreateRoot()
+    {
         var root = new RootCommand("DERP administration CLI");
         root.Options.Add(json);
         root.Options.Add(connection);
         root.Options.Add(actor);
         var gl = new Command("gl", "General Ledger accounts, journals and posted-only inquiry.");
         root.Subcommands.Add(gl);
+        root.Subcommands.Add(Modules(root));
+        var reference = new Command("reference", "Export registered command reference as JSON without opening a database.");
+        reference.SetAction(_ => output.WriteLine(GetReferenceJson()));
+        root.Subcommands.Add(reference);
+        root.Subcommands.Add(Events());
         root.Subcommands.Add(Customers());
         root.Subcommands.Add(Vendors());
         root.Subcommands.Add(Items());
@@ -57,10 +73,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         Bind(trial, false, async (db, parse, ct) =>
             new(await new GlReports(db).TrialBalanceAsync(Date(parse.GetValue(asOf)!), ct)));
         gl.Subcommands.Add(trial);
-        return root.Parse(args).InvokeAsync(new InvocationConfiguration
-        {
-            Output = output, Error = error, EnableDefaultExceptionHandler = false
-        }, cancellationToken);
+        return root;
     }
 
     private void Bind(Command command, bool writes,
@@ -75,6 +88,9 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         {
             var services = new ServiceCollection();
             services.AddSingleton<ICurrentActor>(new CliActor(actorId));
+            services.AddSingleton<IOperationAuthorizer>(new TrustedLocalWorkflowAuthorizer());
+            services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+            DERP.ApplicationComposition.ApplicationServiceRegistration.AddDerpApplicationServices(services);
             register(services, options =>
             {
                 options.ConnectionString = connectionString;
@@ -91,6 +107,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         Func<string, string, ParseResult, CancellationToken, Task<CommandResult>> action,
         Action<CommandResult, ParseResult>? renderHuman = null)
     {
+        commandEffects.AddOrUpdate(command, new(writes));
         command.SetAction(async (parse, ct) =>
         {
             try
@@ -102,8 +119,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
                 if (writes && (string.IsNullOrWhiteSpace(actorId) || actorId.Length > 200))
                     throw new ArgumentException("Writes require --actor or DERP_ACTOR (1–200 characters).");
                 var result = await action(connectionString, actorId ?? "cli-read-only", parse, ct);
-                if (!parse.GetValue(json) && renderHuman is not null) renderHuman(result, parse);
-                else new CliOutput(output).Write(result.Value, parse.GetValue(json));
+                if (!JsonOutput(parse) && renderHuman is not null) renderHuman(result, parse);
+                else new CliOutput(output).Write(result.Value, JsonOutput(parse));
                 return result.ExitCode;
             }
             catch (DERP.DataLoader.DataLoadOutcomeUnknownException exception) { return Failure(parse, 5, exception.Message); }
@@ -133,7 +150,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
 
     private int Failure(ParseResult parse, int code, string message)
     {
-        error.WriteLine(parse.GetValue(json)
+        error.WriteLine(JsonOutput(parse)
             ? JsonSerializer.Serialize(new { code, error = message }, CliOutput.JsonOptions)
             : $"Error: {message}");
         return code;
@@ -145,9 +162,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         ? date : throw new ArgumentException("Dates must use yyyy-MM-dd and be nonzero.");
     private static decimal Amount(string? value) => value is null ? 0 : decimal.Parse(value,
         NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-    private static async Task<Account> AccountAsync(GlDbContext db, string number, CancellationToken ct) =>
-        await db.Accounts.SingleOrDefaultAsync(a => a.Number == number, ct)
-            ?? throw new KeyNotFoundException($"Account '{number}' was not found.");
+    private static Task<Account> AccountAsync(GlDbContext db, string number, CancellationToken ct) =>
+        AccountMasters(db).GetByNumber(number, ct);
     private static async Task<JournalEntry> JournalAsync(GlDbContext db, Guid id, CancellationToken ct) =>
         await db.JournalEntries.Include(j => j.Postings).SingleOrDefaultAsync(j => j.Id == id, ct)
             ?? throw new KeyNotFoundException($"Journal '{id}' was not found.");

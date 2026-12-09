@@ -40,7 +40,7 @@ public sealed partial class SalesAccountingTests
         await workflow.CreateOrder(Guid.NewGuid(), id, customer.Id, Date);
         await workflow.AddOrderLine(Guid.NewGuid(), id, item.Id, 1, 10);
         var submitted = await workflow.SubmitOrder(Guid.NewGuid(), id);
-        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new DenyApproval());
+        var denied = new SalesAccounting(source, accounts, new FixedTime(), new Actor(), new DenyApproval(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         Assert.That((await denied.ExplainOrder(id, "ApproveOrder")).Evaluation.Outcome, Is.EqualTo("denied"));
         var command = Guid.NewGuid();
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => denied.ApproveOrder(command, id, submitted.OrderVersion, submitted.Id));

@@ -133,7 +133,7 @@ public sealed partial class PurchasingAccountingTests
         Assert.That(receipt.Lines.Sum(l => l.Bins.Count), Is.EqualTo(3));
         Assert.That(receipt.Total,Is.EqualTo(17));
         Assert.That(await Stock.Movements.CountAsync(),Is.EqualTo(3));
-        var stock = new StockOperations(source,new Actor("purchase-test"),new FixedTime(),new Allow());
+        var stock = new StockOperations(source,new Actor("purchase-test"),new FixedTime(),new Allow(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("purchase-test")));
         Assert.That(await stock.OnHand(item.Id,splitBin.Id),Is.EqualTo(2));
         Assert.That(await stock.OnHand(otherItem.Id,otherWarehouse.DefaultBinId),Is.EqualTo(3));
         var invoice = await workflow.PrepareVendorInvoice(Guid.NewGuid(),newOrder.Id,"MULTI",Date,Date);

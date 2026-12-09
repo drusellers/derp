@@ -1,0 +1,38 @@
+@model DERP.Web.Pages.Events.EventPageModel
+<h1>@Model.Definition.Title</h1>
+<p>Inspect integration facts and retained delivery outcomes. Configured topology is distinct from actual causal history.</p>
+@if (Model.Notice is not null) { <p role="status">@Model.Notice</p> }
+<nav aria-label="Event views">
+    @foreach (var destination in Model.Navigation)
+    {
+        <a asp-page="@destination.Page" aria-current="@(destination.Screen == Model.Definition.Screen ? "page" : null)">@destination.Title</a><text> · </text>
+    }
+</nav>
+@if (Model.Definition.Filters.Length > 0)
+{
+    <section aria-label="Filters">
+        <form method="get">
+            @if (Model.Shows("Search")) { <label>Search<input asp-for="Search" /></label> }
+            @if (Model.Shows("Module")) { <label>Module<input asp-for="Module" placeholder="wms.stock" /></label> }
+            @if (Model.Shows("Classification")) { <label>Classification<select asp-for="Classification"><option value="">All</option><option>Domain</option><option>Integration</option><option>External</option></select></label> }
+            @if (Model.Shows("ContractStatus")) { <label>Contract status<select asp-for="ContractStatus"><option value="">All</option><option>Active</option><option>Deprecated</option><option>Retired</option></select></label> }
+            @if (Model.Shows("From")) { <label>From (UTC ISO 8601)<input name="From" value="@Model.From?.ToString("O")" /></label> }
+            @if (Model.Shows("To")) { <label>To (UTC ISO 8601)<input name="To" value="@Model.To?.ToString("O")" /></label> }
+            @if (Model.Shows("Type")) { <label>Event type<input asp-for="Type" /></label> }
+            @if (Model.Shows("CorrelationId")) { <label>Correlation UUID<input asp-for="CorrelationId" /></label> }
+            @if (Model.Shows("EntityType")) { <label>Entity type<input asp-for="EntityType" /></label> }
+            @if (Model.Shows("EntityId")) { <label>Entity UUID<input asp-for="EntityId" /></label> }
+            @if (Model.Shows("Status")) { <label>Delivery status<select asp-for="Status"><option value="">All</option><option>pending</option><option>retrying</option><option>processing</option><option>completed</option><option>dead-letter</option></select></label> }
+            @if (Model.Shows("Limit")) { <label>Page size<input asp-for="Limit" type="number" min="1" max="100" /></label> }
+            @if (Model.Shows("Offset")) { <label>Offset<input asp-for="Offset" type="number" min="0" max="100000" /></label> }
+            @if (Model.Shows("IncludePayload")) { <label><input asp-for="IncludePayload" /> Include protected envelope (separate permission required)</label> }
+            <button type="submit">Apply filters</button>
+        </form>
+        @if (Model.Shows("From")) { <p>History defaults to the last 7 days; maximum 31 days.</p> }
+    </section>
+}
+<screen-region name="summary" aria-label="Event summary" />
+<screen-region name="main" aria-label="Event workspace" />
+<screen-region name="aside" aria-label="Supporting event information" />
+@if (Model.Definition.Screen == DERP.Web.Widgets.Events.EventScreens.Entities && Model.EventEntityId == Guid.Empty)
+{ <p>Choose an entity type and UUID. Display numbers are not event identities.</p> }

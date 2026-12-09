@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
+    <ProjectReference Include="../../platform/DERP.EventManagement/DERP.EventManagement.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
     <ProjectReference Include="../../platform/DERP.Tax/DERP.Tax.csproj" />

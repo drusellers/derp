@@ -426,7 +426,11 @@ A coherent area of ERP responsibility that can contain several modules with dist
 
 ## Module
 
-An independently named assembly that owns a specific set of responsibilities. Subsystem membership describes where it belongs, not what it is authorized to do. A supporting module such as SalesOperations can coordinate multiple subsystems without belonging to one operational subsystem.
+An independently named assembly that owns a specific set of responsibilities. Subsystem membership describes where it belongs, not what it is authorized to do. A supporting module such as SalesOperations can coordinate multiple subsystems without belonging to one operational subsystem. Owner-contributed C# module definitions describe identity and public capabilities; registration never grants execution permissions. An unreviewed public surface is not a claim that a module has no operations. See [module management](module-management.md).
+
+## Semantic dependency
+
+A module owner's declared relationship to another module. This differs from an evaluated project-reference edge, a database relationship and an event-topology edge. DERP's module directory currently displays these C# declarations; offline structural auditing checks actual project references.
 
 ## Capability
 
@@ -463,3 +467,19 @@ An optional journey or navigation bookmark, not an authoritative business docume
 ## Operation
 
 A specific action within a capability, such as Confirm pick. Its own validation, authorization, concurrency and transaction rules govern execution; subsystem or module discovery does not execute it.
+
+## Integration event
+
+An immutable versioned fact intended for durable module collaboration. DERP uses structured CloudEvents 1.0, native PostgreSQL transactional publication and at-least-once delivery; not event sourcing. Domain events may remain in-process; external contracts describe boundary facts, not an implemented external-effect adapter.
+
+## Event causation and correlation
+
+Causation names the actual parent event. Correlation groups a workflow but does not prove causality. Configured topology describes declared relationships; a bounded causal trace describes retained actual events.
+
+## Delivery lease and dead letter
+
+A token/owner/expiry-fenced claim, with a retained lifetime attempt. Lost ownership prevents committing handler effects. Exhausted/permanent failures become retained dead letters; an audited redrive adds a bounded budget without resetting history or enabling a paused subscription.
+
+## Advisory Stock activity notice
+
+Planning's deduplicated record of Stock activity for an existing item/warehouse proposal scope. Refresh observes only source transactions visible in its retained PostgreSQL snapshot. Notices never automatically refresh, buy or post; delivery can lag, so zero notices is not a complete freshness certification.

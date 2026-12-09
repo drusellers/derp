@@ -18,17 +18,8 @@ public sealed partial class CliApp
         var offset = new Option<int>("--offset") { DefaultValueFactory = _ => 0 };
         var inactive = new Option<bool>("--inactive") { Description = "Include inactive records." };
         var list = new Command("list", "List by number, with stable pagination.") { limit, offset, inactive };
-        BindCommand(list, false, async (db, p, ct) =>
-        {
-            var pageSize = p.GetValue(limit);
-            var skip = p.GetValue(offset);
-            if (pageSize is < 1 or > 1000 || skip < 0)
-                throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
-            var query = db.Vendors.AsNoTracking().AsQueryable();
-            if (!p.GetValue(inactive)) query = query.Where(e => e.IsActive);
-            return new(await query.OrderBy(e => e.Number).ThenBy(e => e.Id).Skip(skip).Take(pageSize)
-                .Select(e => new { e.Id, e.Number, e.Name, e.IsActive }).ToListAsync(ct));
-        });
+        BindCommand(list, false, async (db, p, ct) => new(await VendorMasters(db).List(
+            new(p.GetValue(inactive), p.GetValue(limit), p.GetValue(offset)), ct)));
         group.Subcommands.Add(list);
 
         var lookup = new Argument<string>("number") { Description = "Public number, normalized to uppercase; not UUID." };
@@ -42,15 +33,8 @@ public sealed partial class CliApp
         var email = new Option<string?>("--email");
         var phone = new Option<string?>("--phone");
         var create = new Command("create", "Create a vendor; never creates transactions.") { number, name, contactName, email, phone };
-        BindCommand(create, true, async (db, p, ct) =>
-        {
-            var entity = new Vendor(p.GetValue(name)!);
-            if (p.GetValue(number) is { } explicitKey) entity.ChangeNumber(explicitKey);
-            entity.UpdateContact(p.GetValue(contactName), p.GetValue(email), p.GetValue(phone));
-            db.Vendors.Add(entity);
-            await db.SaveChangesAsync(ct);
-            return new(entity);
-        });
+        BindCommand(create, true, async (db, p, ct) => new(await VendorMasters(db).Create(new(
+            Guid.NewGuid(), p.GetValue(name)!, p.GetValue(number), p.GetValue(contactName), p.GetValue(email), p.GetValue(phone)), ct)));
         group.Subcommands.Add(create);
 
         var currentKey = new Argument<string>("number");
@@ -62,15 +46,10 @@ public sealed partial class CliApp
         var update = new Command("update", "Update supplied fields only; empty optional text clears it.") { currentKey, newKey, newName, newContactName, newEmail, newPhone };
         BindCommand(update, true, async (db, p, ct) =>
         {
-            if (p.GetValue(newKey) is null && p.GetValue(newName) is null && p.GetValue(newContactName) is null && p.GetValue(newEmail) is null && p.GetValue(newPhone) is null)
-                throw new ArgumentException("Supply at least one field to update.");
             var entity = await VendorAsync(db, p.GetValue(currentKey)!, ct);
-            if (p.GetValue(newKey) is { } keyValue) entity.ChangeNumber(keyValue);
-            if (p.GetValue(newName) is { } nameValue) entity.Rename(nameValue);
-            entity.UpdateContact(p.GetValue(newContactName) ?? entity.ContactName,
-                p.GetValue(newEmail) ?? entity.Email, p.GetValue(newPhone) ?? entity.Phone);
-            await db.SaveChangesAsync(ct);
-            return new(entity);
+            return new(await VendorMasters(db).Update(new(entity.Id, Number: Change(p.GetValue(newKey)),
+                Name: Change(p.GetValue(newName)), ContactName: Change(p.GetValue(newContactName)),
+                Email: Change(p.GetValue(newEmail)), Phone: Change(p.GetValue(newPhone))), ct));
         });
         group.Subcommands.Add(update);
 
@@ -81,9 +60,7 @@ public sealed partial class CliApp
             BindCommand(command, true, async (db, p, ct) =>
             {
                 var entity = await VendorAsync(db, p.GetValue(keyArgument)!, ct);
-                if (verb == "activate") entity.Activate(); else entity.Deactivate();
-                await db.SaveChangesAsync(ct);
-                return new(entity);
+                return new(await VendorMasters(db).Update(new(entity.Id, IsActive: verb == "activate"), ct));
             });
             group.Subcommands.Add(command);
         }
@@ -91,10 +68,6 @@ public sealed partial class CliApp
         return group;
     }
 
-    private static async Task<Vendor> VendorAsync(VendorsDbContext db, string key, CancellationToken ct)
-    {
-        var normalized = Vendor.NormalizeNumber(key);
-        return await db.Vendors.SingleOrDefaultAsync(e => e.Number == normalized, ct)
-            ?? throw new KeyNotFoundException($"Vendor '{normalized}' was not found.");
-    }
+    private static Task<Vendor> VendorAsync(VendorsDbContext db, string key, CancellationToken ct) =>
+        VendorMasters(db).GetByNumber(key, ct);
 }

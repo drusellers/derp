@@ -1,4 +1,5 @@
 using DERP.EdiIntegration;
+using DERP.EventManagement;
 using DERP.UserInterfaceManagement;
 using DERP.Configuration;
 using DERP.Llm;
@@ -39,6 +40,7 @@ public static class ModuleContexts
     public static DbContext[] CreateAll(string? connectionString = null) =>
     [
         new SystemDbContext(Options<SystemDbContext>(SystemDbContext.Schema, connectionString)),
+        new EventDbContext(Options<EventDbContext>(EventDbContext.Schema, connectionString)),
         new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
         new UiDbContext(Options<UiDbContext>(UiDbContext.Schema, connectionString)),
         new LlmDbContext(Options<LlmDbContext>(LlmDbContext.Schema, connectionString)),
@@ -60,6 +62,11 @@ public static class ModuleContexts
         new OnboardingDbContext(Options<OnboardingDbContext>(OnboardingDbContext.Schema, connectionString)),
         new WarehouseManagementDbContext(Options<WarehouseManagementDbContext>(WarehouseManagementDbContext.Schema, connectionString)),
     ];
+}
+
+public sealed class EventContextFactory : IDesignTimeDbContextFactory<EventDbContext>
+{
+    public EventDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<EventDbContext>(EventDbContext.Schema));
 }
 
 public sealed class WarehouseManagementContextFactory : IDesignTimeDbContextFactory<WarehouseManagementDbContext>

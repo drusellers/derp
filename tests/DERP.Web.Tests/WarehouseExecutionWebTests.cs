@@ -29,7 +29,7 @@ public sealed partial class WebWriteTests
         var warehouse = await db.Warehouses.Include(w => w.Bins).SingleAsync(w => w.Id == warehouseId);
         var staging = warehouse.AddBin("STAGE", "Staging"); await db.SaveChangesAsync();
         await using var source = NpgsqlDataSource.Create(connectionString);
-        var stock = new StockOperations(source, new WarehouseActor(), TimeProvider.System, new WarehouseAccess());
+        var stock = new StockOperations(source, new WarehouseActor(), TimeProvider.System, new WarehouseAccess(), eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new WarehouseActor()));
         await stock.Receive(Guid.NewGuid(), itemId, warehouse.DefaultBinId, 3, new(2026, 1, 15), "Opening execution stock");
         var fulfillmentPath = "/warehouse/orders/" + orderId;
         var fulfillment = await Get(fulfillmentPath);

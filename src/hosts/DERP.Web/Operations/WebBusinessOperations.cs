@@ -9,10 +9,11 @@ namespace DERP.Web.Operations;
 
 /// <summary>Host composition only. Business operations own transactions and rules, independently of guided processes.</summary>
 public sealed class WebBusinessOperations(NpgsqlDataSource source, IConfiguration configuration, GlDbContext gl,
-    TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider, IFreightProvider freightProvider)
+    TimeProvider clock, ICurrentActor actor, IOperationAuthorizer authorizer, DERP.Tax.ITaxProvider taxProvider, IFreightProvider freightProvider,
+    DERP.Abstractions.Events.IEventPublisherFactory eventPublishers)
 {
     public async Task<DERP.WarehouseManagement.WarehouseExecutionOperations> Warehouse(CancellationToken ct) =>
-        new(source, actor, clock, authorizer, await Sales(false, ct));
+        new(source, actor, clock, authorizer, await Sales(false, ct), eventPublishers);
 
     public async Task<SalesAccounting> Sales(bool posting, CancellationToken ct)
     {
@@ -23,7 +24,7 @@ public sealed class WebBusinessOperations(NpgsqlDataSource source, IConfiguratio
             : new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty);
         return new(source, accounts, clock, actor, authorizer, taxProvider, freightProvider,
             () => FreightCatalog.Parse(configuration[FreightCatalog.Key]),
-            () => ShipViaCatalog.Parse(configuration[ShipViaCatalog.Key]));
+            () => ShipViaCatalog.Parse(configuration[ShipViaCatalog.Key]), eventPublishers);
     }
 
     public async Task<PurchasingAccounting> Purchasing(bool posting, CancellationToken ct)
@@ -34,7 +35,7 @@ public sealed class WebBusinessOperations(NpgsqlDataSource source, IConfiguratio
                 await Account("Purchasing:Accounts:Payables", ct), await Account("Purchasing:Accounts:Cash", ct),
                 await OptionalAccount("Purchasing:Accounts:FreightExpense", ct), await OptionalAccount("Purchasing:Accounts:PurchaseTaxExpense", ct))
             : new PurchasingAccounts(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty);
-        return new(source, accounts, clock, actor, authorizer);
+        return new(source, accounts, clock, actor, authorizer, eventPublishers);
     }
 
     public async Task<PurchasingAccounting> Payables(bool posting, CancellationToken ct, bool cash = false)

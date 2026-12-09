@@ -11,7 +11,7 @@ namespace DERP.Accounting.Tests;
 public sealed partial class SalesAccountingTests
 {
     private WarehouseExecutionOperations WarehouseWork(IOperationAuthorizer? permissions = null) =>
-        new(source, new Actor(), new FixedTime(), permissions ?? new AllowOperations(), workflow);
+        new(source, new Actor(), new FixedTime(), permissions ?? new AllowOperations(), workflow, DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
 
     private async Task<(WarehouseExecutionOperations Work, OutboundShipment Shipment, StockOperations Stock, Guid Source, Guid Staging)> PickScenario(bool picking = true, bool packing = true)
     {

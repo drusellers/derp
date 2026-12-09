@@ -40,6 +40,8 @@ public static class MasterRecordWidgets
         services.AddScoped<WarehouseDetailsWidget>(); services.AddSingleton(WarehouseDetailsWidget.Definition);
         services.AddSingleton(new DefaultWidgetPlacement(VendorScreens.Detail, "main", VendorDetailsWidget.Definition.Key));
         services.AddSingleton(new DefaultWidgetPlacement(ItemScreens.Detail, "main", ItemDetailsWidget.Definition.Key));
+        services.AddSingleton(ScreenTabDefinition.Create<DERP.EventManagement.IEventEntityContext>(ItemScreens.Detail, "events", "Event history", "events.history.read", c => c.EventEntityId,
+            order: 50, placements: [new(ItemScreens.Detail, "main", "events.entity-history")]));
         services.AddSingleton(new DefaultWidgetPlacement(WarehouseScreens.Detail, "main", WarehouseDetailsWidget.Definition.Key));
         services.AddSingleton(ScreenTabDefinition.Create<IVendorScreenContext>(VendorScreens.Detail, "overview", "Overview", "ReadVendor", c => c.Vendor.Id, roleLayout: true));
         services.AddSingleton(ScreenTabDefinition.Create<IItemScreenContext>(ItemScreens.Detail, "overview", "Overview", "ReadItem", c => c.Item.Id, roleLayout: true));

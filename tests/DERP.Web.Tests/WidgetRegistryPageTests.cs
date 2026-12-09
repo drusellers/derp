@@ -11,7 +11,7 @@ public sealed class WidgetRegistryPageTests
     private sealed class RegistryReader : IOperationAuthorizer
     {
         public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(operation == "ReadScreenLayouts");
+            Task.FromResult(operation is "ReadScreenLayouts" or "modules.catalog.read");
     }
     private sealed class DeniedReader : IOperationAuthorizer
     {
@@ -54,7 +54,7 @@ public sealed class WidgetRegistryPageTests
         html = await client.GetStringAsync("/documentation/modules");
         Assert.That(html, Does.Contain("href=\"/ui/widgets/sales.customer-details\""));
         html = await client.GetStringAsync("/settings");
-        Assert.That(html, Does.Contain("href=\"/ui/widgets\"").And.Contain("href=\"/ui\""));
+        Assert.That(html, Does.Contain("href=\"/ui\"").And.Not.Contain("href=\"/ui/widgets\""), "Settings links to the UI hub; child tools are not duplicated.");
         html = await client.GetStringAsync("/ui");
         Assert.That(html, Does.Contain("Open screens").And.Contain("Open widgets").And.Contain("Open screen templates")
             .And.Not.Contain("Open workspace navigation"));

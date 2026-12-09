@@ -13,7 +13,8 @@ The confirmed direction is moving average per item/warehouse with reviewed openi
 ```csharp
 // Supply a host-owned NpgsqlDataSource for the same database as the module contexts,
 // an ICurrentActor, TimeProvider and explicit resource-aware IOperationAuthorizer.
-var stock = new StockOperations(dataSource, actor, TimeProvider.System, authorizer);
+// Host composition supplies the shared registered IEventPublisherFactory; never silently skip publication.
+var stock = new StockOperations(dataSource, actor, TimeProvider.System, authorizer, eventPublishers);
 
 // Keep caller-generated command IDs across retries; use a new ID for a new intent.
 await stock.Receive(receiptId, itemId, mainId, 10m, date, "Opening stock");
@@ -27,7 +28,11 @@ await stock.Adjust(adjustmentId, itemId, otherId, -0.5m, date, "Count correction
 
 `Adjust` accepts a **signed delta**, not a replacement count. All quantities are in the item's one stocking unit; there are no conversions or integer-only EA rules. Zero, excess precision and out-of-range quantities are rejected without rounding. Quantities fit numeric(19,4); receipts, issues and transfers require positive values.
 
-`AddDerpStock(options => options.ConnectionString = connectionString)` registers the audited read context and scoped StockOperations. The host must also register NpgsqlDataSource and IOperationAuthorizer. Both must target the same database/permission model; no permissive default authorizer is provided. The supplied data source remains host-owned.
+`AddDerpStock(options => options.ConnectionString = connectionString)` registers the audited read context and scoped StockOperations. The host must also register NpgsqlDataSource, IOperationAuthorizer and the shared IEventPublisherFactory (DERP.ApplicationComposition supplies the same module set for all hosts). Unconfigured new writes fail closed; read-only methods retain compatibility. Both must target the same database/permission model; no permissive default authorizer is provided. The supplied data source remains host-owned.
+
+## Integration facts
+
+The common writer atomically publishes received/issued/adjusted/transferred v1 facts, structured entity references and fan-out in its existing transaction. Command replay never duplicates or backfills legacy movement facts. Allocated shipment/staging and purchasing receipt writers pass their actual process references/correlation. Planning's consumer records advisory notices only for existing scopes; it never refreshes or posts accounting. See [Event Management](../../../../docs/event-management.md).
 
 ## CLI
 

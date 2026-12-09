@@ -167,7 +167,8 @@ public sealed partial class CliApp
             await using var provider = services.BuildServiceProvider(validateScopes: true);
             await using var scope = provider.CreateAsyncScope();
             await using var source = NpgsqlDataSource.Create(connectionString);
-            var workflow = new StockOperations(source, new CliActor(actorId), TimeProvider.System, new TrustedLocalWorkflowAuthorizer());
+            var workflow = new StockOperations(source, new CliActor(actorId), TimeProvider.System, new TrustedLocalWorkflowAuthorizer(),
+                DERP.ApplicationComposition.EventPublisherComposition.Create(new CliActor(actorId)));
             return await action(new StockCliContext(scope.ServiceProvider, workflow), p, ct);
         });
     }

@@ -1,5 +1,9 @@
 # derp
 
+## Event Management
+
+C# module discovery and [native PostgreSQL Event Management](docs/event-management.md) are shared across programmatic services, CLI, API, UI and read-only MCP. A thin independent Worker, optional Web hosting and finite `events drain` use one fenced runtime. Stock → Planning notices remain advisory: no automatic refresh, buying or accounting. See the [operator guide](docs/event-operations.md); consumers default to no service grants.
+
 ## Company onboarding
 
 `DERP.Onboarding` retains module-contributed setup tasks, discovery, decisions and explicit verification, separately from operational settings and FDD application. Run `mise run starter:company` after migrations (included in `starter:v23`), then open `/onboarding`. The starter preserves one database-owned company identity; no environment variable or company selector is required. This local binding is not multi-tenant authentication. See [onboarding](docs/onboarding.md).
@@ -22,7 +26,7 @@ This is not intended to become a production ERP. It is a learning project for ex
 
 Optional [guided process foundations](docs/guided-processes.md) are separate from business execution in `src/operations`; `Processes:Enabled` defaults false. Standard ERP screens, APIs, CLI and integrations remain independent of learning sessions.
 
-Browse the [ERP source map](src/README.md): OMS, WMS, FMS, PMS, IMS and MDM under `src/subsystems`, cross-module workflows under `src/processes`, plus business configuration, integrations, platform and hosts. `/documentation/modules` exposes code-owned subsystem membership and actual direct dependencies; no namespace, schema or transaction boundary changes are implied. The [business setup guide](src/business-configuration/README.md) distinguishes domain-owned setup from technical application configuration.
+Browse the [ERP source map](src/README.md): OMS, WMS, FMS, PMS, IMS and MDM under `src/subsystems`, cross-module execution under `src/operations` and optional learning under `src/processes`, plus business configuration, integrations, platform and hosts. `/documentation/modules` exposes C#-owned subsystem membership and explicitly declared semantic dependencies; offline auditing verifies actual project references; no namespace, schema or transaction boundary changes are implied. The [business setup guide](src/business-configuration/README.md) distinguishes domain-owned setup from technical application configuration.
 
 ## Test Companies
 

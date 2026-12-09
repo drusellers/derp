@@ -23,6 +23,18 @@
         new("Recommendation", status, true), new("Need date", p.NeedDate.ToString("dd MMM yyyy")),
         new("Recommended", DetailsModel.Quantity(p.Quantity)), new("Converted", DetailsModel.Quantity(p.ConvertedQuantity)),
         new("Remaining to convert", DetailsModel.Quantity(p.Remaining)))' />
+    <section class="planning-section" aria-labelledby="proposal-stock-activity">
+        <h2 id="proposal-stock-activity">Advisory Stock activity</h2>
+        <p>@detail.StockChanges.Unobserved unobserved notices · @detail.StockChanges.Total retained notices for this item/warehouse scope.</p>
+        <p>Delivery can lag and other planning inputs can change. Zero notices does not certify freshness. Refresh explicitly to recompute; conversion still revalidates current facts.</p>
+        @foreach (var notice in detail.StockChanges.Notices)
+        {
+            <p><a asp-page="/Stock/Movements/Details" asp-route-id="@notice.MovementId">Stock movement</a> · @notice.EventType · @notice.OccurredAt.ToString("u") ·
+                @(notice.ObservedByRefreshId is null ? "Not represented by a retained refresh snapshot" : "Represented by refresh " + notice.ObservedByRefreshId)
+                · <a asp-page="/Events/Trace" asp-route-Id="@notice.EventId">Causal event trace</a></p>
+        }
+        @if (detail.StockChanges.Notices.Count < detail.StockChanges.Total) { <p>Showing the most recent 100 notices.</p> }
+    </section>
     <section class="workflow-hint" aria-labelledby="proposal-next">
         <h2 id="proposal-next">Where to go next</h2>
         @if (p.Superseded)

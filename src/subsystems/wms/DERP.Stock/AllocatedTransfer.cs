@@ -35,7 +35,7 @@ public sealed partial class StockOperations
         var evidence = JsonSerializer.Serialize(new { workId, FromGrantId = grantId, MovementId = request.CommandId });
         warehouses.Add(new AllocationEvent(request.CommandId, grantId, AllocationEventKind.Released, request.Quantity, evidence));
         await warehouses.SaveAllocations(ct);
-        var movement = await PostInTransaction(request, inventory, warehouses, stock, ct);
+        var movement = await PostInTransaction(request, inventory, warehouses, stock, ct, new(workId, [new("oms.sales.order", grant.OrderId)]));
         var relocated = new AllocationGrant(Guid.NewGuid(), request.CommandId, grant.OrderId, grant.OrderLineId,
             grant.ItemId, grant.WarehouseId, destination.Id, request.Quantity, evidence, workId);
         warehouses.Add(relocated);

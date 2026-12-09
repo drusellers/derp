@@ -57,7 +57,7 @@ public sealed partial class CliApp
             var exemptions = await context.Setting(DERP.Tax.StubTaxOptions.ExemptionsKey, options, parse, ct);
             context.Addresses = new CustomerAddressOperations(source, TimeProvider.System, new CliActor(actorId), new TrustedLocalWorkflowAuthorizer());
             context.Workflow = new SalesAccounting(source, mappings, TimeProvider.System,
-                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer(), DERP.Tax.StubTaxProvider.FromJson(taxRates, taxable is null || bool.Parse(taxable), exemptions), new SimulatedFreightProvider(), () => carriers, () => shipVia);
+                new CliActor(actorId), new TrustedLocalWorkflowAuthorizer(), DERP.Tax.StubTaxProvider.FromJson(taxRates, taxable is null || bool.Parse(taxable), exemptions), new SimulatedFreightProvider(), () => carriers, () => shipVia, DERP.ApplicationComposition.EventPublisherComposition.Create(new CliActor(actorId)));
             return await action(context, parse, ct);
         });
     }

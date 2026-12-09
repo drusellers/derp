@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.MasterData.Items;
 
-public sealed class EditModel(InventoryDbContext db) : WritePageModel
+public sealed class EditModel(ItemMasterOperations masters) : WritePageModel
 {
     public Guid? Id { get; private set; }
     [BindProperty] public MasterInput Input { get; set; } = new();
@@ -24,7 +24,7 @@ public sealed class EditModel(InventoryDbContext db) : WritePageModel
     {
         Id = id;
         if (id is null) { Input.NewId = Guid.NewGuid(); return Page(); }
-        var row = await db.Items.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
+        var row = await masters.Get(id.Value, ct);
         if (row is null) return NotFound();
         Input = new() { Number = row.Number, Name = row.Name, Version = row.Version, StandardPrice = row.StandardPrice, Description = row.Description, StockingUnit = row.StockingUnit };
         return Page();
@@ -33,28 +33,16 @@ public sealed class EditModel(InventoryDbContext db) : WritePageModel
     public async Task<IActionResult> OnPostAsync(Guid? id, CancellationToken ct)
     {
         Id = id;
-        var row = id is null ? null : await db.Items.SingleOrDefaultAsync(a => a.Id == id, ct);
+        var row = id is null ? null : await masters.Get(id.Value, ct);
         if (id is not null && row is null) return NotFound();
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {
-            if (row is null)
-            {
-                if (Input.NewId == Guid.Empty) throw new ArgumentException("Reload the new-record form.");
-                row = new Item(Input.Name, Input.StandardPrice, Input.Description, Input.StockingUnit) { Id = Input.NewId };
-                db.Add(row);
-                if (!string.IsNullOrWhiteSpace(Input.Number)) row.ChangeNumber(Input.Number);
-            }
-            else
-            {
-                CheckVersion(row.Version, Input.Version);
-                row.ChangeNumber(Input.Number ?? "");
-                row.Rename(Input.Name);
-                if (Input.StockingUnit != row.StockingUnit) throw new ArgumentException("Stocking unit cannot be changed.");
-                row.ChangeDescription(Input.Description);
-                row.ChangeStandardPrice(Input.StandardPrice);
-            }
-            await db.SaveChangesAsync(ct);
+            row = row is null
+                ? await masters.Create(new(Input.NewId, Input.Name, string.IsNullOrWhiteSpace(Input.Number) ? null : Input.Number,
+                    Input.StandardPrice, Input.Description, Input.StockingUnit), ct)
+                : await masters.Update(new(row.Id, Input.Version, new(true, Input.Number), new(true, Input.Name),
+                    new(true, Input.Description), Input.StandardPrice, Input.StockingUnit), ct);
         });
         return saved ? RedirectToRoute("item.detail", new { id = row!.Id }) : Page();
     }

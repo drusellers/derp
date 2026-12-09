@@ -102,6 +102,12 @@ var kilograms = package.WeightIn(MassUnit.Kilogram); // 0.45
   bypass domain/audit/scope guards; database checks still enforce supported scope,
   units and positive finite measurements. PostgreSQL may round excess numeric scale.
 
+### Maintenance interfaces
+
+- Browser: `/master-data/items/{id}/measurements`, linked from the item overview and editor. Inspect profiles, add a complete package, edit its measurements, or explicitly remove it. Readers require owning-item `ReadItem`; writes also require `MaintainItem`. Forms use antiforgery, profile versions and failed-input retention. Stocking unit and existing profile scope are never editable.
+- CLI: `item measurements list|add|update|remove`; see [command syntax](../../../hosts/DERP.CLI/README.md). Add requires represented quantity and the complete measurement set; update requires the complete set and a current profile `--version`; remove requires its version. CLI is trusted local administration; writes require an actor. Profiles retain their independent audit/version fields, not an artificial item-master edit.
+- The setup data loader still leaves measurement profiles untouched. No new configuration/FDD mapping, API or schema migration is introduced by these maintenance interfaces.
+
 No GP-style UOM schedules, packaging hierarchy, automatic cartonization, freight
 shopping, shipping intent or shipment/Stock operations are introduced.
 

@@ -1,0 +1,21 @@
+using DERP.Abstractions;
+using DERP.ApplicationComposition;
+using DERP.EventManagement;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+
+var builder = Host.CreateApplicationBuilder(args);
+var connection = builder.Configuration.GetConnectionString("Derp");
+if (string.IsNullOrWhiteSpace(connection)) throw new InvalidOperationException("Set ConnectionStrings__Derp explicitly. Worker never creates or migrates databases.");
+builder.Configuration.AddEventRuntimeOverrides(connection, builder.Environment.EnvironmentName, args);
+var worker = EventHostConfiguration.WorkerOptions(builder.Configuration);
+builder.Services.AddSingleton(worker);
+builder.Services.AddSingleton<EventWorkerPrincipal>();
+builder.Services.AddSingleton<ICurrentActor>(sp => sp.GetRequiredService<EventWorkerPrincipal>());
+builder.Services.AddSingleton<IOperationAuthorizer>(sp => sp.GetRequiredService<EventWorkerPrincipal>());
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connection));
+builder.Services.AddDerpBusinessData(o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
+builder.Services.AddHostedService<EventWorkerHostedService>();
+await builder.Build().RunAsync();

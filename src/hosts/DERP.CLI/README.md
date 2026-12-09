@@ -52,6 +52,13 @@ Inventory workbench: `planning inventory --date yyyy-MM-dd [--item NUMBER] [--wa
 
 `llm catalog refresh --actor YOUR_NAME` atomically refreshes the shared models.dev provider/model/price/capability cache; `llm catalog status` reads freshness and counts without network access. Both use `--connection` / `ConnectionStrings__Derp` and support `--json`. Refresh is a write, requires an actor and returns nonzero on failure while retaining the last successful catalog. No approval/profile commands or implicit migrations. See [LLM management](../../../docs/llm-management.md).
 
+## Command reference
+
+Browse `/documentation/cli` in the Web host for searchable command definitions and options.
+`mise run cli -- reference` exports the registered command tree as JSON without opening a database.
+See the Web README for snapshot regeneration; command-specific `--help` remains the parser reference
+for defaults and allowed values.
+
 ## Mise shortcut
 
 From the repository root, forward CLI arguments with:
@@ -128,6 +135,14 @@ item create --name <name> [--number <number>] [--description <text>]
             [--standard-price <amount>] [--stocking-unit <code>]
 item update <number> [--number <new-number>] [--name <name>]
             [--description <text>] [--standard-price <amount>]
+item measurements list <number>
+item measurements add <number> --quantity <q>
+             --height <h> --width <w> --length <l> --dimension-unit <LengthUnit>
+             --weight <gross-weight> --weight-unit <MassUnit>
+item measurements update <number> <profile-id> --version <profile-version>
+             --height <h> --width <w> --length <l> --dimension-unit <LengthUnit>
+             --weight <gross-weight> --weight-unit <MassUnit>
+item measurements remove <number> <profile-id> --version <profile-version>
 
 warehouse list [--inactive] [--limit 100] [--offset 0]
 warehouse show <code>
@@ -140,8 +155,10 @@ warehouse deactivate <code>
 - Omit `--number`/`--code` on creation for a zero-padded sequence-generated key. Explicit keys and lookup arguments are trimmed and uppercased using each module's domain rules. UUIDs remain stable through renumbering; the old key is released without alias history.
 - Updates change **only supplied fields** and require at least one field. Pass `--email ''`, `--phone ''`, `--contact-name ''` or `--description ''` to clear optional text. Required names and keys cannot be cleared. A failed update saves none of its changes.
 - Lists sort by public key then UUID, with limit 1–1000 and nonnegative offset. Customer/vendor/warehouse lists show active records by default; `--inactive` includes both statuses. Show can always inspect inactive records. Items have no active status or activation commands.
-- Item price defaults to zero, accepts up to four decimal places without rounding, and is a selling-price default, **not inventory cost**. Stocking unit defaults to `EA` and is selectable only at creation. These commands do not change quantities, post GL, manage packaged measurements or delete records. Item show includes existing measurement profiles.
+- Item price defaults to zero, accepts up to four decimal places without rounding, and is a selling-price default, **not inventory cost**. Stocking unit defaults to `EA` and is selectable only at creation. These commands do not change stock quantities, post GL or delete items. Item show includes existing measurement profiles; `item measurements list` returns profiles ordered by represented quantity, with IDs, versions, audit stamps and derived bounding volume.
 - Show and mutation results include UUID, current public key, audit fields and concurrency version. Shared module registration provides audit/concurrency guards. Reads need no actor; all writes require one. Duplicate keys/constraint failures follow existing exit code 5. There are no automatic write retries; inspect stored records after an ambiguous failure before repeating a create.
+
+Packaged measurements describe the complete package's outer H/W/L and gross weight, including packaging, for an explicit quantity in the immutable stocking unit. All six measurement/unit options are required for add/update; update replaces the complete set, never the represented quantity. Length units: `Millimeter`, `Centimeter`, `Meter`, `Inch`, `Foot`; mass units: `Gram`, `Kilogram`, `Ounce`, `Pound` (names are case-insensitive, numeric enum values are rejected). Dimensions/weight must be positive numeric(10,4); represented quantity is positive numeric(19,4), without rounding. Update/remove require the profile's current `--version`; stale writes exit 4. A profile ID must belong to the specified item. Remove/recreate to change scope. There are no quantity conversions, guessed measurements, automatic packaging or changes to historical shipments. Profile mutations use independent audit/version fields; the item's own version is unchanged. These are master measurements, not configurable business policy; no FDD/configuration keys or loader fields are added.
 
 Example setup (after configuring the connection and actor above):
 

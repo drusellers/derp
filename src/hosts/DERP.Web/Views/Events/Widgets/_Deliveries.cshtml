@@ -1,0 +1,14 @@
+@model DERP.EventManagement.EventDeliveriesWidgetModel
+<entity-section title="Delivery monitor" kind="RelatedCollection">
+<p>@Model.Page.Items.Count shown · @Model.Page.Total authorized matches. At-least-once delivery; no global/FIFO ordering promise.</p>
+@foreach (var row in Model.Page.Items) { <section><h3><a asp-page="/Events/Detail" asp-route-Id="@row.EventId">Event detail</a> · @row.Status</h3><p>Delivery diagnostic ID: @row.Id · lifetime attempts @row.AttemptCount / @row.AttemptLimit · available @row.AvailableAt.ToString("u")</p>
+@if (row.LeaseExpiresAt is { } expiry) { <p>Service @row.LeaseOwner · lease expires @expiry.ToString("u")</p> }
+@if (row.Failure is { } failure) { <p>Safe failure category: @failure. Raw exception/SQL details are not exposed.</p> }
+<a asp-page="/Events/Delivery" asp-route-DeliveryId="@row.Id">Retained attempts</a>
+@if (Model.CanRedrive && row.Status == "dead-letter") { <partial name="/Views/Events/Widgets/_Control.cshtml" model="@(new DERP.Web.Widgets.Events.EventUiControl("redrive", row.Id, row.Revision))" /> }
+</section> }
+@if (Model.Page.Items.Count == 0) { <p>No authorized deliveries match these filters.</p> }
+@if (Model.Attempts is { } attempts) { <h3>Retained attempts</h3><p>@attempts.Total total · @attempts.Items.Count shown</p><div class="table-scroll"><table><thead><tr><th>Lifetime number</th><th>Service</th><th>Started</th><th>Finished</th><th>Outcome</th><th>Safe category</th></tr></thead><tbody>
+@foreach (var row in attempts.Items) { <tr><td>@row.AttemptNumber</td><td>@row.WorkerId</td><td>@row.StartedAt.ToString("u")</td><td>@row.CompletedAt?.ToString("u")</td><td>@row.Outcome</td><td>@row.Failure</td></tr> }
+</tbody></table></div> }
+</entity-section>

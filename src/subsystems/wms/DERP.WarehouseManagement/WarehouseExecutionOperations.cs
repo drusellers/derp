@@ -21,7 +21,7 @@ public sealed record WarehouseWorkItem(Guid TicketId, Guid ShipmentId, Guid Orde
 
 /// <summary>Owns outbound execution. Stock owns quantities; Sales retains the immutable dispatch result.</summary>
 public sealed class WarehouseExecutionOperations(NpgsqlDataSource source, ICurrentActor actor,
-    TimeProvider time, IOperationAuthorizer authorizer, SalesAccounting sales)
+    TimeProvider time, IOperationAuthorizer authorizer, SalesAccounting sales, DERP.Abstractions.Events.IEventPublisherFactory? eventPublishers = null)
 {
     private static readonly DecisionGraph ExecutionGraph = new("WarehouseExecution", 1, "valid",
         [new DecisionNode("valid", "Have the warehouse execution rules passed?", "completed", "blocked")],
@@ -155,7 +155,7 @@ public sealed class WarehouseExecutionOperations(NpgsqlDataSource source, ICurre
                 else
                 {
                     var to = kind == PickConfirmationKind.Unpick ? line.SourceBinId : shipment.StagingBinId!.Value;
-                    var stock = new StockOperations(source, actor, time, authorizer);
+                    var stock = new StockOperations(source, actor, time, authorizer, eventPublishers);
                     var result = await stock.MoveAllocatedInTransaction(new StockRequest(commandId, StockMovementKind.Transfer,
                         line.ItemId, from, to, quantity, date, reason), id, grantId, s.Inventory, s.Warehouses, s.Stock, ct);
                     movementId = result.Movement.Id; relocatedId = result.Grant.Id;

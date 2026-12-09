@@ -9,11 +9,12 @@ public sealed class NavigationRegistryTests
     {
         var catalog = new NavigationRegistry();
         // Includes fixed Settings/Documentation footer destinations and the operational workspaces.
-        Assert.That(catalog.All.Count, Is.EqualTo(60));
+        Assert.That(catalog.All.Count, Is.EqualTo(61));
         var previousPages = new[]
         {
             "/Index",
             "/OpenWork",
+            "/Events/Index",
             "/Finance/Index",
             "/Finance/Accounts/Index",
             "/Finance/Journals/Index",

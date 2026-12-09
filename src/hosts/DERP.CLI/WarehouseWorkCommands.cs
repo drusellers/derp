@@ -33,8 +33,9 @@ public sealed partial class CliApp
             {
                 await using var source = NpgsqlDataSource.Create(connectionString);
                 var actor = new CliActor(actorId); var access = new TrustedLocalWorkflowAuthorizer();
-                var sales = new SalesAccounting(source, new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, actor, access);
-                var work = new WarehouseExecutionOperations(source, actor, TimeProvider.System, access, sales);
+                var publishers = DERP.ApplicationComposition.EventPublisherComposition.Create(actor);
+                var sales = new SalesAccounting(source, new AccountingAccounts(Guid.Empty, Guid.Empty, Guid.Empty), TimeProvider.System, actor, access, eventPublishers: publishers);
+                var work = new WarehouseExecutionOperations(source, actor, TimeProvider.System, access, sales, publishers);
                 var id = Nonempty(parse.GetValue(resource));
                 if (verb == "get") return new(await work.Inspect(id, ct));
                 if (verb == "queue") return new(await work.WorkQueue(id, ct: ct));

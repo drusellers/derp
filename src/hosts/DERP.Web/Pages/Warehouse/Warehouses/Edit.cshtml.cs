@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Warehouse.Warehouses;
 
-public sealed class EditModel(WarehouseDbContext db, IOperationAuthorizer authorizer) : WritePageModel
+public sealed class EditModel(WarehouseMasterOperations masters, IOperationAuthorizer authorizer) : WritePageModel
 {
     public Guid? Id { get; private set; }
     [BindProperty] public MasterInput Input { get; set; } = new();
@@ -38,7 +38,7 @@ public sealed class EditModel(WarehouseDbContext db, IOperationAuthorizer author
             return await authorizer.IsAllowed("MaintainWarehouse", Input.NewId, ct) ? Page() : StatusCode(403);
         }
         if (!await authorizer.IsAllowed("ReadWarehouse", id.Value, ct)) return StatusCode(403);
-        var row = await db.Warehouses.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
+        var row = await masters.Get(id.Value, ct);
         if (row is null) return NotFound();
         var address = row.Address();
         Input = new() { Number = row.Code, Name = row.Name, Version = row.Version, IsActive = row.IsActive,
@@ -52,27 +52,14 @@ public sealed class EditModel(WarehouseDbContext db, IOperationAuthorizer author
     {
         Id = id;
         if (!await authorizer.IsAllowed("MaintainWarehouse", id ?? Input.NewId, ct)) return StatusCode(403);
-        var row = id is null ? null : await db.Warehouses.SingleOrDefaultAsync(a => a.Id == id, ct);
+        var row = id is null ? null : await masters.Get(id.Value, ct);
         if (id is not null && row is null) return NotFound();
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>
         {
-            if (row is null)
-            {
-                if (Input.NewId == Guid.Empty) throw new ArgumentException("Reload the new-record form.");
-                row = new WarehouseFacility(Input.NewId, Input.Name);
-                db.Add(row);
-                if (!string.IsNullOrWhiteSpace(Input.Number)) row.ChangeCode(Input.Number);
-            }
-            else
-            {
-                CheckVersion(row.Version, Input.Version);
-                row.ChangeCode(Input.Number ?? "");
-                row.Rename(Input.Name);
-            }
-            row.SetAddress(Input.Address());
-            if (Input.IsActive) row.Activate(); else row.Deactivate();
-            await db.SaveChangesAsync(ct);
+            row = row is null
+                ? await masters.Create(new(Input.NewId, Input.Name, string.IsNullOrWhiteSpace(Input.Number) ? null : Input.Number, Input.Address(), Input.IsActive), ct)
+                : await masters.Update(new(row.Id, Input.Version, new(true, Input.Number), new(true, Input.Name), new(true, Input.Address()), Input.IsActive), ct);
         });
         return saved ? RedirectToPage("./Edit", new { id = row!.Id }) : Page();
     }

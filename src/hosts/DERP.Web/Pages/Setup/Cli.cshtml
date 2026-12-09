@@ -1,0 +1,77 @@
+@page "/documentation/cli"
+@model DERP.Web.Pages.Setup.CliModel
+@{ ViewData["Title"] = "CLI reference"; }
+<link rel="stylesheet" href="~/css/api-reference.css" asp-append-version="true" />
+<p><a asp-page="/Setup/Documentation">Documentation</a></p>
+<h1>CLI reference</h1>
+<p>Browse DERP's command-line interface. This read-only reference is generated from registered CLI commands; opening it does not run commands or connect to a database.</p>
+<section class="task-section">
+    <h2>Run a command</h2>
+    <p>From the repository root, use <code>mise run cli --</code> followed by a command. Add <code>--help</code> for parser help, defaults and allowed values.</p>
+    <pre><code>mise run cli -- --help
+mise run cli -- customer list --help
+mise run cli -- customer list --json</code></pre>
+    <p>Without mise, use <code>dotnet run --project src/hosts/DERP.CLI --</code> followed by the same arguments.</p>
+    <p>Database commands require <code>--connection</code> or <code>ConnectionStrings__Derp</code>. Writes require <code>--actor</code> or <code>DERP_ACTOR</code>. Prefer environment configuration to putting credentials in shell history. The CLI does not create, migrate or seed a database automatically.</p>
+    <p>This is a trusted local, direct-database administration tool, not an HTTP API client. Database credentials grant access; the actor is an audit label, not authentication. EDI file commands, module inspection and reference export need no database connection.</p>
+</section>
+<details class="api-about">
+    <summary>Global options</summary>
+    <p>These options apply across commands. EDI file output has its own format, independent of <code>--json</code>.</p>
+    <dl>
+    @foreach (var option in Model.GlobalOptions)
+    {
+        <dt><code>@option.Name</code></dt><dd>@option.Description</dd>
+    }
+    </dl>
+</details>
+<form method="get" class="filters api-search-filter" role="search">
+    <div><label for="cli-search">Find a command</label><input id="cli-search" name="q" value="@Model.Search" type="search" placeholder="Command, option or description" /></div>
+    <button type="submit">Search</button>
+    <a asp-page="/Setup/Cli">Reset</a>
+</form>
+<p>@Model.Commands.Count command definitions. Required marks parser requirements; business rules can require additional values.</p>
+@if (Model.Commands.Count == 0)
+{
+    <p role="status">No commands match your search.</p>
+}
+<nav class="api-section-nav" aria-label="CLI command groups">
+@foreach (var group in Model.Commands.GroupBy(command => command.Path.Split(' ')[0]))
+{
+    <a href="#cli-@group.Key">@group.Key (@group.Count())</a>
+}
+</nav>
+@foreach (var group in Model.Commands.GroupBy(command => command.Path.Split(' ')[0]))
+{
+    <details class="api-section" id="cli-@group.Key" open="@(!string.IsNullOrEmpty(Model.Search))">
+        <summary class="api-section-header"><span class="api-section-name">@group.Key</span><span class="api-section-count">@group.Count() commands</span></summary>
+        @foreach (var command in group)
+        {
+            <details class="api-endpoint">
+                <summary><code>@command.Path</code> <span class="api-summary">@command.Description</span></summary>
+                <div class="api-definition">
+                    <p>Help: <code>mise run cli -- @command.Path --help</code></p>
+                    @if (command.Parameters.Length == 0)
+                    {
+                        <p>No command-specific arguments or options.</p>
+                    }
+                    else
+                    {
+                        <div class="table-scroll">
+                            <table>
+                                <caption>Arguments and options for @command.Path</caption>
+                                <thead><tr><th>Name</th><th>Kind</th><th>.NET type</th><th>Required</th><th>Description</th></tr></thead>
+                                <tbody>
+                                @foreach (var parameter in command.Parameters)
+                                {
+                                    <tr><td><code>@parameter.Name</code></td><td>@parameter.Kind</td><td><code>@parameter.Type</code></td><td>@(parameter.Required ? "Yes" : "No")</td><td>@parameter.Description</td></tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </details>
+        }
+    </details>
+}

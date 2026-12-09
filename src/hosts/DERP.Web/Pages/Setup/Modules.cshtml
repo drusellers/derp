@@ -29,66 +29,15 @@
             <span class="module-category-name">@group.Name</span>
             <span class="module-category-count">@group.Modules.Count @(group.Modules.Count == 1 ? "module" : "modules")</span>
         </summary>
+        @if (group.IsSubsystem)
+        {
+            <p><a asp-page="/Setup/SubsystemDetails" asp-route-key="@group.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">View @group.Name details</a></p>
+        }
         @foreach (var module in group.Modules)
         {
             <article id="@module.Name" class="module-entry">
-                <h4><a href="#@module.Name">@module.Name</a></h4>
-                <div class="module-entry-body">
-                <p class="module-description">@module.Description</p>
-                <p>Module key: <code>@module.Key</code>@if (module.Subsystem is { } subsystem) { <span> · Subsystem: <code>@subsystem.Key</code></span> }</p>
-                <p class="module-dependencies"><span class="module-dependencies-label">Direct dependencies</span>
-                @if (module.Dependencies.Count == 0)
-                {
-                    <span>None.</span>
-                }
-                else
-                {
-                    @foreach (var dependency in module.Dependencies)
-                    {
-                        <a href="#@dependency">@dependency</a>@(dependency == module.Dependencies[^1] ? "." : ", ")
-                    }
-                }
-                </p>
-                <div class="module-screens">
-                    <h5>Contributed screens</h5>
-                    @{ var screens = Model.Screens(module.Name).ToArray(); }
-                    @if (screens.Length == 0)
-                    {
-                        <p>No registered screen entry points available.</p>
-                    }
-                    else
-                    {
-                        <ul>
-                        @foreach (var screen in screens)
-                        {
-                            <li><a href="@screen.Url">@screen.Destination.Label</a></li>
-                        }
-                        </ul>
-                    }
-                </div>
-                <div class="module-widgets">
-                    <h5>Contributed widgets</h5>
-                    @{ var widgets = Model.Widgets(module.Name).ToArray(); }
-                    @if (widgets.Length == 0)
-                    {
-                        <p>No registered widgets.</p>
-                    }
-                    else
-                    {
-                        <ul>
-                        @foreach (var widget in widgets)
-                        {
-                            <li data-widget-definition="@widget.Key">
-                                <strong><a asp-page="/WidgetManagement/Details" asp-route-WidgetKey="@widget.Key">@widget.DisplayName</a></strong> · <code>@widget.Key</code>
-                                <br />Regions: @string.Join(", ", widget.SupportedRegions.Order(StringComparer.Ordinal)).
-                                Feature: @(widget.RequiredFeature ?? "Always available") · @(Model.Enabled(widget) ? "Enabled" : "Disabled").
-                                Permission: <code>@widget.Permission</code>.
-                            </li>
-                        }
-                        </ul>
-                    }
-                </div>
-                </div>
+                <h4><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@module.Name</a></h4>
+                <partial name="_ModuleDetails" model="new ModuleDetailsView(module, Model)" />
             </article>
         }
     </details>

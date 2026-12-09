@@ -1,0 +1,78 @@
+using DERP.Abstractions.Modules;
+
+namespace DERP.ModuleDeclarations;
+
+/// <summary>Explicit code-owned application methods and legacy authorization mappings. Never invokes or discovers handlers.</summary>
+public static class OnboardingPublicSurface
+{
+    public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
+    [
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.start", "Start",
+            "Start through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Start),
+            [typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.StartOnboarding), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.record", "Record",
+            "Record through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Record),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.RecordOnboardingEntry), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.promote", "Promote",
+            "Promote through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Promote),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.PromoteDiscovery), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.change-item", "Change Item",
+            "Change Item through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.ChangeItem),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.ChangeOnboardingItem), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.link", "Link",
+            "Link through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Link),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.LinkOnboardingReference), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.verify", "Verify",
+            "Verify through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Verify),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.OnboardingCommand), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.complete", "Complete",
+            "Complete through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Complete),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.OnboardingCommand), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.cancel", "Cancel",
+            "Cancel through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.Cancel),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.OnboardingCommand), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.register-attachment", "Register Attachment",
+            "Register Attachment through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Onboarding.OnboardingService.RegisterAttachment),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.Abstractions.Onboarding.RegisterOnboardingAttachment), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.definitions", "Definitions",
+            "Definitions through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.Definitions),
+            [typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.list", "List",
+            "List through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.List),
+            [typeof(global::System.Guid), typeof(global::System.Int32), typeof(global::System.Int32), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.detail", "Detail",
+            "Detail through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.Detail),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.item-detail", "Item Detail",
+            "Item Detail through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.ItemDetail),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.items", "Items",
+            "Items through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.Items),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Int32), typeof(global::System.Int32), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.history", "History",
+            "History through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.History),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Nullable<global::System.Guid>), typeof(global::System.Int32), typeof(global::System.Int32), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.attachments", "Attachments",
+            "Attachments through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.Attachments),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.progress", "Progress",
+            "Progress through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.Progress),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Onboarding.OnboardingService), "onboarding.onboarding-service.preview", "Preview",
+            "Preview through DERP.Onboarding.OnboardingService. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Onboarding.OnboardingService.Preview),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.String), typeof(global::System.Nullable<global::System.Guid>), typeof(global::System.Threading.CancellationToken)]),
+    ]);
+    public static IReadOnlyList<ModulePermissionDefinition> Permissions { get; } = Array.AsReadOnly<ModulePermissionDefinition>(
+    [
+        new("onboarding.permissions.onboarding-cancel", "Resource authorization operation Onboarding.Cancel; evaluated by the owning service.", "Onboarding.Cancel"),
+        new("onboarding.permissions.onboarding-change-item", "Resource authorization operation Onboarding.ChangeItem; evaluated by the owning service.", "Onboarding.ChangeItem"),
+        new("onboarding.permissions.onboarding-complete", "Resource authorization operation Onboarding.Complete; evaluated by the owning service.", "Onboarding.Complete"),
+        new("onboarding.permissions.onboarding-link", "Resource authorization operation Onboarding.Link; evaluated by the owning service.", "Onboarding.Link"),
+        new("onboarding.permissions.onboarding-promote", "Resource authorization operation Onboarding.Promote; evaluated by the owning service.", "Onboarding.Promote"),
+        new("onboarding.permissions.onboarding-read", "Resource authorization operation Onboarding.Read; evaluated by the owning service.", "Onboarding.Read"),
+        new("onboarding.permissions.onboarding-record", "Resource authorization operation Onboarding.Record; evaluated by the owning service.", "Onboarding.Record"),
+        new("onboarding.permissions.onboarding-register-attachment", "Resource authorization operation Onboarding.RegisterAttachment; evaluated by the owning service.", "Onboarding.RegisterAttachment"),
+        new("onboarding.permissions.onboarding-start", "Resource authorization operation Onboarding.Start; evaluated by the owning service.", "Onboarding.Start"),
+        new("onboarding.permissions.onboarding-verify", "Resource authorization operation Onboarding.Verify; evaluated by the owning service.", "Onboarding.Verify"),
+    ]);
+}

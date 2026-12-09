@@ -56,8 +56,11 @@ public sealed class StockPostgresTests
         await inventory.Database.MigrateAsync();
         await warehouses.Database.MigrateAsync();
         await stock.Database.MigrateAsync();
+        await using (var events = new DERP.EventManagement.EventDbContext(ModuleContexts.Options<DERP.EventManagement.EventDbContext>(DERP.EventManagement.EventDbContext.Schema, settings.ConnectionString)))
+            await events.Database.MigrateAsync();
         permission.DeniedResource = null;
-        operations = new(source, new Actor("stock-clerk"), TimeProvider.System, permission);
+        operations = new(source, new Actor("stock-clerk"), TimeProvider.System, permission,
+            DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("stock-clerk")));
         item = new Item("WIDGET", "Widget", stockingUnit: " kg ");
         main = new WarehouseFacility("MAIN", "Main stockroom");
         other = new WarehouseFacility("OTHER", "Other stockroom");
@@ -78,6 +81,28 @@ public sealed class StockPostgresTests
         await admin.OpenAsync();
         await using var drop = new NpgsqlCommand($"DROP DATABASE \"{databaseName}\" WITH (FORCE)", admin);
         await drop.ExecuteNonQueryAsync();
+    }
+
+    [Test]
+    public async Task Missing_publisher_fails_closed_without_committing_a_new_movement()
+    {
+        var unconfigured = new StockOperations(source, new Actor("stock-clerk"), TimeProvider.System, permission);
+        Assert.ThrowsAsync<InvalidOperationException>(() => unconfigured.Receive(Guid.NewGuid(), item.Id, main.DefaultBinId, 1, Date, "Missing publisher"));
+        Assert.That(await stock.Movements.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task All_four_real_movement_kinds_publish_their_own_versioned_contract_with_indexed_item_and_bin_references()
+    {
+        await Receive(); await operations.Issue(Guid.NewGuid(), item.Id, main.DefaultBinId, 1, Date, "Issue");
+        await operations.Adjust(Guid.NewGuid(), item.Id, main.DefaultBinId, 1, Date, "Adjustment");
+        await operations.Transfer(Guid.NewGuid(), item.Id, main.DefaultBinId, other.DefaultBinId, 1, Date, "Transfer");
+        await using var connection = await source.OpenConnectionAsync();
+        await using var types = new NpgsqlCommand("SELECT type FROM events.event ORDER BY type", connection);
+        var actual = new List<string>(); await using (var reader = await types.ExecuteReaderAsync()) while (await reader.ReadAsync()) actual.Add(reader.GetString(0));
+        Assert.That(actual, Is.EquivalentTo(new[] { StockEvents.Received, StockEvents.Issued, StockEvents.Adjusted, StockEvents.Transferred }));
+        await using var references = new NpgsqlCommand("SELECT count(*) FROM events.entity_reference WHERE entity_type = 'ims.inventory.item' AND entity_id = @item", connection);
+        references.Parameters.AddWithValue("item", item.Id); Assert.That((long)(await references.ExecuteScalarAsync())!, Is.EqualTo(4));
     }
 
     private Task<StockMovement> Receive(decimal quantity = 10) =>
@@ -246,7 +271,7 @@ public sealed class StockPostgresTests
             request with { Kind = StockMovementKind.Adjustment }, request with { ItemId = Guid.NewGuid() }
         })
             Assert.ThrowsAsync<InvalidOperationException>(() => operations.Post(changed));
-        var anotherActor = new StockOperations(source, new Actor("another-clerk"), TimeProvider.System, permission);
+        var anotherActor = new StockOperations(source, new Actor("another-clerk"), TimeProvider.System, permission, eventPublishers: DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor("another-clerk")));
         Assert.ThrowsAsync<InvalidOperationException>(() => anotherActor.Post(request));
     }
 

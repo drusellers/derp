@@ -12,14 +12,7 @@ public sealed partial class CliApp
         var typeFilter = new Option<AccountType?>("--type") { Description = "Filter by account type." };
         var inactive = new Option<bool>("--inactive") { Description = "Include inactive accounts." };
         var list = new Command("list", "List active accounts by number.") { typeFilter, inactive };
-        Bind(list, false, async (db, p, ct) =>
-        {
-            var query = db.Accounts.AsNoTracking().AsQueryable();
-            if (!p.GetValue(inactive)) query = query.Where(a => a.IsActive);
-            if (p.GetValue(typeFilter) is { } type) query = query.Where(a => a.Type == type);
-            return new(await query.OrderBy(a => a.Number).Select(a => new
-                { a.Id, a.Number, a.Name, a.Type, a.IsActive }).ToListAsync(ct));
-        });
+        Bind(list, false, async (db, p, ct) => new(await AccountMasters(db).List(new(p.GetValue(inactive), p.GetValue(typeFilter)), ct)));
         group.Subcommands.Add(list);
 
         var number = new Argument<string>("number") { Description = "Exact account number (not UUID)." };
@@ -31,13 +24,8 @@ public sealed partial class CliApp
         var name = Required("--name", "Account name.");
         var accountType = new Option<AccountType>("--type") { Required = true, Description = "Asset, Liability, Equity, Revenue or Expense." };
         var create = new Command("create", "Create a posting account.") { createNumber, name, accountType };
-        Bind(create, true, async (db, p, ct) =>
-        {
-            var account = new Account(p.GetValue(createNumber)!, p.GetValue(name)!, p.GetValue(accountType));
-            db.Accounts.Add(account);
-            await db.SaveChangesAsync(ct);
-            return new(account);
-        });
+        Bind(create, true, async (db, p, ct) => new(await AccountMasters(db).Create(new(Guid.NewGuid(),
+            p.GetValue(createNumber)!, p.GetValue(name)!, p.GetValue(accountType)), ct)));
         group.Subcommands.Add(create);
 
         foreach (var verb in new[] { "update", "activate", "deactivate" })
@@ -49,14 +37,8 @@ public sealed partial class CliApp
             Bind(command, true, async (db, p, ct) =>
             {
                 var account = await AccountAsync(db, p.GetValue(accountNumber)!, ct);
-                switch (verb)
-                {
-                    case "update": account.Rename(p.GetValue(newName)!); break;
-                    case "activate": account.Activate(); break;
-                    case "deactivate": account.Deactivate(); break;
-                }
-                await db.SaveChangesAsync(ct);
-                return new(account);
+                return new(await AccountMasters(db).Update(new(account.Id, Name: verb == "update" ? p.GetValue(newName) : null,
+                    IsActive: verb == "update" ? null : verb == "activate"), ct));
             });
             group.Subcommands.Add(command);
         }

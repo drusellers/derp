@@ -5,7 +5,7 @@
 <h1>@ViewData["Title"]</h1>
 @if (Model.Id is not null)
 {
-    <p><a asp-route="item.detail" asp-route-id="@Model.Id">Back to item overview</a></p>
+    <p><a asp-route="item.detail" asp-route-id="@Model.Id">Back to item overview</a> · <a asp-page="./Measurements" asp-route-id="@Model.Id">Packaged measurements</a></p>
 }
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" class="editor" autocomplete="off">
@@ -17,6 +17,6 @@
     <label>Stocking unit <input asp-for="Input.StockingUnit" readonly="@(Model.Id is not null)" autocomplete="off" /></label>
     <label>Standard price <input asp-for="Input.StandardPrice" type="number" min="0" step="0.0001" autocomplete="off" /></label>
     <label>Description <textarea asp-for="Input.Description" autocomplete="off"></textarea></label>
-    <p class="muted">Stocking unit is immutable after creation. Standard price is not stock valuation. Packaged measurement maintenance follows separately.</p>
+    <p class="muted">Stocking unit is immutable after creation. Standard price is not stock valuation. Save a new item before adding packaged measurements.</p>
     <button type="submit">Save item</button>
 </form>
