@@ -112,13 +112,13 @@ FDD `event-management` v2 records explicit human-reviewed deployment/identity/sc
 ```sh
 dotnet build derp.slnx
 mise run db:sql
-# Run non-Web suites together, then bounded fresh-process Web batches.
-mise run test -- derp.slnx --no-build -m:1 --filter 'FullyQualifiedName!~DERP.Web.Tests' --blame-hang-timeout 120s --blame-hang-dump-type mini
-node tests/scripts/web-regression-batches.mjs
+mise run test -- derp.slnx --no-build -m:1 --blame-hang-timeout 120s --blame-hang-dump-type mini
+# Optional fresh-process Web batches for constrained environments:
+# node tests/scripts/web-regression-batches.mjs
 # After building derp-runtime:dev:
 node tests/scripts/runtime-topology.mjs
 ```
 
-A single long-lived Web test host hit its inactivity watchdog during validation; the active test passes in isolation. All discovered Web cases were subsequently accounted for through completed results and passing fresh-process batches. Root cause of the long-run test-host accumulation is not established; do not report the aborted monolithic run as a pass. The batch runner writes live logs, emits progress and rejects non-passing TRX results. Use mini dumps to avoid huge full-memory dumps.
+A reproduced single-process Web-suite stall exposed an unowned YAML file-provider/watcher lifetime. Configuration now reuses the host's provider and registers cleanup with the actual Web/Generic Host, including fallback roots, while preserving reload-on-change. After the fix the complete single-process suite passed1,035/1,035 in22minutes. Historical aborted runs are retained as failures, not relabeled as passes. The optional batch runner writes live logs/progress and rejects non-passing TRX results. Use mini dumps to avoid huge full-memory dumps.
 
 The topology script creates a unique validation project and deletes **only its own** containers/volumes in finally cleanup. It exercises combined/split hosting, a shared customer workflow, durable requests without schedulers, two concurrent schedulers, no same-schedule overlap, hard-kill conservative recovery, restart/misfires, stale lifetimes, database stop/start during work and no background listeners. A PostgreSQL test additionally models the business-completion/history-write gap and verifies conservative interruption without replay while preserving live native fires. DST tests cover daily local-time schedules across 23/25-hour days; they do not promise a fixed elapsed interval. Ordinary Compose shutdown retains deployment volumes. No general-purpose queue, workflow graph, dynamic executable jobs, remote lifecycle control, autoscaling or production-security claims are introduced.
