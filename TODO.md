@@ -2,7 +2,7 @@
 
 Cross-feature review: [feature pattern checklist](docs/feature-checklist.md) — existing patterns, concrete coverage gaps, and a reusable checklist for new slices.
 
-1. [ ] Inventory costing and cost of goods sold (COGS) — in progress; see [implementation plan](plans/inventory-costing-and-cogs.md). Confirmed: moving average per item/location, reviewed opening valuation. Pure arithmetic/tests implemented; posting, opening workflow and reconciliation remain.
+1. [ ] Inventory costing and cost of goods sold (COGS) — FIFO selected in [FMS evolution](plans/fms-evolution.md); runtime not implemented. Accounting Engine and Cost Management require later detailed plans/review. The [moving-average plan](plans/inventory-costing-and-cogs.md) and pure arithmetic/tests are historical, not the current runtime direction. See [current disposition](FINISH.md).
 2. [ ] AR/AP aging — follow inventory costing/COGS. Use payment terms, due dates and as-of outstanding balances for aging buckets, collections and payment prioritization.
 
 ## Future exploration

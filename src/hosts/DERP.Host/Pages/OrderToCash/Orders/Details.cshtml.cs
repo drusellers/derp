@@ -57,6 +57,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     public IReadOnlyList<OrderCashRow> UnassignedPayments => FinanceSnapshot.Cash.Where(c => c.CanAssign).ToArray();
     public OrderFinanceSnapshot FinanceSnapshot { get; private set; } = new([], [], false, false);
     [BindProperty] public OrderFinanceInput Finance { get; set; } = new();
+    [BindProperty] public InvoiceSelectionInput InvoiceSelection { get; set; } = new();
+    public IReadOnlyList<InvoiceQuantityRow> InvoiceQuantityRows { get; private set; } = [];
     [TempData] public string? Confirmation { get; set; }
     public OrderWorkspace Workspace => new(Order.Id, Order.Number, PartnerName, false,
         Order.Status is OrderStatus.Draft or OrderStatus.Accepted or OrderStatus.PendingApproval, Credit, FinanceSnapshot, Input.Action, Finance);
@@ -89,7 +91,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         new("Schedule", "Schedule line", "Plan where and when a line is needed", "Set the line’s warehouse and need date. Scheduling changes logistics, not agreed terms, and does not reserve stock.", "For an accepted order, check funding and available stock before shipping. A schedule does not reserve stock or ship goods."),
         new("Ship", "Ship line quantity", "Reduce stock and record goods shipped", "Ship the selected quantity from stock at one warehouse. This records a quantity-only shipment and stock issue, without COGS.", "Review quantities still to ship and prepare any remaining billable quantities. Shipping does not create an invoice or record customer payment."),
         new("AssignPayment", "Assign posted payment to order", "Earmark posted customer cash for this order", "Assign an existing posted customer receipt to this order. This does not charge a card or create a new payment. Never enter card numbers or security codes.", "Recheck the order’s funding and release rules. Assigning cash is not invoice settlement; apply the receipt to a posted invoice separately."),
-        new("PrepareInvoice", "Prepare remaining invoice", "Create a draft bill; do not post it yet", "Prepare a draft invoice for all remaining billable quantities. Leave overrides blank to use the customer’s payment terms. This does not post the invoice.", "Open the new invoice, review its quantities, dates, freight and tax, then post it to record what the customer owes.")
+        new("PrepareInvoice", "Prepare remaining invoice", "Create a draft bill; do not post it yet", "Prepare a draft invoice for all remaining or selected billable quantities. Leave overrides blank to use the customer’s payment terms. This does not post the invoice.", "Open the new invoice, review its quantities, dates, freight and tax, then post it to record what the customer owes.")
     ];
     public OperationForm SelectedOperation => OperationForms.FirstOrDefault(form => form.Action == Input.Action) ?? OperationForms[0];
     public string OperationTitle => !ShowOperationForm || (NextStep.Operation == SelectedOperation.Action && NextStep.Finance is null)
@@ -127,6 +129,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         if (operation is null && NextStep.Operation is { } suggested) Input.Action = suggested;
         if (Input.Action == "Ship" && Delivery.Carriers.Any(c => c.IsActive && c.Id == Delivery.CarrierId))
             Input.FreightProvider = Delivery.CarrierId;
+        foreach (var row in InvoiceQuantityRows) InvoiceSelection.Quantities[row.Id] = row.Available > 0 ? row.Available : null;
         Workspace.Initialize(finance, cashId, invoiceId, today);
         return Page();
     }
@@ -174,7 +177,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
                         Input.PaymentMethod ?? "", ct); break;
                 case "PrepareInvoice":
                     var invoice = await workflow.PrepareInvoice(Input.CommandId, id, Date(),
-                        Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode);
+                        Input.DueDate, quantities: InvoiceSelection.Selected(), ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode);
                     InvoiceId = invoice.Id;
                     Confirmation = $"Draft invoice {invoice.Number} saved, not posted to accounting. Review and post this invoice below."; break;
                 default: throw new ArgumentException("Unknown order action.");
@@ -346,6 +349,13 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         Actions = await workflow.OrderActions(id, ct);
         History = await workflow.OrderHistory(id, ct);
         Flow = await workflow.OrderLineage(id, ct);
+        InvoiceQuantityRows = Order.Lines.OrderBy(l => l.LineNumber).Select(line =>
+        {
+            var billing = Flow.Lines.Single(l => l.OrderLineId == line.Id);
+            return new InvoiceQuantityRow(line.Id, $"Line {line.LineNumber} · {ItemLabels[line.ItemId]}",
+                billing.Ordered, billing.Reserved, billing.Posted);
+        }).ToArray();
+        foreach (var row in InvoiceQuantityRows) InvoiceSelection.Quantities.TryAdd(row.Id, null);
         Fulfillment = await workflow.Fulfillment(id, ct);
         return true;
     }

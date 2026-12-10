@@ -8,7 +8,8 @@ public static class IAMResources
 {
     public static IReadOnlyList<BusinessResourceDefinition> All { get; } = Array.AsReadOnly<BusinessResourceDefinition>(
     [
-        R("iam.users", "DERP.IAM", "Users and authentication links", Master, "User identities and owned authentication methods", "User/identity UUID", [], "Security-sensitive; descriptive inventory only, no new public identity or credential API.")
+        R("iam.users", "DERP.IAM", "Users and authentication links", Master, "User identities and owned authentication methods", "User/identity UUID", [], "Security-sensitive; descriptive inventory only, no public identity or credential API."),
+        R("iam.authentication-state", "DERP.IAM", "Authentication bootstrap and sessions", Master, "Immutable one-time bootstrap and revocable hashed session references", "Singleton bootstrap / session reference hash", ["iam.users"], "Sensitive operational security state; never expose hashes, credentials or session references through resource discovery.")
     ]);
 
     private const string Scoped = "Scope and inheritance apply; environment/command-line overrides and reload timing can differ from saved database values.";

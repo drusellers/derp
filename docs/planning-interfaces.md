@@ -60,8 +60,8 @@ remain server errors. Responses use `Cache-Control: no-store` to avoid treating 
 
 ### Local dev/test safety and antiforgery
 
-HTTP and browser operations use the existing fixed `web-dev` audit actor and permissive dev authorizer.
-**Keep the host local; this is not production authentication or authorization.**
+HTTP and browser operations require [local authentication](authentication.md) and use verified user UUIDs for audit. Authenticated business permissions remain permissive.
+**Keep the host local; this is not production resource authorization.**
 The domain authorizer is still consulted for planning facts, supplier reads and commands. A hidden related
 document fails the inquiry rather than silently returning a partial, apparently complete plan.
 

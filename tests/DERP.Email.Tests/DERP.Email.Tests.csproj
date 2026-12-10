@@ -4,7 +4,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="NUnit" Version="4.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
     <Using Include="NUnit.Framework" />
     <ProjectReference Include="../../src/platform/DERP.Email/DERP.Email.csproj" />

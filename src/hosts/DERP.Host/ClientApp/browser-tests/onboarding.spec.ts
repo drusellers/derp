@@ -1,8 +1,9 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 test('onboarding discovery, promotion and verification work with native forms and responsive themes', async ({ browser }) => {
   test.setTimeout(120_000);
-  const setup = await browser.newContext({ javaScriptEnabled: false });
+  const setup = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await setup.newPage();
   await page.goto('/onboarding');
   await page.getByRole('button', { name: 'Start onboarding', exact: true }).click();
@@ -48,7 +49,7 @@ test('onboarding discovery, promotion and verification work with native forms an
   for (const javaScriptEnabled of [false, true]) {
     for (const colorScheme of ['light', 'dark'] as const) {
       for (const width of [320, 390, 768, 1440]) {
-        const context = await browser.newContext({ javaScriptEnabled, colorScheme, viewport: { width, height: 1000 } });
+        const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled, colorScheme, viewport: { width, height: 1000 } });
         const view = await context.newPage();
         for (const url of ['/onboarding', '/onboarding/learn', root, promotedUrl!]) {
           await view.goto(url);

@@ -6,7 +6,7 @@ import { executeLanes, parseArguments, requireDisposableDatabase, runChild, sele
 test('every browser spec has exactly one owner and explicit execution classification', () => {
   validateManifest();
   assert.equal(browserSpecs.length, discoverSpecFiles().length);
-  assert.equal(browserSpecs.length, 43);
+  assert.equal(browserSpecs.length, 44);
   assert.deepEqual(owners.slice(0, 6), ['oms', 'pms', 'fms', 'ims', 'mdm', 'wms']);
 });
 

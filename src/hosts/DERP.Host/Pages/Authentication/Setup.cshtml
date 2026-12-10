@@ -1,0 +1,13 @@
+@page "/authentication/setup"
+@model DERP.Web.Pages.Authentication.SetupModel
+@{ ViewData["Title"] = "Initialize authentication"; }
+<h1>Initialize DERP authentication</h1>
+<p>Choose the initial application account <strong>sa</strong> password. This is not a PostgreSQL account. Setup runs once; restarting or deleting an account will not reopen it.</p>
+<p>Use 15–128 characters. Spaces are retained; there are no character-composition rules. There is no password recovery in this increment.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" autocomplete="off">
+<label>Password <input type="password" name="Password" autocomplete="new-password" minlength="15" maxlength="128" required /></label>
+<label>Confirm password <input type="password" name="Confirmation" autocomplete="new-password" minlength="15" maxlength="128" required /></label>
+<button>Initialize account</button>
+</form>
+<p>Authentication is not resource authorization. Keep this learning workbench local; do not expose it as a production ERP.</p>

@@ -18,6 +18,7 @@
 </header>
 @if (Model.Id is { } ediCustomerId)
 {
+    <p><a asp-page="./Statement" asp-route-id="@Model.Id">As-of statement</a></p>
     <p><a asp-route="customer.detail" asp-route-id="@ediCustomerId">View customer details</a></p>
     <p><a asp-page="/Edi/Partners/Edit" asp-route-customerId="@ediCustomerId">Set up customer EDI trading partner</a> · <a asp-page="/Edi/Upload">Upload an EDI purchase order</a></p>
 }

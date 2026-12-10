@@ -26,6 +26,11 @@
 <header class="app-header">
     <a class="brand" asp-page="/Index">DERP <span>Learning ERP</span></a>
     <div class="header-tools">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span>@User.Identity.Name</span>
+            <form method="post" asp-page="/Authentication/Logout" autocomplete="off"><button>Sign out</button></form>
+        }
         <form method="post" asp-page="/OpenWork" asp-page-handler="SelectRole" id="workspace-role-form" class="workspace-role-form" autocomplete="off">
             <input type="hidden" name="returnUrl" value="@(ViewData["WorkspaceReturnUrl"] as string ?? Microsoft.AspNetCore.Http.Extensions.UriHelper.GetEncodedPathAndQuery(Context.Request))" data-canonical-return-url="@(ViewData["WorkspaceReturnUrl"] is string ? "true" : null)" />
             <label for="workspace-role">Work as</label>

@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect, type Page } from '@playwright/test';
 
 // Run only with an explicitly selected, disposable migrated database.
@@ -69,7 +70,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }
 }
 test('delivery action state without JavaScript', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 900 } });
   await exerciseDelivery(await context.newPage());
   await context.close();
 });
@@ -89,7 +90,7 @@ async function post(page: Page, path: string, values: Record<string, string>) {
 }
 for (const javaScriptEnabled of [true, false]) {
   test(`PO adding lines stays at the line form (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 390, height: 900 } });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), baseURL, javaScriptEnabled, viewport: { width: 390, height: 900 } });
     const page = await context.newPage();
     try {
       const number = 'LINE-' + crypto.randomUUID().slice(0, 8);
@@ -308,7 +309,7 @@ for (const purchasing of [true, false]) {
   }
 }
 test('inline workspace works without JavaScript and keeps native alternative actions', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 900 } });
   const page = await context.newPage();
   await exercise(page, false);
   const alternatives = page.locator('.other-order-actions');

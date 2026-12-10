@@ -121,8 +121,7 @@ chart of accounts and posted account ledgers, draft/posted journal inquiry, and 
 It reuses `GlReports` and `GlJournalOperations`. Browser forms support creating/renaming/deactivating accounts,
 creating manual draft journals, appending lines and posting. Existing account numbers/types stay fixed.
 Version checks and the existing GL save guards remain enforced; process-owned journals cannot be edited
-through the manual editor. GL JSON endpoints under `/api/fms/gl` expose books/ledgers and the same governed manual journal commands/history. Dimensions, authorized reports, reconciliation and rebuild endpoints share their owner services. Login is intentionally deferred; browser writes
-are audited as `web-dev`. Keep this learning host local.
+through the manual editor. GL JSON endpoints under `/api/fms/gl` expose books/ledgers and the same governed manual journal commands/history. Dimensions, authorized reports, reconciliation and rebuild endpoints share their owner services. The host requires [local authentication](../../../../docs/authentication.md); browser writes use verified user UUIDs. Authenticated business permissions remain permissive. Keep this learning host local.
 
 ## Tests
 

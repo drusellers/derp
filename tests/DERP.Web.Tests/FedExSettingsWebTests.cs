@@ -41,7 +41,7 @@ public sealed partial class WebWriteTests
         using (var saved = await Post(FedExPath, fields)) await AssertRedirect(saved);
         var updated = await db.ConfigurationEntries.AsNoTracking().SingleAsync(e => e.Id == row.Id);
         Assert.That(updated.Description, Is.EqualTo("Keep metadata"));
-        Assert.That(updated.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(updated.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         fields["Input.ApiKey"] = "must-not-echo-stale-key";
         using (var stale = await Post(FedExPath, fields))
         {

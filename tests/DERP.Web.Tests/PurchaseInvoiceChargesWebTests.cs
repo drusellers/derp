@@ -46,7 +46,7 @@ public sealed partial class WebWriteTests
         var entries = await db.ConfigurationEntries.AsNoTracking().Where(e => e.EnvironmentName == "Development").ToListAsync();
         var row = entries.Single(e => e.Key == "Purchasing:Accounts:FreightExpense");
         Assert.That(row.Value, Is.EqualTo(freight));
-        Assert.That(row.ModifiedBy ?? row.CreatedBy, Is.EqualTo("web-dev"));
+        Assert.That(row.ModifiedBy ?? row.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(entries.Single(e => e.Key == "Unrelated:PurchaseInvoiceTest").Value, Is.EqualTo("keep"));
         using var stale = await Post(path, Values(version, freight));
         Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));

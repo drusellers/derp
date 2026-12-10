@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { expect, test } from '@playwright/test';
 
 test('API reference follows subsystem ownership, supports search and preserves endpoint details', async ({ page }) => {
@@ -41,7 +42,7 @@ test('discovery publishes canonical subsystem URLs and legacy bill options are n
 });
 
 test('API subsystem reference and search work without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   try {
     const page = await context.newPage();
     await page.goto('/documentation/api');

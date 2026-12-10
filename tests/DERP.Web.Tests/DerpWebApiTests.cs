@@ -73,6 +73,7 @@ public sealed class DerpWebApiTests
         await using var factory = new DerpWebApplicationFactory();
         using var client = factory.CreateClient();
 
+        await AddCsrf(client);
         using var response = await client.PostAsJsonAsync("/api/system/logs", new
         {
             source = "DERP",
@@ -95,6 +96,7 @@ public sealed class DerpWebApiTests
         await using var factory = new DerpWebApplicationFactory();
         using var client = factory.CreateClient();
 
+        await AddCsrf(client);
         using var response = await client.PostAsJsonAsync("/api/system/logs", new
         {
             source = "DERP",
@@ -185,7 +187,7 @@ public sealed class DerpWebApiTests
         using var response = await client.GetAsync("/readyz");
         using var document = await ReadJsonAsync(response);
 
-        var check = document.RootElement.GetProperty("checks")[0];
+        var check = document.RootElement.GetProperty("checks").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "postgresql");
 
         Assert.Multiple(() =>
         {
@@ -276,13 +278,21 @@ public sealed class DerpWebApiTests
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
+    private static async Task AddCsrf(HttpClient client)
+    {
+        using var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
+    }
+
     internal sealed class DerpWebApplicationFactory : WebApplicationFactory<Program>
     {
         private readonly IReadOnlyDictionary<string, string?> configurationOverrides;
+        private readonly bool authenticatedFixture;
         internal LlmHttpTestHandler LlmRequests { get; } = new();
 
-        public DerpWebApplicationFactory(IReadOnlyDictionary<string, string?>? configurationOverrides = null)
+        public DerpWebApplicationFactory(IReadOnlyDictionary<string, string?>? configurationOverrides = null, bool authenticatedFixture = true)
         {
+            this.authenticatedFixture = authenticatedFixture;
             this.configurationOverrides = configurationOverrides ?? new Dictionary<string, string?>();
         }
 
@@ -302,6 +312,7 @@ public sealed class DerpWebApiTests
             // Catalog and explicit connection tests are deterministic; CI never calls paid providers.
             builder.ConfigureServices(services =>
             {
+                if (authenticatedFixture) FixtureAuthentication.Add(services);
                 // Database-free/owner-only fixtures use explicit public presentation defaults.
                 // Full migrated write fixtures opt into the real UI store below.
                 if (!configurationOverrides.ContainsKey("Test:PersistedWorkspaceNavigation")

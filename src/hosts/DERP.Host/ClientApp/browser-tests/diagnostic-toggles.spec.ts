@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,7 @@ for (const theme of ['light', 'dark']) {
   for (const width of [320, 1440]) {
     for (const javaScriptEnabled of [false, true]) {
       test(`Header diagnostic toggles ${theme} ${width} JS=${javaScriptEnabled}`, async ({ browser }) => {
-        const context = await browser.newContext({ javaScriptEnabled, viewport: { width, height: 900 } });
+        const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled, viewport: { width, height: 900 } });
         const page = await context.newPage();
         const methods: string[] = [];
         page.on('request', request => methods.push(request.method()));

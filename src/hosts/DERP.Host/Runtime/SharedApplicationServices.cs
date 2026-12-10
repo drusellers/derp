@@ -109,20 +109,19 @@ services.AddScoped<DERP.Tax.ITaxProvider>(sp =>
     return DERP.Tax.StubTaxProvider.FromJson(config[DERP.Tax.StubTaxOptions.RatesKey],
         config.GetValue(DERP.Tax.StubTaxOptions.ShippingKey, true), config[DERP.Tax.StubTaxOptions.ExemptionsKey]);
 });
-// Deliberate local dev/test identity. No login or production authorization is implied.
+// IAM verifies browser identity; business permission policy remains a local workbench policy.
 services.AddScoped<DERP.Abstractions.Events.IEventResourceVisibility, DERP.EventManagement.TrustedLocalEventResourceVisibility>();
-services.AddScoped<DevWebActor>();
-services.AddSingleton<DevWorkflowAuthorizer>();
+
 // Execution identity is established before resolving business services; initiating labels never confer grants.
 services.AddSingleton(runtime.Roles.Contains("scheduler")
     ? DERP.Scheduling.JobWorkerOptions.Read(configuration) : new DERP.Scheduling.JobWorkerOptions());
 services.AddSingleton<DERP.Host.Runtime.Scheduling.JobExecutionScopes>();
 services.AddScoped<ICurrentActor>(sp => sp.GetRequiredService<DERP.Scheduling.JobExecutionIdentity>().Principal
     is { } jobPrincipal ? jobPrincipal : sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal
-    is { } principal ? principal : hasRequestRole ? sp.GetRequiredService<DevWebActor>() : sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
+    is { } principal ? principal : hasRequestRole ? sp.GetRequiredService<DERP.Web.Authentication.RequestIdentity>() : sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
 services.AddScoped<IOperationAuthorizer>(sp => sp.GetRequiredService<DERP.Scheduling.JobExecutionIdentity>().Principal
     is { } jobPrincipal ? jobPrincipal : sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal
-    is { } principal ? principal : hasRequestRole ? sp.GetRequiredService<DevWorkflowAuthorizer>() : sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
+    is { } principal ? principal : hasRequestRole ? sp.GetRequiredService<DERP.Web.Authentication.AuthenticatedWorkbenchAuthorizer>() : sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
 var eventWorkerOptions = runtime.Roles.Contains("events")
     ? DERP.ApplicationComposition.EventHostConfiguration.WorkerOptions(configuration) : new DERP.EventManagement.EventWorkerOptions();
 services.AddSingleton(eventWorkerOptions);

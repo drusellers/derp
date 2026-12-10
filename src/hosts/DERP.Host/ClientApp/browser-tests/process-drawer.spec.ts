@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 for (const root of ['/order-to-cash', '/procure-to-pay']) {
@@ -57,7 +58,7 @@ test('drawer retains unsaved form values and resets on navigation', async ({ pag
 });
 
 test('no-JavaScript disclosure and keyboard scrolling work', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, viewport: { width: 320, height: 900 } });
   const page = await context.newPage();
   await page.goto(baseURL + '/procure-to-pay/invoices');
   const drawer = page.locator('.process-drawer');

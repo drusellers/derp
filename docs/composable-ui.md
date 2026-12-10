@@ -14,7 +14,7 @@ Build an ERP with composable screens, not a UI framework containing an ERP. Phas
 - Customer masters have no company association; the pilot does not invent one. The controller resolves only the shared customer. Module widgets own additional reads; there are no address or finance queries in the customer controller/view.
 - The MVC view explicitly reuses `Pages/Shared/_Layout.cshtml`, theme and navigation. No runtime Razor compilation or frontend framework is introduced.
 - `DERP.UserInterfaceManagement` owns reusable UI metadata, registries and persistence; host-local `UserInterfaceManagement/` adapts routing, contexts and rendering. `Diagnostics/` independently owns collection/access/retrieval. Native widget/rendering implementations remain host-local.
-- No persisted ERP feature manager or authenticated user integration exists to reuse. Phase 3 uses an explicit, replaceable code-defined UI capability policy rather than inferring enablement from onboarding or configuration receipts. Workspace roles and `web-dev` are presentation/auditing, not permission. Existing development business authorization remains permissive; never deploy this learning host publicly.
+- No persisted ERP feature manager or authenticated personal-layout assignment exists to reuse. Phase 3 uses an explicit, replaceable code-defined UI capability policy rather than inferring enablement from onboarding or configuration receipts. The host now supplies verified request identity through [local authentication](authentication.md), but workspace roles/layouts are presentation, not permission grants. Authenticated business authorization remains permissive; never deploy this learning host publicly.
 
 ## Phase 2: customer detail composition
 

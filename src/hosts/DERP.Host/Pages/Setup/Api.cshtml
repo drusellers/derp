@@ -16,7 +16,7 @@ else
 <p>Subsystems appear first, followed by supporting APIs. Organization follows the primary resource owner and the <a asp-page="/Setup/Modules">module catalog</a>, not URL prefixes or related effects. Inquiry owners are declared explicitly; grouping does not change routes or permissions.</p>
 <details class="api-about"><summary>About this reference</summary>
 <p>Read-only reference: opening a definition does not call its endpoint. Types are .NET contract names. Only declared metadata is shown; an omitted response type or status is not a guarantee about runtime behavior.</p>
-<p>Business commands still enforce their own rules. Browser writes require antiforgery protection where configured; obtain the token through <code>/api/antiforgery</code> and send it in <code>X-CSRF-TOKEN</code>. This local learning host does not provide production login or permissions.</p>
+<p>Business commands still enforce their own rules. Operational access requires login; all cookie-authenticated API writes require antiforgery protection. Obtain the token through <code>/api/antiforgery</code> and send it in <code>X-CSRF-TOKEN</code>. This local learning host provides local authentication, not production resource authorization.</p>
 </details>
 <form method="get" class="filters api-search-filter" role="search">
     <div><label for="api-search">Find an endpoint</label><input id="api-search" name="q" value="@Model.Search" type="search" placeholder="Subsystem, module, path, method or resource" /></div>

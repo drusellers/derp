@@ -378,6 +378,10 @@ else
     <input type="hidden" name="Input.Action" value="@Model.SelectedOperation.Action" />
     <h3 id="operation-form-title">@Model.SelectedOperation.Label</h3>
     <partial name="_OperationLesson" model="Model.SelectedOperation" />
+    @if (Model.SelectedOperation.Action == "PrepareInvoice")
+    {
+        <partial name="_InvoiceSelection" model="@(new DERP.Web.Pages.InvoiceSelectionEditor(Model.InvoiceSelection, Model.InvoiceQuantityRows, false))" />
+    }
     @if (Model.SelectedOperation.Action is "ChangeLine" or "Schedule" or "Ship" or "PrepareInvoice" or "AssignPayment" or "Cancel")
     {
         <div class="decision-action__fields @(Model.SelectedOperation.Action == "PrepareInvoice" ? "decision-action__fields--invoice" : null)">

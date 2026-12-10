@@ -105,6 +105,9 @@ public sealed partial class WebWriteTests
         using (var posted = await Post(receipt, new() { ["Date"] = "2026-01-15" })) await AssertRedirect(posted);
         await InvoiceAction(invoice, "Apply", new() { ["Input.ReceiptNumber"] = await FundNumber(receipt), ["Input.Amount"] = "5" });
         var invoiceId = Guid.Parse(invoice.Split('/').Last());
+        await using var invoices = new ReceivablesDbContext(ModuleContexts.Options<ReceivablesDbContext>("receivables", connectionString));
+        var invoiceNumber = (await invoices.Invoices.SingleAsync(i => i.Id == invoiceId)).Number;
+        Assert.That(await Get(receipt), Does.Contain("Invoice " + invoiceNumber).And.Contain(invoice));
         await using var deniedFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             services.RemoveAll<IOperationAuthorizer>();
@@ -112,12 +115,15 @@ public sealed partial class WebWriteTests
         }));
         using var denied = deniedFactory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         using var get = await denied.GetAsync(receipt);
-        Assert.That(get.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        Assert.That(await get.Content.ReadAsStringAsync(), Does.Not.Contain(invoiceId.ToString()).And.Not.Contain("Protected application"));
+        Assert.That(get.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await get.Content.ReadAsStringAsync(), Does.Contain("Invoice unavailable (missing or access denied).")
+            .And.Not.Contain(invoiceId.ToString()).And.Not.Contain("Invoice " + invoiceNumber));
         var token = Hidden(await denied.GetStringAsync("/finance/journals/new"), "__RequestVerificationToken");
         using var post = await denied.PostAsync(receipt, new FormUrlEncodedContent(new Dictionary<string, string>
         { ["__RequestVerificationToken"] = token, ["Date"] = "invalid-date" }));
-        Assert.That(post.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(post.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await post.Content.ReadAsStringAsync(), Does.Contain("Invoice unavailable (missing or access denied).")
+            .And.Not.Contain(invoiceId.ToString()).And.Not.Contain("Invoice " + invoiceNumber));
     }
 
     [Test]

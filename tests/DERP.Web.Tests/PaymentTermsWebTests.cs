@@ -32,7 +32,7 @@ public sealed partial class WebWriteTests
         Assert.That(html, Does.Contain(code).And.Contain("Due 12 calendar days after invoice date"));
         await using var db = new PaymentTermsDbContext(new DbContextOptionsBuilder<PaymentTermsDbContext>().UseNpgsql(connectionString).Options);
         var term = await db.Terms.AsNoTracking().SingleAsync(t => t.Id == Guid.Parse(id));
-        Assert.That(term.CreatedBy, Is.EqualTo("web-dev"));
+        Assert.That(term.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(term.Days, Is.EqualTo(12));
         Assert.That(await db.Terms.CountAsync(t => t.Code == code), Is.EqualTo(1));
         using (var changedReplay = await Post(page, new(values) { ["Input.Days"] = "13" }))

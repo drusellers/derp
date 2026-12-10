@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -49,7 +50,7 @@ const trace = {
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 768, 1440]) {
     test(`Trace waterfall ${theme} ${width}`, async ({ browser }) => {
-      const context = await browser.newContext({ viewport: { width, height: 1000 } });
+      const context = await browser.newContext({ storageState: browserAuthenticationState(), viewport: { width, height: 1000 } });
       const page = await context.newPage();
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));

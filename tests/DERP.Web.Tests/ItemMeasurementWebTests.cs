@@ -24,7 +24,7 @@ public sealed partial class WebWriteTests
         await using var db = new InventoryDbContext(ModuleContexts.Options<InventoryDbContext>("inventory", connectionString));
         var original = await db.MeasurementProfiles.AsNoTracking().SingleAsync(p => p.ItemId == itemId);
         var item = await db.Items.AsNoTracking().SingleAsync(i => i.Id == itemId);
-        Assert.That(original.CreatedBy, Is.EqualTo("web-dev"));
+        Assert.That(original.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(original.BoundingVolume, Is.EqualTo(1920000m));
         html = await Get(path);
         Assert.That(html, Does.Contain("12 EA").And.Contain("CubicMillimeter").And.Contain("450 Gram"));
@@ -39,7 +39,7 @@ public sealed partial class WebWriteTests
         var updated = await db.MeasurementProfiles.AsNoTracking().SingleAsync(p => p.Id == original.Id);
         Assert.That(updated.Height, Is.EqualTo(100.1234m));
         Assert.That(updated.Quantity, Is.EqualTo(12m));
-        Assert.That(updated.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(updated.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(updated.Version, Is.Not.EqualTo(original.Version));
         using (var staleSave = await Post(path + "?handler=Save", form))
         {

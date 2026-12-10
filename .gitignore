@@ -1,5 +1,9 @@
 # Frontend dependencies and generated assets
 node_modules/
+src/hosts/DERP.Host/wwwroot/dist/
+src/hosts/DERP.Host/ClientApp/test-results/
+src/hosts/DERP.Host/ClientApp/playwright-report/
+src/hosts/DERP.Host/App_Data/
 src/hosts/DERP.Web/wwwroot/dist/
 src/hosts/DERP.Web/ClientApp/test-results/
 src/hosts/DERP.Web/ClientApp/playwright-report/
@@ -7,9 +11,10 @@ src/hosts/DERP.Web/ClientApp/playwright-report/
 # Server-local offline EDI enrollment data
 src/hosts/DERP.Web/App_Data/
 
-# .NET build output
+# .NET build/test output
 bin/
 obj/
+TestResults/
 
 # Generated migration review SQL
 artifacts/

@@ -45,7 +45,7 @@ public sealed partial class WebWriteTests
         var path = entries.Single(e => e.Key == "Email:Directory");
         Assert.That(path.Value, Is.EqualTo(directory));
         Assert.That(path.Description, Is.EqualTo("Preserve this description"));
-        Assert.That(path.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(path.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(entries.Single(e => e.Key == "Email:Provider").Value, Is.EqualTo("filesystem"));
         Assert.That(entries.Single(e => e.Key == "Unrelated:EmailSettingsTest").Value, Is.EqualTo("keep"));
         Assert.That(await db.ConfigurationEntries.AsNoTracking().Where(e => e.EnvironmentName == "OtherEmailEnvironment").Select(e => e.Value).SingleAsync(), Is.EqualTo("null"));

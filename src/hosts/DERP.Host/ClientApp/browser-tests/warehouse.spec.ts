@@ -1,9 +1,10 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Select an explicitly disposable migrated database through ConnectionStrings__Derp.
 for (const javaScriptEnabled of [true, false]) {
   test(`warehouse bins and default selection (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ baseURL, javaScriptEnabled });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), baseURL, javaScriptEnabled });
     try {
       const page = await context.newPage();
       const code = 'BROWSER-' + crypto.randomUUID().slice(0, 8).toUpperCase();

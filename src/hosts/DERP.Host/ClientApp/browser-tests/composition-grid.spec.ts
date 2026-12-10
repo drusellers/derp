@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ const css = (path: string) => readFileSync(web + 'wwwroot/css/' + path, 'utf8');
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 768, 1440]) {
     test(`Composition grid ${theme} ${width} keeps labels readable and controls usable`, async ({ browser }) => {
-      const context = await browser.newContext({ viewport: { width, height: 1000 } });
+      const context = await browser.newContext({ storageState: browserAuthenticationState(), viewport: { width, height: 1000 } });
       const page = await context.newPage();
       try {
         await page.setContent(`<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8">

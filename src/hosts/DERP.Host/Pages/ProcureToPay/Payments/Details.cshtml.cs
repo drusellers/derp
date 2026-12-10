@@ -5,10 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace DERP.Web.Pages.ProcureToPay.Payments;
 public sealed class DetailsModel(PayablesDbContext db, WebBusinessOperations processes, TimeProvider clock,
-    DERP.Abstractions.IOperationAuthorizer authorizer) : WritePageModel
+    DERP.Abstractions.IOperationAuthorizer authorizer, DERP.Vendors.VendorsDbContext parties,
+    DERP.Purchasing.PurchasingDbContext orders) : WritePageModel
 {
     public Payment Document { get; private set; } = null!;
     public IReadOnlyList<PaymentApplication> Applications { get; private set; } = [];
+    public string? CounterpartyLabel { get; private set; }
+    public string? SourceOrderLabel { get; private set; }
+    public IReadOnlyDictionary<Guid, string> InvoiceNumbers { get; private set; } = new Dictionary<Guid, string>();
     public override OperationFailure? Failure => BlockedDecision is { } decision && BlockedOperation is { } operation
         ? OrderFinanceFailure.Describe(operation, decision) : null;
     public OperationForm PostingLesson { get; } = new("PostVendorPayment", "Post payment", "Record paid cash",
@@ -44,6 +48,20 @@ public sealed class DetailsModel(PayablesDbContext db, WebBusinessOperations pro
         Document = (await db.Payments.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id, ct))!;
         if (Document is null) return false;
         Applications = await db.Applications.AsNoTracking().Where(a => a.PaymentId == id).OrderBy(a => a.ApplicationDate).ToListAsync(ct);
+        // Check access before reading labels. Missing and denied references have the same presentation.
+        CounterpartyLabel = await authorizer.IsAllowed("ReadVendor", Document.VendorId, ct)
+            ? await parties.Vendors.AsNoTracking().Where(p => p.Id == Document.VendorId)
+                .Select(p => p.Number + " · " + p.Name).SingleOrDefaultAsync(ct) : null;
+        SourceOrderLabel = null;
+        if (Document.SourceOrderId is { } orderId && await authorizer.IsAllowed("ReadPurchaseOrder", orderId, ct))
+            SourceOrderLabel = await orders.PurchaseOrders.AsNoTracking().Where(o => o.Id == orderId)
+                .Select(o => o.Number).SingleOrDefaultAsync(ct);
+        var allowedInvoices = new List<Guid>();
+        foreach (var invoiceId in Applications.Select(a => a.InvoiceId).Distinct())
+            if (await authorizer.IsAllowed("ReadVendorInvoice", invoiceId, ct)) allowedInvoices.Add(invoiceId);
+        InvoiceNumbers = allowedInvoices.Count == 0 ? new Dictionary<Guid, string>()
+            : await db.Invoices.AsNoTracking().Where(i => allowedInvoices.Contains(i.Id))
+                .ToDictionaryAsync(i => i.Id, i => i.Number, ct);
         return true;
     }
 }

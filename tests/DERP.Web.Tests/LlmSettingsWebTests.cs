@@ -63,7 +63,7 @@ public sealed partial class WebWriteTests
         using (var saved = await Post(LlmPath, fields)) await AssertRedirect(saved);
         key = await db.ConfigurationEntries.AsNoTracking().SingleAsync(e => e.Id == key.Id);
         Assert.That(key.Value, Is.EqualTo("sk-replacement"));
-        Assert.That(key.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(key.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(key.Description, Is.EqualTo("Keep key metadata"));
         html = await Get(LlmPath);
         fields = LlmForm(html); fields["Input.Providers[0].ClearApiKey"] = "true";

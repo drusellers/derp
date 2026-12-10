@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { expect, test } from '@playwright/test';
 
 test.skip(process.env.DERP_EVENT_BROWSER_ISOLATED !== '1', 'Run event workflows only against an explicitly isolated migrated browser-test database.');
@@ -42,7 +43,7 @@ test('pause and resume require native reason and confirmation and show actual re
 });
 
 test('catalog and topology work without JavaScript and never imply runtime activity', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, baseURL });
   try {
     const page = await context.newPage();
     await page.goto('/events/topology');

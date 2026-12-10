@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 const screens = [
@@ -7,7 +8,7 @@ const screens = [
 ];
 for (const screen of screens) for (const width of [390, 1440]) for (const javaScriptEnabled of [false, true]) {
   test(`${screen.name} record/editor/catalog ${width} JS=${javaScriptEnabled}`, async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ viewport: { width, height: 1000 }, javaScriptEnabled });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), viewport: { width, height: 1000 }, javaScriptEnabled });
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));

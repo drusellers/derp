@@ -1,0 +1,36 @@
+@page "/master-data/customers/{id:guid}/statement"
+@model DERP.Web.Pages.MasterData.Customers.StatementModel
+@{ ViewData["Title"] = "Customer statement"; }
+<h1>Customer statement · @Model.PartyName</h1>
+<p><a asp-page="./Edit" asp-route-id="@RouteData.Values["id"]">Back to customer</a> · <a href="/finance/reconciliation/receivables">AR reconciliation</a></p>
+<form method="get" autocomplete="off"><label>As of (inclusive) <input asp-for="AsOf" type="date" autocomplete="off" /></label><button>Refresh</button></form>
+<div asp-validation-summary="All" role="alert"></div>
+<p>Posted documents use accounting dates, not invoice, due or cash document dates. Applications through the selected date reduce both open invoices and unapplied money. Drafts are excluded. This is an as-of open balance, not an aging report.</p>
+@if (Model.Report is { } report)
+{
+    <h2>Open invoices</h2>
+    @if (report.Invoices.Count == 0) { <p>No open invoices.</p> }
+    else
+    {
+        <table><thead><tr><th>Invoice</th><th>Due date</th><th>Original</th><th>Remaining</th></tr></thead><tbody>
+        @foreach (var row in report.Invoices)
+        {
+            <tr><td><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@row.InvoiceId">@row.Number</a></td><td>@row.DueDate.ToString("yyyy-MM-dd")</td><td>@row.Original.ToString("F2")</td><td>@row.Remaining.ToString("F2")</td></tr>
+        }
+        </tbody></table>
+    }
+    <h2>Unapplied receipts</h2>
+    <p>Posted money not yet matched to invoices reduces the net balance even before application. Applying it does not create another GL entry.</p>
+    @if (report.Receipts.Count == 0) { <p>No unapplied receipts.</p> }
+    else
+    {
+        <table><thead><tr><th>Receipt</th><th>Original</th><th>Unapplied</th></tr></thead><tbody>
+        @foreach (var row in report.Receipts)
+        {
+            <tr><td><a asp-page="/OrderToCash/Receipts/Details" asp-route-id="@row.ReceiptId">@row.Number</a></td><td>@row.Original.ToString("F2")</td><td>@row.Remaining.ToString("F2")</td></tr>
+        }
+        </tbody></table>
+    }
+    <p>Net balance @report.Balance.ToString("F2")</p>
+    <p>Positive means owed by the customer; negative means unapplied money exceeds open invoices. All amounts are in the ledger's functional currency. Detail and totals share one database snapshot.</p>
+}

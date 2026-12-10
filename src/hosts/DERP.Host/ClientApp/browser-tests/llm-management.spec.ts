@@ -1,8 +1,9 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Run against a migrated disposable database; never downloads metadata or performs paid tests.
 test('Configuration contains one LLM Settings link and management reflows in both themes without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });

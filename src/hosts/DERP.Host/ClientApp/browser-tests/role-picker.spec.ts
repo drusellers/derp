@@ -1,10 +1,11 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const width of [320, 390, 768, 1440]) {
     test(`rich role picker ${width} ${colorScheme}`, async ({ browser }) => {
-      const context = await browser.newContext({ colorScheme, viewport: { width, height: 900 } });
+      const context = await browser.newContext({ storageState: browserAuthenticationState(), colorScheme, viewport: { width, height: 900 } });
       const page = await context.newPage();
       const posts: string[] = [];
       page.on('request', request => { if (request.method() === 'POST') posts.push(new URL(request.url()).pathname); });
@@ -45,7 +46,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('native fallback uses role-name labels and keeps Apply when JavaScript is unavailable', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
   const page = await context.newPage();
   // Model unsupported customizable-select CSS before initial rendering, rather than toggling
   // an already-open native widget between rendering modes.

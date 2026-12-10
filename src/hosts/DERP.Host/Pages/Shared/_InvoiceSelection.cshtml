@@ -1,0 +1,26 @@
+@model DERP.Web.Pages.InvoiceSelectionEditor
+<fieldset class="invoice-selection">
+    <legend>Invoice quantities</legend>
+    <label><input asp-for="InvoiceSelection.Mode" type="radio" value="All" /> All remaining eligible quantities</label>
+    <label><input asp-for="InvoiceSelection.Mode" type="radio" value="Selected" /> Selected quantities below</label>
+    <p>Choose selected quantities for a partial invoice. Blank or zero omits a line. Draft invoices reserve quantities; cancelled drafts release them. Availability is current when this page loads and is rechecked when saving. A stale selection can be rejected without creating a draft.</p>
+    @if (Model.Purchasing)
+    {
+        <p>Select receipt lines, not just order lines. Each quantity retains its receipt cost; the final allocation takes the exact remaining value. Some tiny splits cannot be represented safely in cents and will be rejected.</p>
+    }
+    else
+    {
+        <p>Quantities use the agreed order price. Rounding and allocation of retained freight/tax are checked by the sales operation; unsafe partial splits are rejected.</p>
+    }
+    @if (Model.Rows.Count == 0) { <p>No invoiceable lines yet.</p> }
+    else
+    {
+        <table><thead><tr><th>@(Model.Purchasing ? "Receipt / order line" : "Order line")</th><th>@(Model.Purchasing ? "Received" : "Ordered")</th><th>Reserved by drafts</th><th>Posted</th><th>Remaining eligible</th><th>Quantity to invoice</th></tr></thead><tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr><th scope="row">@row.Label</th><td>@row.Total.ToString("0.####")</td><td>@row.Reserved.ToString("0.####")</td><td>@row.Posted.ToString("0.####")</td><td>@row.Available.ToString("0.####")</td>
+                <td><label>Quantity · @row.Label <input asp-for="InvoiceSelection.Quantities[row.Id]" asp-format="{0:0.####}" type="number" step="0.0001" min="0" autocomplete="off" /></label><span asp-validation-for="InvoiceSelection.Quantities[row.Id]"></span></td></tr>
+        }
+        </tbody></table>
+    }
+</fieldset>

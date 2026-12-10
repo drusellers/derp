@@ -1,7 +1,8 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 test('configuration filters work without JavaScript and reflow in both themes', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/configuration?Search=no-matching-configuration-browser-check');
   await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();

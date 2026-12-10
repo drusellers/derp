@@ -1,8 +1,9 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`journal account suggestions and append work with JavaScript ${javaScriptEnabled}`, async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled });
     const page = await context.newPage();
     const suffix = `${Date.now()}-${javaScriptEnabled}`;
     const active = `J-A-${suffix}`;

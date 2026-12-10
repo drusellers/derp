@@ -1,5 +1,7 @@
 # Local browser authentication
 
+Status: **authentication foundation implemented** in the current working tree. See [operational documentation](../docs/authentication.md) and [completion evidence](../FINISH.md). Resource authorization remains a separately scoped unfinished design; this is not production access control.
+
 ## Context
 
 Add authentication before designing authorization. Agreed behavior:
@@ -25,9 +27,9 @@ Extend existing `DERP.IAM`; introduce no new DLL.
 
 **Current host:** rebased onto main's unified host at `src/hosts/DERP.Host/DERP.Host.csproj`. Browser authentication must be registered only for the browser-serving runtime surface; CLI/background roles must retain their explicit service identities. Recheck runtime-role composition before implementation.
 
-### Main recheck findings
+### Historical main recheck findings
 
-Checked on main at `66e116c`; the working tree was clean. This remains a plan only: no password verification, bootstrap page, authentication middleware or session implementation is present.
+Checked on main at `66e116c`; the working tree was clean. At that recheck this was a plan only. The findings below explain the implementation's preserved boundaries, not its current completion status.
 
 - Registration is now split across `Runtime/RuntimeComposer.cs`, `Runtime/Ui/UiRuntimeRole.cs`, `Runtime/Api/ApiRuntimeRole.cs` and `Runtime/SharedApplicationServices.cs`; `Program.cs` only orchestrates the pipeline. Register shared cookie/session validation for either `ui` or `api`, but setup/login screens only for `ui`. Do not leave API-only instances on `DevWebActor` or anonymous business access. API-only instances should return 401 without redirecting to an unavailable login page; login requires a UI-serving instance. Cross-origin/split-host sign-in is not included in this increment.
 - `SharedApplicationServices.cs` resolves scheduler identity first, then event identity, then request fallback. Preserve **both** service-principal branches, not just events, and replace only the browser/request fallback.
@@ -93,14 +95,16 @@ Existing critical files:
 
 ## Steps
 
-- [ ] Recheck checkout/project boundaries and inventory API writes, MCP boundary and test fixtures.
-- [ ] Implement IAM bootstrap/session entities, PostgreSQL constraints, mappings and additive deployment migration.
-- [ ] Implement framework hashing, credential verification, atomic bootstrap and lifecycle services with unit/PostgreSQL tests.
-- [ ] Add host cookie adapter, current-user mapping, explicit authentication requirements and anonymous exceptions.
-- [ ] Add local-only setup/login/logout UI, rate limits and antiforgery protections, preserving error and health behavior.
-- [ ] Replace web-dev audit identity for authenticated browser requests while retaining explicit worker/service identity precedence.
-- [ ] Update affected tests/clients for login and CSRF without weakening business/concurrency protections.
-- [ ] Run focused tests, migration checks, browser verification and relevant architecture checks; document limitations.
+- [x] Recheck checkout/project boundaries and inventory API writes, MCP boundary and test fixtures.
+- [x] Implement IAM bootstrap/session entities, PostgreSQL constraints, mappings and additive deployment migration.
+- [x] Implement patched framework hashing, credential verification, atomic bootstrap and lifecycle services with unit/PostgreSQL tests.
+- [x] Add host cookie adapter, current-user mapping, explicit authentication requirements and anonymous exceptions.
+- [x] Add local-only setup/login/logout UI, rate limits and antiforgery protections, preserving error and health behavior.
+- [x] Replace web-dev audit identity for authenticated browser requests while retaining scheduler/event identity precedence.
+- [x] Update affected tests/clients for explicit test identity or real login and CSRF without a runtime bypass switch.
+- [x] Run focused tests, migration checks, real-browser verification and relevant architecture checks; document limitations. See FINISH for exact runs and the aborted all-in-one Web attempt.
+- [ ] Complete remaining full Web regression through the existing bounded-batch runner; the single-process attempt is not a passing suite.
+- [ ] Separately design/enforce resource policies and audit direct reads/writes before non-local deployment. Do not infer permission grants from successful login.
 
 ## Verification
 

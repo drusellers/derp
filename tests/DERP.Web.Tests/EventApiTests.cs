@@ -187,6 +187,8 @@ public sealed class EventApiTests
         using var client = factory.CreateClient();
         var body = new { commandId = Guid.NewGuid(), expectedRevision = Guid.NewGuid(), reason = "Test" };
         Assert.That((await client.PostAsJsonAsync("/api/events/subscriptions/" + Guid.NewGuid() + "/disable", body)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        using var tokens = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", tokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         Assert.That((await client.PostAsJsonAsync("/api/events", body)).StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
     }
 }

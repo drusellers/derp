@@ -47,7 +47,7 @@ public sealed partial class WebWriteTests
         var row = await db.ConfigurationEntries.AsNoTracking().SingleAsync(e => e.Key == StubTaxOptions.RatesKey && e.EnvironmentName == "Development");
         Assert.That(StubTaxOptions.Parse<StubTaxRate>(row.Value).Select(r => r.Rate), Is.EqualTo(new[] { .05m, .0125m, .005m }));
         Assert.That(row.Description, Is.EqualTo("Keep tax description"));
-        Assert.That(row.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(row.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(await db.ConfigurationEntries.AsNoTracking().Where(e => e.Key == "Unrelated:TaxTest" && e.EnvironmentName == "Development").Select(e => e.Value).SingleAsync(), Is.EqualTo("keep"));
         using var stale = await Post(TaxPath, TaxForm(html));
         Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));

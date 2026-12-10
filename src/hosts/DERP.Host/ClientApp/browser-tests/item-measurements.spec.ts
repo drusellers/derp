@@ -1,9 +1,10 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Use an explicitly disposable migrated database through ConnectionStrings__Derp.
 for (const width of [390, 1440]) for (const javaScriptEnabled of [false, true]) {
   test(`packaged item measurements ${width} JS=${javaScriptEnabled}`, async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ baseURL, viewport: { width, height: 1000 }, javaScriptEnabled });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), baseURL, viewport: { width, height: 1000 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
       const errors: string[] = [];

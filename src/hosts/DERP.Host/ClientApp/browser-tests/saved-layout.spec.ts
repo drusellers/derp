@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,7 @@ const css = ['tokens.css', 'site.css', 'composition-grid.css']
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 768, 1440]) {
     test(`Saved layout ${theme} ${width} respects geometry without overlapping region labels`, async ({ browser }) => {
-      const context = await browser.newContext({ viewport: { width, height: 1000 }, javaScriptEnabled: false });
+      const context = await browser.newContext({ storageState: browserAuthenticationState(), viewport: { width, height: 1000 }, javaScriptEnabled: false });
       const page = await context.newPage();
       try {
         await page.setContent(`<!doctype html><html lang="en" data-theme="${theme}"><head>

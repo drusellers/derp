@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -58,7 +59,7 @@ test('keyboard role selection navigates without submitting a document form', asy
 });
 
 test('native role form works without JavaScript and explicit links work without saved preferences', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, viewport: { width: 320, height: 900 } });
   const page = await context.newPage();
   await page.goto(baseURL + '/');
   await page.getByLabel('Work as', { exact: true }).selectOption('payables');

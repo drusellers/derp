@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 const path = '/setup/decision-graphs';
@@ -50,7 +51,7 @@ test('version navigation and narrow-screen dark mode retain the viewer', async (
 });
 
 test('no-JavaScript retains the readable definition', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:5278' + path);
   await expect(page.locator('#decision-graph')).toContainText('Loading interactive graph.');

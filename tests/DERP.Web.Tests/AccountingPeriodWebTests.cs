@@ -39,7 +39,7 @@ public sealed partial class WebWriteTests
         using (var close = await Post(path, new() { ["CommandId"] = closeId, ["Version"] = closeVersion, ["Reason"] = "<reviewed>", ["action"] = "close" }))
             await AssertRedirect(close);
         detail = await Get(path);
-        Assert.That(detail, Does.Contain("&lt;reviewed&gt;").And.Contain("web-dev").And.Contain("Reopen period"));
+        Assert.That(detail, Does.Contain("&lt;reviewed&gt;").And.Contain(FixtureAuthentication.ActorId).And.Contain("Reopen period"));
         using (var stale = await Post(path, new() { ["CommandId"] = Guid.NewGuid().ToString(), ["Version"] = closeVersion, ["Reason"] = "Stale tab", ["action"] = "reopen" }))
             Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         var journalHtml = await Get(journal);

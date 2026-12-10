@@ -139,8 +139,8 @@ public sealed partial class WebWriteTests
         Assert.That(await Task.WhenAll(Race("Race A"), Race("Race B")), Is.EquivalentTo(new[] { true, false }));
         await using var db = new UiDbContext(ModuleContexts.Options<UiDbContext>("ui", connectionString));
         var row = await db.WorkspaceNavigation.AsNoTracking().SingleAsync();
-        Assert.That(row.CreatedBy, Is.EqualTo("web-dev"));
-        Assert.That(row.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(row.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
+        Assert.That(row.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(row.ModifiedAt, Is.Not.Null);
         Assert.That(row.Version, Is.Not.EqualTo(saved.Version));
         // Valid JSONB but invalid application payload falls back safely without clearing its CAS revision.

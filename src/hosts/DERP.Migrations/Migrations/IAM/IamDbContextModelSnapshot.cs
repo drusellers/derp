@@ -18,10 +18,81 @@ namespace DERP.Migrations.Migrations.IAM
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("IAM")
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("DERP.IAM.AuthenticationBootstrap", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("InitializedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("initialized_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("authentication_bootstrap", "IAM", t =>
+                        {
+                            t.HasCheckConstraint("ck_bootstrap_singleton", "id = 1");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.IAM.AuthenticationSession", b =>
+                {
+                    b.Property<string>("ReferenceHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("reference_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("IdentityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("identity_id");
+
+                    b.Property<DateTimeOffset>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("ReferenceHash");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("IdentityId", "UserId");
+
+                    b.ToTable("authentication_sessions", "IAM", t =>
+                        {
+                            t.HasCheckConstraint("ck_session_dates", "last_activity_at >= created_at AND expires_at = created_at + interval '8 hours'");
+
+                            t.HasCheckConstraint("ck_session_hash", "reference_hash ~ '^[0-9A-F]{64}$'");
+                        });
+                });
 
             modelBuilder.Entity("DERP.IAM.Identity", b =>
                 {
@@ -208,6 +279,25 @@ namespace DERP.Migrations.Migrations.IAM
                         .HasFilter("is_deleted = false");
 
                     b.ToTable("users", "IAM");
+                });
+
+            modelBuilder.Entity("DERP.IAM.AuthenticationBootstrap", b =>
+                {
+                    b.HasOne("DERP.IAM.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.IAM.AuthenticationSession", b =>
+                {
+                    b.HasOne("DERP.IAM.Identity", null)
+                        .WithMany()
+                        .HasForeignKey("IdentityId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DERP.IAM.Identity", b =>

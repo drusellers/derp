@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect, type Page } from '@playwright/test';
 
 // Run only against an explicitly selected migrated disposable database with v23 setup.
@@ -19,7 +20,7 @@ async function post(page: Page, path: string, values: Record<string, string>): P
 
 for (const javaScriptEnabled of [true, false]) {
   test(`vendor enrollment → PO 850 test preview, JavaScript ${javaScriptEnabled}`, async ({ browser, baseURL }) => {
-    const context = await browser.newContext({ javaScriptEnabled, baseURL });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled, baseURL });
     const page = await context.newPage();
     const number = 'EDI-' + crypto.randomUUID().slice(0, 8);
     await post(page, '/master-data/vendors/new', {

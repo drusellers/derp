@@ -111,7 +111,7 @@ public sealed class MigrationPostgresTests
                 "system.__EFMigrationsHistory",
                 "ui.screen_layouts", "ui.widget_placements", "ui.role_layout_overrides", "ui.workspace_navigation", "ui.__EFMigrationsHistory",
                 "configuration.configuration_entries", "configuration.__EFMigrationsHistory",
-                "IAM.users", "IAM.identities", "IAM.__EFMigrationsHistory",
+                "IAM.users", "IAM.identities", "IAM.authentication_bootstrap", "IAM.authentication_sessions", "IAM.__EFMigrationsHistory",
                 "customers.customers", "customers.ship_tos", "customers.bill_tos", "customers.__EFMigrationsHistory",
                 "vendors.vendors", "vendors.__EFMigrationsHistory",
                 "inventory.items", "inventory.item_measurement_profiles", "inventory.__EFMigrationsHistory",

@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 test('ERD renders assembly subgraphs, theme colors, filters and zoom without page overflow', async ({ page }) => {
@@ -82,7 +83,7 @@ test('ERD renders assembly subgraphs, theme colors, filters and zoom without pag
 });
 
 test('ERD retains table definitions and source without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/documentation/database/erd');
   await page.getByText('Assembly links', { exact: true }).click();

@@ -4,7 +4,7 @@
     "rootDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
     "forbidOnly": false,
     "fullyParallel": false,
-    "globalSetup": null,
+    "globalSetup": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-authentication.ts",
     "globalTeardown": null,
     "globalTimeout": 0,
     "grep": {},
@@ -209,7 +209,8 @@
         "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
         "testIgnore": [],
         "testMatch": [
-          "**/events.spec.ts"
+          "**/events.spec.ts",
+          "**/authentication.spec.ts"
         ],
         "timeout": 30000
       },
@@ -272,6 +273,10 @@
     "workers": 1,
     "webServer": {
       "command": "exec dotnet run --no-build --no-launch-profile --project .. --urls http://127.0.0.1:5278 --roles ui,api",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development"
+      },
       "url": "http://127.0.0.1:5278/livez",
       "reuseExistingServer": false,
       "gracefulShutdown": {
@@ -283,13 +288,13 @@
   },
   "suites": [
     {
-      "title": "purchase-documents.spec.ts",
-      "file": "purchase-documents.spec.ts",
+      "title": "authentication.spec.ts",
+      "file": "authentication.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "purchase document 390px light",
+          "title": "real login, protected navigation, logout and fresh login",
           "ok": true,
           "tags": [],
           "tests": [
@@ -297,19 +302,19 @@
               "timeout": 30000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "pms",
-              "projectName": "pms",
+              "projectId": "platform",
+              "projectName": "platform",
               "results": [
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2478,
+                  "duration": 739,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T06:44:22.183Z",
+                  "startTime": "2026-12-10T19:23:08.502Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -317,145 +322,9 @@
               "status": "expected"
             }
           ],
-          "id": "46691c09e83506c7bb77-a32bbcc83b972d0f4dc4",
-          "file": "purchase-documents.spec.ts",
-          "line": 6,
-          "column": 5
-        },
-        {
-          "title": "purchase document 390px dark",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 30000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "pms",
-              "projectName": "pms",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 1103,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-10T06:44:24.904Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "46691c09e83506c7bb77-657bfb415f29ad53c03b",
-          "file": "purchase-documents.spec.ts",
-          "line": 6,
-          "column": 5
-        },
-        {
-          "title": "purchase document 1440px light",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 30000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "pms",
-              "projectName": "pms",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 1040,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-10T06:44:26.012Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "46691c09e83506c7bb77-1305e3be42becce4dc21",
-          "file": "purchase-documents.spec.ts",
-          "line": 6,
-          "column": 5
-        },
-        {
-          "title": "purchase document 1440px dark",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 30000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "pms",
-              "projectName": "pms",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 1063,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-10T06:44:27.056Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "46691c09e83506c7bb77-032172be8a00da440ba3",
-          "file": "purchase-documents.spec.ts",
-          "line": 6,
-          "column": 5
-        },
-        {
-          "title": "purchase document without JavaScript",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 30000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "pms",
-              "projectName": "pms",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 877,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-10T06:44:28.122Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "46691c09e83506c7bb77-0a32865431a29f3f30c1",
-          "file": "purchase-documents.spec.ts",
-          "line": 13,
+          "id": "70f6afe7e350c931056e-e5853bc5aeb6bcd43844",
+          "file": "authentication.spec.ts",
+          "line": 5,
           "column": 1
         }
       ]
@@ -463,9 +332,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T06:44:19.640Z",
-    "duration": 9423.386999999999,
-    "expected": 5,
+    "startTime": "2026-12-10T19:23:05.183Z",
+    "duration": 5058.729,
+    "expected": 1,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

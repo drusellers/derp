@@ -162,9 +162,7 @@ reads are allowed; denied movement links are labeled unavailable.
 
 ## Local dev/test mode
 
-Login is deliberately deferred while building the ERP model. The Web host explicitly uses the fixed
-`web-dev` audit actor and a permissive local process authorizer, with a visible banner. This is not real
-identity/authorization and applies regardless of environment name: do not expose the host publicly.
+Operational pages and APIs require local authentication. `/authentication/setup` is one-time, actual-loopback-only initial `sa` provisioning; `/authentication/login` signs in; `/authentication/logout` revokes the current session through an antiforgery-protected POST. Browser writes use verified user UUIDs. API challenges are RFC 9457 503 `engine_setup_required` before setup, then 401 `login_required`; storage outages are distinct 503 `authentication_unavailable`. See [authentication](authentication.md). Authenticated business permissions remain permissive: do not expose the host publicly.
 Antiforgery-protected POST forms, domain rules, optimistic concurrency and stable operation UUIDs remain.
 No database creation, migration or seeding occurs on web startup.
 
@@ -263,9 +261,8 @@ No reservations or automatic buying.
 ## Still deferred
 
 - Standalone shipment/physical receipt collections and detail pages.
-- Custom split invoice selections, multi-line logistics forms and packaged measurement maintenance.
-- Statements/reconciliations UI and posting-account setup screens.
+- Aging and matched gross-margin reporting (not the implemented partial-invoice, statement/reconciliation and posting-setup pages).
 - Standalone supply-chain on-hand/movement inquiry pages.
-- Production authentication/authorization; no login work is a prerequisite for current local modeling.
+- Production resource authorization, account-management UI, MFA, password recovery and external-provider sign-in.
 
 See [source organization](../src/README.md) and [business setup](../src/business-configuration/README.md).

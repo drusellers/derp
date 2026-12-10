@@ -92,7 +92,8 @@ var app = builder.Build();
 app.UseSerilogRequestLogging(o => o.GetLevel = SerilogConfiguration.GetRequestLogLevel);
 app.UseWhen(context => !runtime.Roles.Contains("ui") || IsMachineRequest(context.Request.Path), api =>
 {
-    api.UseExceptionHandler();
+    api.UseExceptionHandler(errors => errors.Run(context =>
+        DERP.Web.Authentication.AuthRequestGate.Problem(context, 500, "request_failed", "The request could not be completed.")));
     api.UseStatusCodePages(async status =>
         await Results.Problem(statusCode: status.HttpContext.Response.StatusCode,
             title: "The request could not be completed.").ExecuteAsync(status.HttpContext));
@@ -121,7 +122,7 @@ app.Use(async (context, next) =>
         var host = context.Request.Host.Host.Trim('[', ']');
         if (!app.Environment.IsDevelopment()
             || host is not ("localhost" or "127.0.0.1" or "::1")
-            || context.Connection.RemoteIpAddress is { } ip && !global::System.Net.IPAddress.IsLoopback(ip)
+            || context.Connection.RemoteIpAddress is not { } ip || !global::System.Net.IPAddress.IsLoopback(ip)
             || context.Request.Headers.ContainsKey("Origin") || context.Request.Headers.ContainsKey("Sec-Fetch-Site"))
         {
             await Results.Problem(statusCode: 403, title: "MCP is available only to trusted local non-browser clients in Development.").ExecuteAsync(context);
@@ -133,12 +134,15 @@ app.Use(async (context, next) =>
 });
 
 app.UseRouting();
-if (runtime.Roles.Contains("ui"))
+if (runtime.Roles.Contains("ui")) app.UseStaticFiles();
+if (runtime.Roles.Contains("ui") || runtime.Roles.Contains("api"))
 {
     app.UseRateLimiter();
-    app.UseMiddleware<DERP.Web.UserInterfaceManagement.ScreenExecutionMiddleware>();
-    app.UseStaticFiles();
+    app.UseAuthentication();
+    app.UseMiddleware<DERP.Web.Authentication.AuthRequestGate>();
 }
+if (runtime.Roles.Contains("ui"))
+    app.UseMiddleware<DERP.Web.UserInterfaceManagement.ScreenExecutionMiddleware>();
 composer.MapEndpoints(app);
 
 app.Run();
@@ -151,7 +155,7 @@ static HealthCheckOptions CreateHealthCheckOptions(Func<HealthCheckRegistration,
 };
 
 static bool IsMachineRequest(PathString path) =>
-    path.StartsWithSegments("/api") || path.StartsWithSegments("/mcp") || path.StartsWithSegments("/health")
+    path.StartsWithSegments("/api") || path.StartsWithSegments("/mcp") || path.StartsWithSegments("/openapi") || path.StartsWithSegments("/health")
     || path == "/livez" || path == "/readyz" || path == "/healthz";
 
 public partial class Program;

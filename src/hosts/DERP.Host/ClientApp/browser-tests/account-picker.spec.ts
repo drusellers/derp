@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 test('account creation flows show type, ranges, number and name and preserve values while switching', async ({ page }) => {
@@ -55,7 +56,7 @@ test('sales roles create accounts and select them after saving', async ({ page }
 });
 
 test('purchase account creation and mapping also works without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/settings/purchase-invoices');
   const suffix = Date.now().toString();

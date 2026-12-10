@@ -26,7 +26,7 @@ Use /edi → Trading partners to enroll one active vendor per profile. Existing 
 can retain their profile. Vendor links cannot be reassigned; deactivate rather than delete.
 Code is normalized uppercase and unique; VendorId has a restrictive FK and unique index.
 Agreement-only changes update the owning version; all writes use common actor/audit infrastructure.
-There is no login/production enrollment authorization yet: the web host supplies permissive dev authorization.
+The web host requires [local authentication](../../../docs/authentication.md) and stamps verified user UUIDs. Authenticated enrollment authorization remains permissive, not a production resource policy.
 
 Agreement fields are EF-owned, explicitly bounded columns/allowlist in edi.partners.
 Unlinked is reserved for legacy imports; new profiles require Vendor role and an active vendor.

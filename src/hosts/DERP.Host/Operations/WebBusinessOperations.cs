@@ -47,6 +47,14 @@ public sealed class WebBusinessOperations(NpgsqlDataSource source, IConfiguratio
         return new(source, accounts, clock, actor, authorizer, eventPublishers);
     }
 
+    public async Task<SalesAccounting> ReceivablesInquiry(CancellationToken ct) =>
+        new(source, new AccountingAccounts(await Account("Sales:Accounts:Receivables", ct), Guid.Empty, Guid.Empty),
+            clock, actor, authorizer);
+
+    public async Task<PurchasingAccounting> ReceivingInquiry(CancellationToken ct) =>
+        new(source, new PurchasingAccounts(Guid.Empty, await Account("Purchasing:Accounts:ReceivedNotInvoiced", ct), Guid.Empty, Guid.Empty),
+            clock, actor, authorizer, eventPublishers);
+
     private static ArgumentException AccountFailure(string key, string message) =>
         key.StartsWith("Sales:Accounts:", StringComparison.Ordinal) || key.StartsWith("Purchasing:Accounts:", StringComparison.Ordinal)
             ? new PostingAccountSetupException(key, message)

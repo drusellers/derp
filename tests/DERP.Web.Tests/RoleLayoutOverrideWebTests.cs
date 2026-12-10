@@ -159,7 +159,7 @@ public sealed partial class WebWriteTests
         Assert.That(duplicate!.SqlState, Is.EqualTo("23505"));
         await using var db = new UiDbContext(ModuleContexts.Options<UiDbContext>("ui", connectionString));
         var row = await db.RoleOverrides.SingleAsync();
-        Assert.That(row.CreatedBy, Is.EqualTo("web-dev")); Assert.That(row.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(row.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId)); Assert.That(row.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
     }
 
     private sealed class DenyAssignedLayoutRead(Guid id) : IOperationAuthorizer

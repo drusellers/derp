@@ -2,12 +2,14 @@
 
 Status: **runtime direction superseded by FIFO** in [FMS evolution](fms-evolution.md). Only the historical pure moving-average arithmetic foundation is implemented; retain its code/tests and the design below as history, not the current implementation instruction. No FIFO runtime, valuation or COGS capability is implemented by Mature Ledger Phase 1. Cost Management requires its own later detailed approval.
 
-## Confirmed direction
+## Historical moving-average proposal (superseded)
 
-- Perpetual moving average remains the direction. **Financial pool granularity needs review after the warehouse/bin split**: do not reinterpret the retired generic location as a per-bin financial pool. Facility-level pools are a proposal, not runtime behavior. Bin quantity tracking and physical allocations do not implement valuation.
+The remaining sections record the old proposal and its historical verification. Unchecked items below are not the current executable backlog; use [FMS evolution](fms-evolution.md) and a separately reviewed FIFO plan for future work.
+
+- The former proposal selected perpetual moving average. **Financial pool granularity needs review after the warehouse/bin split**: do not reinterpret the retired generic location as a per-bin financial pool. Facility-level pools are a proposal, not runtime behavior. Bin quantity tracking and physical allocations do not implement valuation.
 - Explicit reviewed opening valuation for existing quantity-only activity. Do not reconstruct invented receipt costs or rewrite history.
 - A fresh database loaded from V23 is an alternative demonstration path, not authorization to reset the current database.
-- Costing method belongs in the FDD when configurable. Initially only moving average is supported; do not offer executable FIFO or an editable method switch after activity.
+- The former proposal would have recorded costing method in the FDD and supported only moving average initially, with no editable method switch after activity. That method choice is superseded by FIFO; neither runtime is implemented.
 - AR/AP aging follows this feature. Returns/RMA and subscriptions remain future work.
 
 ## Existing integration points
@@ -53,7 +55,7 @@ Reconcile the entered opening total to the existing Inventory control-account ba
 - Keep operational COGS traceable to shipments. Do not present invoice revenue minus all shipments as realized matched gross margin when shipment and invoice quantities/dates differ; defer a margin report until its matching basis is explicit.
 - Extend V23 setup and walkthrough with two differently priced purchases, partial shipment, transfer and stock adjustment. No implicit reset/seed.
 
-## Implementation checklist
+## Historical implementation checklist (not authorization for runtime work)
 
 - [x] Pure moving-average receipt/issue/transfer arithmetic and focused NUnit tests in existing Stock project (no runtime behavior change).
 - [ ] Finalize transaction/dependency boundary and date/cutover rules; add costing persistence and migration snapshots/immutability protections.

@@ -2,11 +2,11 @@
 
 Quantity-only inventory ledger in PostgreSQL `stock.movements`. Inventory owns items and their stocking units; Warehouse owns facilities, bins and physical allocations; Stock owns posted quantity documents. See [warehouse management](../../../../docs/warehouse-management.md).
 
-## Costing foundation (not yet integrated)
+## Historical costing arithmetic (not integrated)
 
 `MovingAverageCost` supplies pure receipt, issue and transfer calculations over a `CostPoolBalance` (quantity and retained monetary value). It allocates rounded issue value directly from retained pool value, consumes exact remaining value on full depletion, and carries source value unchanged into transfers. It does not persist anything or change Stock posting behavior: quantities remain unvalued at runtime.
 
-The confirmed direction is moving average per item/warehouse with reviewed opening valuation. See the [implementation plan](../../../../plans/inventory-costing-and-cogs.md) for remaining transaction, activation, COGS, setup and reporting work.
+The current runtime direction is **FIFO**, selected in [FMS evolution](../../../../plans/fms-evolution.md). Cost Management requires a later detailed plan/review, including financial valuation scope, source ordering and reviewed cutover without duplicate purchase accruals. No FIFO runtime or valuation is implemented. The [moving-average plan](../../../../plans/inventory-costing-and-cogs.md) is retained as superseded design history, not an implementation instruction; do not infer a warehouse/bin financial scope from physical quantity tracking.
 
 ## Operations
 

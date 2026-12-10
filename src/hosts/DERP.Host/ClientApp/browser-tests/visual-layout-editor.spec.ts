@@ -1,9 +1,10 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect, type Locator } from '@playwright/test';
 
 for (const theme of ['light', 'dark']) {
   for (const width of [390, 1440]) {
     test(`Visual layout canvas ${theme} ${width}: drag, resize, repeat and save`, async ({ browser, baseURL }) => {
-      const context = await browser.newContext({ viewport: { width, height: 1100 }, hasTouch: true });
+      const context = await browser.newContext({ storageState: browserAuthenticationState(), viewport: { width, height: 1100 }, hasTouch: true });
       const page = await context.newPage();
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));

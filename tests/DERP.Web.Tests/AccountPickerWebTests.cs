@@ -40,12 +40,12 @@ public sealed partial class WebWriteTests
         {
             Assert.That(account.Type, Is.EqualTo(type));
             Assert.That(account.IsActive, Is.True);
-            Assert.That(account.CreatedBy, Is.EqualTo("web-dev"));
+            Assert.That(account.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         });
         await using var configuration = EmailConfiguration();
         var mapping = await configuration.ConfigurationEntries.SingleAsync(e => e.Key == key && e.EnvironmentName == "Development");
         Assert.That(mapping.Value, Is.EqualTo(number));
-        Assert.That(mapping.ModifiedBy ?? mapping.CreatedBy, Is.EqualTo("web-dev"));
+        Assert.That(mapping.ModifiedBy ?? mapping.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(await Get(path), Does.Contain("New &lt;posting&gt; account"));
         using var stale = await Post(path, form);
         Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));

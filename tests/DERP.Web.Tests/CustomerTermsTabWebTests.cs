@@ -42,7 +42,7 @@ public sealed partial class WebWriteTests
         var settings = await ar.FinancialSettings.AsNoTracking().SingleAsync(s => s.Id == id);
         Assert.That(settings.CreditLimit, Is.EqualTo(1234.56m));
         Assert.That((await ar.Set<DERP.PaymentTerms.PaymentTerm>().SingleAsync(t => t.Id == settings.DefaultTermId)).Code, Is.EqualTo(code));
-        Assert.That(settings.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(settings.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         await using var db = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString));
         Assert.That((await db.Customers.SingleAsync(c => c.Id == id)).Name, Is.EqualTo("Terms tab customer"));
         Assert.That(await db.BillTos.AnyAsync(a => a.CustomerId == id), Is.False);

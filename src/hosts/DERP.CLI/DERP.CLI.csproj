@@ -9,7 +9,7 @@
   <ItemGroup>
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
     <ProjectReference Include="../../subsystems/wms/DERP.Stock/DERP.Stock.csproj" />

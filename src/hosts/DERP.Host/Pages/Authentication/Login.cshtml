@@ -1,0 +1,12 @@
+@page "/authentication/login"
+@model DERP.Web.Pages.Authentication.LoginModel
+@{ ViewData["Title"] = "Sign in"; }
+<h1>Sign in to DERP</h1>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post">
+<input asp-for="ReturnUrl" type="hidden" />
+<label>Username <input name="UserName" autocomplete="username" maxlength="256" required /></label>
+<label>Password <input type="password" name="Password" autocomplete="current-password" maxlength="128" required /></label>
+<button>Sign in</button>
+</form>
+<p>No remember-me: sessions expire after 30 minutes idle or 8 hours absolute. Accounts are operator-managed; public signup and password recovery are not available.</p>

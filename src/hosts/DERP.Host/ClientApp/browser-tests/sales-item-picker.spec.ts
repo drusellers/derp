@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Read-only against an explicitly selected existing draft; never submit or seed live records.
@@ -7,7 +8,7 @@ for (const javaScriptEnabled of [true, false]) {
     for (const width of [320, 390, 768, 1440]) {
       test(`HTML item picker ${width} ${colorScheme} JS=${javaScriptEnabled}`, async ({ browser }) => {
         test.skip(!draft, 'Set DERP_SALES_DRAFT_URL to an existing draft sales-order route.');
-        const context = await browser.newContext({ javaScriptEnabled, colorScheme, viewport: { width, height: 1000 } });
+        const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled, colorScheme, viewport: { width, height: 1000 } });
         const page = await context.newPage();
         const posts: string[] = [];
         page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });

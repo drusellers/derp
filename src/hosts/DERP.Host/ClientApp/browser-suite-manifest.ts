@@ -33,7 +33,7 @@ export const browserSpecs: BrowserSpec[] = [
   ...specs('platform-ui', ['entity-anatomy', 'layout-editor', 'master-records', 'visual-layout-editor']),
   ...specs('platform-ui', ['module-widgets', 'screen-templates'], 'safe'),
   ...specs('platform-ui', ['composition-grid', 'saved-layout'], 'safe', false),
-  ...specs('platform', ['events']),
+  ...specs('platform', ['events', 'authentication']),
   ...specs('platform', ['configuration', 'llm-management'], 'safe'),
   ...specs('platform', ['diagnostic-toggles', 'diagnostics'], 'safe', false),
   ...specs('documentation', ['api-reference', 'database-reference', 'erd', 'modules', 'viewer'], 'safe'),

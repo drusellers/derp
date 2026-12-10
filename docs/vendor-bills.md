@@ -146,8 +146,7 @@ post/payment action. No tool silently chains draft creation into posting or paym
 
 The endpoint rejects non-loopback hosts/connections and browser Origin/Sec-Fetch requests to reduce DNS
 rebinding and cross-site request risk. It does not use browser cookies as authority, enables no CORS or legacy
-SSE, and is disabled outside Development. This is still permissive trusted-local tooling: it uses the host's
-`web-dev` audit actor and development authorizer, **not production authentication or agent permissions**.
+SSE, and is disabled outside Development. It is denied until engine bootstrap completes. This is still permissive trusted-local tooling with an explicit `trusted-local-mcp` audit identity, **not browser authentication or production agent permissions**. See [authentication boundaries](authentication.md).
 Unexpected failures are sanitized by the SDK; expected validation/conflict failures are tool errors, not success.
 
 ## Configuration/FDD and future email capture

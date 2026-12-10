@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Requires ConnectionStrings__Derp targeting a migrated DISPOSABLE database.
@@ -5,7 +6,7 @@ for (const javaScriptEnabled of [true, false]) {
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const width of [320, 390, 768, 1440]) {
       test(`role-driven workspace ${width} ${colorScheme} js=${javaScriptEnabled}`, async ({ browser }) => {
-        const context = await browser.newContext({ javaScriptEnabled, colorScheme, viewport: { width, height: 900 } });
+        const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled, colorScheme, viewport: { width, height: 900 } });
         const page = await context.newPage();
         const errors: string[] = [];
         page.on('pageerror', error => errors.push(error.message));
@@ -63,7 +64,7 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 test('detail editor binds multiple roles, moves bindings atomically, and retains stale drafts without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
   const page = await context.newPage();
   await page.goto('/settings/workspaces');
   const originalCount = await page.locator('main tbody tr').count();
@@ -82,7 +83,7 @@ test('detail editor binds multiple roles, moves bindings atomically, and retains
   await form.getByRole('button', { name: 'Add link to draft', exact: true }).click();
   await form.locator('ol li').last().getByRole('button', { name: 'Move link up', exact: true }).click();
   await expect(form.locator('ol li').first()).toContainText('Customers');
-  const otherContext = await browser.newContext({ javaScriptEnabled: false });
+  const otherContext = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const other = await otherContext.newPage();
   await other.goto('/settings/workspaces');
   await expect(other.locator('main tbody tr')).toHaveCount(originalCount);

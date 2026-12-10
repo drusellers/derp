@@ -9,6 +9,7 @@
 }
 @if (Model.Id is not null)
 {
+    <p><a asp-page="./Statement" asp-route-id="@Model.Id">As-of statement</a></p>
     <p><a asp-route="vendor.detail" asp-route-id="@Model.Id">View vendor details</a></p>
     <p><a asp-page="/ProcureToPay/SupplierItems" asp-route-VendorNumber="@Model.Input.Number">Vendor items and prices</a></p>
 }

@@ -17,6 +17,7 @@ public sealed class RuntimeComposer(RuntimeOptions options)
         if (options.Roles.Contains("ui") || options.Roles.Contains("api"))
         {
             services.AddProblemDetails();
+            DERP.Web.Authentication.BrowserAuthentication.Add(services);
             var protection = services.AddDataProtection().SetApplicationName("DERP");
             if (configuration["Runtime:DataProtection:KeyPath"] is { Length: > 0 } keyPath)
                 protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));

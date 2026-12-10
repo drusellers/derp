@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { expect, test } from '@playwright/test';
 
 test('module graph renders, zooms and includes hosts only on request', async ({ page }) => {
@@ -163,7 +164,7 @@ test('documentation book sits beside Settings and opens the reference hub on des
 });
 
 test('module directory remains available without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/documentation/modules');
   await page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true }).click();

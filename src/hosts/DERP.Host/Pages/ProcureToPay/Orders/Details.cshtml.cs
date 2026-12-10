@@ -38,6 +38,8 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
     public IReadOnlyList<OrderCashRow> UnassignedPayments => FinanceSnapshot.Cash.Where(c => c.CanAssign).ToArray();
     public OrderFinanceSnapshot FinanceSnapshot { get; private set; } = new([], [], false, false);
     [BindProperty] public OrderFinanceInput Finance { get; set; } = new();
+    [BindProperty] public InvoiceSelectionInput InvoiceSelection { get; set; } = new();
+    public IReadOnlyList<InvoiceQuantityRow> InvoiceQuantityRows { get; private set; } = [];
     [TempData] public string? Confirmation { get; set; }
     [TempData] public string? LineConfirmation { get; set; }
     public OrderWorkspace Workspace => new(Order.Id, Order.Number, PartnerName, true,
@@ -65,7 +67,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         new("Schedule", "Schedule line", "Plan where and when goods are expected", "Set the receiving warehouse and expected date. Scheduling changes logistics, not agreed terms.", "For an accepted order, check funding and record physical receipt when goods arrive. Scheduling neither adds stock nor posts a journal."),
         new("Receive", "Receive line quantity", "Add stock and record receipt accrual", "Receive the selected quantity into stock and post the receipt-accrual GL journal atomically.", "Match the vendor’s invoice to received quantities using Prepare remaining invoice. Receipt accrual records goods received before the vendor bill is posted."),
         new("AssignPayment", "Assign posted payment to order", "Earmark a posted vendor payment", "Assign an existing posted vendor payment to this order. This does not charge a card or create a payment.", "Recheck funding before receiving. Assignment is not invoice settlement; apply the posted payment to the vendor invoice separately."),
-        new("PrepareInvoice", "Receive vendor invoice", "Capture the vendor’s bill for received goods", "Match all remaining received quantities at their retained cost. Enter the vendor’s invoice number, actual freight and nonrecoverable tax from this bill. Explicit zero means no charge; dates otherwise use payment terms.", "Review the vendor invoice and post it to move receipt accrual into accounts payable. Apply a posted vendor payment separately.")
+        new("PrepareInvoice", "Receive vendor invoice", "Capture the vendor’s bill for received goods", "Match all remaining or selected received quantities at their retained cost. Enter the vendor’s invoice number, actual freight and nonrecoverable tax from this bill. Explicit zero means no charge; dates otherwise use payment terms.", "Review the vendor invoice and post it to move receipt accrual into accounts payable. Apply a posted vendor payment separately.")
     ];
     public OperationForm SelectedOperation => OperationForms.FirstOrDefault(form => form.Action == Input.Action) ?? OperationForms[0];
     public string OperationTitle => NextStep.Operation == SelectedOperation.Action && NextStep.Finance is null
@@ -126,6 +128,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         {
             Input.LineNumber = line.LineNumber; Input.Quantity = line.Quantity; Input.Price = line.UnitCost;
         }
+        foreach (var row in InvoiceQuantityRows) InvoiceSelection.Quantities[row.Id] = row.Available > 0 ? row.Available : null;
         Workspace.Initialize(finance, cashId, invoiceId, today);
         return Page();
     }
@@ -173,7 +176,7 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
                         Input.PaymentMethod ?? "", ct); break;
                 case "PrepareInvoice":
                     var invoice = await workflow.PrepareVendorInvoice(Input.CommandId, id, Input.VendorInvoiceNumber ?? "", Date(),
-                        Input.DueDate, ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode,
+                        Input.DueDate, quantities: InvoiceSelection.Selected(), ct: ct, paymentTermCode: string.IsNullOrWhiteSpace(Input.PaymentTermCode) ? null : Input.PaymentTermCode,
                         freightAmount: Input.FreightAmount, taxAmount: Input.TaxAmount);
                     InvoiceId = invoice.Id;
                     Confirmation = $"Draft invoice {invoice.Number} saved, not posted to accounting. Review and post this invoice below."; break;
@@ -293,6 +296,17 @@ public sealed class DetailsModel(PurchasingDbContext db, VendorsDbContext partne
         Actions = await workflow.OrderActions(id, ct);
         History = await workflow.OrderHistory(id, ct);
         Flow = await workflow.OrderLineage(id, ct);
+        InvoiceQuantityRows = Flow.Receipts.OrderBy(r => r.Number).SelectMany(receipt => receipt.Lines.Select(line =>
+        {
+            var used = Flow.Invoices.Where(i => i.Invoice.Status != DERP.Payables.DocumentStatus.Cancelled)
+                .SelectMany(i => i.Invoice.Lines.Select(l => new { Line = l, i.Invoice.Status }))
+                .Where(i => i.Line.PurchaseReceiptLineId == line.Id).ToArray();
+            var orderLine = Order.Lines.Single(l => l.Id == line.PurchaseOrderLineId);
+            return new InvoiceQuantityRow(line.Id, $"Receipt {receipt.Number} · line {orderLine.LineNumber} · {ItemLabels[line.ItemId]}",
+                line.Quantity, used.Where(i => i.Status == DERP.Payables.DocumentStatus.Draft).Sum(i => i.Line.Quantity),
+                used.Where(i => i.Status == DERP.Payables.DocumentStatus.Posted).Sum(i => i.Line.Quantity));
+        })).ToArray();
+        foreach (var row in InvoiceQuantityRows) InvoiceSelection.Quantities.TryAdd(row.Id, null);
         ReadableMovements.Clear();
         foreach (var line in Flow.Receipts.SelectMany(r => r.Lines))
         foreach (var bin in line.Bins)

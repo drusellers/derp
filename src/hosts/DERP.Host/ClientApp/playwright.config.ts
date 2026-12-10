@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { browserAuthenticationState } from './browser-authentication';
 import { browserProjects, lanes, validateManifest, type Lane } from './browser-suite-manifest';
 
 validateManifest();
@@ -20,6 +21,7 @@ if (process.env.DERP_BROWSER_NO_SERVER !== '1') {
   if (process.platform !== 'win32') command = 'exec ' + command;
   webServer = {
     command,
+    env: { ASPNETCORE_ENVIRONMENT: 'Development', DOTNET_ENVIRONMENT: 'Development' },
     url: 'http://127.0.0.1:5278/livez',
     reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM' as const, timeout: 5000 },
@@ -29,11 +31,12 @@ if (process.env.DERP_BROWSER_NO_SERVER !== '1') {
 
 export default defineConfig({
   testDir: './browser-tests',
+  globalSetup: './browser-authentication.ts',
   fullyParallel: false,
   workers,
   projects: browserProjects(lane),
   outputDir: `./test-results/${selectedLane}/artifacts`,
   reporter: [['list'], ['json', { outputFile: `./test-results/${selectedLane}/results.json` }]],
-  use: { baseURL: 'http://127.0.0.1:5278', browserName: 'chromium' },
+  use: { baseURL: 'http://127.0.0.1:5278', browserName: 'chromium', storageState: browserAuthenticationState() },
   webServer,
 });

@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect, chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -22,7 +23,7 @@ for (const native of [false, true]) {
     try {
       for (const colorScheme of ['light', 'dark'] as const) {
         for (const width of [320, 390, 768, 1440]) {
-          const page = await browser.newPage({ viewport: { width, height: 1100 }, colorScheme });
+          const page = await browser.newPage({ storageState: browserAuthenticationState(), viewport: { width, height: 1100 }, colorScheme });
           await page.setContent(`<style>${css}</style><main style="padding: 16px">${card(true)}${card(false)}</main>`);
           const handoff = page.locator('.role-handoff');
           const action = page.locator('.decision-action').last();

@@ -242,6 +242,10 @@ else
     <h3 id="operation-form-title">@Model.SelectedOperation.Label</h3>
     <p id="selected-action-availability" class="decision-action__help"><strong>@(Model.SelectedAvailability.Available ? "Form available" : "Unavailable now"):</strong> @Model.SelectedAvailability.Summary</p>
     <partial name="_OperationLesson" model="Model.SelectedOperation" />
+    @if (Model.SelectedOperation.Action == "PrepareInvoice")
+    {
+        <partial name="_InvoiceSelection" model="@(new DERP.Web.Pages.InvoiceSelectionEditor(Model.InvoiceSelection, Model.InvoiceQuantityRows, true))" />
+    }
     @if (Model.SelectedOperation.Action is "ChangeLine" or "Schedule" or "PreviewSchedule" or "Receive" or "PrepareInvoice" or "AssignPayment" or "Cancel")
     {
         <div class="decision-action__fields @(Model.SelectedOperation.Action == "PrepareInvoice" ? "decision-action__fields--invoice" : null)">

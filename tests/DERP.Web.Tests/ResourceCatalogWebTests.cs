@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using DERP.Abstractions.Resources;
 using DERP.Web.Api;
@@ -75,6 +76,8 @@ public sealed class ResourceCatalogWebTests
             Assert.That(formats, Does.Not.Contain("yaml").And.Not.Contain("parquet"));
         });
         Assert.That(await client.GetStringAsync("/api/resources"), Is.EqualTo(json));
+        using var tokens = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", tokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         using var post = await client.PostAsync("/api/resources", null);
         Assert.That(post.StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
     }

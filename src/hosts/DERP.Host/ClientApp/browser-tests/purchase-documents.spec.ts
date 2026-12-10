@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test } from '@playwright/test';
 import { exerciseOrderDocument } from './support/order-document';
 
@@ -11,7 +12,7 @@ for (const width of [390, 1440]) {
   }
 }
 test('purchase document without JavaScript', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 900 } });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 900 } });
   try {
     await exerciseOrderDocument(await context.newPage(), true);
   } finally {

@@ -1,10 +1,11 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 for (const theme of ['light', 'dark']) {
   for (const width of [320, 1440]) {
     for (const javaScriptEnabled of [false, true]) {
       test(`Module widgets ${theme} ${width} JS=${javaScriptEnabled}`, async ({ browser, baseURL }) => {
-        const context = await browser.newContext({ viewport: { width, height: 1000 }, javaScriptEnabled });
+        const context = await browser.newContext({ storageState: browserAuthenticationState(), viewport: { width, height: 1000 }, javaScriptEnabled });
         const page = await context.newPage();
         try {
           await page.goto(baseURL + '/documentation/modules');

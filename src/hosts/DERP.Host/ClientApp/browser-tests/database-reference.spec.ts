@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 test('Database reference categorizes live schemas and fits both themes and small screens', async ({ page }) => {
@@ -30,7 +31,7 @@ test('Database reference categorizes live schemas and fits both themes and small
 });
 
 test('Database overview and nested references work without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/documentation/database');
   await expect(page.locator('.database-schema-grid')).not.toHaveCount(0);

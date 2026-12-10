@@ -42,7 +42,8 @@ public static class ResourceCatalogDefinitions
         ["edi.partners"] = "edi.partners", ["functional_design.sessions"] = "functional-design.sessions", ["functional_design.operations"] = "functional-design.evidence",
         ["onboarding.onboarding"] = "onboarding.progress", ["onboarding.onboarding_item"] = "onboarding.progress", ["onboarding.onboarding_entry"] = "onboarding.progress", ["onboarding.onboarding_attachment"] = "onboarding.progress", ["onboarding.onboarding_item_dependency"] = "onboarding.progress", ["onboarding.onboarding_operation"] = "onboarding.progress", ["onboarding.local_company_binding"] = "onboarding.binding",
         ["configuration.configuration_entries"] = "configuration.entries", ["llm.catalog_providers"] = "llm.catalog", ["llm.catalog_models"] = "llm.catalog", ["llm.approved_models"] = "llm.approvals", ["llm.profiles"] = "llm.profiles", ["llm.profile_entries"] = "llm.profiles", ["llm.environment_defaults"] = "llm.profiles",
-        ["IAM.users"] = "iam.users", ["IAM.identities"] = "iam.users"
+        ["IAM.users"] = "iam.users", ["IAM.identities"] = "iam.users",
+        ["IAM.authentication_bootstrap"] = "iam.authentication-state", ["IAM.authentication_sessions"] = "iam.authentication-state"
     }.AsReadOnly();
 
     public static IReadOnlyDictionary<string, string> StorageExclusions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)

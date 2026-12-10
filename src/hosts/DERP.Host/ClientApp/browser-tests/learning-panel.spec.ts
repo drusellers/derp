@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 test('learning preference survives reloads and navigation without submitting business forms', async ({ page, context }) => {
@@ -41,7 +42,7 @@ test('learning panels reflow in both themes, open and closed', async ({ page }) 
 });
 
 test('cookie is rendered server-side and disclosures work without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   await context.addCookies([{ name: 'derp.learning', value: 'hidden', url: 'http://127.0.0.1:5278' }]);
   const page = await context.newPage();
   await page.goto('/finance/journals');

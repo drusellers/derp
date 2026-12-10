@@ -1,0 +1,32 @@
+@page "/finance/reconciliation/{kind}"
+@model DERP.Web.Pages.Finance.ReconciliationModel
+@{ ViewData["Title"] = Model.Title; }
+<h1>@Model.Title</h1>
+<p><a href="/finance">Finance</a> · <a href="/master-data/customers">Customers</a> · <a href="/master-data/vendors">Vendors</a></p>
+<nav aria-label="Reconciliations"><a href="/finance/reconciliation/receivables">AR</a> · <a href="/finance/reconciliation/payables">AP</a> · <a href="/finance/reconciliation/received-not-invoiced">Received not invoiced</a></nav>
+<form method="get" autocomplete="off"><label>As of (inclusive) <input asp-for="AsOf" type="date" autocomplete="off" /></label><button>Refresh</button></form>
+<div asp-validation-summary="All" role="alert"></div>
+<p>Includes posted accounting dates through the selected date, not document or due dates. Drafts are excluded. This is not aging. All amounts use the ledger's functional currency.</p>
+<p>AR is invoices less receipts (GL debit less credit); AP is invoices less payments (GL credit less debit). Unapplied posted money already reduces these balances. Applications match invoices and money without changing GL.</p>
+<p>Received not invoiced is receipt value less posted matched invoice value, compared with the receiving-accrual control account's credit less debit balance.</p>
+<p>Difference means subledger less GL. Manual journals to control accounts can produce legitimate differences and do not appear on counterparty statements. Review <a href="/finance/general-ledger">GL detail</a> and posting-account settings; this inquiry does not repair or post anything.</p>
+@if (Model.Subledger is { } subledger)
+{
+    <dl><dt>Subledger</dt><dd>@subledger.ToString("F2")</dd><dt>General ledger</dt><dd>@Model.GeneralLedger.ToString("F2")</dd><dt>Difference</dt><dd>@Model.Difference?.ToString("F2")</dd></dl>
+    <p>Detail and totals are read from one database snapshot.</p>
+}
+@if (Model.Receiving is { } receiving)
+{
+    <h2>Receiving accrual detail</h2>
+    @if (receiving.Lines.Count == 0) { <p>No receipts through this date.</p> }
+    else
+    {
+        <table><thead><tr><th>Receipt</th><th>Receipt line</th><th>Received quantity</th><th>Invoiced quantity</th><th>Uninvoiced quantity</th><th>Received value</th><th>Invoiced value</th><th>Uninvoiced value</th></tr></thead><tbody>
+        @foreach (var row in receiving.Lines)
+        {
+            <tr><td>@row.ReceiptId</td><td>@row.ReceiptLineId</td><td>@row.ReceivedQuantity</td><td>@row.InvoicedQuantity</td><td>@row.UninvoicedQuantity</td><td>@row.ReceivedValue.ToString("F2")</td><td>@row.InvoicedValue.ToString("F2")</td><td>@row.UninvoicedValue.ToString("F2")</td></tr>
+        }
+        </tbody></table>
+    }
+    <p>Uninvoiced total @receiving.Balance.ToString("F2")</p>
+}

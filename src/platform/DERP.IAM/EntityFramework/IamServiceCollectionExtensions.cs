@@ -6,6 +6,14 @@ namespace DERP.IAM;
 
 public static class IamServiceCollectionExtensions
 {
+    public static IServiceCollection AddLocalAuthentication(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<IamAuthentication>();
+        services.TryAddScoped<IEngineAuthenticationState>(sp => sp.GetRequiredService<IamAuthentication>());
+        return services;
+    }
+
     public static IServiceCollection AddDerpIam(
         this IServiceCollection services,
         Action<DerpDataOptions> configureData)

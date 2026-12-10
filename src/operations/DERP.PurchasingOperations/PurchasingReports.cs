@@ -25,6 +25,7 @@ public sealed record ReceivingStatement(DateOnly AsOf, IReadOnlyList<ReceiptAccr
 {
     public decimal Balance => Lines.Sum(l => l.UninvoicedValue);
 }
+public sealed record ReceivingReconciliation(ReceivingStatement Statement, PurchasingReconciliation Reconciliation);
 public sealed record PurchaseLineProgress(Guid OrderLineId, decimal Ordered, decimal Received, decimal ReservedForInvoice, decimal Invoiced);
 public sealed record VendorApplicationLink(Guid Id, Guid PaymentId, string PaymentNumber, Guid? PaymentJournalId, decimal Amount, DateOnly Date);
 public sealed record VendorInvoiceLink(Invoice Invoice, IReadOnlyList<VendorApplicationLink> Applications)
@@ -71,6 +72,15 @@ public sealed partial class PurchasingAccounting
         await Require("ReconcileReceiving",Guid.Empty,ct);
         return await ReceivingReport(s,asOf,ct);
     },ct);
+    /// <summary>Detail and GL comparison from one serializable snapshot.</summary>
+    public Task<ReceivingReconciliation> ReceivingInquiry(DateOnly asOf, CancellationToken ct = default) => Run(async s =>
+    {
+        await Require("ReconcileReceiving", Guid.Empty, ct);
+        var statement = await ReceivingReport(s, asOf, ct);
+        return new ReceivingReconciliation(statement,
+            new PurchasingReconciliation(asOf, statement.Balance, await LiabilityBalance(s, accounts.ReceivedNotInvoiced, asOf, ct)));
+    }, ct);
+
     public Task<PurchasingReconciliation> ReconcileReceiving(DateOnly asOf, CancellationToken ct = default) => Run(async s =>
     {
         await Require("ReconcileReceiving",Guid.Empty,ct);

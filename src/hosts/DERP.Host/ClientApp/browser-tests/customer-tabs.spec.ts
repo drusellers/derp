@@ -1,3 +1,4 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Read-only: edits remain in the browser. Never submit changes to the selected customer.
@@ -7,7 +8,7 @@ for (const javaScriptEnabled of [true, false]) {
     for (const width of [320, 390, 768, 1440]) {
       test(`Customer tabs ${width} ${colorScheme} JS=${javaScriptEnabled}`, async ({ browser }) => {
         test.skip(!customer, 'Set DERP_CUSTOMER_URL to an existing customer route and select its database.');
-        const context = await browser.newContext({ javaScriptEnabled, colorScheme, viewport: { width, height: 1000 } });
+        const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled, colorScheme, viewport: { width, height: 1000 } });
         const page = await context.newPage();
         const posts: string[] = [];
         const navigations: string[] = [];

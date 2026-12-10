@@ -1,9 +1,10 @@
+import { browserAuthenticationState } from '../browser-authentication';
 import { test, expect } from '@playwright/test';
 
 // Run only against a migrated disposable database loaded with v23 setup.
 for (const javaScriptEnabled of [true, false]) {
   test(`expense bill draft → posting → payment → application, JavaScript ${javaScriptEnabled}`, async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled });
+    const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled });
     const page = await context.newPage();
     await page.goto('/procure-to-pay/invoices');
     await page.getByRole('link', { name: 'Enter vendor bill', exact: true }).click();

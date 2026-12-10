@@ -1,11 +1,30 @@
 @page "/order-to-cash/receipts/{id:guid}"
 @model DERP.Web.Pages.OrderToCash.Receipts.DetailsModel
-@if (Model.Document.SourceOrderId is { } orderId)
+@if (Model.SourceOrderLabel is not null && Model.Document.SourceOrderId is { } orderId)
 {
     <partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", orderId))' />
 }
 @{ ViewData["Title"] = "Customer receipt " + Model.Document.Number; }
 <h1>@ViewData["Title"]</h1>
+<dl aria-label="Related records">
+    <dt>Customer</dt>
+    <dd>
+    @if (Model.CounterpartyLabel is { } partyLabel)
+    {
+        <a asp-route="customer.detail" asp-route-id="@Model.Document.CustomerId">@partyLabel</a>
+    }
+    else { <span>Customer unavailable (missing or access denied).</span> }
+    </dd>
+    <dt>Source order</dt>
+    <dd>
+    @if (Model.SourceOrderLabel is { } sourceLabel)
+    {
+        <a asp-page="/OrderToCash/Orders/Details" asp-route-id="@Model.Document.SourceOrderId">@sourceLabel</a>
+    }
+    else if (Model.Document.SourceOrderId is null) { <span>No source order.</span> }
+    else { <span>Source order unavailable (missing or access denied).</span> }
+    </dd>
+</dl>
 <partial name="_StatusBar" model='@(new StatusBar("Customer receipt status",
     new("Status", Model.Document.Status.ToString(), Badge: true),
     new("Date", Model.Document.ReceiptDate.ToString("yyyy-MM-dd")),
@@ -43,5 +62,11 @@
 <p>Allocate this receipt from the <a asp-page="/OrderToCash/Invoices/Index">invoice page</a>.</p>
 @foreach (var app in Model.Applications)
 {
-    <p><a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@app.InvoiceId">Invoice</a> · @app.ApplicationDate.ToString("yyyy-MM-dd") · @app.Amount.ToString("N2")</p>
+    <p>
+    @if (Model.InvoiceNumbers.TryGetValue(app.InvoiceId, out var invoiceNumber))
+    {
+        <a asp-page="/OrderToCash/Invoices/Details" asp-route-id="@app.InvoiceId">Invoice @invoiceNumber</a>
+    }
+    else { <span>Invoice unavailable (missing or access denied).</span> }
+    · @app.ApplicationDate.ToString("yyyy-MM-dd") · @app.Amount.ToString("N2")</p>
 }

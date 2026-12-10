@@ -212,7 +212,7 @@ public sealed partial class WebWriteTests
         var postedHtml = await Get(path);
         Assert.Multiple(() =>
         {
-            Assert.That(postedHtml, Does.Contain("web-dev"));
+            Assert.That(postedHtml, Does.Contain(FixtureAuthentication.ActorId));
             Assert.That(postedHtml, Does.Contain("immutable"));
             Assert.That(postedHtml, Does.Not.Contain("Append posting"));
         });
@@ -228,7 +228,7 @@ public sealed partial class WebWriteTests
         {
             Assert.That(journal.Status, Is.EqualTo(JournalEntryStatus.Posted));
             Assert.That(journal.Postings.Count, Is.EqualTo(2));
-            Assert.That(journal.CreatedBy, Is.EqualTo("web-dev"));
+            Assert.That(journal.CreatedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         });
     }
 
@@ -467,7 +467,7 @@ public sealed partial class WebWriteTests
         Assert.Multiple(() =>
         {
             Assert.That(processJournals, Has.Count.EqualTo(5));
-            Assert.That(processJournals.All(j => j.Status == JournalEntryStatus.Posted && j.PostedBy == "web-dev"), Is.True);
+            Assert.That(processJournals.All(j => j.Status == JournalEntryStatus.Posted && j.PostedBy == FixtureAuthentication.ActorId), Is.True);
             Assert.That(processJournals.All(j => j.Postings.Sum(p => p.Debit - p.Credit) == 0), Is.True);
         });
         var journalId = processJournals[0].Id;

@@ -37,7 +37,7 @@ public sealed partial class WebWriteTests
         Assert.That(savedRows.Single(e => e.Key == "Sales:Accounts:Receivables").Description, Is.EqualTo("Keep AR description"));
         var revenue = savedRows.Single(e => e.Key == "Sales:Accounts:Revenue");
         Assert.That(revenue.Value, Is.EqualTo("4000"));
-        Assert.That(revenue.ModifiedBy, Is.EqualTo("web-dev"));
+        Assert.That(revenue.ModifiedBy, Is.EqualTo(FixtureAuthentication.ActorId));
         Assert.That(savedRows.Single(e => e.Key == "Unrelated:SalesPostingTest").Value, Is.EqualTo("keep"));
         using var stale = await Post(SalesPostingPath, SalesPostingForm(html));
         Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
