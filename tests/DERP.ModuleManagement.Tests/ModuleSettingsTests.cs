@@ -10,7 +10,7 @@ public sealed class ModuleSettingsTests
     public void Owners_declare_setting_keys_using_their_existing_options_and_policies()
     {
         var registry = DerpModules.CreateRegistry();
-        Assert.That(Keys("email"), Is.EquivalentTo(new[] { DERP.Email.EmailOptions.ProviderKey, DERP.Email.EmailOptions.DirectoryKey }));
+        Assert.That(Keys("email"), Is.EquivalentTo(DERP.Email.EmailSettingsOperations.SettingKeys));
         Assert.That(Keys("tax"), Is.EquivalentTo(new[] { DERP.Tax.StubTaxOptions.RatesKey, DERP.Tax.StubTaxOptions.ShippingKey, DERP.Tax.StubTaxOptions.ExemptionsKey }));
         Assert.That(Keys("purchasing-operations"), Is.EquivalentTo(DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => r.Key)
             .Concat(DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key))));
@@ -21,7 +21,8 @@ public sealed class ModuleSettingsTests
         Assert.That(Keys("payables"), Does.Contain("VendorFinancialSettings.DefaultTermId").And.Contain("VendorFinancialSettings.CreditLimit"));
         Assert.That(registry.Get("inventory").Settings, Is.Empty);
         var secrets = registry.All.SelectMany(m => m.Settings).Where(s => s.Sensitive).ToArray();
-        Assert.That(secrets, Has.Length.EqualTo(6));
+        Assert.That(secrets, Has.Length.EqualTo(7));
+        Assert.That(registry.Get("email").Settings.Single(s => s.Key == "Email:Smtp:Password").Sensitive, Is.True);
         Assert.That(registry.Get("sales-operations").Settings.Where(s => DERP.OrderToCash.FedExOptions.Keys.Contains(s.Key)).All(s => s.Sensitive), Is.True);
         Assert.That(secrets.All(s => s.Default == "Not set"), Is.True);
         IEnumerable<string> Keys(string module) => registry.Get(module).Settings.Select(s => s.Key);

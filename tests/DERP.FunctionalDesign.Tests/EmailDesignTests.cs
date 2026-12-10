@@ -43,6 +43,39 @@ public sealed class EmailDesignTests
         Assert.Throws<ArgumentException>(() => DesignDocuments.Normalize(Definition, Answer("email-directory", directory, true, "Not an essay")));
     }
 
+    private static DesignPlan SmtpPlan(params DesignAnswer[] overrides)
+    {
+        var definition = DesignCatalog.Get("email-sending", 2);
+        var session = new DesignSession(Guid.NewGuid(), "SMTP setup", definition, "Development");
+        var answers = new[]
+        {
+            Answer("email-provider", "smtp"), Answer("email-smtp-host", "smtp.example.com"), Answer("email-smtp-port", "587"),
+            Answer("email-smtp-security", "starttls"), Answer("email-smtp-authentication", "password"),
+            Answer("email-smtp-from", "sender@example.com"), Answer("email-smtp-timeout", "30"), Answer("email-smtp-ready", true)
+        }.ToDictionary(a => a.QuestionId);
+        foreach (var answer in overrides) answers[answer.QuestionId] = answer;
+        session.ReplaceAnswers(answers.Values.Select(a => DesignDocuments.Normalize(definition, a)).ToArray());
+        return DesignBindings.Plan(session, definition, new("test", [], [], []), DateTimeOffset.UnixEpoch);
+    }
+
+    [Test]
+    public void SMTP_v2_maps_nonsecret_configuration_and_records_separate_credential_prerequisite()
+    {
+        var plan = SmtpPlan();
+        Assert.That(plan.CanApply, Is.True);
+        Assert.That(plan.Changes.Single(c => c.Key == "Email:Provider").Value, Is.EqualTo("smtp"));
+        Assert.That(plan.Changes.Any(c => c.Key.Contains("Password") || c.Key.Contains("UserName")), Is.False);
+        Assert.That(DesignBindings.ConfigurationKeysFor(DesignCatalog.Get("email-sending", 2)), Does.Not.Contain("Email:Smtp:Password"));
+        Assert.That(SmtpPlan(Answer("email-smtp-ready", false)).CanApply, Is.False);
+    }
+
+    [TestCase("email-smtp-host", "https://bad")]
+    [TestCase("email-smtp-port", "0")]
+    [TestCase("email-smtp-timeout", "121")]
+    [TestCase("email-smtp-from", "not-an-address")]
+    public void SMTP_v2_blocks_invalid_connection_settings(string question, string value) =>
+        Assert.That(SmtpPlan(Answer(question, value)).CanApply, Is.False);
+
     [TestCase(null)]
     [TestCase("relative/mail")]
     public void Filesystem_blocks_missing_or_invalid_directory(string? directory)

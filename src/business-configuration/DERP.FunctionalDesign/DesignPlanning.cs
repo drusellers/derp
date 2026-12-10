@@ -46,6 +46,7 @@ public static class DesignBindings
         "freight-carriers" => [DERP.OrderToCash.FreightCatalog.Key, DERP.OrderToCash.FreightOptions.ServiceKey, DERP.OrderToCash.ShipViaCatalog.Key, DERP.OrderToCash.ShipViaCatalog.DefaultKey],
         "simulated-freight" => [.. ConfigurationKeys, .. DERP.OrderToCash.FreightOptions.Keys],
         "fedex-sandbox-setup" or "erp-roles-and-contacts" or "accounting-periods" or "financial-dimensions" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation" => [],
+        "email-sending" when definition.Header.Version >= 2 => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey, .. SmtpOptions.Fields.Where(f => f is not ("Password" or "UserName")).Select(SmtpOptions.Key)],
         "email-sending" => [EmailOptions.ProviderKey, EmailOptions.DirectoryKey],
         "simulated-tax-destinations" => [StubTaxOptions.RatesKey, StubTaxOptions.ShippingKey],
         "simulated-tax-exemptions" => [StubTaxOptions.ExemptionsKey],
@@ -55,7 +56,7 @@ public static class DesignBindings
         "llm-configuration" => [LlmOptions.DefaultProviderKey],
         _ => ConfigurationKeys
     };
-    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "event-worker-enabled" or "event-worker-hosting" or "event-worker-actor" or "event-worker-consumers" or "event-worker-bounds" or "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "financial-books" or "functional-currency" or "accounting-basis" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
+    public static bool Known(string binding) => roles.ContainsKey(binding) || binding is "event-worker-enabled" or "event-worker-hosting" or "event-worker-actor" or "event-worker-consumers" or "event-worker-bounds" or "warehouse-staging-bin" or "warehouse-picking-policy" or "warehouse-packing-policy" or "warehouse-facility" or "warehouse-default-bin" or "warehouse-allocation-policy" or "warehouse-receiving-policy" or "financial-books" or "functional-currency" or "accounting-basis" or "accounting-calendar" or "accounting-year" or "ship-via-catalog" or "ship-via-default" or "freight-catalog" or "freight-catalog-default" or "freight-provider" or "freight-origin" or "freight-service" or "role-contact-name" or "role-contact-email" or "llm-default-provider" or "llm-policy-decision" or "email-provider" or "email-directory" or "email-smtp-host" or "email-smtp-port" or "email-smtp-security" or "email-smtp-authentication" or "email-smtp-from" or "email-smtp-timeout" or "email-smtp-ready" or "review-note" or "intended-use" or "chart-loaded" or "manual-shipping" or "customer-ship-to" or "tax-provider" or "stub-rates" or "shipping-taxable" or "stub-exemptions";
     public static bool KindMatches(string binding, string kind) => roles.ContainsKey(binding) ? kind == "reference" : binding switch
     {
         "event-worker-enabled" => kind == "boolean", "event-worker-hosting" or "event-worker-consumers" => kind == "single",
@@ -70,7 +71,9 @@ public static class DesignBindings
         "freight-origin" => kind == "reference",
         "role-contact-name" or "role-contact-email" => kind == "text",
         "llm-default-provider" or "llm-policy-decision" => kind == "single",
-        "email-provider" => kind == "single", "email-directory" => kind == "text",
+        "email-provider" or "email-smtp-security" or "email-smtp-authentication" => kind == "single",
+        "email-smtp-ready" => kind == "boolean",
+        "email-directory" or "email-smtp-host" or "email-smtp-port" or "email-smtp-from" or "email-smtp-timeout" => kind == "text",
         "review-note" => kind == "essay", "intended-use" => kind == "multiple", "chart-loaded" or "manual-shipping" or "shipping-taxable" => kind == "boolean",
         "customer-ship-to" => kind == "reference", "tax-provider" => kind == "single", "stub-rates" or "stub-exemptions" => kind == "json", _ => false
     };
@@ -297,9 +300,20 @@ public static class DesignBindings
                     break;
                 case "email-provider":
                     var provider = answer.Value.GetString();
-                    if (EmailOptions.ValidProvider(provider)) Change(q, EmailOptions.ProviderKey, provider!);
-                    else items.Add(new(q.Id, "blocked", "SMTP is not implemented. Record intent only; no provider setting is written."));
+                    if (provider == "smtp" && definition.Header.Version == 1)
+                        items.Add(new(q.Id, "blocked", "SMTP is not implemented by this historical definition. Use email-sending v2 or Settings → Email."));
+                    else if (EmailOptions.ValidProvider(provider)) Change(q, EmailOptions.ProviderKey, provider!);
+                    else items.Add(new(q.Id, "blocked", "Choose an implemented email provider."));
                     break;
+                case "email-smtp-host": Change(q, SmtpOptions.Key("Host"), answer.Value.GetString()!); break;
+                case "email-smtp-port": Change(q, SmtpOptions.Key("Port"), answer.Value.GetString()!); break;
+                case "email-smtp-security": Change(q, SmtpOptions.Key("Security"), answer.Value.GetString()!); break;
+                case "email-smtp-authentication": Change(q, SmtpOptions.Key("Authentication"), answer.Value.GetString()!); break;
+                case "email-smtp-from": Change(q, SmtpOptions.Key("From"), answer.Value.GetString()!); break;
+                case "email-smtp-timeout": Change(q, SmtpOptions.Key("TimeoutSeconds"), answer.Value.GetString()!); break;
+                case "email-smtp-ready":
+                    items.Add(new(q.Id, answer.Value.GetBoolean() ? "decision" : "blocked",
+                        "Configure credentials separately in Settings → Email and explicitly send a test. This declaration is not runtime verification.", null, "/settings/email")); break;
                 case "email-directory":
                     var directory = answer.Value.GetString();
                     if (EmailOptions.ValidDirectory(directory)) Change(q, EmailOptions.DirectoryKey, directory!);
@@ -345,6 +359,23 @@ public static class DesignBindings
                     catch (ArgumentException) { items.Add(new(q.Id, "blocked", "Supply unique existing customer UUIDs and explicit single-line reasons (up to 500 characters). No customers or certificates are created.")); }
                     break;
             }
+        }
+        if (definition.Header.Id == "email-sending" && definition.Header.Version >= 2
+            && (changes.SingleOrDefault(c => c.Key == EmailOptions.ProviderKey)?.Value ?? Effective(EmailOptions.ProviderKey)?.Value) == "smtp")
+        {
+            try
+            {
+                var values = ConfigurationKeysFor(definition).ToDictionary(k => k,
+                    k => changes.SingleOrDefault(c => c.Key == k)?.Value ?? Effective(k)?.Value);
+                var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+                var smtp = new SmtpOptions();
+                config.GetSection("Email:Smtp").Bind(smtp);
+                // Credentials are intentionally excluded from FDD facts/evidence. Runtime validates them on send.
+                smtp.UserName = "configured-separately"; smtp.Password = "configured-separately";
+                smtp.Validate();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+            { items.Add(new("smtp-configuration", "blocked", "Supply valid SMTP host, port, TLS, authentication, sender and timeout settings. Credentials belong only in Settings → Email.")); }
         }
         if (definition.Header.Id is not ("fedex-sandbox-setup" or "event-management" or "erp-roles-and-contacts" or "email-sending" or "llm-configuration" or "simulated-tax-exemptions" or "ship-via" or "freight-carriers" or "purchase-invoice-charges" or "purchasing-posting" or "accounting-periods" or "financial-dimensions" or "warehouse-setup" or "warehouse-execution" or "workspace-navigation"))
         {

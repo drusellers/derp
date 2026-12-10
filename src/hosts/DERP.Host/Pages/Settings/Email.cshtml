@@ -1,9 +1,10 @@
 @page "/settings/email"
 @model DERP.Web.Pages.Settings.EmailModel
 @using DERP.Email
+@using Microsoft.Extensions.DependencyInjection
 @{ ViewData["Title"] = "Email settings"; }
 <h1>Email settings</h1>
-<p>Choose what DERP does when it sends email. Neither available provider delivers mail to recipients.</p>
+<p>Choose discard, local inspection or SMTP network delivery. SMTP submission does not guarantee inbox delivery.</p>
 <p>Saving updates database settings for <strong>@Model.Scope</strong> only, overriding global defaults for this environment.
     Other environments and unrelated settings are unchanged.</p>
 @if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
@@ -20,7 +21,7 @@
             }
             <option value="null">Do nothing — discard email</option>
             <option value="filesystem">Save .eml files for inspection</option>
-            <option value="smtp" disabled>SMTP — not implemented yet</option>
+            <option value="smtp">SMTP — TLS network delivery</option>
         </select>
         <p id="provider-help">Do nothing deliberately discards messages. Save .eml files writes readable email files on the server, not the browser's computer.</p>
         <label asp-for="Input.Directory">Server output directory (filesystem only)</label>
@@ -28,6 +29,25 @@
         <p id="directory-help">Use an absolute server path, for example /tmp/derp-email. The server creates missing directories when sending.
             It needs write access. Use a private directory outside the web root; manage retention and container mounts separately.
             Saving with Do nothing preserves the previously stored directory and ignores this field.</p>
+        <fieldset>
+            <legend>SMTP connection (used only for SMTP)</legend>
+            <label asp-for="Input.Smtp.Host">Server hostname</label><input asp-for="Input.Smtp.Host" maxlength="253" />
+            <label asp-for="Input.Smtp.Port">Port</label><input asp-for="Input.Smtp.Port" type="number" min="1" max="65535" />
+            <label asp-for="Input.Smtp.Security">TLS</label><select asp-for="Input.Smtp.Security">
+                <option value="starttls">Require STARTTLS (typically port 587)</option><option value="tls">Implicit TLS (typically port 465)</option>
+            </select>
+            <label asp-for="Input.Smtp.Authentication">Authentication</label><select asp-for="Input.Smtp.Authentication">
+                <option value="none">Unauthenticated TLS relay</option><option value="password">Username and password</option>
+            </select>
+            <label asp-for="Input.Smtp.UserName">Username</label><input asp-for="Input.Smtp.UserName" maxlength="320" autocomplete="off" />
+            <label for="smtp-password">New password</label><input id="smtp-password" name="Input.Smtp.Password" type="password" maxlength="4096" autocomplete="new-password" value="" />
+            <p>Password @(current.PasswordConfigured ? "is configured" : "is not configured"). Blank preserves it; values are never displayed.
+                Source: @(current.PasswordSourceEnvironment ?? "Not configured").</p>
+            <label><input asp-for="Input.ClearPassword" /> Explicitly clear the environment password (also blocks inherited password)</label>
+            <label asp-for="Input.Smtp.From">Test sender address</label><input asp-for="Input.Smtp.From" maxlength="320" />
+            <label asp-for="Input.Smtp.TimeoutSeconds">Send timeout (seconds)</label><input asp-for="Input.Smtp.TimeoutSeconds" type="number" min="1" max="120" />
+            <p>Credentials use the existing plaintext database configuration storage. Restrict database, backup and settings access. Encrypted settings are future work.</p>
+        </fieldset>
         <button type="submit">Save email settings</button>
     </form>
     <h2>Current database settings</h2>
@@ -35,10 +55,33 @@
         <dt>Provider</dt><dd>@current.Provider.Value · source: @DERP.Web.Pages.Settings.EmailModel.Source(current.Provider)</dd>
         <dt>Directory</dt><dd>@(current.Directory.Value.Length == 0 ? "Not configured" : current.Directory.Value) · source: @DERP.Web.Pages.Settings.EmailModel.Source(current.Directory)</dd>
     </dl>
+    <h3>SMTP setting sources (database)</h3>
+    <dl>@foreach (var pair in current.SmtpSources) { <dt>@pair.Key</dt><dd>@DERP.Web.Pages.Settings.EmailModel.Source(pair.Value)</dd> }</dl>
+    <h2>Send test email</h2>
+    <p>Save first, then explicitly send a fixed test message using freshly read saved settings plus any deployment overrides. Unsaved edits are not tested.
+        This is a real network send, limited to five tests per minute per host. Failure can leave acceptance unknown; verify before retrying.</p>
+    <form method="post" asp-page-handler="Test" autocomplete="off">
+        <input name="Input.ExpectedVersion" type="hidden" value="@current.Version" />
+        <label asp-for="TestRecipient">Test recipient</label><input asp-for="TestRecipient" maxlength="320" required />
+        <button type="submit">Send test email</button>
+    </form>
     <h2>Running host</h2>
     <p>Provider: <strong>@Model.RuntimeProvider</strong>.
         @if (Model.RuntimeProvider == "filesystem") { <span>Directory: @Model.RuntimeDirectory.</span> }
     </p>
+    <p>Deployment overrides (environment/CLI) take precedence during test sends. Never display password values.</p>
+    <ul>@foreach (var key in EmailSettingsOperations.SettingKeys)
+        {
+            if (configurationOverride(key)) { <li>@key: deployment override active</li> }
+        }</ul>
+}
+@functions {
+    bool configurationOverride(string key)
+    {
+        var config = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        if (config is not Microsoft.Extensions.Configuration.IConfigurationRoot root) return false;
+        return root.Providers.Reverse().TakeWhile(p => p is not DERP.Configuration.DatabaseConfigurationProvider).Any(p => p.TryGet(key, out _));
+    }
 }
 <p class="muted">Database changes are audited, not a delivery verification. Hosts reload periodically (normally within 30 seconds);
     environment variables or command-line overrides can take precedence over database settings.

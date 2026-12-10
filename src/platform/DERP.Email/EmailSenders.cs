@@ -36,17 +36,7 @@ public sealed class FileSystemEmailSender : IEmailSender
     {
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(message);
-        using var mime = new MimeMessage();
-        mime.From.Add(Mailbox(message.From));
-        if (message.To is null || message.To.Count == 0) throw new ArgumentException("At least one recipient is required.");
-        foreach (var address in message.To) mime.To.Add(Mailbox(address));
-        if (message.Subject is null || message.Subject.Any(c => c is '\r' or '\n' or '\0'))
-            throw new ArgumentException("Subject must be a single line.");
-        ArgumentNullException.ThrowIfNull(message.TextBody);
-        mime.Subject = message.Subject;
-        mime.Date = clock.GetUtcNow();
-        mime.MessageId = MimeUtils.GenerateMessageId();
-        mime.Body = new BodyBuilder { TextBody = message.TextBody, HtmlBody = message.HtmlBody }.ToMessageBody();
+        using var mime = EmailMime.Create(message, clock);
 
         System.IO.Directory.CreateDirectory(directory);
         // Publish only complete messages; names never include user-controlled headers or addresses.
@@ -65,6 +55,30 @@ public sealed class FileSystemEmailSender : IEmailSender
             if (File.Exists(temporary)) File.Delete(temporary);
         }
     }
+}
+
+internal static class EmailMime
+{
+    public static MimeMessage Create(EmailMessage message, TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var mime = new MimeMessage();
+        try
+        {
+            mime.From.Add(Mailbox(message.From));
+            if (message.To is null || message.To.Count == 0) throw new ArgumentException("At least one recipient is required.");
+            foreach (var address in message.To) mime.To.Add(Mailbox(address));
+            if (message.Subject is null || message.Subject.Any(c => c is '\r' or '\n' or '\0'))
+                throw new ArgumentException("Subject must be a single line.");
+            ArgumentNullException.ThrowIfNull(message.TextBody);
+            mime.Subject = message.Subject;
+            mime.Date = clock.GetUtcNow();
+            mime.MessageId = MimeUtils.GenerateMessageId();
+            mime.Body = new BodyBuilder { TextBody = message.TextBody, HtmlBody = message.HtmlBody }.ToMessageBody();
+            return mime;
+        }
+        catch { mime.Dispose(); throw; }
+    }
 
     private static MailboxAddress Mailbox(string address)
     {
@@ -81,7 +95,13 @@ internal sealed class ConfiguredEmailSender(IOptionsMonitor<EmailOptions> option
     {
         var current = options.CurrentValue;
         current.Validate(); // Unknown or unavailable adapters must never fall back to silent discard.
-        IEmailSender sender = current.Provider == "null" ? new NullEmailSender() : new FileSystemEmailSender(current.Directory!, clock);
+        IEmailSender sender = current.Provider switch
+        {
+            "null" => new NullEmailSender(),
+            "filesystem" => new FileSystemEmailSender(current.Directory!, clock),
+            "smtp" => new SmtpEmailSender(current.Smtp, clock),
+            _ => throw new InvalidOperationException("Unsupported email provider.")
+        };
         return sender.SendAsync(message, ct);
     }
 }

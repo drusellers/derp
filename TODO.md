@@ -12,7 +12,9 @@ Cross-feature review: [feature pattern checklist](docs/feature-checklist.md) —
 
 # Infrastructure backlog
 
-- [ ] Implement SMTP email transport behind `IEmailSender`, with TLS, secret references, timeouts/cancellation and delivery-failure tests. Extend the email FDD with supported mappings/prerequisites; do not store credentials in interview answers. SMTP selection is blocked until implemented.
+- [x] SMTP email transport behind `IEmailSender`: required TLS, bounded timeouts/cancellation, sanitized failures and transport tests. DERP.Configuration and Settings → Email provide write-only credentials and an explicit test email; FDD v2 maps non-secret settings/prerequisites without credential answers. Existing plaintext storage remains intentional for now. See [SMTP plan](plans/smtp-email.md) and [email documentation](src/platform/DERP.Email/README.md).
+- [ ] Add encrypted sensitive settings to DERP.Configuration: protect stored credentials, define key custody/rotation and backup/recovery, migrate existing plaintext secrets, and preserve write-only UI/redaction. SMTP initially uses the current storage model; it does not claim encryption at rest.
+- [ ] Explore a transactional-email HTTP API adapter behind `IEmailSender` after SMTP. Choose a provider deliberately; scope authentication, timeouts, error mapping, delivery evidence and webhook verification separately. Keep application callers independent of the transport.
 
 # CLI backlog
 

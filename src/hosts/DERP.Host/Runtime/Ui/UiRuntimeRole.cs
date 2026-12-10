@@ -44,6 +44,18 @@ public sealed class UiRuntimeRole : IHttpRuntimeRole
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddRuntimeAdministration();
+        services.AddRateLimiter(options =>
+        {
+            options.OnRejected = async (context, ct) =>
+                await Results.Problem(statusCode: 429, title: "Too many email tests",
+                    detail: "Wait before sending another test email.", extensions: new Dictionary<string, object?> { ["code"] = "email_test_rate_limited" })
+                    .ExecuteAsync(context.HttpContext);
+            options.AddPolicy("email-test", context =>
+                context.Request.Method == "POST" && string.Equals(context.Request.Query["handler"], "Test", StringComparison.OrdinalIgnoreCase)
+                ? System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter("email-test", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                    { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
+                : System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("email-settings"));
+        });
         services.AddScoped<DERP.Web.Pages.OrderFreightForms>();
 services.AddLocalDiagnostics(configuration);
 services.AddScreenComposition();

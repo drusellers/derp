@@ -135,6 +135,7 @@ app.Use(async (context, next) =>
 app.UseRouting();
 if (runtime.Roles.Contains("ui"))
 {
+    app.UseRateLimiter();
     app.UseMiddleware<DERP.Web.UserInterfaceManagement.ScreenExecutionMiddleware>();
     app.UseStaticFiles();
 }

@@ -5,7 +5,7 @@ namespace DERP.ModuleDeclarations;
 public sealed class EmailModule : IModule
 {
     public ModuleDefinition Definition { get; } = new("email", "DERP.Email", "Email",
-        "Immediate email delivery through null and filesystem providers.", "platform")
+        "Immediate email delivery through null, filesystem and TLS SMTP providers.", "platform")
     {
         Resources = EmailResources.All,
         Settings = EmailSettings.All,

@@ -181,7 +181,8 @@ stale when account versions change and must be refreshed.
 - Do nothing: `Email:Provider=null` (literal string); deliberately discards email.
 - Save files: `Email:Provider=filesystem` plus an explicit absolute `Email:Directory`.
 - Switching to Do nothing preserves the previous directory, ignoring the inactive submitted field.
-- SMTP is visible but disabled; forged submissions are rejected.
+- SMTP supports required STARTTLS/implicit TLS, optional password authentication, write-only credentials and bounded send timeouts. Existing configuration storage is plaintext; encrypted sensitive settings are deferred.
+- Send test email is a separate antiforgery-protected, authorized, rate-limited action against freshly saved configuration plus deployment overrides. Server acceptance does not guarantee inbox delivery; errors are sanitized, and retries are explicit.
 - Save does not create directories, send test email or claim delivery readiness.
 - The page shows both current database-resolved values/sources and the running host's loaded configuration.
   A saved database value can be overridden or not yet reloaded. No auto-send or automatic filesystem probes.

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Description>Immediate email delivery through null and filesystem providers.</Description>
+    <Description>Immediate email delivery through null, filesystem and TLS SMTP providers.</Description>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -9,6 +9,7 @@
     <ProjectReference Include="../DERP.Abstractions/DERP.Abstractions.csproj" />
     <ProjectReference Include="../DERP.Configuration/DERP.Configuration.csproj" />
     <PackageReference Include="MimeKit" Version="4.18.2" />
+    <PackageReference Include="MailKit" Version="4.18.0" />
     <!-- Pin the patched transitive MIME cryptography dependency. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />

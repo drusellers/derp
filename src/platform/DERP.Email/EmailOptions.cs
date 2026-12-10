@@ -6,9 +6,10 @@ public sealed class EmailOptions
     public const string SectionName = "Email";
     public const string ProviderKey = "Email:Provider";
     public const string DirectoryKey = "Email:Directory";
-    public static bool ValidProvider(string? provider) => provider is "null" or "filesystem";
+    public static bool ValidProvider(string? provider) => provider is "null" or "filesystem" or "smtp";
     public string Provider { get; set; } = "null";
     public string? Directory { get; set; }
+    public SmtpOptions Smtp { get; set; } = new();
 
     public static bool ValidDirectory(string? directory)
     {
@@ -22,7 +23,8 @@ public sealed class EmailOptions
     public void Validate()
     {
         if (!ValidProvider(Provider))
-            throw new InvalidOperationException("Email:Provider must be null or filesystem. SMTP is not implemented.");
+            throw new InvalidOperationException("Email:Provider must be null, filesystem or smtp.");
+        if (Provider == "smtp") Smtp.Validate();
         if (Provider == "filesystem" && !ValidDirectory(Directory))
             throw new InvalidOperationException("Email:Directory must be an absolute, single-line filesystem directory.");
     }

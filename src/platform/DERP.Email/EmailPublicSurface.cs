@@ -13,6 +13,10 @@ public static class EmailPublicSurface
         ModuleOperation.ForMethod(typeof(global::DERP.Email.EmailSettingsOperations), "email.email-settings-operations.save", "Save",
             "Save through DERP.Email.EmailSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.Email.EmailSettingsOperations.Save),
             [typeof(global::System.String), typeof(global::DERP.Email.SaveEmailSettings), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.Email.EmailSettingsOperations), "email.email-settings-operations.send-test", "Send test email",
+            "Explicit SMTP test using saved configuration. Server acceptance is not inbox delivery.", ModuleOperationKind.Command,
+            nameof(global::DERP.Email.EmailSettingsOperations.SendTest),
+            [typeof(string), typeof(string), typeof(string), typeof(global::Microsoft.Extensions.Configuration.IConfiguration), typeof(CancellationToken)]),
     ]);
     public static IReadOnlyList<ModulePermissionDefinition> Permissions { get; } = Array.AsReadOnly<ModulePermissionDefinition>(
     [

@@ -4,7 +4,15 @@ Source review baseline: `25ad48b`, including the current working tree. This is a
 
 “Half-implemented” means an identifiable foundation exists, but part of the intended workflow is missing. The first section contains concrete completion gaps; the second separates intentionally deferred extensions. DERP is a learning ERP, so a production-sized feature wishlist is not the goal. Priorities below are suggested sequencing, not defect severity.
 
+## Targeted recheck — `21cc6c5`
+
+The original baseline below is not a fresh whole-repository audit. A targeted source recheck confirmed partial-invoicing browser selection and cash-document navigation gaps remain, transient composition still advertises no execution, and SMTP was still unsupported at that recheck (subsequent completion is recorded below). Authentication is now designed in [the authentication plan](plans/authentication.md), but not implemented. The unified host lives at `src/hosts/DERP.Host`; older `DERP.Web` source links below need refreshing. No tests or browser walkthrough were run for this recheck. Revalidate provider/FMS findings against changes since the original baseline before treating every missing item as current.
+
 ## Completed since review
+
+- [x] **9. SMTP email delivery:** MailKit submission with required STARTTLS/implicit TLS, certificate validation, optional password authentication, bounded timeout/cancellation and sanitized failures without fallback/retries. Settings → Email owns configuration-backed maintenance, write-only password preserve/clear and an explicit rate-limited test email using fresh saved values plus deployment overrides. FDD v2 maps only non-secret settings; historical v1 stays unchanged. Credentials use the existing plaintext configuration store; encrypted settings and a transactional-email HTTP API adapter remain separate TODOs.
+  - Verified: 17 email transport tests, 114 FDD tests, 13 focused Web settings tests, 17 module-management tests and 22 runtime-role/module-settings Web tests passed against controlled local SMTP endpoints/disposable databases. Host builds; no real SMTP provider account or browser walkthrough was used.
+  - See [email infrastructure](src/platform/DERP.Email/README.md) and [implementation plan](plans/smtp-email.md).
 
 - [x] **2. Packaged item measurements:** CLI `item measurements list|add|update|remove` and browser `/master-data/items/{id}/measurements`, linked from the item overview/editor. Existing domain methods preserve immutable stocking UOM/profile scope and explicit units. Profile edits/removal require current versions; browser forms retain invalid input and enforce owning-item read/maintenance authorization plus antiforgery. The loader remains unchanged; no new schema/configuration is required.
   - Verified: 40 CLI master tests, 41 Inventory tests, 12 focused Web tests and 4 Playwright scenarios (390/1440px, JavaScript off/on) passed against disposable databases.
@@ -93,17 +101,6 @@ This is interface completion for existing inquiries, **not** the separate, unimp
 
 These are not accidental regressions or promises that the current slice is broken. They need explicit scope decisions before implementation.
 
-### 9. Email delivery — local transports only
-
-**Present:** `IEmailSender`, MIME generation, null/filesystem senders, settings and reviewed setup mappings.
-
-**Missing:** Network delivery. `EmailOptions.Validate` rejects SMTP; the settings option is disabled and FDD blocks it.
-
-- [ ] Implement SMTP with TLS, secret references, timeouts/cancellation and delivery-failure tests.
-- [ ] Extend owner validation, settings and FDD mappings only when that transport works. Never silently fall back to discarded email.
-
-**Evidence:** [senders](src/platform/DERP.Email/EmailSenders.cs), [provider validation](src/platform/DERP.Email/EmailOptions.cs), [FDD planning](src/business-configuration/DERP.FunctionalDesign/DesignPlanning.cs), [backlog](TODO.md).
-
 ### 11. EDI trading — bounded drafts/previews, not an end-to-end exchange
 
 **Present:** Generic X12 viewing, partner enrollment, reviewed inbound original 005010 850 draft-order creation with duplicate protection, and test-only outbound PO 850 preview.
@@ -146,7 +143,9 @@ These are not accidental regressions or promises that the current slice is broke
 
 **Missing:** The web host registers a fixed `web-dev` audit actor and an authorizer that always returns true. IAM persistence is not a sign-in/password policy, and Work as roles/layout visibility are not security roles.
 
-- [ ] Before any non-local deployment, implement authentication, real current-user/actor resolution and fail-closed resource policies.
+- [ ] Implement the agreed [authentication foundation](plans/authentication.md): local-only first-run `sa` provisioning, framework password verification, durable sessions and real current-user/audit identity. This is the selected next slice, not a completed feature.
+- [ ] Enforce RFC 9457 HTTP errors: operational APIs return 503 `engine_setup_required` before initialization and 401 `login_required` afterward.
+- [ ] Separately design fail-closed resource policies before any non-local deployment. Authentication alone does not replace the existing permissive business authorizers.
 - [ ] Audit direct host reads/writes as well as operation boundaries under restrictive authorizers.
 - [ ] Keep presentation role selection separate from permission grants; preserve existing antiforgery and replay checks.
 
@@ -154,10 +153,10 @@ These are not accidental regressions or promises that the current slice is broke
 
 ## Suggested order and exclusions
 
-1. Continue the already-started costing/COGS plan.
-2. Finish interface gaps for existing behavior: partial invoicing, accounting inquiries and cash navigation.
-3. Complete setup import and glossary discoverability.
-4. Select deferred runtime/integration work deliberately; real authentication becomes mandatory before exposing this local workbench beyond its intended environment.
+1. Implement the agreed authentication foundation; keep authorization a separate explicit design step. The host remains a local learning workbench until authorization is real.
+2. Continue the already-started costing/COGS plan, or choose a bounded interface-completion slice: partial invoicing, accounting inquiries or cash navigation.
+3. Complete setup import. Recheck glossary discoverability against the later glossary work rather than assuming the original gap remains.
+4. Select deferred runtime/integration work deliberately; refresh the original provider findings and stale host links before choosing another slice.
 
 Not counted as half-implemented: aging, subscriptions, multi-company/currency, custom fiscal calendars, manufacturing, warehouse waves/replenishment/cycle counts, and other roadmap-only capabilities. Existing quantities, direct receiving and outbound preparation should not be labelled broken just because larger ERP capabilities are absent. Optional persisted learning sessions are also deferred, not required to make the working stateless OTC/PTP walkthroughs correct.
 

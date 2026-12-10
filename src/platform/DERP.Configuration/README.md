@@ -61,9 +61,12 @@ storage, not effective runtime configuration. Use purpose-built settings screens
 
 ## Email transport
 
-Email settings belong here, not in host appsettings: `Email:Provider` (`null` or `filesystem`) and
-conditional `Email:Directory` (absolute path). Use the **How do you send email?** FDD for reviewed application,
-or the configuration CLI. See [DERP.Email](../DERP.Email/README.md) for runtime behavior and usage.
+Email settings belong here, not in host appsettings: `Email:Provider` (`null`, `filesystem` or `smtp`),
+conditional `Email:Directory` (absolute path) and `Email:Smtp:*` connection/authentication/timeout settings.
+Use **Settings → Email** for maintenance, write-only password input and an explicit test email; the v2 **How do you send email?**
+FDD supports reviewed non-secret application, never credential answers. SMTP passwords currently use existing plaintext storage;
+write-only fields/redaction are not encryption. Encrypted sensitive settings and a transactional-email API adapter are tracked
+in TODO.md. See [DERP.Email](../DERP.Email/README.md) for keys, runtime behavior and usage.
 
 ## Migrations
 

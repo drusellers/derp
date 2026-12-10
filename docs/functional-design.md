@@ -79,10 +79,11 @@ external kit cannot load. Graph success/blocked colors remain independent from r
 
 ## Email sending questionnaire
 
-[How do you send email?](../src/business-configuration/DERP.FunctionalDesign/Definitions/email-sending.md)
-(`email-sending` v1) selects deliberate discard (`null`) or local `.eml` output (`filesystem`).
-It maps only `Email:Provider` and the conditional absolute `Email:Directory` in DERP.Configuration;
-SMTP is a recorded unsupported intention that blocks apply. Existing directory values/answers remain
+[How do you send email?](../src/business-configuration/DERP.FunctionalDesign/Definitions/email-sending-v2.md)
+(`email-sending` v2) selects deliberate discard (`null`), local `.eml` output (`filesystem`) or TLS SMTP.
+It maps `Email:Provider`, the conditional absolute `Email:Directory` and non-secret SMTP connection settings in DERP.Configuration.
+Username/password are excluded from facts/plans/exports: maintain credentials and send an explicit test in Settings → Email.
+The SMTP prerequisite is a human declaration, not runtime verification. Historical v1 retains its SMTP blocker. Existing directory values/answers remain
 when switching away from filesystem. No host appsettings, files or test emails are written by the interview.
 Email setup does not depend on Sales posting prerequisites. See [email infrastructure](../src/platform/DERP.Email/README.md)
 for runtime reload, overrides, filesystem permissions and usage.
