@@ -6,6 +6,12 @@ Give independently navigable pages, resources and lessons real path routes (for 
 
 Fragments are appropriate for sections within one page, skip links and editor tabs that preserve unsaved form state. Query strings are appropriate for filters, pagination, revision selection, diagnostics and contextual state (such as an attached document or an action within the current workspace), not choosing a different page. Preserve authorization and command boundaries when splitting routes.
 
+## HTTP errors
+
+Use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) for all HTTP API error responses, including authentication, validation and unexpected failures. Return `application/problem+json` with an HTTP status matching the problem's `status`. Use stable problem types and machine-readable `code` extensions where useful; validation details belong in structured extensions, not a competing error envelope. Reuse ASP.NET Core Problem Details infrastructure and never expose passwords, tokens, stack traces or other sensitive internals. Browser pages may render human-friendly error views; non-HTTP interfaces retain their native error conventions.
+
+For authentication bootstrap, operational APIs return **503** with `engine_setup_required` until initialization completes, then **401** with `login_required` when authentication is missing or invalid. Do not use 425 for initialization; it addresses TLS early-data replay. Keep liveness separate from setup readiness, and distinguish database unavailability from an uninitialized engine. These are requirements for changes, not a claim that every existing endpoint already complies.
+
 ## PostgreSQL-native architecture
 
 DERP is a PostgreSQL-native modular ERP. PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider. DERP actively leverages PostgreSQL capabilities for transactional integrity, concurrency, search, messaging, operational reporting and data lifecycle management.

@@ -25,10 +25,20 @@ Extend existing `DERP.IAM`; introduce no new DLL.
 
 **Current host:** rebased onto main's unified host at `src/hosts/DERP.Host/DERP.Host.csproj`. Browser authentication must be registered only for the browser-serving runtime surface; CLI/background roles must retain their explicit service identities. Recheck runtime-role composition before implementation.
 
+### Main recheck findings
+
+Checked on main at `66e116c`; the working tree was clean. This remains a plan only: no password verification, bootstrap page, authentication middleware or session implementation is present.
+
+- Registration is now split across `Runtime/RuntimeComposer.cs`, `Runtime/Ui/UiRuntimeRole.cs`, `Runtime/Api/ApiRuntimeRole.cs` and `Runtime/SharedApplicationServices.cs`; `Program.cs` only orchestrates the pipeline. Register shared cookie/session validation for either `ui` or `api`, but setup/login screens only for `ui`. Do not leave API-only instances on `DevWebActor` or anonymous business access. API-only instances should return 401 without redirecting to an unavailable login page; login requires a UI-serving instance. Cross-origin/split-host sign-in is not included in this increment.
+- `SharedApplicationServices.cs` resolves scheduler identity first, then event identity, then request fallback. Preserve **both** service-principal branches, not just events, and replace only the browser/request fallback.
+- `RuntimeComposer` already configures Data Protection application name `DERP`, optional `Runtime:DataProtection:KeyPath`, antiforgery header `X-CSRF-TOKEN`, and `/api/antiforgery`. Reuse these rather than create competing key rings/token endpoints.
+- `Api/OperationHttpFilter.cs` already validates antiforgery for operations; inspect its coverage and retain it. Add protection only where uncovered.
+- Runtime roles (`ui`, `api`, `scheduler`, `events`) are deployment capabilities, not user roles/permissions. Background-only and operational-health-only modes must not acquire browser dependencies.
+
 ### Bootstrap
 
 - Canonical `/authentication/setup` page; login at `/authentication/login`; logout is an antiforgery-protected POST.
-- Before setup, redirect browser operational requests to setup, but reject unauthenticated API calls with machine-readable 401 responses. Fail closed on IAM/database errors, never interpret unavailable state as uninitialized.
+- Before setup, redirect browser operational requests to setup. Dru proposes a machine-readable unavailable response for APIs explaining that the engine must be initialized through the UI. Confirmed: return 503 Service Unavailable with application/problem+json, stable code `engine_setup_required`, and a setup path for same-host UI (omit links to unavailable UI in API-only mode). No automatic Retry-After: operator action, not elapsed time, resolves this state. After initialization, missing/invalid authentication returns 401 with `login_required`. Do not use 425 Too Early, which concerns replay risk for TLS early data. Fail closed on IAM/database errors with a distinct unavailable error; never interpret unavailable state as uninitialized.
 - Setup GET and POST require a non-null actual loopback connection address and allowlisted local Host. Validate browser Origin against the actual local authority when supplied; reject cross-site fetches and enforce antiforgery on POST. Never accept forwarded headers as proof of locality. Remote setup is denied. Local-only does not distinguish different OS users or trusted local processes.
 - Add a non-soft-deletable singleton bootstrap record. In one IAM transaction, acquire a transaction-scoped PostgreSQL advisory lock, recheck completion including soft-deleted history, then insert `sa`, its identity and completion record atomically. All competing requests recheck under the lock; only one succeeds.
 - Do not silently adopt/reset an existing `sa` identity or reopen bootstrap for a previously initialized store. If legacy users exist without completion state, fail closed with an operator-facing diagnostic rather than overwriting credentials.
@@ -48,6 +58,9 @@ Extend existing `DERP.IAM`; introduce no new DLL.
 
 ### HTTP boundaries
 
+- Confirmed project direction: all HTTP error responses use RFC 9457 Problem Details (`application/problem+json`), extending beyond authentication to existing and future APIs. Use standard `type`, `title`, `status`, `detail` and optional `instance` members, plus stable machine-readable `code` extensions where useful. Use stable documented problem types; omit sensitive/internal details. Browser pages may render human-friendly errors, but their underlying API errors follow this contract. Validation errors use the same envelope with structured field-error extensions. Reuse ASP.NET Core Problem Details infrastructure; broad remediation of existing endpoints is a separate follow-up, not implied complete by this authentication increment.
+- Confirmed lifecycle distinction: operational APIs return 503 with `engine_setup_required` until first-run setup completes; afterward unauthenticated access returns 401 with `login_required`. Both follow RFC 9457. Keep liveness independent of initialization; expose initialization as readiness failure without treating it as process failure. Distinguish database outages from setup-required state.
+
 - Install authentication before screen execution/business access. Require authenticated users by default for operational Razor/MVC/API endpoints; anonymous exceptions are explicit and narrow: setup/login, generic error handling, static assets and existing health probes with no expanded sensitive output.
 - API challenges return 401, not HTML redirects; browser GET challenges redirect with a validated local return URL. Do not replay unauthenticated state-changing requests after login.
 - Preserve existing antiforgery controls and add cookie-authenticated API write protection where missing; update same-origin clients to submit tokens. Audit all write endpoints rather than assuming Razor coverage protects JSON APIs.
@@ -61,7 +74,8 @@ Existing critical files:
 - `src/platform/DERP.IAM/EntityFramework/IamDbContext.cs` and `IamServiceCollectionExtensions.cs`: new state and service registration.
 - `src/platform/DERP.IAM/Entities/`, `EntityFramework/`, and new `Authentication/`, `Bootstrap/`, `Sessions/` folders: IAM-owned implementations and mappings.
 - `src/platform/DERP.IAM/IAMModule.cs`, `IAMPublicSurface.cs`, `IAMResources.cs`, `README.md`: accurate module metadata and documentation; no invented permission grants.
-- `src/hosts/DERP.Host/DERP.Host.csproj`, `Program.cs`: direct IAM reference and explicit authentication composition.
+- `src/hosts/DERP.Host/DERP.Host.csproj`, `Program.cs`: direct IAM reference and middleware ordering.
+- `src/hosts/DERP.Host/Runtime/RuntimeComposer.cs`, `Ui/UiRuntimeRole.cs`, `Api/ApiRuntimeRole.cs`, `SharedApplicationServices.cs`: role-scoped registration, endpoint requirements and request identity fallback preserving scheduler/event principals.
 - New `src/hosts/DERP.Host/Authentication/` adapters and `Pages/Authentication/` pages; shared layout for current-user/logout affordance.
 - Existing API write adapters and browser request helpers only where needed for antiforgery coverage.
 - `src/hosts/DERP.Migrations/Migrations/IAM/`: additive reviewed migration and snapshot, following existing deployment tooling.
@@ -93,7 +107,7 @@ Existing critical files:
 - Unit tests: supported hashes/rehashing, no password normalization, invalid credentials, policy and generic errors, timeout boundaries with controlled time.
 - PostgreSQL tests: apply reviewed migrations; first setup, simultaneous setup requests with exactly one winner, rollback, restart preservation, legacy/conflicting IAM state, and no reopening after soft deletion. Verify raw passwords and bearer session references are not stored.
 - Session tests: successful/failed login, session rotation, idle/absolute expiry, logout replay rejection, account/identity deactivation or soft deletion, unknown algorithms, missing/revoked sessions and database outage fail closed.
-- HTTP tests: direct protected page/API access before and after setup, 401 vs redirects, validated return URLs, denied remote/missing-peer/spoofed-forwarded setup, Host/Origin rejection, antiforgery on setup/login/logout/API writes, rate-limit 429 and narrowly scoped anonymous health/static/error routes.
+- HTTP tests: direct protected page/API access before and after setup; RFC 9457 content type/envelope, 503 setup-required versus 401 login-required, browser redirects, readiness versus liveness behavior, validated return URLs, denied remote/missing-peer/spoofed-forwarded setup, Host/Origin rejection, antiforgery on setup/login/logout/API writes, rate-limit 429 and narrowly scoped anonymous health/static/error routes.
 - Browser: fresh database → choose/confirm sa password → login → operational screen → write audited to UUID → logout → protected page denied. Restart and log in with unchanged credentials. Verify cookie attributes and timeout behavior.
 - Regression: existing domain validations, concurrent edits, posted-document protection and event worker principal separation. Preserve local MCP restrictions; browser cookies cannot turn browser calls into trusted MCP clients.
 - Run `dotnet test tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj` and `dotnet test tests/DERP.Web.Tests/DERP.Web.Tests.csproj` against dedicated test databases after inspecting existing test setup. Use existing migration/browser/architecture commands rather than inventing scripts. Do not run database-resetting tests against the working ERP database.
