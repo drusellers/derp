@@ -3,6 +3,7 @@
 @{ ViewData["Title"] = "Carriers and freight settings"; }
 <p class="eyebrow">Setup</p>
 <h1>Carriers and freight settings</h1>
+<p>FedEx · sandbox setup only — <a asp-page="/Settings/FedEx">Configure FedEx test credentials</a>. Rates and labels are not connected.</p>
 <p>Review demo carriers, service levels and fixed USD charges per sales order. Open a carrier to edit its details.</p>
 @if (Model.SavedMessage is { } message) { <p class="notice" role="status">@message</p> }
 @if (Model.Current is { } current)

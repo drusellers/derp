@@ -74,6 +74,7 @@ public sealed class NavigationRegistry
         Page("tax", "Tax settings", "Configuration", "/Settings/Tax", module: "DERP.SalesOperations"),
         Page("ship-via", "Ship Via", "Configuration", "/Settings/ShipVia", module: "DERP.SalesOperations"),
         Page("freight", "Freight settings", "Configuration", "/Settings/Freight", module: "DERP.SalesOperations"),
+        Page("fedex", "FedEx sandbox setup", "Configuration", "/Settings/FedEx", permission: "ReadConfiguration", module: "DERP.SalesOperations"),
         Page("email", "Email settings", "Configuration", "/Settings/Email", module: "DERP.Email"),
         Page("llm", "LLM Settings", "Configuration", "/Llm/Index", "/Llm/", module: "DERP.Llm"),
         Page("configuration", "Configuration", "Configuration", "/Configuration/Index", permission: "ReadConfiguration", module: "DERP.Configuration"),

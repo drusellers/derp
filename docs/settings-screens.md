@@ -1,5 +1,27 @@
 # Purpose-built settings screens
 
+## FedEx sandbox setup
+
+`/settings/freight/fedex`, linked from Settings and Freight, stages FedEx sandbox credentials in
+DERP.Configuration. SalesOperations owns `FedExOptions` validation and `FedExSettingsOperations`.
+Keys are `Freight:FedEx:Sandbox:AccountNumber`, `Freight:FedEx:Sandbox:ApiKey` (client ID) and
+`Freight:FedEx:Sandbox:ApiSecret` (client secret). No migration or bootstrap configuration is needed.
+
+This is **setup-only support**, not a FedEx freight adapter. No connection test, OAuth, rates, labels,
+purchases or production-mode switch exists. FedEx is not inserted into the simulated rate catalog;
+existing orders, demo services and Ship Via behavior are unchanged. Partial setup is allowed.
+
+Credentials use existing plaintext configuration storage, not encryption or a vault. Restrict database
+and backup access. The page and typed read boundary expose only set/unset status and source scope;
+configuration diagnostics redact all three values. Blank inputs preserve saved/inherited credentials;
+explicit clear masks inheritance in the running host's environment. Saves require ReadConfiguration and
+WriteConfiguration, are audited/atomic, preserve metadata and unrelated values, and reject stale snapshots
+including global/inactive/deleted changes. Environment variables/CLI can override database values;
+periodic reload does not activate an adapter. Do not enter production credentials.
+
+The `fedex-sandbox-setup` v1 FDD records reviewed responsibility only. It reads/writes no configuration
+or credentials and makes no readiness claim. Existing published freight interviews remain unchanged.
+
 ## Simulated freight
 
 `/settings/freight` maintains demo carriers, service levels, active flags, fixed per-order USD charges,

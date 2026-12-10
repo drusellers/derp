@@ -87,6 +87,7 @@ builder.Services.AddScoped<DERP.ProcureToPay.PurchaseInvoiceChargesSettingsOpera
 builder.Services.AddScoped<DERP.ProcureToPay.PurchasePostingSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.TaxSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.FreightSettingsOperations>();
+builder.Services.AddScoped<DERP.OrderToCash.FedExSettingsOperations>();
 builder.Services.AddScoped<DERP.Web.Pages.OrderFreightForms>();
 builder.Services.AddSingleton<DERP.OrderToCash.IFreightProvider, DERP.OrderToCash.SimulatedFreightProvider>();
 builder.Services.AddScoped<DERP.Llm.LlmSettingsOperations>();

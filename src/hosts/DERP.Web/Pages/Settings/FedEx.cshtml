@@ -1,0 +1,32 @@
+@page "/settings/freight/fedex"
+@model DERP.Web.Pages.Settings.FedExModel
+@using DERP.Web.Pages.Settings
+@{ ViewData["Title"] = "FedEx sandbox setup"; }
+<h1>FedEx sandbox setup</h1>
+<p>Store your FedEx test account details. FedEx rates, labels, shipment purchases and connection testing are not connected yet. Saving does not activate a carrier or change order freight.</p>
+<p>Sandbox only. Do not enter production credentials. Saving updates general database configuration for <strong>@Model.Scope</strong> only; global values and other environments are unchanged.</p>
+<p>Credentials are stored as plaintext in the configuration database, like existing provider connections. Restrict database and backup access. This form never displays saved credentials.</p>
+@if (Model.SavedMessage is not null) { <p class="notice" role="status">@Model.SavedMessage</p> }
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.Current is { } current)
+{
+    <form method="post" class="editor" autocomplete="off">
+        <input asp-for="Input.ExpectedVersion" type="hidden" />
+        <p id="credentials-help">Leave a field blank to keep its saved or inherited value. Check Clear to remove it in this environment, including masking an inherited global value. Partial setup is allowed; saved does not mean verified.</p>
+        <label asp-for="Input.AccountNumber">Sandbox account number</label>
+        <input asp-for="Input.AccountNumber" type="password" maxlength="50" autocomplete="new-password" aria-describedby="credentials-help" />
+        <p>@(current.AccountNumber.IsSet ? "Set (hidden)" : "Not set") · source: @FedExModel.Source(current.AccountNumber.SourceEnvironment)</p>
+        <label><input asp-for="Input.ClearAccountNumber" /> Clear account number</label>
+        <label asp-for="Input.ApiKey">Sandbox API key (client ID)</label>
+        <input asp-for="Input.ApiKey" type="password" maxlength="4096" autocomplete="new-password" aria-describedby="credentials-help" />
+        <p>@(current.ApiKey.IsSet ? "Set (hidden)" : "Not set") · source: @FedExModel.Source(current.ApiKey.SourceEnvironment)</p>
+        <label><input asp-for="Input.ClearApiKey" /> Clear API key</label>
+        <label asp-for="Input.ApiSecret">Sandbox secret key (client secret)</label>
+        <input asp-for="Input.ApiSecret" type="password" maxlength="4096" autocomplete="new-password" aria-describedby="credentials-help" />
+        <p>@(current.ApiSecret.IsSet ? "Set (hidden)" : "Not set") · source: @FedExModel.Source(current.ApiSecret.SourceEnvironment)</p>
+        <label><input asp-for="Input.ClearApiSecret" /> Clear secret key</label>
+        <button type="submit">Save FedEx sandbox settings</button>
+    </form>
+}
+<p class="muted">These are database-resolved settings, not runtime verification. Hosts normally reload within 30 seconds; environment variables and command-line overrides can take precedence. No runtime FedEx adapter consumes these settings yet.</p>
+<p><a asp-page="/Settings/Freight">Carriers and freight settings</a> · <a asp-page="/FunctionalDesign/Index">Guided setup and decision history</a></p>

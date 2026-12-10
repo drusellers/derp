@@ -56,6 +56,7 @@ public sealed class NavigationRegistryTests
             "/Settings/Tax",
             "/Settings/ShipVia",
             "/Settings/Freight",
+            "/Settings/FedEx",
             "/Settings/Email",
             "/Llm/Index",
             "/Configuration/Index",

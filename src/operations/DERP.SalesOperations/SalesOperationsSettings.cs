@@ -36,5 +36,10 @@ internal static class SalesOperationsSettings
                 "Default delivery-intent policy for sales orders.",
                 ModuleSettingKind.Configuration, "Global / environment", ShipViaCatalog.DefaultId,
                 "Choose an active policy with at least one eligible service.", "Settings → Ship Via")
-        }).ToArray();
+        }).Concat(FedExOptions.Keys.Select(key => new ModuleSettingDefinition(key,
+            key == FedExOptions.AccountNumberKey ? "FedEx sandbox account number" : key == FedExOptions.ApiKeyKey ? "FedEx sandbox API key" : "FedEx sandbox secret key",
+            "string (secret)", "Staged sandbox setup only; no rates, labels or API calls.",
+            ModuleSettingKind.Configuration, "Global / environment", "Not set",
+            "No spaces or controls; account number up to 50 characters, API credentials up to 4096. Blank preserves; explicit clear masks inheritance.",
+            "Settings → FedEx sandbox setup") { Sensitive = true })).ToArray();
 }

@@ -62,6 +62,7 @@ public sealed class IndexModel(ConfigurationDbContext db, IOperationAuthorizer a
     public static bool IsSensitiveKey(string key)
     {
         var normalized = string.Concat(key.Where(char.IsLetterOrDigit)).ToUpperInvariant();
+        if (normalized.StartsWith("FREIGHTFEDEX") && normalized.EndsWith("ACCOUNTNUMBER")) return true;
         return new[] { "PASSWORD", "PASSWD", "SECRET", "TOKEN", "APIKEY", "PRIVATEKEY", "CONNECTIONSTRING", "CREDENTIAL", "ACCESSKEY" }
             .Any(normalized.Contains);
     }

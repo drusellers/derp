@@ -15,13 +15,14 @@ public sealed class ModuleSettingsTests
         Assert.That(Keys("purchasing-operations"), Is.EquivalentTo(DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => r.Key)
             .Concat(DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key))));
         Assert.That(Keys("sales-operations"), Is.EquivalentTo(DERP.OrderToCash.SalesPostingPolicy.Roles.Select(r => r.Key)
-            .Concat(DERP.OrderToCash.FreightOptions.Keys)));
+            .Concat(DERP.OrderToCash.FreightOptions.Keys).Concat(DERP.OrderToCash.FedExOptions.Keys)));
         Assert.That(DERP.Llm.LlmOptions.Keys.Except(Keys("llm")), Is.Empty);
         Assert.That(registry.Get("payables").Settings.All(s => s.Kind == ModuleSettingKind.Record && s.Scope == "Per vendor"), Is.True);
         Assert.That(Keys("payables"), Does.Contain("VendorFinancialSettings.DefaultTermId").And.Contain("VendorFinancialSettings.CreditLimit"));
         Assert.That(registry.Get("inventory").Settings, Is.Empty);
         var secrets = registry.All.SelectMany(m => m.Settings).Where(s => s.Sensitive).ToArray();
-        Assert.That(secrets, Has.Length.EqualTo(3));
+        Assert.That(secrets, Has.Length.EqualTo(6));
+        Assert.That(registry.Get("sales-operations").Settings.Where(s => DERP.OrderToCash.FedExOptions.Keys.Contains(s.Key)).All(s => s.Sensitive), Is.True);
         Assert.That(secrets.All(s => s.Default == "Not set"), Is.True);
         IEnumerable<string> Keys(string module) => registry.Get(module).Settings.Select(s => s.Key);
     }
