@@ -1,84 +1,99 @@
-# Authentication foundation
+# Local browser authentication
 
 ## Context
 
-Explore authentication for DERP as a foundation for later authorization. Roles, permissions, membership policies and authorization redesign are out of scope.
+Add authentication before designing authorization. Agreed behavior:
 
-### Findings
-
-- `DERP.IAM` already owns users and authentication identities in PostgreSQL schema `IAM`. A user can have multiple provider/subject identities.
-- `ILocalIdentityStore` creates and looks up local identities; callers supply password hashes. This persistence capability alone is not a login/session implementation.
-- `src/hosts/DERP.Web/Program.cs` deliberately uses `DevWebActor` and a permissive local workflow authorizer. Background execution explicitly uses its own consumer principal and must remain separate from browser identity.
-- The CLI is a trusted direct-database administration host; its audit actor is not authentication.
-- Shared standard-work auth notes describe another application's Clerk design, not a DERP requirement. DERP's existing .NET/IAM architecture takes precedence.
+- DERP-managed username/password; operator-created accounts, no public signup.
+- First launch presents a local-only browser setup screen to choose and confirm the initial `sa` password. Provision once; never reset on restart or reopen setup after account deletion.
+- Operational pages and their APIs require login afterward.
+- No remember-me. Sessions expire after 30 minutes idle or 8 hours absolute. Logout revokes the current session. Deactivated/deleted accounts or identities are rejected on the next request.
+- No MFA, password recovery, account-management UI, external-provider integration, external API-client credentials, roles or permission redesign in this increment. `sa` is an application username, not a PostgreSQL login or magic authorization bypass. Initially it is the only account provisioned through the UI.
+- Existing permissive business-operation adapters remain explicitly permissive for authenticated users. This is not production authorization.
 
 ## Approach
 
-Confirmed direction: discuss concepts and tradeoffs before committing to implementation; focus on DERP-managed username/password authentication for the Web browser only. Accounts are operator-created, with no public signup. Dru wants the app to ask for an `sa` password on boot and create the initial `sa` user. Confirmed: the prompt is a browser first-run setup screen, shown only before initial provisioning. Subsequent boots use the existing account. After setup, operational pages and their APIs require authentication. CLI, external API-client credentials and worker authentication are not part of this first exploration.
+### DLL boundaries
 
-Recommended conceptual flow: local credentials → framework password verification → browser session cookie → stable internal user ID → `ICurrentUser`/audit actor. Use established ASP.NET Core security components rather than inventing password cryptography or cookie formats. The choice between full ASP.NET Core Identity integration and a smaller composition over existing IAM persistence remains open.
+Extend existing `DERP.IAM`; introduce no new DLL.
 
-Preserve the separation between authenticated identity and permission decisions. Existing permissive operation adapters must not be described as production authorization merely because login exists.
+- `DERP.Abstractions`: existing `ICurrentUser`/`ICurrentActor`, with no HTTP/password/session implementation dependencies.
+- `DERP.IAM`: credential verification, password policy, bootstrap, durable sessions, PostgreSQL persistence and transport-neutral results. Use Microsoft's password hasher rather than custom cryptography. Do not depend on ASP.NET HTTP types or host assemblies.
+- Browser host: setup/login/logout UI, local network checks, antiforgery, rate limits, cookie authentication/Data Protection, browser redirects/API challenges, and current-user adapter.
+- `DERP.Migrations`: deployment migration for IAM state.
+- Business DLLs continue using shared identity contracts. Explicit event consumer principals retain precedence in background scopes; browser credentials do not become worker authority. CLI remains trusted direct-database tooling.
 
-### Additional findings
+**Current host:** rebased onto main's unified host at `src/hosts/DERP.Host/DERP.Host.csproj`. Browser authentication must be registered only for the browser-serving runtime surface; CLI/background roles must retain their explicit service identities. Recheck runtime-role composition before implementation.
 
-- `User` already carries stable UUID, username, display name, optional email and active status.
-- `Identity` already carries provider/subject, password hash/algorithm, active status and last-authenticated timestamp.
-- `LocalIdentityStore.FindIdentityAsync` normalizes the username and requires active identity and user; it does not verify a password or issue a session.
-- `ICurrentUser` already exposes `UserId`, names and `IsAuthenticated`, and extends the audit actor contract. `DevWebActor` currently supplies only the fixed audit label.
+### Bootstrap
 
-### Concepts to resolve
+- Canonical `/authentication/setup` page; login at `/authentication/login`; logout is an antiforgery-protected POST.
+- Before setup, redirect browser operational requests to setup, but reject unauthenticated API calls with machine-readable 401 responses. Fail closed on IAM/database errors, never interpret unavailable state as uninitialized.
+- Setup GET and POST require a non-null actual loopback connection address and allowlisted local Host. Validate browser Origin against the actual local authority when supplied; reject cross-site fetches and enforce antiforgery on POST. Never accept forwarded headers as proof of locality. Remote setup is denied. Local-only does not distinguish different OS users or trusted local processes.
+- Add a non-soft-deletable singleton bootstrap record. In one IAM transaction, acquire a transaction-scoped PostgreSQL advisory lock, recheck completion including soft-deleted history, then insert `sa`, its identity and completion record atomically. All competing requests recheck under the lock; only one succeeds.
+- Do not silently adopt/reset an existing `sa` identity or reopen bootstrap for a previously initialized store. If legacy users exist without completion state, fail closed with an operator-facing diagnostic rather than overwriting credentials.
+- Ask for password and confirmation; hash with `PasswordHasher<User>` from Microsoft.Extensions.Identity.Core. Minimum 15 characters, maximum 128, no composition rules, no trimming/truncation. Store an explicit supported algorithm identifier. Unknown algorithms fail closed; support framework rehash-needed results.
+- Completing setup redirects to login; do not automatically sign in or log submitted credentials.
 
-- Provisioning is how an account becomes available; authentication is how its holder proves identity.
-- Password verification proves identity at sign-in; the browser session carries that proof across subsequent requests without resending the password.
-- Session expiry, logout and revocation determine how long that proof is trusted. Account deactivation must have a defined effect on existing sessions.
-- A login gate can require a known user without introducing roles, but all admitted users would still share the existing permissive business access.
+### Credentials and sessions
 
-## Proposed DLL boundaries
+- Reuse local username normalization/lookup, but validate active and non-soft-deleted user and identity on login and every session validation.
+- Generic invalid-credentials responses; perform a dummy hash verification for unknown accounts to reduce timing differences. Configure bounded login/setup request rate limiting with 429 behavior and no password logging. Do not use permanent account lockout in this increment.
+- IAM owns session rows: cryptographically random opaque reference, user and identity IDs, creation time, last activity, absolute expiry and revocation time. Store a hash of the bearer reference, not the raw reference. Add indexes and referential integrity in IAM schema.
+- Cookie contains the session reference in an ASP.NET-protected ticket, not a password or permission grant. Issue a fresh reference on every successful login.
+- Use session cookies, HttpOnly, SameSite=Lax, Secure on HTTPS. Preserve plain HTTP only for explicitly loopback local development; require HTTPS for non-loopback browser use. Data Protection uses framework key management and a stable application name; document key persistence requirements and that key loss forces login.
+- Each authenticated HTTP request validates the session against IAM and atomically checks/touches activity using server-controlled time. Enforce both timeout bounds regardless of cookie renewal. Database failure rejects access. Inject TimeProvider for deterministic lifecycle tests.
+- Logout revokes the server row and clears the cookie; copied old cookies must fail afterward.
+- Host maps verified user UUID to ICurrentUser and a stable audit ActorId. Never use submitted username/headers as audit authority. Unauthenticated requests have no fabricated authenticated identity.
 
-Recommendation under discussion: extend the existing `DERP.IAM` platform DLL; do not introduce a separate authentication DLL for this increment.
+### HTTP boundaries
 
-- `DERP.Abstractions`: retain the host-neutral `ICurrentUser`/`ICurrentActor` contracts. No password/login DTOs, cookies or HTTP context here.
-- `DERP.IAM`: own users, credentials, password verification/policy using framework components, atomic first-run provisioning, durable bootstrap completion and transport-neutral session lifecycle/validation. Persist IAM-owned state in `IAM`. No dependency on a host, Razor or `HttpContext`.
-- `DERP.Host`: own setup/login/logout pages, loopback/Host/Origin checks, antiforgery, cookie middleware/Data Protection, HTTP challenge behavior, and request-scoped mapping into `ICurrentUser`. Call IAM services rather than directly implementing credential logic.
-- `DERP.Migrations`: own deployment migrations for IAM-owned new tables/columns.
-- `DERP.ApplicationComposition`: reusable service registration only where needed; do not enable browser authentication for worker or CLI scopes implicitly.
-- Business/operation DLLs consume shared current-user/actor contracts, never password/session implementations. Background event principals retain precedence in their own scopes.
-
-Working-tree note: the host is being renamed/reorganized concurrently. Current code is at `src/hosts/DERP.Host/DERP.Host.csproj` (assembly `derp-host`, CLR root namespace still `DERP.Web`); earlier findings referenced its former `DERP.Web` path. Recheck current host/runtime boundaries before implementation.
+- Install authentication before screen execution/business access. Require authenticated users by default for operational Razor/MVC/API endpoints; anonymous exceptions are explicit and narrow: setup/login, generic error handling, static assets and existing health probes with no expanded sensitive output.
+- API challenges return 401, not HTML redirects; browser GET challenges redirect with a validated local return URL. Do not replay unauthenticated state-changing requests after login.
+- Preserve existing antiforgery controls and add cookie-authenticated API write protection where missing; update same-origin clients to submit tokens. Audit all write endpoints rather than assuming Razor coverage protects JSON APIs.
+- Keep `/mcp` as a separate trusted-local non-browser Development boundary, not a browser-cookie bypass. Before bootstrap completes, deny MCP business access; afterward preserve its existing explicit transport restrictions and document its trusted-local status.
 
 ## Files to modify
 
-Critical areas (exact new filenames pending agreement):
+Existing critical files:
 
-- `src/platform/DERP.IAM/`: authentication/bootstrap/session services, persistence and DI; module metadata/README updates.
-- `src/hosts/DERP.Host/`: authentication HTTP adapters, pages and explicit web-role registration in the current runtime composition.
-- `src/hosts/DERP.Migrations/`: reviewed IAM migration and snapshot.
-- `tests/DERP.IAM.Tests/` and `tests/DERP.Web.Tests/`: domain/database and browser/HTTP lifecycle coverage.
+- `src/platform/DERP.IAM/DERP.IAM.csproj`: framework hashing dependency.
+- `src/platform/DERP.IAM/EntityFramework/IamDbContext.cs` and `IamServiceCollectionExtensions.cs`: new state and service registration.
+- `src/platform/DERP.IAM/Entities/`, `EntityFramework/`, and new `Authentication/`, `Bootstrap/`, `Sessions/` folders: IAM-owned implementations and mappings.
+- `src/platform/DERP.IAM/IAMModule.cs`, `IAMPublicSurface.cs`, `IAMResources.cs`, `README.md`: accurate module metadata and documentation; no invented permission grants.
+- `src/hosts/DERP.Host/DERP.Host.csproj`, `Program.cs`: direct IAM reference and explicit authentication composition.
+- New `src/hosts/DERP.Host/Authentication/` adapters and `Pages/Authentication/` pages; shared layout for current-user/logout affordance.
+- Existing API write adapters and browser request helpers only where needed for antiforgery coverage.
+- `src/hosts/DERP.Migrations/Migrations/IAM/`: additive reviewed migration and snapshot, following existing deployment tooling.
+- `tests/DERP.IAM.Tests/`, `tests/DERP.Web.Tests/`, `src/hosts/DERP.Host/ClientApp/browser-tests/`: coverage and explicit authenticated test fixtures.
+- `README.md`, `src/hosts/DERP.Host/README.md`, `docs/web-routes.md`: setup/login flow, session policy, separate MCP/CLI boundaries and authorization caveat.
 
 ## Reuse
 
-- `src/platform/DERP.IAM/`: existing user/identity model and local identity store.
-- `src/platform/DERP.Abstractions/`: shared current-actor/current-user contracts.
-- `src/hosts/DERP.Web/Program.cs`: host identity composition and explicit event-principal separation.
+- `User`, `Identity`, `ILocalIdentityStore`, `LocalIdentityStore`: stable internal UUID, provider/subject split, normalized local lookup; extend rather than build another user store. Existing low-level store accepts prehashed passwords; public bootstrap services own policy and hashing.
+- Existing `IamDbContext`, `AddDerpIam` and IAM migration history.
+- `ICurrentUser`/`ICurrentActor` from `DERP.Abstractions`.
+- Host's existing loopback/Host restrictions for MCP as a pattern, tightened to reject missing peer addresses for bootstrap.
+- Host's existing EventExecutionIdentity principal precedence, antiforgery conventions, health checks and machine-readable exception handling.
+- Existing PostgreSQL IAM integration tests and Web/browser fixtures. Test authentication must be explicit, not an environment-wide production bypass.
 
 ## Steps
 
-- [x] Agree on local credentials, browser-only scope, operator-created accounts, browser first-run `sa` provisioning and mandatory login afterward.
-- [ ] Inspect existing IAM implementations, host composition and tests for reuse.
-- [ ] Define credential validation, session lifecycle and current-user resolution.
-- [ ] Identify precise implementation files and verification cases.
+- [ ] Recheck checkout/project boundaries and inventory API writes, MCP boundary and test fixtures.
+- [ ] Implement IAM bootstrap/session entities, PostgreSQL constraints, mappings and additive deployment migration.
+- [ ] Implement framework hashing, credential verification, atomic bootstrap and lifecycle services with unit/PostgreSQL tests.
+- [ ] Add host cookie adapter, current-user mapping, explicit authentication requirements and anonymous exceptions.
+- [ ] Add local-only setup/login/logout UI, rate limits and antiforgery protections, preserving error and health behavior.
+- [ ] Replace web-dev audit identity for authenticated browser requests while retaining explicit worker/service identity precedence.
+- [ ] Update affected tests/clients for login and CSRF without weakening business/concurrency protections.
+- [ ] Run focused tests, migration checks, browser verification and relevant architecture checks; document limitations.
 
 ## Verification
 
-Cover successful/failed login, logout, expired sessions, unauthenticated browser/API behavior, trustworthy audit identity and separation from worker identities. Exact checks depend on the chosen approach.
-
-## Open decisions
-
-- Confirmed: first-run setup is local-only. Enforce the actual connection's loopback address, validate Host/Origin, use antiforgery protection, and do not trust forwarded headers to establish bootstrap eligibility. Remote setup tokens are deferred. Local-only is a deployment/network boundary, not proof of a particular OS user; other local users/processes may still reach the setup endpoint.
-- Durable bootstrap completion must survive user soft deletion. Existing active-only unique indexes prevent duplicate active usernames/subjects, but are not a permanent initialization marker. Provision the user, identity and bootstrap marker atomically under a PostgreSQL concurrency boundary; concurrent setup submissions must have exactly one winner.
-- Define `sa` as a DERP application user, not a PostgreSQL login or an authorization bypass; permissions remain deferred.
-- Determine how later operator-created accounts are provisioned; until authorization exists, avoid treating any authenticated user as an account administrator by implication. Consider deferring account-management UI in the first increment.
-- Require login for the operational app versus an initial optional sign-in demonstration.
-- Confirmed session behavior: no remember-me, 30-minute idle timeout, 8-hour absolute limit, logout ends current session, disabled accounts invalidate sessions on the next request. Recovery, MFA and account-management UI are deferred. Define server-side session persistence and cookie integration details to satisfy these semantics.
-- Appropriate framework integration depth and first-increment recovery/MFA scope.
+- Unit tests: supported hashes/rehashing, no password normalization, invalid credentials, policy and generic errors, timeout boundaries with controlled time.
+- PostgreSQL tests: apply reviewed migrations; first setup, simultaneous setup requests with exactly one winner, rollback, restart preservation, legacy/conflicting IAM state, and no reopening after soft deletion. Verify raw passwords and bearer session references are not stored.
+- Session tests: successful/failed login, session rotation, idle/absolute expiry, logout replay rejection, account/identity deactivation or soft deletion, unknown algorithms, missing/revoked sessions and database outage fail closed.
+- HTTP tests: direct protected page/API access before and after setup, 401 vs redirects, validated return URLs, denied remote/missing-peer/spoofed-forwarded setup, Host/Origin rejection, antiforgery on setup/login/logout/API writes, rate-limit 429 and narrowly scoped anonymous health/static/error routes.
+- Browser: fresh database → choose/confirm sa password → login → operational screen → write audited to UUID → logout → protected page denied. Restart and log in with unchanged credentials. Verify cookie attributes and timeout behavior.
+- Regression: existing domain validations, concurrent edits, posted-document protection and event worker principal separation. Preserve local MCP restrictions; browser cookies cannot turn browser calls into trusted MCP clients.
+- Run `dotnet test tests/DERP.IAM.Tests/DERP.IAM.Tests.csproj` and `dotnet test tests/DERP.Web.Tests/DERP.Web.Tests.csproj` against dedicated test databases after inspecting existing test setup. Use existing migration/browser/architecture commands rather than inventing scripts. Do not run database-resetting tests against the working ERP database.
