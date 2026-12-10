@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Sales.Orders;
 
+[DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.List)]
 public sealed class IndexModel(SalesDbContext db, IOperationAuthorizer authorizer) : WritePageModel
 {
     [BindProperty(SupportsGet = true), StringLength(100)] public string? Search { get; set; }

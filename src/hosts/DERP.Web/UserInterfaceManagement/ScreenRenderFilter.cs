@@ -8,7 +8,7 @@ public sealed class ScreenRenderFilter : IAsyncResultFilter
     public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
         var screen = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ScreenAttribute>();
-        if (screen is null || context.Result is not ViewResult) { await next(); return; }
+        if (screen is null || context.Result is not (ViewResult or Microsoft.AspNetCore.Mvc.RazorPages.PageResult)) { await next(); return; }
         using var activity = UiDiagnostics.Start("screen.render", screen.Key);
         try
         {

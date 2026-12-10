@@ -1,0 +1,63 @@
+@page "/ui/screens/{screenKey}/layout"
+@model DERP.Web.Pages.ScreenLayouts.CollectionModel
+@{ ViewData["Title"] = "Edit " + Model.Screen.Name.ToLowerInvariant() + " list layout"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li><a asp-page="@Model.Screen.CollectionPage">@Model.Screen.Name</a></li><li aria-current="page">Role layout</li></ol></entity-breadcrumb>
+}
+<entity-screen template="Editor">
+<entity-identity title="@ViewData["Title"]" kind="List layout" status="Work as @Model.RoleName" description="Configure collection widgets for this presentation role. Search and creation remain code-controlled. Layout changes do not grant business permissions." />
+<entity-actions><a asp-page="@Model.Screen.CollectionPage">Cancel and return to @Model.Screen.Name.ToLowerInvariant()</a></entity-actions>
+<entity-section key="layout" title="Role layout">
+<p>Starting from: @Model.Input.Source. Saving creates a role-specific copy, leaving shared defaults unchanged.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" asp-page="/ScreenLayouts/Collection" asp-route-screenKey="@Model.Screen.Key" asp-page-handler="" class="layout-editor" autocomplete="off">
+    <input asp-for="Input.RoleKey" type="hidden" />
+    <input asp-for="Input.AssignmentVersion" type="hidden" />
+    <input asp-for="Input.SourceLayoutId" type="hidden" />
+    <input asp-for="Input.SourceLayoutVersion" type="hidden" />
+    <input asp-for="Input.Source" type="hidden" />
+    <label>Widget <select asp-for="NewWidgetKey">
+        @foreach (var widget in Model.Widgets) { <option value="@widget.Key" disabled="@(!Model.Enabled(widget) || widget.ConfigurationType != typeof(EmptyWidgetConfiguration))">@widget.DisplayName</option> }
+    </select></label>
+    <button type="submit" asp-page-handler="Change" name="change" value="add">Add widget</button>
+    @if (Model.Input.Rows.Count == 0) { <p>No widgets. Saving an empty layout hides all collection widgets for this role; search and creation remain available.</p> }
+    @for (var i = 0; i < Model.Input.Rows.Count; i++)
+    {
+        var row = Model.Input.Rows[i];
+        var widget = Model.Widgets.FirstOrDefault(w => w.Key == row.WidgetKey);
+        <fieldset class="layout-editor-row">
+            <legend>@(i + 1). @(widget?.DisplayName ?? "Unavailable widget")</legend>
+            <input asp-for="Input.Rows[i].Id" type="hidden" />
+            <input asp-for="Input.Rows[i].WidgetKey" type="hidden" />
+            <input asp-for="Input.Rows[i].ConfigurationVersion" type="hidden" />
+            <input asp-for="Input.Rows[i].ConfigurationValid" type="hidden" />
+            @if (!row.ConfigurationValid) { <p role="status">This placement is unsupported. Remove it or use the inherited layout before saving.</p> }
+            <label><input asp-for="Input.Rows[i].IsVisible" /> Show this widget</label>
+            <div class="layout-editor-fields">
+                <label>Region <select asp-for="Input.Rows[i].RegionKey">
+                    @foreach (var region in Model.Regions(row.WidgetKey)) { <option value="@region">@region</option> }
+                    @if (!Model.Regions(row.WidgetKey).Contains(row.RegionKey)) { <option value="@row.RegionKey">@row.RegionKey (unavailable)</option> }
+                </select></label>
+                <label>Width (1–12 columns) <input asp-for="Input.Rows[i].ColumnSpan" min="1" max="12" /></label>
+                <label>Height (row span) <input asp-for="Input.Rows[i].RowSpan" min="1" max="1000" /></label>
+                <label>Column start (optional) <input asp-for="Input.Rows[i].ColumnStart" min="1" max="12" /></label>
+                <label>Row start (optional) <input asp-for="Input.Rows[i].RowStart" min="1" max="1000" /></label>
+            </div>
+            <button type="submit" asp-page-handler="Change" name="change" value="up:@i" disabled="@(i == 0)">Move up</button>
+            <button type="submit" asp-page-handler="Change" name="change" value="down:@i" disabled="@(i + 1 == Model.Input.Rows.Count)">Move down</button>
+            <button type="submit" asp-page-handler="Change" name="change" value="remove:@i">Remove</button>
+        </fieldset>
+    }
+    <button type="submit">Save @Model.RoleName layout</button>
+    <a asp-page="@Model.Screen.CollectionPage">Cancel</a>
+</form>
+</entity-section>
+<entity-section key="inheritance" title="Inherited layout">
+<p>Remove this role override to use the global layout or, if none is selected, the code defaults. Saved templates are retained.</p>
+<form method="post" asp-page-handler="Reset">
+    <input asp-for="Input.RoleKey" type="hidden" id="reset-role" />
+    <input asp-for="Input.AssignmentVersion" type="hidden" id="reset-version" />
+    <button type="submit">Use inherited layout</button>
+</form>
+</entity-section>
+</entity-screen>

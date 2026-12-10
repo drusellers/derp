@@ -9,7 +9,8 @@ namespace DERP.Web.Pages.ScreenManagement;
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 [ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Editor)]
 public sealed class DetailsModel(WidgetRegistry widgets, RecordScreenRegistry records, ScreenTabRegistry tabs,
-    ScreenLayoutStore layouts, IOperationAuthorizer authorizer, IUiFeatureAvailability features, ScreenRegistry registry, UiCapabilityQueries capabilities) : PageModel
+    ScreenLayoutStore layouts, IOperationAuthorizer authorizer, IUiFeatureAvailability features, ScreenRegistry registry, UiCapabilityQueries capabilities,
+    CollectionScreenRegistry collections) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string ScreenKey { get; set; } = "";
     [BindProperty(SupportsGet = true)] public int PageNumber { get; set; } = 1;
@@ -18,6 +19,7 @@ public sealed class DetailsModel(WidgetRegistry widgets, RecordScreenRegistry re
     public UiCapabilitySummary? Capability { get; private set; }
     public bool Composable => Screen.CompositionKey is { } key && widgets.HasScreen(key);
     public RecordScreenDefinition? Record => records.Find(Screen.CompositionKey);
+    public CollectionScreenDefinition? Collection => collections.Find(Screen.CompositionKey);
     public IReadOnlyList<string> Regions => widgets.Regions(ScreenKey);
     public IReadOnlyList<ScreenTabDefinition> Tabs => tabs.ForScreen(ScreenKey);
     public IReadOnlyList<DefaultWidgetPlacement> Defaults => widgets.ForScreen(ScreenKey);

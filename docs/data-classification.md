@@ -63,8 +63,7 @@ Each implemented surface describes:
 | `notes` | Scope, prerequisites and operation limitations |
 
 UI surfaces are **navigation only**, with a `read` effect: opening the page never executes its forms.
-For example, `/edi/upload` describes navigation to the existing reviewed 850 import workflow;
-confirmation, not navigation, creates draft orders.
+The `/edi/upload` page is a view-only X12 inspector, not a sales-order import surface.
 
 HTTP methods/templates come from ASP.NET API Explorer and metadata on actual route registrations,
 not a second list of guessed endpoints. The first resource in endpoint metadata owns the operation;

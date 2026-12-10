@@ -91,7 +91,8 @@ public sealed class NavigationRegistry
         Page("erd", "Database ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
         Page("api", "API", "Documentation", "/Setup/Api"),
         Page("cli", "CLI reference", "Documentation", "/Setup/Cli"),
-        Page("learning", "Business guides", "Learning", "/Learn/Index"),
+        Page("learning-home", "Learning", "Learning", "/Learning/Index"),
+        Page("learning", "Business guides", "Learning", "/Learn/Index", "/Learn/"),
         Page("glossary", "Glossary", "Learning", "/Learn/Glossary"),
         Page("decision-graphs", "Decision graphs", "Learning", "/Setup/DecisionGraphs"),
         Page("roles", "ERP roles", "Learning", "/Setup/Roles")

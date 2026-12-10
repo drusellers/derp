@@ -14,7 +14,8 @@
         <dt>View kind</dt><dd>@(Model.Screen.Configurable ? "Configurable · Role layout" : "Static · Code-defined")</dd>
         <dt>Routes and aliases</dt><dd><ul>@foreach (var route in Model.Screen.Routes) { <li><code>@route</code></li> }</ul></dd>
     </dl>
-    @if (Model.Screen.CollectionPage is { } collection) { <p><a asp-page="@collection">Choose a record</a> to open its screen or layout editor. No sample record is fabricated.</p> }
+    @if (Model.Collection is { } list) { <p><a asp-page="@list.CollectionPage">Open @list.Name.ToLowerInvariant()</a> or <a asp-page="/ScreenLayouts/Collection" asp-route-screenKey="@list.Key">edit its role layout</a>. No record identity is needed.</p> }
+    else if (Model.Screen.CollectionPage is { } collection) { <p><a asp-page="@collection">Choose a record</a> to open its screen or layout editor. No sample record is fabricated.</p> }
     <p>A static view can display live business data. Template metadata describes a structural pattern, not a saved layout. Registration and feature availability are not permissions.</p>
 </entity-section>
 @if (!Model.Composable)
@@ -25,9 +26,14 @@ else
 {
 <entity-section key="screen-definition" title="@(record?.Name ?? Model.ScreenKey!)" description="Code-defined anatomy and contributions. Availability here is not the current operator's business-data permission." kind="FieldGroup">
     <dl><dt>Stable screen key</dt><dd><code>@Model.ScreenKey</code></dd>
-        <dt>Owner</dt><dd>@(record?.Owner ?? "Not declared")</dd>
+        <dt>Owner</dt><dd>@(record?.Owner ?? Model.Collection?.Owner ?? "Not declared")</dd>
         <dt>Regions</dt><dd>@string.Join(", ", Model.Regions)</dd>
         <dt>Layout precedence</dt><dd>Work as role → selected global default → code defaults</dd>
+        @if (Model.Collection is { } definition) {
+            <dt>Collection permission</dt><dd><code>@definition.ReadPermission</code></dd>
+            <dt>Context</dt><dd><code>@definition.ContextType.Name</code></dd>
+            <dt>Layout editor</dt><dd><a asp-page="/ScreenLayouts/Collection" asp-route-screenKey="@definition.Key">Edit collection role layout</a></dd>
+        }
         @if (record is not null) {
             <dt>Record permission</dt><dd><code>@record.ReadPermission</code></dd>
             <dt>Named route</dt><dd><code>@record.RouteName</code></dd>

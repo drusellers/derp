@@ -61,7 +61,10 @@
         <div class="desktop-navigation"><partial name="_Navigation" model='@("desktop")' /></div>
     </aside>
     <div class="workspace">
-        <p class="dev-banner"><strong>Dev/test mode</strong> · writes audited as web-dev · no login</p>
+        <div class="workspace-bar">
+            @await RenderSectionAsync("Breadcrumb", required: false)
+            <p class="dev-banner"><strong>Dev/test mode</strong> · writes audited as web-dev · no login</p>
+        </div>
         <main id="main" tabindex="-1">
             @if (ProcessPresentation.Visible && DERP.Web.Pages.ProcessMap.Resolve(ViewContext.RouteData.Values["page"]?.ToString(), Model) is { } process)
             {

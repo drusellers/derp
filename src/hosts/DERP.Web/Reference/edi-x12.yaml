@@ -1,0 +1,297 @@
+# Editable display reference, not a transaction schema or partner implementation guide.
+# Element keys are one-based positions: PO1 position 3 is displayed as PO103.
+# Quote code keys to preserve leading zeroes. Codes are examples, not exhaustive allowlists.
+formatVersion: 1
+description: Common X12 segment and element names used in purchasing and envelope inspection. Names can vary by release; partner guides govern actual usage. This reference does not validate documents.
+segments:
+  ISA:
+    name: Interchange Control Header
+    description: Opens the interchange and identifies its sender, receiver, control number and separators.
+    elements:
+      1: { name: "Authorization Information Qualifier", description: "Identifies the type of authorization information in ISA02.", codes: { "00": No authorization information present } }
+      2: { name: "Authorization Information", description: "Authorization information or fixed-width padding." }
+      3: { name: "Security Information Qualifier", description: "Identifies the type of security information in ISA04.", codes: { "00": No security information present } }
+      4: { name: "Security Information", description: "Security information or fixed-width padding." }
+      5: { name: "Interchange ID Qualifier", description: "Identifies the sender ID scheme used in ISA06.", codes: { "01": D-U-N-S Number, "12": Telephone number, "ZZ": Mutually Defined } }
+      6: { name: "Interchange Sender ID", description: "Sender identifier in the scheme specified by ISA05." }
+      7: { name: "Interchange ID Qualifier", description: "Identifies the receiver ID scheme used in ISA08.", codes: { "01": D-U-N-S Number, "12": Telephone number, "ZZ": Mutually Defined } }
+      8: { name: "Interchange Receiver ID", description: "Receiver identifier in the scheme specified by ISA07." }
+      9: { name: "Interchange Date", description: "Interchange creation date in YYMMDD format." }
+      10: { name: "Interchange Time", description: "Interchange creation time in HHMM format." }
+      11: { name: "Repetition Separator / Interchange Control Standards Identifier", description: "Repetition separator in 00402 and later; standards identifier in older releases.", codes: { "U": U.S. EDI Community of ASC X12 (older releases) } }
+      12: { name: "Interchange Control Version Number", description: "Version of the interchange control structure; not the transaction implementation guide." }
+      13: { name: "Interchange Control Number", description: "Control reference that must match IEA02." }
+      14: { name: "Acknowledgment Requested", description: "Indicates whether an interchange acknowledgment is requested.", codes: { "0": No interchange acknowledgment requested, "1": Interchange acknowledgment requested } }
+      15: { name: "Usage Indicator", description: "Indicates whether the interchange is test or production data.", codes: { "T": Test Data, "P": Production Data, "I": Information } }
+      16: { name: "Component Element Separator", description: "Character separating components within a composite data element." }
+  IEA:
+    name: Interchange Control Trailer
+    description: Closes the interchange and reports its functional-group count and control number.
+    elements:
+      1: { name: "Number of Included Functional Groups", description: "Number of GS/GE groups in this interchange." }
+      2: { name: "Interchange Control Number", description: "Matches the interchange control number in ISA13." }
+  GS:
+    name: Functional Group Header
+    description: Opens a group of related transaction sets between application senders and receivers.
+    elements:
+      1: { name: "Functional Identifier Code", description: "Identifies the kind of transactions in the group.", codes: { "PO": Purchase Order (850), "PR": Purchase Order Acknowledgment (855), "SH": Ship Notice/Manifest (856), "IN": Invoice (810), "FA": Functional Acknowledgment } }
+      2: { name: "Application Sender's Code", description: "Sending application identifier agreed by the trading partners." }
+      3: { name: "Application Receiver's Code", description: "Receiving application identifier agreed by the trading partners." }
+      4: { name: "Date", description: "Group creation date in CCYYMMDD format." }
+      5: { name: "Time", description: "Group creation time; precision depends on the release and agreement." }
+      6: { name: "Group Control Number", description: "Control reference that must match GE02." }
+      7: { name: "Responsible Agency Code", description: "Organization responsible for the transaction standard.", codes: { "X": Accredited Standards Committee X12 } }
+      8: { name: "Version / Release / Industry Identifier Code", description: "Identifies the transaction version and any implementation convention." }
+  GE:
+    name: Functional Group Trailer
+    description: Closes the functional group and reports its transaction-set count.
+    elements:
+      1: { name: "Number of Transaction Sets Included", description: "Number of ST/SE transaction sets in the group." }
+      2: { name: "Group Control Number", description: "Matches GS06." }
+  ST:
+    name: Transaction Set Header
+    description: Opens one business transaction and identifies its transaction type and control reference.
+    elements:
+      1: { name: "Transaction Set Identifier Code", description: "Identifies the business document.", codes: { "850": Purchase Order, "855": Purchase Order Acknowledgment, "856": Ship Notice/Manifest, "810": Invoice, "860": Purchase Order Change Request - Buyer Initiated, "997": Functional Acknowledgment, "999": Implementation Acknowledgment } }
+      2: { name: "Transaction Set Control Number", description: "Control reference that must match SE02." }
+      3: { name: "Implementation Convention Reference", description: "Identifies the implementation convention when supplied." }
+  SE:
+    name: Transaction Set Trailer
+    description: Closes one transaction set and reports its segment count including ST and SE.
+    elements:
+      1: { name: "Number of Included Segments", description: "Number of segments from ST through SE inclusive." }
+      2: { name: "Transaction Set Control Number", description: "Matches ST02." }
+  BEG:
+    name: Beginning Segment for Purchase Order
+    description: Identifies the purchase order purpose, type, number and date.
+    elements:
+      1: { name: "Transaction Set Purpose Code", description: "Indicates the purpose of this purchase-order transaction.", codes: { "00": Original, "01": Cancellation, "04": Change, "05": Replace } }
+      2: { name: "Purchase Order Type Code", description: "Describes the kind of purchase order.", codes: { "SA": Stand-alone Order, "DS": Dropship, "NE": New Order, "BK": Blanket Order, "RL": Release or Delivery Order } }
+      3: { name: "Purchase Order Number", description: "Purchase-order identifier assigned by the buyer." }
+      4: { name: "Release Number", description: "Release identifier for an order against a prior agreement." }
+      5: { name: "Date", description: "Purchase-order date in CCYYMMDD format." }
+      6: { name: "Contract Number", description: "Contract associated with the purchase order." }
+      7: { name: "Acknowledgment Type", description: "Specifies the requested acknowledgment behavior." }
+      8: { name: "Invoice Type Code", description: "Specifies the type of invoice associated with the order." }
+      9: { name: "Contract Type Code", description: "Identifies the contract type." }
+      10: { name: "Purchase Category", description: "Identifies the purchase category." }
+      11: { name: "Security Level Code", description: "Identifies restrictions on disclosure." }
+      12: { name: "Transaction Type Code", description: "Further classifies the transaction." }
+  PO1:
+    name: Baseline Item Data
+    description: One purchase-order line with its ordered quantity, unit, unit price and product identifiers.
+    elements:
+      1: { name: "Assigned Identification", description: "Line identifier assigned by the sender." }
+      2: { name: "Quantity Ordered", description: "Quantity ordered in the unit specified by PO103." }
+      3:
+        name: Unit or Basis for Measurement Code
+        description: Unit used for the ordered quantity in PO102; for example EA means each.
+        codes: { "EA": Each, "BX": Box, "CA": Case, "PK": Package, "PR": Pair, "DZ": Dozen, "LB": Pound, "KG": Kilogram, "FT": Foot, "IN": Inch, "MR": Meter, "LT": Liter }
+      4: { name: "Unit Price", description: "Price per pricing basis specified by PO105; currency and guide rules provide context." }
+      5: { name: "Basis of Unit Price Code", description: "Qualifies how to interpret the unit price.", codes: { "PE": Price per Each, "HP": Price per Hundred, "TP": Price per Thousand } }
+      6: &productQualifier
+        name: Product/Service ID Qualifier
+        description: Identifies the type of product identifier in the following element.
+        codes: { "BP": Buyer's Part Number, "VP": Vendor's (Seller's) Part Number, "VN": Vendor's (Seller's) Item Number, "UP": UCC-12 (UPC), "EN": EAN/UCC-13, "SK": Stock Keeping Unit (SKU) }
+      7: &productId { name: "Product/Service ID", description: "Product identifier interpreted using the preceding qualifier." }
+      8: *productQualifier
+      9: *productId
+      10: *productQualifier
+      11: *productId
+      12: *productQualifier
+      13: *productId
+      14: *productQualifier
+      15: *productId
+      16: *productQualifier
+      17: *productId
+      18: *productQualifier
+      19: *productId
+      20: *productQualifier
+      21: *productId
+      22: *productQualifier
+      23: *productId
+      24: *productQualifier
+      25: *productId
+  N1:
+    name: Party Identification
+    description: Identifies a party and its role, such as the ship-to or bill-to location. Called Name in older X12 releases.
+    elements:
+      1: { name: "Entity Identifier Code", description: "Role of the party being identified.", codes: { "ST": Ship To, "BT": Bill-to-Party, "BY": Buying Party (Purchaser), "SE": Selling Party, "SF": Ship From, "SU": Supplier/Manufacturer, "VN": Vendor, "RI": Remit To } }
+      2: { name: "Name", description: "Free-form party or location name." }
+      3: { name: "Identification Code Qualifier", description: "Identifies the coding scheme for N104.", codes: { "1": D-U-N-S Number, "9": D-U-N-S+4, "91": Assigned by Seller or Seller's Agent, "92": Assigned by Buyer or Buyer's Agent, "ZZ": Mutually Defined } }
+      4: { name: "Identification Code", description: "Party or location identifier in the scheme specified by N103." }
+      5: { name: "Entity Relationship Code", description: "Describes the relationship between entities." }
+      6: { name: "Entity Identifier Code", description: "Additional party-role identification." }
+  N2:
+    name: Additional Name Information
+    description: Continues the party name when it does not fit in N1.
+    elements:
+      1: { name: "Name", description: "Additional party-name text." }
+      2: { name: "Name", description: "Further party-name text." }
+  N3:
+    name: Party Location
+    description: Street or mailing address lines for the identified party. Called Address Information in older releases.
+    elements:
+      1: { name: "Address Information", description: "First street or mailing-address line." }
+      2: { name: "Address Information", description: "Second street or mailing-address line." }
+  N4:
+    name: Geographic Location
+    description: City, state or province, postal code and country for the party location.
+    elements:
+      1: { name: "City Name", description: "City or locality name." }
+      2: { name: "State or Province Code", description: "State or province abbreviation." }
+      3: { name: "Postal Code", description: "Postal or ZIP code." }
+      4: { name: "Country Code", description: "Country identifier." }
+      5: { name: "Location Qualifier", description: "Identifies the type of location code in N406." }
+      6: { name: "Location Identifier", description: "Additional location code." }
+      7: { name: "Country Subdivision Code", description: "Country subdivision identifier when supplied." }
+  REF:
+    name: Reference Information
+    description: A qualified reference number or descriptive reference. Called Reference Identification in older releases.
+    elements:
+      1: { name: "Reference Identification Qualifier", description: "Identifies the kind of reference in REF02.", codes: { "PO": Purchase Order Number, "IA": Internal Vendor Number, "DP": Department Number, "WO": Work Order Number, "CR": Customer Reference Number, "ZZ": Mutually Defined } }
+      2: { name: "Reference Identification", description: "Reference value interpreted using REF01." }
+      3: { name: "Description", description: "Free-form description of the reference." }
+      4: { name: "Reference Identifier", description: "Composite reference information; component values remain raw text." }
+  PER:
+    name: Administrative Communications Contact
+    description: Contact person or department and qualified communication numbers.
+    elements:
+      1: { name: "Contact Function Code", description: "Role or function of the contact.", codes: { "BD": Buyer Name or Department, "IC": Information Contact, "OC": Order Contact } }
+      2: { name: "Name", description: "Contact person or department name." }
+      3: &communicationQualifier { name: "Communication Number Qualifier", description: "Identifies the communication method in the following element.", codes: { "TE": Telephone, "EM": Electronic Mail, "FX": Facsimile } }
+      4: &communicationNumber { name: "Communication Number", description: "Contact address or number in the preceding method." }
+      5: *communicationQualifier
+      6: *communicationNumber
+      7: *communicationQualifier
+      8: *communicationNumber
+      9: { name: "Contact Inquiry Reference", description: "Additional contact reference." }
+  CTT:
+    name: Transaction Totals
+    description: Control totals used to check transaction completeness; not necessarily monetary totals.
+    elements:
+      1: { name: "Number of Line Items", description: "Number of line items or designated segments according to the transaction specification." }
+      2: { name: "Hash Total", description: "Arithmetic control sum of designated numeric values; not a price total." }
+      3: { name: "Weight", description: "Total weight when supplied." }
+      4: { name: "Unit or Basis for Measurement Code", description: "Unit for CTT03 weight." }
+      5: { name: "Volume", description: "Total volume when supplied." }
+      6: { name: "Unit or Basis for Measurement Code", description: "Unit for CTT05 volume." }
+      7: { name: "Description", description: "Description of the totals." }
+  DTM:
+    name: Date/Time Reference
+    description: A date or time qualified by its business meaning.
+    elements:
+      1: { name: "Date/Time Qualifier", description: "Identifies what the supplied date or time represents.", codes: { "002": Delivery Requested, "010": Requested Ship, "011": Shipped, "037": Ship Not Before, "038": Ship No Later, "063": Do Not Deliver After, "064": Do Not Deliver Before } }
+      2: { name: "Date", description: "Date in CCYYMMDD format." }
+      3: { name: "Time", description: "Time value when supplied." }
+      4: { name: "Time Code", description: "Time-zone or time-standard identifier." }
+      5: { name: "Date Time Period Format Qualifier", description: "Format of the period in DTM06." }
+      6: { name: "Date Time Period", description: "Period or range interpreted using DTM05." }
+  ITD:
+    name: Terms of Sale/Deferred Terms of Sale
+    description: Payment terms such as discount dates and net due periods; viewing does not apply them to an order.
+    elements:
+      1: { name: "Terms Type Code", description: "Identifies the type of payment terms.", codes: { "01": Basic, "ZZ": Mutually Defined } }
+      2: { name: "Terms Basis Date Code", description: "Identifies the date from which terms are calculated." }
+      3: { name: "Terms Discount Percent", description: "Discount percentage for early payment." }
+      4: { name: "Terms Discount Due Date", description: "Last discount date in CCYYMMDD format." }
+      5: { name: "Terms Discount Days Due", description: "Days from the basis date in which the discount applies." }
+      6: { name: "Terms Net Due Date", description: "Net payment due date in CCYYMMDD format." }
+      7: { name: "Terms Net Days", description: "Days from the basis date until net payment is due." }
+      8: { name: "Terms Discount Amount", description: "Amount of the terms discount." }
+      9: { name: "Terms Deferred Due Date", description: "Deferred payment due date." }
+      10: { name: "Deferred Amount Due", description: "Deferred payment amount." }
+      11: { name: "Percent of Invoice Payable", description: "Percentage payable under these terms." }
+      12: { name: "Description", description: "Free-form payment-terms description." }
+      13: { name: "Day of Month", description: "Day of the month used by the payment terms." }
+      14: { name: "Payment Method Code", description: "Payment method specified by the terms." }
+      15: { name: "Percentage as Decimal", description: "Percentage value expressed as a decimal." }
+  N9:
+    name: Extended Reference Information
+    description: Qualified reference information that may be followed by message text.
+    elements:
+      1: { name: "Reference Identification Qualifier", description: "Identifies the reference type.", codes: { "ZZ": Mutually Defined, "PO": Purchase Order Number } }
+      2: { name: "Reference Identification", description: "Qualified reference value." }
+      3: { name: "Free-form Description", description: "Description of the reference." }
+      4: { name: "Date", description: "Date associated with the reference." }
+      5: { name: "Time", description: "Time associated with the reference." }
+      6: { name: "Time Code", description: "Time-zone or time-standard identifier." }
+      7: { name: "Reference Identifier", description: "Composite reference information." }
+  MSG:
+    name: Message Text
+    description: Free-form business message; viewing does not apply the text as order policy.
+    elements:
+      1: { name: "Free-form Message Text", description: "Message content as supplied by the sender." }
+      2: { name: "Printer Carriage Control Code", description: "Formatting instruction for printed message output." }
+      3: { name: "Number", description: "Numeric value whose use depends on the implementation guide." }
+  CSH:
+    name: Sales Requirements
+    description: Specifies general sales or order-handling requirements.
+    elements:
+      1: { name: "Sales Requirement Code", description: "Identifies a sales requirement.", codes: { "N": No Back Order } }
+      2: { name: "Action Code", description: "Identifies the requested action." }
+      3: { name: "Amount", description: "Monetary amount associated with the requirement." }
+      4: { name: "Account Number", description: "Account reference for the requirement." }
+      5: { name: "Date", description: "Date associated with the requirement." }
+  PID:
+    name: Product/Item Description
+    description: Describes a product in free-form or coded terms.
+    elements:
+      1: { name: "Item Description Type", description: "Identifies whether the description is free-form or coded.", codes: { "F": Free-form, "S": Structured (from Industry Code List), "X": Semi-structured } }
+      2: { name: "Product/Process Characteristic Code", description: "Identifies the characteristic being described." }
+      3: { name: "Agency Qualifier Code", description: "Organization responsible for the description code." }
+      4: { name: "Product Description Code", description: "Coded description of the product." }
+      5: { name: "Description", description: "Free-form product description." }
+      6: { name: "Surface/Layer/Position Code", description: "Identifies a product surface or position." }
+      7: { name: "Source Subqualifier", description: "Further qualifies the source of the description." }
+      8: { name: "Yes/No Condition or Response Code", description: "Response associated with the description." }
+      9: { name: "Language Code", description: "Language used for the description." }
+  PO4:
+    name: Item Physical Details
+    description: Packaging, size, weight or volume information for an item.
+    elements:
+      1: { name: "Pack", description: "Number of inner containers or units per outer container according to the guide." }
+      2: { name: "Size", description: "Size of the individual unit." }
+      3: { name: "Unit or Basis for Measurement Code", description: "Measurement unit for the size." }
+      4: { name: "Packaging Code", description: "Composite packaging information." }
+      5: { name: "Weight Qualifier", description: "Qualifies the weight in PO406." }
+      6: { name: "Gross Weight per Pack", description: "Gross weight per pack." }
+      7: { name: "Unit or Basis for Measurement Code", description: "Unit for the pack weight." }
+      8: { name: "Gross Volume per Pack", description: "Gross volume per pack." }
+      9: { name: "Unit or Basis for Measurement Code", description: "Unit for the pack volume." }
+      10: { name: "Length", description: "Length measurement." }
+      11: { name: "Width", description: "Width measurement." }
+      12: { name: "Height", description: "Height measurement." }
+      13: { name: "Unit or Basis for Measurement Code", description: "Unit for length, width and height." }
+      14: { name: "Inner Pack", description: "Number of individual units per inner container." }
+      15: { name: "Surface/Layer/Position Code", description: "Identifies a surface or position." }
+      16: { name: "Assigned Identification", description: "Sender-assigned packaging identifier." }
+      17: { name: "Assigned Identification", description: "Additional sender-assigned packaging identifier." }
+      18: { name: "Number", description: "Additional numeric value defined by the implementation guide." }
+  CUR:
+    name: Currency
+    description: Identifies a currency and optionally an exchange rate; viewing does not apply currency policy.
+    elements:
+      1: { name: "Entity Identifier Code", description: "Party to which the currency applies." }
+      2: { name: "Currency Code", description: "Currency identifier such as USD." }
+      3: { name: "Exchange Rate", description: "Exchange rate between the specified currencies." }
+      4: { name: "Entity Identifier Code", description: "Party associated with the second currency." }
+      5: { name: "Currency Code", description: "Second currency identifier." }
+      6: { name: "Currency Market/Exchange Code", description: "Identifies the currency market or exchange." }
+  SAC:
+    name: Service, Promotion, Allowance, or Charge Information
+    description: Describes an allowance or charge; viewing does not apply it to ERP pricing.
+    elements:
+      1: { name: "Allowance or Charge Indicator", description: "Indicates an allowance or a charge.", codes: { "A": Allowance, "C": Charge, "N": No Allowance or Charge } }
+      2: { name: "Service, Promotion, Allowance, or Charge Code", description: "Identifies the allowance or charge." }
+      3: { name: "Agency Qualifier Code", description: "Agency responsible for the code in SAC04." }
+      4: { name: "Agency Service, Promotion, Allowance, or Charge Code", description: "Agency-specific allowance or charge code." }
+      5: { name: "Amount", description: "Monetary amount with the implied decimal specified by the transaction standard." }
+  HL:
+    name: Hierarchical Level
+    description: Identifies a hierarchy node, such as shipment, order, pack or item in an advance ship notice. These labels do not infer transaction loops.
+    elements:
+      1: { name: "Hierarchical ID Number", description: "Identifier of this hierarchy node within the transaction." }
+      2: { name: "Hierarchical Parent ID Number", description: "Identifier of the parent hierarchy node when present." }
+      3: { name: "Hierarchical Level Code", description: "Type of business level represented by this node.", codes: { "S": Shipment, "O": Order, "P": Pack, "I": Item, "T": Shipping Tare } }
+      4: { name: "Hierarchical Child Code", description: "Indicates whether this level has subordinate levels.", codes: { "0": No Subordinate HL Segment in This Hierarchical Structure, "1": Additional Subordinate HL Data Segment in This Hierarchical Structure } }

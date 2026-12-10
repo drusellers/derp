@@ -10,6 +10,7 @@ public sealed record OrderDocument(Guid Id, string Number, string Partner, strin
     IReadOnlyList<OperationPreview> Checks, Guid Version, Guid? SubmissionId,
     string? SubmittedBy, DateTimeOffset? SubmittedAt, string? CustomerReference = null, OrderReviewInput? Attempt = null, IReadOnlyList<OrderDocumentLink>? Related = null, IReadOnlyList<string>? CommercialDetails = null)
 {
+    public SalesOrderDeliveryPanel? Delivery { get; init; }
     public string LifecycleLabel => Status == "PendingApproval" ? "Pending approval"
         : Status == "Rejected" && History.LastOrDefault(h => h.Outcome is "returned" or "rejected")?.Outcome == "returned"
             ? "Returned for changes" : Status;

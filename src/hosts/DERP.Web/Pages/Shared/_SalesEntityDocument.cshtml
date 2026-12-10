@@ -4,6 +4,7 @@
     <entity-identity title="@("Sales order " + Model.Number)" identifier="@Model.Number" kind="Sales order" status="@Model.LifecycleLabel" />
     <entity-actions>
         @if (Model.Status == "Draft") { <a asp-page="./Edit" asp-route-id="@Model.Id">Edit draft header and lines</a> }
+        <a href="#order-delivery">Delivery, freight and tax</a>
         <a href="#sales-order-actions">Review order actions</a>
         <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Open order workspace →</a>
         <a href="#sales-order-history">Recorded decisions</a>
@@ -11,7 +12,7 @@
     <entity-summary><dl>
         <div><dt>Order date</dt><dd>@Model.Date.ToString("yyyy-MM-dd")</dd></div>
         <div><dt>Lines</dt><dd>@Model.Lines.Count</dd></div>
-        <div><dt>Order total</dt><dd>@Model.Total.ToString("N2")</dd></div>
+        <div><dt>Order total</dt><dd>@UsdDisplay.Amount(Model.Total)</dd></div>
     </dl></entity-summary>
     <entity-tabs><a href="#sales-order-document" aria-current="page">Document</a></entity-tabs>
     <entity-view>
@@ -26,6 +27,7 @@
             <entity-section key="order-lines" title="Transaction lines" kind="RelatedCollection">
                 <partial name="_OrderDocumentLines" model="Model" />
             </entity-section>
+            @if (Model.Delivery is { } delivery) { <partial name="_SalesOrderDelivery" model="delivery" /> }
             <div id="sales-order-actions">
                 <entity-section key="order-actions" title="Business actions" kind="FieldGroup">
                     <partial name="_OrderDocumentActions" model="Model" />

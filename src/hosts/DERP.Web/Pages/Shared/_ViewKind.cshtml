@@ -1,8 +1,9 @@
 @inject DERP.UserInterfaceManagement.RecordScreenRegistry RecordScreens
+@inject DERP.UserInterfaceManagement.CollectionScreenRegistry CollectionScreens
 @{
     var composed = Context.Features.Get<DERP.UserInterfaceManagement.ComposedScreen>();
     var selected = Context.Features.Get<DERP.UserInterfaceManagement.SelectedScreenTabs>();
-    var configurable = composed is not null && RecordScreens.Find(composed.ScreenKey) is not null
+    var configurable = composed is not null && (RecordScreens.Find(composed.ScreenKey) is not null || CollectionScreens.Find(composed.ScreenKey) is not null)
         && selected?.Active.UsesRoleLayout != false;
 }
 <small class="view-kind" data-view-kind="@(configurable ? "configurable" : "static")">

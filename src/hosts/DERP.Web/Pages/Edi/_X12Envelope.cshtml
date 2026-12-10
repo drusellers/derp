@@ -1,0 +1,24 @@
+@model DERP.Web.Pages.Edi.X12SegmentNode
+@inject DERP.Web.Reference.X12ReferenceCatalog Reference
+@{
+    var typeMeaning = Model.Segment.Tag is "GS" or "ST"
+        ? Reference.Element(Model.Segment.Tag, 1)?.Codes.GetValueOrDefault(Model.Segment.Elements[0])
+        : null;
+}
+@if (Model.Children.Count > 0)
+{
+    <details class="edi-envelope" data-envelope="@Model.Segment.Tag" open>
+        <summary>@Model.Label @if (typeMeaning is not null) { <span>— @typeMeaning</span> } <span class="muted">(@Model.Segment.Tag–@Model.Children[^1].Segment.Tag)</span></summary>
+        <div class="edi-envelope__children">
+            <partial name="_X12Segment" model="Model" />
+            @foreach (var child in Model.Children)
+            {
+                <partial name="_X12Envelope" model="child" />
+            }
+        </div>
+    </details>
+}
+else
+{
+    <partial name="_X12Segment" model="Model" />
+}

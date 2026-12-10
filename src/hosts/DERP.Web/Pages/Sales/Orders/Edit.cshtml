@@ -1,33 +1,75 @@
 @page "/sales/orders/{id:guid}/edit"
 @model DERP.Web.Pages.Sales.Orders.EditModel
 @{ ViewData["Title"] = "Edit sales order " + Model.Number; }
-<p><a asp-page="./Details" asp-route-id="@Model.OrderId">Back to order</a></p>
-<h1>@ViewData["Title"]</h1>
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li>Sales</li><li><a asp-page="./Index">Sales orders</a></li><li><a asp-page="./Details" asp-route-id="@Model.OrderId">@Model.Number</a></li><li aria-current="page">Edit draft</li></ol></entity-breadcrumb>
+}
+<entity-screen template="Editor">
+<entity-identity title="@ViewData["Title"]" kind="Sales" status="@(Model.Editable ? "Draft" : null)" description="Update the order header and lines, then save all changes together." />
 <partial name="_OrderDocumentValidation" model="Model" />
-<p>Edit the draft, then save all header and line changes together. The party is fixed; cancel and recreate an order entered for the wrong party.</p>
 @if (Model.Editable)
 {
 <form method="post" asp-page="./Edit" asp-route-id="@Model.OrderId" asp-page-handler="">
     <input asp-for="Input.CommandId" type="hidden" />
     <input asp-for="Input.ExpectedVersion" type="hidden" />
-    <label>Order date <input asp-for="Input.Date" type="date" required /></label>
-    <label>Customer PO reference <input asp-for="Input.CustomerReference" maxlength="50" /></label>
-    <p>Enter item numbers and explicit agreed prices. New rows do not silently use a current catalog price. Removing a row takes effect only when saved.</p>
+    <entity-section key="header" title="Order details" description="The customer is fixed. If it is incorrect, cancel this order and create a new one.">
+    <div class="filters">
+        <label>Order date <input asp-for="Input.Date" type="date" required /></label>
+        <label>Customer PO reference <input asp-for="Input.CustomerReference" maxlength="50" /></label>
+    </div>
+    <p><a asp-page="./Details" asp-route-id="@Model.OrderId" asp-fragment="order-delivery">Edit ship-to, bill-to, freight and tax on the order</a>. Save this draft before leaving; delivery has its own save action.</p>
+    </entity-section>
+    <entity-section key="lines" title="Draft lines" description="Select an item to use its catalog price, then override the agreed unit price if needed. Existing line prices stay unchanged. Row changes take effect only when you save.">
     <div class="table-scroll"><table>
-        <caption>Draft lines</caption><thead><tr><th>Item number</th><th>Quantity</th><th>Agreed unit price</th><th>Action</th></tr></thead>
+        <caption>Draft lines</caption><thead><tr><th>Item</th><th>Quantity</th><th>Agreed unit price</th><th>Action</th></tr></thead>
         <tbody>
         @for (var i = 0; i < Model.Input.Lines.Count; i++)
         {
-            <tr><td><input asp-for="Input.Lines[i].Id" type="hidden" /><input asp-for="Input.Lines[i].ItemNumber" aria-label="@("Item number for row " + (i + 1))" readonly="@(Model.Input.Lines[i].Id is not null)" />
-            @if (Model.ItemLabels.TryGetValue(Model.Input.Lines[i].ItemNumber, out var label)) { <span>@label</span> }
+            <tr><td><input asp-for="Input.Lines[i].Id" type="hidden" />
+            @if (Model.Input.Lines[i].Id is not null)
+            {
+                <input asp-for="Input.Lines[i].ItemNumber" type="hidden" />
+                <strong>@Model.Input.Lines[i].ItemNumber</strong>
+                @if (Model.ItemLabels.TryGetValue(Model.Input.Lines[i].ItemNumber, out var label)) { <span> · @label</span> }
+                <small class="muted">Item fixed on saved lines</small>
+            }
+            else
+            {
+                <select asp-for="Input.Lines[i].ItemNumber" class="item-picker" autocomplete="off" aria-label="@("Item for row " + (i + 1))" required>
+                    <button type="button"><selectedcontent></selectedcontent></button>
+                    <option value="">Select an item</option>
+                    @if (!string.IsNullOrWhiteSpace(Model.Input.Lines[i].ItemNumber) && !Model.Items.Any(item => item.Number == Model.Input.Lines[i].ItemNumber))
+                    {
+                        <option value="@Model.Input.Lines[i].ItemNumber">@Model.Input.Lines[i].ItemNumber · Unavailable item — choose another</option>
+                    }
+                    @foreach (var item in Model.Items)
+                    {
+                        <option value="@item.Number" label="@(item.Number + " · " + item.Name)" data-unit-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                            <span class="item-picker__option">
+                                <span class="item-picker__identity"><strong>@item.Number</strong> · <span>@item.Name</span></span>
+                                <span class="item-picker__details">Stocking unit: @item.Unit · Unit price: @item.Price.ToString("N2")</span>
+                            </span>
+                        </option>
+                    }
+                </select>
+            }
             </td><td><input asp-for="Input.Lines[i].Quantity" type="number" step="0.0001" min="0.0001" aria-label="@("Quantity for row " + (i + 1))" /></td>
             <td><input asp-for="Input.Lines[i].Price" type="number" step="0.0001" min="0" aria-label="@("Price for row " + (i + 1))" /></td>
             <td><button type="submit" asp-page-handler="Rows" name="remove" value="@i" formnovalidate>Remove row @(i + 1)</button></td></tr>
         }
         </tbody>
     </table></div>
+    @if (Model.Input.Lines.Count == 0) { <p>No draft lines yet. Add a row to select an item.</p> }
     <button type="submit" asp-page-handler="Rows" formnovalidate>Add a line row</button>
-    <button type="submit">Save draft</button>
+    </entity-section>
+    <div class="entity-actions" aria-label="Draft actions">
+        <button type="submit">Save draft</button>
+        <a asp-page="./Details" asp-route-id="@Model.OrderId">Cancel</a>
+    </div>
 </form>
 }
 else { <p>This order is no longer a draft. Reload the order to review its current status.</p> }
+</entity-screen>
+@section Scripts {
+    <script src="~/js/sales-draft-editor.js" asp-append-version="true" defer></script>
+}

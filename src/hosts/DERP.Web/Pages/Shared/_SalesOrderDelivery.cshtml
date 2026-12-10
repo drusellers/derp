@@ -1,0 +1,38 @@
+@model SalesOrderDeliveryPanel
+@{
+    var order = Model.Order;
+    var shipTo = Model.Addresses.ShipTos.SingleOrDefault(a => a.Id == order.ShipToId);
+    var billTo = Model.Addresses.BillTos.SingleOrDefault(a => a.Id == order.BillToId);
+}
+<div id="order-delivery">
+<entity-section key="delivery" title="Delivery, freight and tax" kind="FieldGroup">
+    <dl>
+        <dt>Ship-to</dt><dd>@(shipTo is not null ? shipTo.Code + " · " + shipTo.Address().City : order.ShipToId is null ? "Not selected" : "Address unavailable")</dd>
+        <dt>Bill-to</dt><dd>@(billTo is not null ? billTo.Code + " · " + billTo.Address().City : order.BillToId is null ? "Not selected" : "Address unavailable")</dd>
+        <dt>Freight</dt><dd>@UsdDisplay.Amount(order.ShippingAmount)</dd>
+        <dt>Tax</dt><dd>@UsdDisplay.Amount(order.TaxAmount)</dd>
+        <dt>Tax calculation</dt><dd>@(order.CurrentTaxCalculationId is not null ? "Current" : order.TaxRequired ? "Required — calculate tax" : "Not required")</dd>
+    </dl>
+    @if (Model.Confirmation is { } confirmation) { <p class="notice" role="status">@confirmation</p> }
+    @if (Model.CanEdit)
+    {
+        <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/Sales/Orders/Details", "Delivery.", Model.Input, Model.Addresses, Guided: false))' />
+    }
+    else if (order.Status != DERP.Sales.OrderStatus.Draft)
+    {
+        <p>Delivery, freight and tax are read-only because this order is @order.Status.ToString().ToLowerInvariant().</p>
+    }
+    else if (order.Lines.Count == 0)
+    {
+        <p><a asp-page="/Sales/Orders/Edit" asp-route-id="@order.Id">Add an order line</a> before setting delivery and freight.</p>
+    }
+    else
+    {
+        <p>Delivery editing is not available with your current permissions.</p>
+    }
+    @if (Model.CanCalculateTax)
+    {
+        <partial name="_OrderDeliveryActions" model='@(new OrderDeliveryForm(order.Id, "/Sales/Orders/Details", "Delivery.", Model.Input, Model.Addresses, TaxOnly: true, Guided: false))' />
+    }
+</entity-section>
+</div>

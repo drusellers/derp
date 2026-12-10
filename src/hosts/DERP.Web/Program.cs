@@ -79,6 +79,8 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
 builder.Services.AddDerpEmail(builder.Configuration);
 builder.Services.AddSingleton(new DERP.EdiIntegration.LegacyCatalog(
     Path.Combine(builder.Environment.ContentRootPath, "App_Data", "edi")));
+builder.Services.AddScoped(_ => DERP.Web.Reference.X12ReferenceCatalog.LoadFile(
+    Path.Combine(builder.Environment.ContentRootPath, "Reference", "edi-x12.yaml")));
 builder.Services.AddScoped<EmailSettingsOperations>();
 builder.Services.AddScoped<DERP.OrderToCash.SalesPostingSettingsOperations>();
 builder.Services.AddScoped<DERP.ProcureToPay.PurchaseInvoiceChargesSettingsOperations>();

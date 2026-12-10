@@ -80,7 +80,7 @@ Document routes use stable UUIDs. List pagination uses `PageNumber`; account sea
 Account ledgers default to the current UTC year through today; trial balance defaults to today.
 Reports reuse `GlReports` and its repeatable-read snapshots, without duplicating accounting calculations.
 Report results are complete for the selected period (not paginated); narrow ledger date ranges for large histories.
-Posting amounts/balances are displayed to two decimals without inventing a currency symbol; agreed unit prices/costs and standard prices retain four decimals.
+Posting amounts/balances are displayed to two decimals; agreed unit prices/costs and standard prices retain four decimals. Sales-order documents show the USD symbol for totals, charges and agreed prices, matching the current USD-only financial model and independent of server locale. Other screens retain their existing number formatting.
 
 This is a **local dev/test workbench**, with login intentionally deferred while building the model.
 `DevWebActor` stamps browser writes as `web-dev`; `DevWorkflowAuthorizer` explicitly allows local process

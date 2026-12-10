@@ -7,6 +7,8 @@ namespace DERP.Web.Tests;
 
 public sealed partial class WebWriteTests
 {
+    [TestCase("/sales/orders", "Sales orders")]
+    [TestCase("/sales/orders/approvals", "Sales order approvals")]
     [TestCase("/master-data/customers", "Customers")]
     [TestCase("/master-data/vendors", "Vendors")]
     [TestCase("/master-data/items", "Items")]
@@ -14,16 +16,26 @@ public sealed partial class WebWriteTests
     public async Task List_templates_have_shared_anatomy_honest_empty_and_invalid_states(string path, string title)
     {
         var html = await Get(path);
-        Assert.That(html, Does.Contain("data-view-kind=\"static\"").And.Contain("Static view · Razor"));
+        var configurable = path == "/master-data/customers";
+        Assert.That(html, configurable ? Does.Contain("data-view-kind=\"configurable\"").And.Contain("Configurable view · Role layout")
+            : Does.Contain("data-view-kind=\"static\"").And.Contain("Static view · Razor"));
         Assert.That(html, Does.Contain("data-screen-template=\"list\"").And.Contain("data-section-key=\"filters\"")
             .And.Contain("data-section-key=\"results\"").And.Contain($"aria-label=\"{title} actions\"")
-            .And.Contain("Records on this page: 0.").And.Contain($"No {title.ToLowerInvariant()} found.")
-            .And.Not.Contain("Edit role layout"));
+            .And.Contain("Records on this page: 0.").And.Contain($"No {title.ToLowerInvariant()} found."));
+        Assert.That(html, configurable ? Does.Contain("Edit role layout") : Does.Not.Contain("Edit role layout"));
         html = await Get(path + "?PageNumber=2");
         Assert.That(html, Does.Contain("Previous").And.Contain("Page 2"));
         html = await Get(path + "?PageNumber=0");
         Assert.That(html, Does.Contain("Results were not loaded.").And.Not.Contain("No records found.")
             .And.Not.Contain("class=\"pagination\"").And.Not.Contain("Records on this page:"));
+    }
+
+    [Test]
+    public async Task Customer_list_places_breadcrumbs_in_the_workspace_bar()
+    {
+        var html = await Get("/master-data/customers");
+        Assert.That(html, Does.Match("""(?s)<div class="workspace-bar">\s*<div class="entity-screen-toolbar">\s*<nav[^>]*class="entity-breadcrumb".*?Shared masters.*?Customers.*?</nav>.*?</div>\s*<p class="dev-banner">.*?</p>\s*</div>"""));
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "aria-label=\"Breadcrumb\"").Count, Is.EqualTo(1));
     }
 
     [Test]
@@ -35,6 +47,24 @@ public sealed partial class WebWriteTests
         Assert.That(html, Does.Contain(name).And.Contain("Records on this page: 1.").And.Contain($"href=\"{record}\""));
         html = await Get("/master-data/customers?Search=" + name + "&PageNumber=2");
         Assert.That(html, Does.Contain("Search=" + name).And.Contain("PageNumber=1").And.Contain("Previous"));
+    }
+
+    [TestCase("/sales/orders")]
+    [TestCase("/sales/orders/approvals")]
+    public async Task Sales_list_templates_preserve_filters_and_distinguish_invalid_results(string path)
+    {
+        var html = await Get(path + "?Search=TemplateSearch&Status=0&From=2026-01-01&To=2026-01-31&PageNumber=2");
+        Assert.That(html, Does.Match("""(?s)<div class="workspace-bar">\s*<nav[^>]*class="entity-breadcrumb".*?</nav>\s*<p class="dev-banner">.*?</p>\s*</div>"""));
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "aria-label=\"Breadcrumb\"").Count, Is.EqualTo(1));
+        Assert.That(html, Does.Contain("Search=TemplateSearch").And.Contain("Status=Draft")
+            .And.Contain("From=2026-01-01").And.Contain("To=2026-01-31").And.Contain("PageNumber=1"));
+        foreach (var query in new[] { "Status=999", "From=2026-02-01&To=2026-01-01", "From=invalid", "Search=" + new string('x', 101) })
+        {
+            html = await Get(path + "?" + query);
+            Assert.That(html, Does.Contain("Results were not loaded.").And.Not.Contain("Records on this page:")
+                .And.Not.Contain("class=\"pagination\"").And.Not.Contain("No sales orders found.")
+                .And.Not.Contain("No sales order approvals found."));
+        }
     }
 
     [Test]

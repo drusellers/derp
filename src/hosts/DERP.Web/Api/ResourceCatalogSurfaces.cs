@@ -116,8 +116,7 @@ public static class ResourceCatalogSurfaces
             ("configuration.entries", "/configuration"), ("email.settings", "/settings/email"), ("llm.connections", "/llm/providers"),
             ("llm.catalog", "/llm/models"), ("llm.approvals", "/llm/models/edit/{id:guid?}"), ("llm.profiles", "/llm/profiles")
         }) Ui(resource, route);
-        result.Add(new(["sales.orders", "edi.partners"], new("reviewed-850-import", "ui", "read", "local-development", "/edi/upload",
-            "Navigate to reviewed X12 005010 original 850 upload. Explicit confirmation creates draft orders through Sales; duplicate partner/PO guards apply. Navigation itself writes nothing; no automatic acceptance/posting.", Format: "x12", FormatVersion: "005010")));
+
 
         Projection("planning.shortages", "cli", "planning shortages");
         Projection("planning.shortages", "ui", "/planning/shortages");

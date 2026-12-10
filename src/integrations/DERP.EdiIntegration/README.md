@@ -4,9 +4,13 @@ Company-database EDI enrollment, reviewed inbound customer 005010 850 → draft 
 and **test-only** outbound purchase-order 850 previews.
 
 See [customer upload mapping and limits](../../../docs/edi-sales-order-import.md). The generic
-viewer is at /edi/upload; choose a customer-linked profile to review a supported original 850.
-Creation uses the atomic Sales operation boundary and guards duplicate partner/PO references.
+viewer at /edi/upload is view-only and does not select partners or create orders.
+The inbound application operations retain their atomic Sales boundary and duplicate partner/PO guards.
 The generic dependency-free codec remains in DERP.EDI; Purchasing/Vendors do not depend on EDI.
+Viewer segment/element names and common code meanings are editable in
+[`edi-x12.yaml`](../../hosts/DERP.Web/Reference/edi-x12.yaml); see its
+[editing guide](../../hosts/DERP.Web/Reference/edi-x12.README.md). Changes load on the next request.
+This display reference is not a transaction schema or partner compliance validator.
 
 ## Inbound customer orders
 

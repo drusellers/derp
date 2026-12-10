@@ -9,7 +9,7 @@ namespace DERP.Web.UserInterfaceManagement;
 
 /// <summary>All routed UI pages/actions, not a widget registry or authorization catalog.
 /// Aliases belong to one screen. Reads descriptors only; never executes pages or business queries.</summary>
-public sealed class ScreenInventoryProvider(IActionDescriptorCollectionProvider actions, RecordScreenRegistry records) : IScreenInventoryProvider
+public sealed class ScreenInventoryProvider(IActionDescriptorCollectionProvider actions, RecordScreenRegistry records, CollectionScreenRegistry? collections = null) : IScreenInventoryProvider
 {
     public IReadOnlyList<RegisteredScreen> Read()
     {
@@ -55,9 +55,10 @@ public sealed class ScreenInventoryProvider(IActionDescriptorCollectionProvider 
         {
             var row = group.First();
             var record = records.Find(row.Key);
-            return new RegisteredScreen(row.Id, record?.Name ?? row.Name, row.Technology, row.Template,
-                row.Key, record is not null, group.Select(r => r.Route).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
-                record?.CollectionPage);
+            var collection = collections?.Find(row.Key);
+            return new RegisteredScreen(row.Id, record?.Name ?? collection?.Name ?? row.Name, row.Technology, row.Template,
+                row.Key, record is not null || collection is not null, group.Select(r => r.Route).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+                record?.CollectionPage ?? collection?.CollectionPage);
         }).OrderBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Id, StringComparer.Ordinal).ToArray();
     }
 }

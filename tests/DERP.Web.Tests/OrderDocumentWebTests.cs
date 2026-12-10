@@ -85,6 +85,9 @@ public sealed partial class WebWriteTests
             Assert.That(await AssertRedirect(saved), Is.EqualTo(document));
         var html = await Get(document);
         Assert.That(html, Does.Contain("Document party").And.Contain("Document item").And.Contain("14.00"));
+        if (!purchase)
+            Assert.That(html, Does.Contain("$14.00").And.Contain("$7.0000").And.Contain("Subtotal: $14.00")
+                .And.Contain("Freight: $0.00").And.Contain("Tax: $0.00"));
         var submitted = new Dictionary<string, string>
         {
             ["Input.CommandId"] = Guid.NewGuid().ToString(), ["Input.ExpectedVersion"] = Hidden(html, "Input.ExpectedVersion"),

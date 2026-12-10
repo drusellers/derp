@@ -104,18 +104,6 @@ These are not accidental regressions or promises that the current slice is broke
 
 **Evidence:** [senders](src/platform/DERP.Email/EmailSenders.cs), [provider validation](src/platform/DERP.Email/EmailOptions.cs), [FDD planning](src/business-configuration/DERP.FunctionalDesign/DesignPlanning.cs), [backlog](TODO.md).
 
-### 10. LLM orchestration — managed policy is not an inference runtime
-
-**Present:** Provider settings, model catalog/approvals, System One/System Two profiles, exact profile resolution and bounded billable connection diagnostics.
-
-**Missing:** General inference, specialist delegation, execution fallback, usage billing and scheduled catalog refresh. Saving/resolving a profile does not run an agent.
-
-- [ ] Design and implement a runtime consumer that revalidates approved selections at execution time.
-- [ ] Add cancellation, bounded execution, safe credential handling and actual usage evidence before claiming orchestration/billing.
-- [ ] Keep runtime behavior distinct from the working management and diagnostic capabilities.
-
-**Evidence:** [profile resolution](src/platform/DERP.Llm/LlmProfileOperations.cs), [approved-model diagnostics](src/platform/DERP.Llm/LlmApprovalOperations.cs), [management UI](src/hosts/DERP.Web/Pages/Llm/Index.cshtml), [explicit scope](docs/llm-management.md).
-
 ### 11. EDI trading — bounded drafts/previews, not an end-to-end exchange
 
 **Present:** Generic X12 viewing, partner enrollment, reviewed inbound original 005010 850 draft-order creation with duplicate protection, and test-only outbound PO 850 preview.

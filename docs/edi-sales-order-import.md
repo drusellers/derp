@@ -1,5 +1,9 @@
 # Customer EDI purchase orders → draft sales orders
 
+> `/edi/upload` is now view-only: drag and drop or browse for a document to inspect it.
+> Partner selection and draft creation are no longer exposed on this page. The workflow below
+> describes the prior web adapter and the retained inbound application operations.
+
 1. Apply the additive EdiDbContext `CustomerEdiEnrollment` migration (`mise run db:migrate`).
    Existing vendor/unlinked profiles remain unchanged. No partners or defaults are seeded.
    Downgrade refuses to discard customer-linked profiles.
@@ -47,7 +51,7 @@ across web instances. This remains the repository's permissive local-development
 
 ## Generic viewer
 
-Omit the partner to inspect any transaction supported by the generic X12 envelope codec.
+Open `/edi/upload` to inspect any transaction supported by the generic X12 envelope codec.
 Expand segments for numbered raw elements; padding, empty elements, composite and repetition
 delimiters are preserved. Envelope validation is not a full transaction schema or partner guide.
 
@@ -60,6 +64,6 @@ remain unchanged. Routine setup stays at /edi/partners.
 ## Checks
 
 `mise run test -- tests/DERP.EdiIntegration.Tests` covers mapping, setup, replay, rollback and blockers.
-Web multipart/antiforgery/HTML-escaping/create tests are in `tests/DERP.Web.Tests/EdiUploadWebTests.cs`.
+Web multipart/antiforgery/HTML-escaping/view-only tests are in `tests/DERP.Web.Tests/EdiUploadWebTests.cs`.
 On this SDK, Razor source generation produces widespread parse errors; the verified test workaround is
 `-p:UseRazorSourceGenerator=false` (normal Razor compilation still runs).

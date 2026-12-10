@@ -9,7 +9,7 @@ public sealed class NavigationRegistryTests
     {
         var catalog = new NavigationRegistry();
         // Includes fixed Settings/Documentation footer destinations and the operational workspaces.
-        Assert.That(catalog.All.Count, Is.EqualTo(70));
+        Assert.That(catalog.All.Count, Is.EqualTo(71));
         var previousPages = new[]
         {
             "/Index",
@@ -70,7 +70,7 @@ public sealed class NavigationRegistryTests
             "/Setup/DecisionGraphs",
             "/Setup/Roles"
         };
-        Assert.That(catalog.All.Where(d => d.Id is not ("all-pages" or "settings" or "workspaces" or "processes" or "ui" or "ui-capabilities" or "screen-templates" or "widgets" or "learning" or "glossary"))
+        Assert.That(catalog.All.Where(d => d.Id is not ("all-pages" or "settings" or "workspaces" or "processes" or "ui" or "ui-capabilities" or "screen-templates" or "widgets" or "learning-home" or "learning" or "glossary"))
             .Select(d => ((PageTarget)d.Target).Page), Is.EquivalentTo(previousPages));
         Assert.That(catalog.All.Select(d => d.Id).Distinct().Count(), Is.EqualTo(catalog.All.Count));
         Assert.That(catalog.Starters, Has.Count.EqualTo(5));

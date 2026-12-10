@@ -1,28 +1,20 @@
 using System.ComponentModel.DataAnnotations;
-using DERP.Customers;
+using DERP.Abstractions;
+using DERP.Web.UserInterfaceManagement;
+using DERP.Web.Widgets.Customers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.MasterData.Customers;
 
-[DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.List)]
-public sealed class IndexModel(CustomerMasterOperations masters) : PageModel
+[ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+[Screen(CustomerScreens.List)]
+[ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.List)]
+public sealed class IndexModel(IOperationAuthorizer authorizer) : PageModel, ICustomerListContext
 {
     [BindProperty(SupportsGet = true), StringLength(200)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true), Range(1, 100000)] public int PageNumber { get; set; } = 1;
-    public IReadOnlyList<MasterRow> Rows { get; private set; } = [];
-    public bool HasNext { get; private set; }
-    public async Task OnGetAsync(CancellationToken ct)
-    {
-        if (!ModelState.IsValid) return;
-        IReadOnlyList<MasterRow> page;
-        if (!string.IsNullOrWhiteSpace(Search))
-            page = (await masters.Search(new(Search, true, 51, (PageNumber - 1) * 50), ct))
-                .Select(a => new MasterRow(a.Id, a.Number, a.Name, a.IsActive)).ToArray();
-        else page = (await masters.List(new(true, 51, (PageNumber - 1) * 50), ct))
-            .Select(a => new MasterRow(a.Id, a.Number, a.Name, a.IsActive)).ToArray();
-        Rows = page.Take(50).ToArray();
-        HasNext = page.Count > 50;
-    }
+    public bool ValidSearch => ModelState.IsValid;
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct) =>
+        await authorizer.IsAllowed("ReadCustomer", Guid.Empty, ct) ? Page() : StatusCode(403);
 }

@@ -4,8 +4,8 @@
 }
 @if (!Model.TaxOnly)
 {
-<section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="delivery-action-title">
-    <partial name="_DecisionActionHeader" model="role" />
+<section class="@(Model.Guided ? "decision-action department-action" : "decision-action")" style="@(Model.Guided ? "--role-color: " + role.Color : null)" aria-labelledby="delivery-action-title">
+    @if (Model.Guided) { <partial name="_DecisionActionHeader" model="role" /> }
     <h3 id="delivery-action-title">Set delivery and freight</h3>
     <p id="delivery-action-guidance" class="decision-action__help">Save active delivery addresses and the freight charged to the customer. This invalidates prior tax. Select Ship Via; routing picks the cheapest eligible demo carrier service and sets the fixed per-order charge. Then calculate tax again. This does not purchase a carrier service.</p>
     <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Delivery" class="decision-action__form" aria-labelledby="delivery-action-title" aria-describedby="delivery-action-guidance" autocomplete="off">
@@ -35,7 +35,7 @@
                 @foreach (var origin in Model.Input.Origins)
                 { <option value="@origin.Id" selected="@(origin.Id == Model.Input.OriginWarehouseId)" disabled="@(!origin.Ready)">@origin.Code · @origin.Name @(!origin.Ready ? "(inactive or address missing)" : "")</option> }
             </select></label>
-            <label>Planned ship date <input name="@Model.Name("PlannedShipDate")" type="date" value="@Model.Input.PlannedShipDate.ToString("yyyy-MM-dd")" autocomplete="off" /></label>
+            <label>Planned ship date @Html.TextBox(Model.Name("PlannedShipDate"), Model.Input.PlannedShipDate.ToString("yyyy-MM-dd"), new { type = "date", autocomplete = "off" })</label>
             <p>The saved quote shows the selected carrier, service and charge. Routing uses allowed active offerings with a transit estimate; lowest price wins, then faster transit and stable carrier/service IDs break ties.</p>
             <p><a asp-page="/Settings/ShipVia">Manage Ship Via</a> · <a asp-page="/Settings/Freight">Carriers, service levels and charges</a> · <a asp-page="/Warehouse/Warehouses/Index">Warehouse addresses</a>. Express estimates include weekends; First Class has no promised delivery date. These are demo carriers, not live FedEx or USPS services.</p>
         </div>
@@ -45,8 +45,8 @@
 }
 else
 {
-<section class="decision-action department-action" style="--role-color: @role.Color" aria-labelledby="tax-action-title">
-    <partial name="_DecisionActionHeader" model="role" />
+<section class="@(Model.Guided ? "decision-action department-action" : "decision-action")" style="@(Model.Guided ? "--role-color: " + role.Color : null)" aria-labelledby="tax-action-title">
+    @if (Model.Guided) { <partial name="_DecisionActionHeader" model="role" /> }
     <h3 id="tax-action-title">Calculate tax</h3>
     <p id="tax-action-guidance" class="decision-action__help">Request a provider quote and recheck the order version before applying it. Saving delivery or changing lines invalidates prior tax. Provider failure leaves no new calculation applied. Stub results are simulated, not real tax compliance.</p>
     <form method="post" asp-page="@Model.PageName" asp-route-id="@Model.OrderId" asp-page-handler="Calculate" class="decision-action__form" autocomplete="off" aria-labelledby="tax-action-title" aria-describedby="tax-action-guidance">

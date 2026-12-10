@@ -235,6 +235,14 @@ The shared `EntityLayoutPageModel` and `_EntityLayoutEditor` serve all four mast
 
 The page requires ReadScreenLayouts on every request, including its bounded uncached store catalog read. At most 64 distinct composable screen keys are accepted per layout-store catalog snapshot; this limit does not cap the separate all-screen registry. Index discovery performs no layout-store reads, and composable details request only their own screen's snapshot. Counts/defaults and role bindings use two metadata queries, not widget/business queries. Saved template pages fetch 51 to display 50 plus an honest next-page indication; explicit payload inspection reuses per-layout read authorization, a 129-row guard and same-screen validation. Unknown definitions/payloads return 404, invalid pagination returns 400, and POST is not a management operation. No profile payload, role/permission selection or business model is cached by this catalog. To open an editor, choose a real record from the owning list; no UUID/sample record is manufactured.
 
+## Configurable customer collection
+
+The Razor customer list at `/master-data/customers` is a real role-layout composition (`customers.list`), not a footer override. Its separately authorized `customers.list-results` widget owns the existing bounded customer query, record links, honest counts, empty/invalid states and search-preserving pagination. Hidden widgets do not load customer rows. Search, validation, identity and New customer remain code-controlled.
+
+`CollectionScreenRegistry` declares collection context/ownership without abusing record metadata or manufacturing a record identity. The Razor Page composition filter opts in only registered collection screens; Screen metadata alone does not enroll unrelated Razor pages. Saved placements are context-validated for both record and collection definitions. Screen Management and the footer recognize both catalogs using already prepared metadata.
+
+The gear opens `/ui/screens/customers.list/layout`. This native collection editor uses the existing layout store's role/global/code precedence, atomic copy-on-write, assignment/source version checks, Work as guard, permissions and antiforgery. It supports add/remove/reorder, visibility and grid geometry for compatible empty-configuration collection widgets; it never executes business loaders. Unsupported placements must be removed or reset rather than silently losing configuration. Other lists remain conventional. No schema migration or runtime layout seed is introduced.
+
 ## Entity anatomy and code-defined view contributions
 
 The first anatomy rollout covers customer detail, the customer role editor, and the sales-order document; see [UI anatomy](ui-design.md#entity-screen-anatomy). It does not convert every entity screen or add UI schema tables.

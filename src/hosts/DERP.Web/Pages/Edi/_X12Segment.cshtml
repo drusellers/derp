@@ -1,0 +1,41 @@
+@model DERP.Web.Pages.Edi.X12SegmentNode
+@inject DERP.Web.Reference.X12ReferenceCatalog Reference
+@{ var segmentReference = Reference.Segment(Model.Segment.Tag); }
+<details class="edi-segment" data-segment="@Model.Segment.Tag" data-segment-number="@Model.Number">
+    <summary>
+        <span class="edi-segment__number">@Model.DisplayNumber.</span>
+        <span class="edi-segment__tag">@Model.Segment.Tag</span>
+        <strong class="edi-segment__label">@(segmentReference?.Name ?? "Undocumented segment")</strong>
+        <span class="edi-segment__count">· @Model.Segment.Elements.Count elements</span>
+    </summary>
+    <div class="edi-segment__body">
+    <p class="edi-segment__description muted">@(segmentReference?.Description ?? "No reference description yet; raw elements are shown below.")</p>
+    <table>
+        <caption>@Model.Segment.Tag element values</caption>
+        <thead><tr><th>Element</th><th>Name and meaning</th><th>Raw value</th></tr></thead>
+        <tbody>
+        @for (var j = 0; j < Model.Segment.Elements.Count; j++)
+        {
+            var elementReference = Reference.Element(Model.Segment.Tag, j + 1);
+            var rawValue = Model.Segment.Elements[j];
+            var codeMeaning = elementReference?.Codes.GetValueOrDefault(rawValue);
+            <tr>
+                <th scope="row">@Model.Segment.Tag@((j + 1).ToString("00"))</th>
+                <td>
+                    @if (elementReference is not null)
+                    {
+                        <strong>@elementReference.Name</strong>
+                        <p class="edi-element__description muted">@elementReference.Description</p>
+                    }
+                    else
+                    {
+                        <span class="muted">Not yet documented</span>
+                    }
+                </td>
+                <td><pre>@rawValue</pre>@if (codeMeaning is not null) { <span class="edi-code-meaning">@codeMeaning</span> }</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+</details>

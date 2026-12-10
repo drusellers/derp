@@ -32,21 +32,22 @@
         @if (!navigation.Groups.Any(g => g.Links.Count > 0)) { <p>No workspace pages. Use All pages to find a destination.</p> }
     </div>
     <div class="sidebar-footer">
-        <a href="@navigation.Settings.Url" aria-current="@navigation.Settings.Current">Settings</a>
-        <a href="@navigation.Documentation.Url" class="documentation-link" aria-label="Documentation" title="Documentation" aria-current="@navigation.Documentation.Current">
+        <a href="@navigation.Settings.Url" class="sidebar-icon settings-link" aria-label="Settings" title="Settings" aria-current="@navigation.Settings.Current">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M14 17H5" /><path d="M19 7h-9" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" />
+            </svg>
+        </a>
+        <a href="@navigation.Learning.Url" class="sidebar-icon learning-link" aria-label="Learning" title="Learning" aria-current="@navigation.Learning.Current">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+                <path d="M22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+            </svg>
+        </a>
+        <a href="@navigation.Documentation.Url" class="sidebar-icon documentation-link" aria-label="Documentation" title="Documentation" aria-current="@navigation.Documentation.Current">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                 <path d="M12 5.5C9 3.5 5.5 3.5 2 4.5v15c3.5-1 7-1 10 1 3-2 6.5-2 10-1v-15c-3.5-1-7-1-10 1Z" />
                 <path d="M12 5.5v15M5.5 8h3M5.5 11h3M15.5 8h3M15.5 11h3" />
             </svg>
         </a>
-        <div class="nav-group learning-navigation">
-            <p class="nav-heading">Learning</p>
-            <ul>
-                @foreach (var link in navigation.All.Where(l => l.Destination.Id is "learning" or "glossary" or "decision-graphs"))
-                {
-                    <li><a href="@link.Url" aria-current="@link.Current">@link.Destination.Label</a></li>
-                }
-            </ul>
-        </div>
     </div>
 </nav>

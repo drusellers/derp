@@ -1,8 +1,13 @@
 @page "/master-data/customers"
 @model DERP.Web.Pages.MasterData.Customers.IndexModel
 @{ ViewData["Title"] = "Customers"; }
+@section Breadcrumb {
+    <div class="entity-screen-toolbar">
+        <entity-breadcrumb><ol><li>Shared masters</li><li aria-current="page">Customers</li></ol></entity-breadcrumb>
+        <partial name="/Pages/Shared/_EntityLayoutSettings.cshtml" model='@(Url.Page("/ScreenLayouts/Collection", new { screenKey = DERP.Web.Widgets.Customers.CustomerScreens.List }) ?? "")' />
+    </div>
+}
 <entity-screen template="List">
-<entity-breadcrumb><ol><li>Shared masters</li><li aria-current="page">Customers</li></ol></entity-breadcrumb>
 <entity-identity title="Customers" kind="Shared masters" description="Find a customer, review their record, or create a new customer." />
 <entity-actions label="Customers actions"><a asp-page="./Edit" asp-route-id="">New customer</a></entity-actions>
 <entity-section key="filters" title="Search and filters">
@@ -12,33 +17,5 @@
 </form>
 <div asp-validation-summary="All" role="alert"></div>
 </entity-section>
-<entity-section key="results" title="Results" kind="RelatedCollection">
-@if (!Model.ModelState.IsValid)
-{
-    <p>Results were not loaded. Correct the search or page number above and search again.</p>
-}
-else
-{
-    <p>Records on this page: @Model.Rows.Count. @if (Model.HasNext) { <span>More results are available on the next page.</span> }</p>
-@if (Model.Rows.Count == 0)
-{
-    <p>No customers found. Change the search or create a new customer.</p>
-}
-<div class="table-scroll"><table>
-    <caption>Customers</caption>
-    <thead><tr><th>Number</th><th>Name</th><th>Status</th></tr></thead>
-    <tbody>
-    @foreach (var row in Model.Rows)
-    {
-        <tr><td><a asp-route="customer.detail" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Name</td><td>@(row.IsActive is null ? "—" : row.IsActive.Value ? "Active" : "Inactive")</td></tr>
-    }
-    </tbody>
-</table></div>
-<nav class="pagination" aria-label="Customer pages">
-    @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
-    <span>Page @Model.PageNumber</span>
-    @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
-</nav>
-}
-</entity-section>
+<screen-region name="main" aria-label="Customer results" />
 </entity-screen>

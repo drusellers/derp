@@ -1,11 +1,23 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace DERP.Web.UserInterfaceManagement;
 
 /// <summary>Opt-in action-result preparation; views and regions perform no widget data retrieval.</summary>
-public sealed class ScreenCompositionFilter(WidgetRegistry registry, ScreenComposer composer, ScreenTabSelector? tabs = null) : IAsyncActionFilter
+public sealed class ScreenCompositionFilter(WidgetRegistry registry, ScreenComposer composer, ScreenTabSelector? tabs = null, CollectionScreenRegistry? collections = null) : IAsyncActionFilter, IAsyncPageFilter
 {
+    public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context) => Task.CompletedTask;
+
+    public async Task OnPageHandlerExecutionAsync(PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
+    {
+        var executed = await next();
+        var screen = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ScreenAttribute>();
+        if (executed.Exception is not null || screen is null || collections?.Find(screen.Key) is null || executed.Result is not PageResult
+            || context.HttpContext.Response.StatusCode >= 400 || !registry.HasScreen(screen.Key)) return;
+        context.HttpContext.Features.Set(await composer.ComposeAsync(screen.Key, context.HandlerInstance, context.HttpContext.RequestAborted));
+    }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var executed = await next();

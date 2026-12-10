@@ -1,0 +1,80 @@
+.edi-drop-zone {
+    position: relative;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-12) var(--space-4);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+    color: var(--text-on-surface-1);
+    text-align: center;
+    cursor: pointer;
+}
+.edi-drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+.edi-drop-zone:hover, .edi-drop-zone.is-dragging {
+    border-color: var(--feedback-info-accent);
+    background: var(--feedback-info-soft-bg);
+}
+.edi-drop-zone:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.edi-drop-zone__browse { color: var(--action-link-fg); text-decoration: underline; text-underline-offset: .2em; }
+.edi-drop-zone__hint { color: var(--text-secondary); font-size: var(--text-sm); font-weight: 400; }
+[data-file-status], [data-file-error] { margin: 0; overflow-wrap: anywhere; }
+.edi-envelope { margin-block: var(--space-3); }
+.edi-envelope > summary { padding: var(--space-3); background: var(--surface-2); color: var(--text-on-surface-2); font-weight: 650; overflow-wrap: anywhere; }
+.edi-envelope__children { margin-inline-start: var(--space-3); padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--border-default); }
+.edi-segment { margin-block: var(--space-2); }
+.edi-segment > summary {
+    display: grid;
+    grid-template-columns: 1rem max-content max-content minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    list-style: none;
+    overflow-wrap: anywhere;
+    font-weight: 400;
+}
+.edi-segment > summary::-webkit-details-marker { display: none; }
+.edi-segment > summary::before { content: '▸'; color: var(--text-secondary); text-align: center; }
+.edi-segment[open] > summary::before { content: '▾'; }
+.edi-segment > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.edi-segment__body { margin-inline-start: calc(1rem + var(--space-2)); min-inline-size: 0; }
+.edi-segment__number { color: var(--text-secondary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.edi-segment__tag {
+    display: inline-block;
+    inline-size: calc(3ch + var(--space-2) + var(--space-2) + 2px);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-control);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+.edi-segment__label { color: var(--text-on-surface-0); font-weight: 650; }
+.edi-segment__count { color: var(--text-secondary); font-size: var(--text-sm); font-weight: 400; white-space: nowrap; }
+.edi-segment__description { margin: var(--space-2) 0; padding-inline: var(--space-2); max-inline-size: var(--content-reading); }
+.edi-element__description { margin: var(--space-1) 0 0; font-size: var(--text-sm); max-inline-size: var(--content-reading); }
+.edi-code-meaning { display: block; margin-block-start: var(--space-1); font-size: var(--text-sm); }
+.edi-segment table { table-layout: fixed; }
+.edi-segment th:first-child { inline-size: 7rem; }
+.edi-segment td, .edi-segment th { padding-inline: var(--space-2); overflow-wrap: anywhere; }
+.edi-segment caption { padding-inline: var(--space-2); }
+.edi-segment td pre { margin: 0; padding: 0; background: transparent; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+    .edi-envelope__children { margin-inline-start: var(--space-1); padding-inline-start: var(--space-2); }
+    .edi-segment th:first-child { inline-size: 4.5rem; }
+    .edi-segment > summary { grid-template-columns: 1rem max-content max-content minmax(0, 1fr); }
+    .edi-segment__count { grid-column: 4; white-space: normal; }
+}
+.edi-full-document { margin-block-start: var(--space-8); border-block-start: 1px solid var(--border-default); padding-block-start: var(--space-4); }
+.edi-full-document__toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-4); }
+.edi-full-document__toolbar label, .edi-full-document__toolbar .muted { font-size: var(--text-sm); }
+.edi-full-document pre { white-space: pre-wrap; overflow-wrap: anywhere; }

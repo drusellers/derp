@@ -7,9 +7,11 @@ public sealed class WorkspaceLayoutTests
 {
     [TestCase("/", "/", "page", 0)]
     [TestCase("/open-work?role=accounting", "/open-work", "page", 0)]
-    [TestCase("/setup/decision-graphs", "/setup/decision-graphs", "page", 4)]
-    [TestCase("/learn", "/learn", "page", 0)]
-    [TestCase("/learn/glossary", "/learn/glossary", "page", 0)]
+    [TestCase("/setup/decision-graphs", "/learning", "location", 4)]
+    [TestCase("/learning", "/learning", "page", 0)]
+    [TestCase("/learn", "/learning", "location", 0)]
+    [TestCase("/learn/glossary", "/learning", "location", 0)]
+    [TestCase("/learn/draft-review-post", "/learning", "location", 0)]
     [TestCase("/edi", "/edi", "page", 4)]
     [TestCase("/edi/documents", "/edi/documents", "page", 4)]
     [TestCase("/finance", "/finance", "page", 3)]
@@ -41,10 +43,13 @@ public sealed class WorkspaceLayoutTests
         {
             Assert.That(navigation.Value, Does.Contain("sidebar-content").And.Contain("sidebar-footer").And.Contain("/pages"));
             var footer = Regex.Match(navigation.Value, """(?s)<div class="sidebar-footer">(.*)</div>""").Value;
-            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(5));
-            Assert.That(footer, Does.Contain(">Settings</a>").And.Contain("href=\"/documentation\"").And.Contain("aria-label=\"Documentation\"")
+            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(3));
+            Assert.That(footer, Does.Contain("aria-label=\"Settings\"").And.Contain("href=\"/documentation\"").And.Contain("aria-label=\"Documentation\"")
                 .And.Contain("<svg").And.Contain("aria-hidden=\"true\""));
-            Assert.That(footer.IndexOf(">Settings</a>", StringComparison.Ordinal), Is.LessThan(footer.IndexOf("class=\"documentation-link\"", StringComparison.Ordinal)));
+            Assert.That(footer, Does.Contain("aria-label=\"Learning\"").And.Contain("href=\"/learning\"").And.Not.Contain("<details")
+                .And.Contain("M14 17H5").And.Contain("M21.42 10.922"));
+            Assert.That(footer.IndexOf("aria-label=\"Settings\"", StringComparison.Ordinal), Is.LessThan(footer.IndexOf("aria-label=\"Learning\"", StringComparison.Ordinal)));
+            Assert.That(footer.IndexOf("aria-label=\"Learning\"", StringComparison.Ordinal), Is.LessThan(footer.IndexOf("aria-label=\"Documentation\"", StringComparison.Ordinal)));
             var activeLinks = Regex.Matches(navigation.Value, """<a\b[^>]*aria-current="[^"]+"[^>]*>""");
             Assert.That(activeLinks.Count, Is.EqualTo(1), navigation.Value);
             Assert.That(activeLinks[0].Value, Does.Contain($"href=\"{destination}\"").And.Contain($"aria-current=\"{current}\""));
@@ -52,6 +57,22 @@ public sealed class WorkspaceLayoutTests
         var ids = Regex.Matches(html, "\\bid=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
         Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Length));
     }
+    [Test]
+    public async Task Learning_landing_links_to_existing_reference_pages_without_a_flyout()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var html = await client.GetStringAsync("/learning");
+        Assert.That(html, Does.Contain("<h1>Learning</h1>").And.Contain("Business guides")
+            .And.Contain("href=\"/learn\"").And.Contain("href=\"/learn/glossary\"")
+            .And.Contain("href=\"/setup/decision-graphs\"").And.Not.Contain("learning-menu"));
+        var main = Regex.Match(html, """(?s)<main\\b.*?</main>""").Value;
+        Assert.That(main, Does.Not.Contain("<form"));
+        using var unknown = await client.GetAsync("/learning/unknown");
+        Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(await client.GetStringAsync("/learn"), Does.Contain("Accounting and payments"));
+    }
+
     [Test]
     public async Task Home_groups_tasks_without_nested_link_cards()
     {

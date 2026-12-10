@@ -13,6 +13,12 @@ public static class CustomerScreenWidgets
         services.AddSingleton(new ScreenDefinition(CustomerScreens.Detail, ["breadcrumb", "identity", "instructional", "actions", "summary", "navigation", "main", "aside"]));
         services.AddSingleton(ScreenTabDefinition.Create<ICustomerContext>(CustomerScreens.Detail, "overview", "Overview",
             "ReadCustomer", c => c.Customer.Id, roleLayout: true));
+        services.AddSingleton(new CollectionScreenDefinition(CustomerScreens.List, "Customers", "DERP.Customers",
+            typeof(ICustomerListContext), "ReadCustomer", "/MasterData/Customers/Index"));
+        services.AddSingleton(new ScreenDefinition(CustomerScreens.List, ["main"]));
+        services.AddScoped<CustomerListWidget>();
+        services.AddSingleton(CustomerListWidget.Definition);
+        services.AddSingleton(new DefaultWidgetPlacement(CustomerScreens.List, "main", CustomerListWidget.Definition.Key));
         services.AddScoped<CustomerDetailsWidget>();
         services.AddSingleton(CustomerDetailsWidget.Definition);
         services.AddSingleton(new DefaultWidgetPlacement(CustomerScreens.Detail, "main", CustomerDetailsWidget.Definition.Key));

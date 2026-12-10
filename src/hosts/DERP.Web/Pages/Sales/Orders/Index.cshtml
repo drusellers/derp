@@ -1,11 +1,20 @@
 @page "/sales/orders"
 @model DERP.Web.Pages.Sales.Orders.IndexModel
 @{ ViewData["Title"] = Model.Approvals ? "Sales order approvals" : "Sales orders"; }
-<h1>@ViewData["Title"]</h1>
-<p><a asp-page="./New">New draft</a> · <a asp-page="./Index">All orders</a> · <a asp-page="./Approvals">Awaiting approval</a> · <a asp-page="/OrderToCash/Orders/Index">Full process workspaces</a></p>
-<div asp-validation-summary="All" role="alert"></div>
-<form method="get">
-    <label>Document or party <input asp-for="Search" /></label>
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li>Sales</li><li aria-current="page">@ViewData["Title"]</li></ol></entity-breadcrumb>
+}
+<entity-screen template="List">
+<entity-identity title="@ViewData["Title"]" kind="Sales" description="@(Model.Approvals ? "Find submitted sales orders and review them for approval." : "Find a sales order, review its progress, or create a new draft.")" />
+<entity-actions label="@($"{ViewData["Title"]} actions")">
+    <a asp-page="./New">New draft</a>
+    <a asp-page="./Index">All orders</a>
+    <a asp-page="./Approvals">Awaiting approval</a>
+    <a asp-page="/OrderToCash/Orders/Index">Full process workspaces</a>
+</entity-actions>
+<entity-section key="filters" title="Search and filters">
+<form method="get" class="filters" autocomplete="off">
+    <label>Document or party <input asp-for="Search" type="search" autocomplete="off" /></label>
     @if (!Model.Approvals) {
         <label>Lifecycle <select asp-for="Status" asp-items="Html.GetEnumSelectList<DERP.Sales.OrderStatus>()"><option value="">All statuses</option></select></label>
     }
@@ -13,6 +22,20 @@
     <label>Through <input asp-for="To" type="date" /></label>
     <button type="submit">Search</button>
 </form>
+<div asp-validation-summary="All" role="alert"></div>
+</entity-section>
+<entity-section key="results" title="Results" kind="RelatedCollection">
+@if (!Model.ModelState.IsValid)
+{
+    <p>Results were not loaded. Correct the search, status, date range or page number above and search again.</p>
+}
+else
+{
+<p>Records on this page: @Model.Rows.Count. @if (Model.HasNext) { <span>More results are available on the next page.</span> }</p>
+@if (Model.Rows.Count == 0)
+{
+    <p>@(Model.Approvals ? "No sales order approvals found. Change the filters or return to all orders." : "No sales orders found. Change the filters or create a new draft.")</p>
+}
 @if (Model.Approvals) { <p>Review the submitted content before deciding. Self-approval is allowed; the development actor is shared.</p> }
 <div class="table-scroll"><table>
     <caption>@ViewData["Title"]</caption>
@@ -21,9 +44,11 @@
         <tr><td><a asp-page="./Details" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Partner</td><td>@row.Date.ToString("yyyy-MM-dd")</td><td>@((DERP.Sales.OrderStatus)row.Status)</td><td class="number">@row.Total.ToString("N2")</td><td>@row.SubmittedAt?.ToString("u")</td></tr>
     }</tbody>
 </table></div>
-@if (Model.Rows.Count == 0) { <p>No matching orders.</p> }
 <nav class="pagination" aria-label="Order pages">
     @if (Model.PageNumber > 1) { <a asp-route-Search="@Model.Search" asp-route-Status="@Model.Status" asp-route-From="@Model.From?.ToString("yyyy-MM-dd")" asp-route-To="@Model.To?.ToString("yyyy-MM-dd")" asp-route-PageNumber="@(Model.PageNumber - 1)">Previous</a> }
     <span>Page @Model.PageNumber</span>
     @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-Status="@Model.Status" asp-route-From="@Model.From?.ToString("yyyy-MM-dd")" asp-route-To="@Model.To?.ToString("yyyy-MM-dd")" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
 </nav>
+}
+</entity-section>
+</entity-screen>

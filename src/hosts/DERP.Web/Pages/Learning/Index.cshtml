@@ -1,0 +1,21 @@
+@page "/learning"
+@model DERP.Web.Pages.Learning.IndexModel
+@{ ViewData["Title"] = "Learning"; }
+<h1>Learning</h1>
+<p>Understand the business concepts, terminology and rules behind your work. Learning does not change records or grant permission to act.</p>
+<section class="task-section">
+    <h2>Explore and learn</h2>
+    <ul>
+    @foreach (var link in Model.Links)
+    {
+        <li>
+            <a href="@link.Url">@link.Destination.Label</a>
+            <p>@(link.Destination.Id switch {
+                "learning" => "Read practical guides to business processes, accounting, payments and company setup.",
+                "glossary" => "Look up ERP terms and the distinctions that matter when working with records.",
+                _ => "Explore the rules that allow or block operations. A preview is not approval."
+            })</p>
+        </li>
+    }
+    </ul>
+</section>

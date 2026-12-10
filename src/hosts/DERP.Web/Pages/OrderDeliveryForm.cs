@@ -20,7 +20,10 @@ public sealed class OrderDeliveryInput
 }
 
 public sealed record OrderDeliveryForm(Guid OrderId, string PageName, string Prefix,
-    OrderDeliveryInput Input, CustomerAddresses Addresses, bool TaxOnly = false)
+    OrderDeliveryInput Input, CustomerAddresses Addresses, bool TaxOnly = false, bool Guided = true)
 {
     public string Name(string field) => Prefix + field;
 }
+
+public sealed record SalesOrderDeliveryPanel(DERP.Sales.SalesOrder Order, OrderDeliveryInput Input,
+    CustomerAddresses Addresses, bool CanEdit, bool CanCalculateTax, string? Confirmation);
