@@ -143,7 +143,7 @@ The runner requires this explicit environment variable and prints the host/datab
 The same environment variable selects the database when running DERP.Web. Its YAML currently defaults to `derp_test`, which is used by destructive tests; use the explicit review connection instead:
 
 ```bash
-dotnet run --project src/hosts/DERP.Web
+dotnet run --project src/hosts/DERP.Host
 ```
 
 Alternatively, create the database yourself and apply the reviewed SQL with a PostgreSQL client. For the Compose instance:

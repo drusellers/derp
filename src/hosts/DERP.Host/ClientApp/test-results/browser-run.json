@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "results": [
+    {
+      "lane": "safe",
+      "workers": 4,
+      "code": 0,
+      "durationMs": 4032
+    },
+    {
+      "lane": "serial",
+      "workers": 1,
+      "code": 0,
+      "durationMs": 9791
+    }
+  ]
+}

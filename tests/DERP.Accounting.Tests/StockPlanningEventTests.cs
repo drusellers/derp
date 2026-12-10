@@ -140,12 +140,19 @@ public sealed partial class PurchasingAccountingTests
     }
 
     [Test]
-    public async Task Thin_Worker_runs_in_an_independent_process_without_Web_and_stops_on_SIGTERM()
+    public async Task Events_role_runs_in_an_independent_process_without_HTTP_and_stops_on_SIGTERM()
     {
         await Recommend(); await EventStock().Receive(Guid.NewGuid(), item.Id, warehouse.DefaultBinId, 1, Date, "Independent process");
         var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        start.ArgumentList.Add(typeof(DERP.Worker.WorkerApplication).Assembly.Location);
+        start.ArgumentList.Add(typeof(DERP.Host.Runtime.HostApplication).Assembly.Location);
+        start.ArgumentList.Add("run");
+        start.ArgumentList.Add("--roles");
+        start.ArgumentList.Add("events");
         start.Environment["ConnectionStrings__Derp"] = connectionString;
+        // Keep the advertised web port occupied: background-only hosting must never bind it.
+        using var occupied = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        occupied.Start();
+        start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:" + ((System.Net.IPEndPoint)occupied.LocalEndpoint).Port;
         start.Environment["Events__Worker__AllowedOperations__0"] = "events.workers.run";
         start.Environment["Events__Worker__AllowedOperations__1"] = "RecordProposalStockChange";
         start.Environment.Remove("DERP_EVENTS_WORKER_OPERATIONS");

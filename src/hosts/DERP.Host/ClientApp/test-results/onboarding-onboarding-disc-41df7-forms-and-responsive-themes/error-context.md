@@ -1,0 +1,230 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - button "Apply role" [ref=e14] [cursor=pointer]
+        - generic [ref=e15]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e16]: Dev/test workspace
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - paragraph [ref=e67]:
+        - strong [ref=e68]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e69]:
+        - generic [ref=e70]:
+          - paragraph [ref=e71]:
+            - link "Back to onboarding" [ref=e72] [cursor=pointer]:
+              - /url: /onboarding/4fa07535-9e25-47d7-9ce6-97fb64b03b9d
+          - alert [ref=e73]:
+            - list [ref=e74]:
+              - listitem [ref=e75]: This action is blocked. Review the document status and decision details before retrying.
+          - region "Verify is blocked" [ref=e76]:
+            - heading "Verify is blocked" [level=2] [ref=e77]
+            - paragraph [ref=e78]: Resolve the failed prerequisite and reload before retrying. No setup progress was changed by the blocked command.
+            - list [ref=e79]:
+              - listitem [ref=e80]: Actor may perform this operation? — Passed
+              - listitem [ref=e81]: Onboarding is active? — Passed
+              - listitem [ref=e82]: Item is editable? — Passed
+              - listitem [ref=e83]: All dependencies are completed? — Passed
+              - listitem [ref=e84]: Required answer or decision is recorded? — Passed
+              - listitem [ref=e85]: Required configuration reference is present and valid? — Failed
+          - paragraph [ref=e86]:
+            - 'link "Learn why: verification and evidence (opens in a new tab)" [ref=e87] [cursor=pointer]':
+              - /url: /onboarding/learn#verification
+              - text: "Learn why: verification and evidence"
+              - img [ref=e88]
+              - generic [ref=e92]: (opens in a new tab)
+          - heading "Review the chart of accounts" [level=1] [ref=e93]
+          - paragraph [ref=e94]: Configure accounts in General Ledger. Link an active account as setup evidence and record your chart-wide review rationale. One account does not prove the whole chart is correct.
+          - generic [ref=e95]:
+            - generic [ref=e96]: GL · Task
+            - generic [ref=e97]:
+              - img [ref=e98]
+              - text: Not started
+            - generic [ref=e100]:
+              - img [ref=e101]
+              - text: Required
+            - generic [ref=e103]: Definition v@item.Definition.Version
+          - paragraph [ref=e104]: "Assigned to: Unassigned. Assignment is not authorization."
+          - paragraph [ref=e105]: "Verification blocked: link validated configuration evidence."
+          - paragraph [ref=e106]:
+            - link "Preview verification" [ref=e107] [cursor=pointer]:
+              - /url: /onboarding/4fa07535-9e25-47d7-9ce6-97fb64b03b9d/items/798af41a-33a0-436d-9b02-bafc99391b5f?handler=Preview
+          - region "Record information" [ref=e108]:
+            - generic [ref=e109]:
+              - paragraph [ref=e110]:
+                - img [ref=e111]
+                - text: Decision-graph action
+              - paragraph [ref=e117]:
+                - text: Performed by
+                - link "Implementation lead" [ref=e118] [cursor=pointer]:
+                  - /url: /setup/roles#setup
+                  - generic [ref=e120]: Implementation lead
+            - heading "Record information" [level=2] [ref=e121]
+            - form "Record information" [ref=e122]:
+              - generic [ref=e123]: Entry type
+              - combobox "Entry type" [ref=e124]:
+                - option "Note" [selected]
+                - option "Decision"
+              - generic [ref=e125]: Stage
+              - combobox "Stage" [ref=e126]:
+                - option "Discovery"
+                - option "Requirement" [selected]
+                - option "Decision"
+                - option "Configuration"
+                - option "Verification"
+              - generic [ref=e127]: Text or typed answer
+              - textbox "Text or typed answer" [ref=e128]
+              - generic [ref=e129]: Supersede an answer or decision (optional)
+              - combobox "Supersede an answer or decision (optional)" [ref=e130]:
+                - option "New entry" [selected]
+              - button "Record entry" [ref=e131] [cursor=pointer]
+          - region "Link operational configuration" [ref=e132]:
+            - generic [ref=e133]:
+              - paragraph [ref=e134]:
+                - img [ref=e135]
+                - text: Decision-graph action
+              - paragraph [ref=e141]:
+                - text: Performed by
+                - link "Implementation lead" [ref=e142] [cursor=pointer]:
+                  - /url: /setup/roles#setup
+                  - generic [ref=e144]: Implementation lead
+            - heading "Link operational configuration" [level=2] [ref=e145]
+            - paragraph [ref=e146]: Configure records in their owning module first. This action stores evidence only.
+            - form "Link operational configuration" [ref=e147]:
+              - generic [ref=e148]: Reference type
+              - combobox "Reference type" [ref=e149]:
+                - option "GL · account" [selected]
+              - generic [ref=e150]: Existing record UUID (from its owner link or API)
+              - textbox "Existing record UUID (from its owner link or API)" [ref=e151]: 4fa07535-9e25-47d7-9ce6-97fb64b03b9d
+              - generic [ref=e152]: Link rationale
+              - textbox "Link rationale" [ref=e153]
+              - button "Link configuration evidence" [ref=e154] [cursor=pointer]
+          - region "Verify this item" [ref=e155]:
+            - generic [ref=e156]:
+              - paragraph [ref=e157]:
+                - img [ref=e158]
+                - text: Decision-graph action
+              - paragraph [ref=e164]:
+                - text: Performed by
+                - link "Implementation lead" [ref=e165] [cursor=pointer]:
+                  - /url: /setup/roles#setup
+                  - generic [ref=e167]: Implementation lead
+            - heading "Verify this item" [level=2] [ref=e168]
+            - form "Verify this item" [ref=e169]:
+              - generic [ref=e170]: Verification rationale
+              - textbox "Verification rationale" [ref=e171]: Reviewed chart-wide setup; this account alone is not proof
+              - paragraph [ref=e172]: Confirm the required answer/decision, completed prerequisites and configuration evidence. This records an explicit review, not production readiness.
+              - button "Verify and complete item" [ref=e173] [cursor=pointer]
+          - region "Change progress or assignment" [ref=e174]:
+            - generic [ref=e175]:
+              - paragraph [ref=e176]:
+                - img [ref=e177]
+                - text: Decision-graph action
+              - paragraph [ref=e183]:
+                - text: Performed by
+                - link "Implementation lead" [ref=e184] [cursor=pointer]:
+                  - /url: /setup/roles#setup
+                  - generic [ref=e186]: Implementation lead
+            - heading "Change progress or assignment" [level=2] [ref=e187]
+            - form "Change progress or assignment" [ref=e188]:
+              - generic [ref=e189]: Status (reopen completed items before editing)
+              - combobox "Status (reopen completed items before editing)" [ref=e190]:
+                - option "Not started"
+                - option "In progress" [selected]
+                - option "Needs review"
+              - generic [ref=e191]:
+                - checkbox "Update assignment" [ref=e192]
+                - text: Update assignment
+              - generic [ref=e193]: Assignee label (blank clears assignment)
+              - textbox "Assignee label (blank clears assignment)" [ref=e194]
+              - generic [ref=e195]: Reason
+              - textbox "Reason" [ref=e196]
+              - button "Save progress" [ref=e197] [cursor=pointer]
+          - heading "Retained history" [level=2] [ref=e198]
+        - group [ref=e199]:
+          - generic "Blocked operation · onboarding.Verify v@decision.DefinitionVersion · blocked" [ref=e200] [cursor=pointer]
+          - list [ref=e201]:
+            - listitem [ref=e202]: Passed · Actor may perform this operation?
+            - listitem [ref=e203]: Passed · Onboarding is active?
+            - listitem [ref=e204]: Passed · Item is editable?
+            - listitem [ref=e205]: Passed · All dependencies are completed?
+            - listitem [ref=e206]: Passed · Required answer or decision is recorded?
+            - listitem [ref=e207]: Failed · Required configuration reference is present and valid?
+      - contentinfo [ref=e208]:
+        - generic [ref=e209]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e210]: Static view · Razor
+```

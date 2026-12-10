@@ -1,0 +1,8 @@
+@page "/administration/runtime/jobs/executions"
+@model DERP.Web.Pages.Administration.Runtime.Jobs.Executions.IndexModel
+@{ ViewData["Title"] = "Job executions"; }
+<h1>Job executions</h1>
+<p><a asp-page="../../Index">Runtime Administration</a> · <a asp-page="../Definitions/Index">Definitions</a></p>
+<screen-region name="main" aria-label="Job executions" />
+@if (Model.Offset > 0) { <a asp-page="Index" asp-route-offset="@(Math.Max(0,Model.Offset-Model.Limit))" asp-route-limit="@Model.Limit" asp-route-scheduleId="@Model.ScheduleId" asp-route-jobKey="@Model.JobKey">Previous</a> }
+<a asp-page="Index" asp-route-offset="@(Model.Offset+Model.Limit)" asp-route-limit="@Model.Limit" asp-route-scheduleId="@Model.ScheduleId" asp-route-jobKey="@Model.JobKey">Next</a>

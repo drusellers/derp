@@ -1,0 +1,161 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - paragraph [ref=e67]:
+        - strong [ref=e68]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e69]:
+        - paragraph [ref=e70]:
+          - link "Create from an uploaded EDI 850" [ref=e71] [cursor=pointer]:
+            - /url: /edi/upload
+        - heading "New sales order" [level=1] [ref=e72]
+        - alert:
+          - list
+        - region "Create draft order" [ref=e73]:
+          - generic [ref=e74]:
+            - paragraph [ref=e75]:
+              - img [ref=e76]
+              - text: Decision-graph action
+            - paragraph [ref=e82]:
+              - text: Performed by
+              - link "Sales" [ref=e83] [cursor=pointer]:
+                - /url: /setup/roles#sales
+                - generic [ref=e84]:
+                  - img [ref=e85]
+                  - generic [ref=e89]: Sales
+          - heading "Create draft order" [level=2] [ref=e90]
+          - paragraph [ref=e91]: Checks the customer and order date through the decision graph before creating a draft. Creating the draft does not accept or post it.
+          - form "Create draft order" [ref=e92]:
+            - generic [ref=e93]:
+              - generic [ref=e94]:
+                - text: Customer number
+                - combobox "Customer number" [ref=e95]:
+                  - option "Select a customer" [selected]
+                  - option "000001 · Entity anatomy 6ba65b80-386b-4080-94dc-2a655157ef95"
+                  - option "000002 · Entity anatomy 07cd074f-eecc-412c-a9b2-71559ff97b4b"
+                  - option "000003 · Entity anatomy a5eb989a-8e7b-422f-8cae-c1a74b3b3fdd"
+                  - option "000004 · Entity anatomy 7b2b65cd-7da1-4c54-b881-d5bc0cad8a7c"
+                  - option "000005 · Entity anatomy d66c75ac-cabd-46e4-b841-80d5d957f463"
+                  - option "000006 · Entity anatomy cbc0a63c-6527-44b7-b51c-ace0a6e38a3d"
+                  - option "000007 · Entity anatomy c2eddcdc-bb3a-436d-b641-41e4eee4f535"
+                  - option "000008 · Entity anatomy c40caaf2-4cf6-4e0b-9b41-9376d6ef113a"
+                  - option "000009 · Layout browser e1456ebd-30f4-441b-b72b-2ce7e1d35884"
+                  - option "000010 · Layout browser 3128359b-f573-437b-ae7a-bfe8c3f19016"
+                  - option "000011 · Layout browser e45329f1-ce73-414d-b0a8-c9ca61df3605"
+                  - option "000012 · Layout browser 03e50c7f-0051-4baa-a5c3-b133c893747d"
+                  - option "000013 · Layout browser bc5e31d3-060b-4a7b-87b3-99c77a3f9755"
+                  - option "000014 · Layout browser 755e698c-ed00-4534-9a63-27744dc4aa15"
+                  - option "000015 · Layout browser 3807c741-213e-492d-bb59-61772ea5602c"
+                  - option "000016 · Layout browser e7d473a2-f807-4e32-b799-65c7c697f3f2"
+                  - option "0001 · Jeff Vanlandingham"
+                  - option "0002 · Rebecca Jackson"
+                  - option "0003 · Charlie Copa"
+                  - option "DEL-78626448 · Delivery customer"
+                  - option "DEL-789CCFD6 · Delivery customer"
+                  - option "DEL-9096823F · Delivery customer"
+                  - option "DEL-9A951865 · Delivery customer"
+                  - option "DEL-D92E569A · Delivery customer"
+                  - option "DOC-1AF9C7E4 · Order document party"
+                  - option "DOC-376D77CB · Order document party"
+                  - option "DOC-62920DC3 · Order document party"
+                  - option "DOC-96F3EFDF · Order document party"
+                  - option "DOC-9EBE3991 · Order document party"
+                  - option "WS-0C2A93CC · Workspace customers"
+                  - option "WS-1FF59A89 · Workspace customers"
+                  - option "WS-272A10B7 · Workspace customers"
+                  - option "WS-3B1468A0 · Workspace customers"
+                  - option "WS-86F61BFC · Workspace customers"
+                  - option "WS-991CE41E · Workspace customers"
+                  - option "WS-C1423693 · Workspace customers"
+                  - option "WS-CB44DBBA · Workspace customers"
+                  - option "WS-DDE37BD2 · Workspace customers"
+              - generic [ref=e96]:
+                - text: Order date
+                - textbox "Order date" [active] [ref=e97]: 2026-10-15
+              - generic [ref=e98]:
+                - text: Customer PO number (optional)
+                - textbox "Customer PO number (optional)" [ref=e99]
+            - button "Create draft order" [ref=e100] [cursor=pointer]
+      - contentinfo [ref=e101]:
+        - generic [ref=e102]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e103]: Static view · Razor
+```

@@ -1,0 +1,72 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - button "Apply role" [ref=e14] [cursor=pointer]
+        - generic [ref=e15]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e16]: Dev/test workspace
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - heading "LLM management" [level=1] [ref=e26]
+        - paragraph [ref=e27]:
+          - text: Manage connections, approved models and named System One/System Two profiles in
+          - strong [ref=e28]: Development
+          - text: .
+        - paragraph [ref=e29]: System One is the frontline orchestrator. System Two entries are approved specialists it may use in a future execution runtime. This application manages policy only; it does not yet delegate or run general inference.
+        - list [ref=e30]:
+          - listitem [ref=e31]:
+            - link "Provider connections" [ref=e32] [cursor=pointer]:
+              - /url: /llm/providers
+            - text: — endpoints, keys and explicit billable diagnostics.
+          - listitem [ref=e33]:
+            - link "Models and prices" [ref=e34] [cursor=pointer]:
+              - /url: /llm/models
+            - text: — catalog, approvals and custom metadata.
+          - listitem [ref=e35]:
+            - link "Profiles" [ref=e36] [cursor=pointer]:
+              - /url: /llm/profiles
+            - text: — one System One and multiple named System Two choices.
+        - heading "Catalog" [level=2] [ref=e37]
+        - paragraph [ref=e38]: "Last successful refresh: Never · 0 providers · 0 models."
+        - paragraph [ref=e39]:
+          - text: Refresh explicitly using
+          - code [ref=e40]: derp llm catalog refresh --actor YOUR_NAME
+          - text: . Browsing never downloads metadata or calls inference.
+        - heading "Default System One" [level=2] [ref=e41]
+        - paragraph [ref=e42]:
+          - text: No default profile selected.
+          - link "Choose a profile" [ref=e43] [cursor=pointer]:
+            - /url: /llm/profiles
+          - text: .
+      - contentinfo [ref=e44]:
+        - generic [ref=e45]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e46]: Static view · Razor
+```

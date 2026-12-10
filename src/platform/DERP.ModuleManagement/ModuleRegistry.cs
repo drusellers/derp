@@ -76,6 +76,11 @@ public sealed class ModuleRegistry
                     || (declaration.Publishes && declaration.SubscriptionKey is not null))
                     throw new ArgumentException("Invalid event surface declaration.");
         }
+        Unique(definitions.SelectMany(m => m.ScheduledJobs).Select(j => j.Definition.Key), "scheduled job key");
+        foreach (var module in definitions)
+        foreach (var job in module.ScheduledJobs)
+            if (job.Definition.Module != module.QualifiedKey)
+                throw new ArgumentException("Scheduled job contribution must name its owning module.");
         Unique(definitions.SelectMany(m => m.CliRoots), "cross-module CLI root");
         foreach (var operation in definitions.SelectMany(m => m.Operations)) ValidatePermissions(operation.Permissions);
         var rows = (contributions ?? []).Select(FreezeSurface).ToArray();
@@ -118,6 +123,14 @@ public sealed class ModuleRegistry
     private static ModuleDefinition Freeze(ModuleDefinition module) => module with
     {
         Settings = Copy(module.Settings),
+        ScheduledJobs = Copy(module.ScheduledJobs.Select(job => job with
+        {
+            Definition = job.Definition with
+            {
+                RequiredOperations = Copy(job.Definition.RequiredOperations),
+                RequiredFeatures = Copy(job.Definition.RequiredFeatures)
+            }
+        })),
         Dependencies = Copy(module.Dependencies), CliRoots = Copy(module.CliRoots), Permissions = Copy(module.Permissions), Events = Copy(module.Events.Select(e => e with { EntityTypes = Copy(e.EntityTypes) })),
         Resources = Copy(module.Resources.Select(r => r with
         {

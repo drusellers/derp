@@ -15,6 +15,6 @@ public sealed class CommandReferenceTests
         Assert.That(error.ToString(), Is.Empty);
         Assert.That(output.ToString().Trim(), Is.EqualTo(
             File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "cli-reference.json")).Trim()),
-            "Regenerate: dotnet run --project src/hosts/DERP.CLI --no-launch-profile -- reference > src/hosts/DERP.Web/Reference/cli.json (build first, then use --no-build).");
+            "Regenerate: dotnet run --project src/hosts/DERP.CLI --no-launch-profile -- reference > src/hosts/DERP.Host/Reference/cli.json (build first, then use --no-build).");
     }
 }

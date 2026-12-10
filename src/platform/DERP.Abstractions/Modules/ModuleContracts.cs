@@ -20,6 +20,7 @@ public sealed record ModuleDefinition(string Key, string AssemblyName, string Na
     public IReadOnlyList<ModulePermissionDefinition> Permissions { get; init; } = [];
     public IReadOnlyList<ModuleSettingDefinition> Settings { get; init; } = [];
     public IReadOnlyList<ModuleEventDefinition> Events { get; init; } = [];
+    public IReadOnlyList<DERP.Abstractions.Scheduling.ScheduledJobContribution> ScheduledJobs { get; init; } = [];
     public IReadOnlyList<DERP.Abstractions.Resources.BusinessResourceDefinition> Resources { get; init; } = [];
     public IReadOnlyList<DERP.Abstractions.Resources.ResourceProjectionDefinition> Projections { get; init; } = [];
     /// <summary>False until the owning module's complete public operation inventory has been reviewed.</summary>

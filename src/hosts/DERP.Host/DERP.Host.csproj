@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>derp-host</AssemblyName>
+    <RootNamespace>DERP.Web</RootNamespace>
+    <Description>ASP.NET Core host for the Razor Pages interface, opt-in MVC screens, JSON API and development MCP endpoint.</Description>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- SDK 10.0.400's Razor generator rejects existing inline markup; retain Razor compilation via the supported legacy pipeline. -->
+    <UseRazorSourceGenerator>false</UseRazorSourceGenerator>
+    <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**;ClientApp/test-results/**;ClientApp/playwright-report/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="0.41.3" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="NetEscapades.Configuration.Yaml" Version="3.1.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="Quartz.Extensions.Hosting" Version="3.22.13" />
+    <PackageReference Include="Quartz.Serialization.SystemTextJson" Version="3.22.13" />
+    <PackageReference Include="YamlDotNet" Version="13.0.1" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings*.yaml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Reference/edi-x12.yaml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../integrations/DERP.ApplicationComposition/DERP.ApplicationComposition.csproj" />
+    <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.GL/DERP.GL.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Planning/DERP.Planning.csproj" />
+    <ProjectReference Include="../../subsystems/oms/DERP.Sales/DERP.Sales.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.Receivables/DERP.Receivables.csproj" />
+    <ProjectReference Include="../../operations/DERP.SalesOperations/DERP.SalesOperations.csproj" />
+    <ProjectReference Include="../../processes/DERP.Processes/DERP.Processes.csproj" />
+    <ProjectReference Include="../../subsystems/pms/DERP.Purchasing/DERP.Purchasing.csproj" />
+    <ProjectReference Include="../../subsystems/fms/DERP.Payables/DERP.Payables.csproj" />
+    <ProjectReference Include="../../operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Customers/DERP.Customers.csproj" />
+    <ProjectReference Include="../../subsystems/mdm/DERP.Vendors/DERP.Vendors.csproj" />
+    <ProjectReference Include="../../integrations/DERP.EdiIntegration/DERP.EdiIntegration.csproj" />
+    <ProjectReference Include="../../subsystems/ims/DERP.Inventory/DERP.Inventory.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.Warehouse/DERP.Warehouse.csproj" />
+    <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
+    <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
+    <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
+    <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
+    <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
+    <ProjectReference Include="../../platform/DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
+    <ProjectReference Include="../../business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
+    <ProjectReference Include="../../business-configuration/DERP.Onboarding/DERP.Onboarding.csproj" />
+    <ProjectReference Include="../../subsystems/wms/DERP.WarehouseManagement/DERP.WarehouseManagement.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Reference/cli.json" />
+    <EmbeddedResource Include="../../../docs/glossary.md" LogicalName="DERP.Web.glossary.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GraphClientSource Include="ClientApp/src/**/*;ClientApp/build.mjs;ClientApp/tsconfig.json;ClientApp/package.json;ClientApp/package-lock.json" />
+    <Content Remove="wwwroot/dist/**" />
+  </ItemGroup>
+
+  <!-- Discover Mermaid's split chunks after the client build, including on a clean checkout. -->
+  <Target Name="IncludeGraphClientAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildGraphClient">
+    <ItemGroup>
+      <Content Include="wwwroot/dist/**/*.js;wwwroot/dist/**/*.css;wwwroot/dist/**/*.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RestoreGraphClient" BeforeTargets="BuildGraphClient" Inputs="ClientApp/package.json;ClientApp/package-lock.json" Outputs="ClientApp/node_modules/.package-lock.json">
+    <Exec WorkingDirectory="ClientApp" Command="npm ci --no-audit --no-fund" />
+  </Target>
+  <Target Name="BuildGraphClient" BeforeTargets="PrepareForBuild" Inputs="@(GraphClientSource)" Outputs="wwwroot/dist/decision-graphs.js;wwwroot/dist/decision-graphs.css;wwwroot/dist/elk-worker.min.js;wwwroot/dist/erd.js;wwwroot/dist/modules.js">
+    <Exec WorkingDirectory="ClientApp" Command="npm run build" />
+  </Target>
+
+</Project>

@@ -9,7 +9,6 @@ public static class DerpApplications
     [
         new("cli", "DERP.CLI", "Command-line host for shared business operations, setup and inspection."),
         new("migrations", "DERP.Migrations", "Standalone deployment host for module-owned EF Core database migrations."),
-        new("worker", "DERP.Worker", "Worker: independent continuous host for the shared native PostgreSQL event consumer runtime; no HTTP or schema creation."),
-        new("web", "DERP.Web", "ASP.NET Core host for the Razor Pages interface, opt-in MVC screens, JSON API and development MCP endpoint.")
+        new("host", "DERP.Host", "Unified runtime host: ui, api, scheduler and events roles; background-only deployments have no public HTTP listener.")
     ]);
 }

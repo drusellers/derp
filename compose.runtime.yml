@@ -1,0 +1,102 @@
+name: derp-runtime
+
+x-host: &host
+  image: derp-runtime:dev
+  build:
+    context: .
+    dockerfile: docker/host/Dockerfile
+  environment: &environment
+    # Explicitly local learning credentials. Not production authentication/tenancy.
+    ConnectionStrings__Derp: Host=postgres;Database=derp_runtime;Username=derp;Password=derp
+    DOTNET_ENVIRONMENT: Production
+    Runtime__DataProtection__KeyPath: /keys
+  depends_on:
+    postgres:
+      condition: service_healthy
+  volumes:
+    - runtime_keys:/keys
+  stop_grace_period: 45s
+
+services:
+  postgres:
+    build: ./docker/postgres
+    image: derp-postgres:18-pg-search-0.26.2
+    environment:
+      POSTGRES_DB: derp_runtime
+      POSTGRES_USER: derp
+      POSTGRES_PASSWORD: derp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U derp -d derp_runtime"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - runtime_database:/var/lib/postgresql
+
+  # Explicit operator command, never a runtime startup hook:
+  # docker compose -f compose.runtime.yml --profile migrate run --rm migrate
+  migrate:
+    <<: *host
+    profiles: [migrate]
+    entrypoint: ["dotnet", "/app/migrations/DERP.Migrations.dll"]
+    command: [update]
+    volumes: []
+
+  all:
+    <<: *host
+    profiles: [combined]
+    command: [run, --roles, all]
+    environment:
+      <<: *environment
+      Scheduling__Worker__AllowedOperations__0: scheduling.workers.run
+      Events__Worker__AllowedOperations__0: events.workers.run
+      Events__Worker__AllowedOperations__1: RecordProposalStockChange
+    ports: ["127.0.0.1:5264:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/readyz"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+
+  ui:
+    <<: *host
+    profiles: [split]
+    command: [run, --roles, ui]
+    ports: ["127.0.0.1:5264:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/readyz"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+
+  api:
+    <<: *host
+    profiles: [split]
+    command: [run, --roles, api]
+    ports: ["127.0.0.1:5265:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/readyz"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+
+  scheduler:
+    <<: *host
+    profiles: [split]
+    command: [run, --roles, scheduler]
+    environment:
+      <<: *environment
+      Scheduling__Worker__AllowedOperations__0: scheduling.workers.run
+
+  events:
+    <<: *host
+    profiles: [split]
+    command: [run, --roles, events]
+    environment:
+      <<: *environment
+      Events__Worker__AllowedOperations__0: events.workers.run
+      Events__Worker__AllowedOperations__1: RecordProposalStockChange
+
+volumes:
+  runtime_database:
+  runtime_keys:

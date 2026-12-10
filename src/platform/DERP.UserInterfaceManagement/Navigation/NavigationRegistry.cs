@@ -7,7 +7,7 @@ public sealed record PageTarget(string Page) : NavigationTarget;
 public sealed record NamedRouteTarget(string Name) : NavigationTarget;
 public sealed record NavigationDestination(string Id, string Label, string Category, NavigationTarget Target,
     string Description, string? Permission = null, string? Feature = null, string? ScreenKey = null,
-    string? PageSection = null, string? RecordController = null, string Module = "DERP.Web");
+    string? PageSection = null, string? RecordController = null, string Module = "DERP.Host");
 public sealed record StarterGroup(string Name, IReadOnlyList<string> Destinations);
 public sealed record StarterWorkspace(Guid Id, string Name, IReadOnlyList<StarterGroup> Groups);
 
@@ -18,7 +18,7 @@ public sealed class NavigationRegistry
 {
     private static NavigationDestination Page(string id, string label, string category, string page,
         string? section = null, string? permission = null, string? controller = null, string? screen = null,
-        string module = "DERP.Web") =>
+        string module = "DERP.Host") =>
         new(id, label, category, new PageTarget(page), $"Open {label.ToLowerInvariant()}.", permission,
             ScreenKey: screen, PageSection: section, RecordController: controller, Module: module);
 
@@ -78,6 +78,7 @@ public sealed class NavigationRegistry
         Page("email", "Email settings", "Configuration", "/Settings/Email", module: "DERP.Email"),
         Page("llm", "LLM Settings", "Configuration", "/Llm/Index", "/Llm/", module: "DERP.Llm"),
         Page("configuration", "Configuration", "Configuration", "/Configuration/Index", permission: "ReadConfiguration", module: "DERP.Configuration"),
+        Page("runtime-administration", "Runtime Administration", "System Administration", "/Administration/Runtime/Index", "/Administration/Runtime/", permission: "runtime.instances.read", screen: "runtime.administration", module: "DERP.RuntimeManagement"),
         Page("events", "Events", "Platform operations", "/Events/Index", permission: "events.catalog.read", screen: "events.workspace", module: "DERP.EventManagement"),
         Page("ui", "User interface management", "Configuration", "/Ui/Index", module: "DERP.UserInterfaceManagement"),
         Page("ui-capabilities", "UI capability explorer", "Configuration", "/ScreenManagement/Capabilities", permission: "ReadScreenLayouts", module: "DERP.UserInterfaceManagement"),
@@ -117,6 +118,6 @@ public sealed class NavigationRegistry
         new StarterWorkspace(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Purchasing & Payables", [new("Purchasing", ["purchase-orders", "purchase-approvals", "purchase-process"]), new("Payables", ["vendor-invoices", "vendor-payments"]), new("Masters", ["vendors", "vendor-items"])]),
         new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations", "warehouse-work"])]),
         new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Accounting", ["ledger", "financial-books", "accounts", "journals", "financial-dimensions", "trial-balance", "income-statement", "balance-sheet", "general-ledger-detail", "periods"])]),
-        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("Platform operations", ["events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["learning", "glossary", "decision-graphs", "roles"])])
+        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("System Administration", ["runtime-administration", "events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["learning", "glossary", "decision-graphs", "roles"])])
     });
 }

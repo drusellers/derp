@@ -1,0 +1,211 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - paragraph [ref=e67]:
+        - strong [ref=e68]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e69]:
+        - heading "Decision graphs" [level=1] [ref=e70]
+        - paragraph [ref=e71]: Explore the definitions used to execute business operations. These are rules, not a preview of any particular document or its recorded history. No commands are executed here.
+        - group [ref=e72]:
+          - generic "Choose a process and operation" [ref=e73] [cursor=pointer]
+        - heading "Order to cash · SubmitOrder" [level=2] [ref=e74]
+        - paragraph [ref=e75]:
+          - text: "Business owner:"
+          - generic [ref=e76]:
+            - img [ref=e77]
+            - generic [ref=e81]: Sales
+          - text: ·
+          - link "About ERP roles" [ref=e82] [cursor=pointer]:
+            - /url: /setup/roles
+        - paragraph [ref=e83]: "Definition version 4 · Start: permitted"
+        - paragraph [ref=e84]:
+          - text: "Versions:"
+          - link "v1" [ref=e85] [cursor=pointer]:
+            - /url: /setup/decision-graphs/sales/SubmitOrder?version=1
+          - link "v2" [ref=e86] [cursor=pointer]:
+            - /url: /setup/decision-graphs/sales/SubmitOrder?version=2
+          - link "v3" [ref=e87] [cursor=pointer]:
+            - /url: /setup/decision-graphs/sales/SubmitOrder?version=3
+          - link "v4" [ref=e88] [cursor=pointer]:
+            - /url: /setup/decision-graphs/sales/SubmitOrder?version=4
+        - paragraph [ref=e89]: Pan and zoom to explore. Use the controls to fit the graph to the screen. Nodes and branches are read-only; arrows are labeled Yes/No. The text table below contains the same branches.
+        - region "Interactive decision graph" [ref=e90]:
+          - application "SubmitOrder version 4 decision graph" [ref=e91]:
+            - generic [ref=e93]:
+              - generic:
+                - generic:
+                  - img
+                  - img:
+                    - group "Edge from permitted to draft"
+                  - img:
+                    - group "Edge from permitted to denied" [ref=e94] [cursor=pointer]
+                  - img:
+                    - group "Edge from draft to customer_active"
+                  - img:
+                    - group "Edge from draft to blocked" [ref=e97] [cursor=pointer]
+                  - img:
+                    - group "Edge from customer_active to has_lines"
+                  - img:
+                    - group "Edge from customer_active to blocked" [ref=e100] [cursor=pointer]
+                  - img:
+                    - group "Edge from has_lines to tax_ready"
+                  - img:
+                    - group "Edge from has_lines to blocked" [ref=e103] [cursor=pointer]
+                  - img:
+                    - group "Edge from tax_ready to credit"
+                  - img:
+                    - group "Edge from tax_ready to blocked" [ref=e106] [cursor=pointer]
+                  - img:
+                    - group "Edge from credit to submitted"
+                  - img:
+                    - group "Edge from credit to blocked" [ref=e109] [cursor=pointer]
+                - generic:
+                  - generic: "Yes"
+                  - generic: "No"
+                  - generic: "Yes"
+                  - generic: "No"
+                  - generic: "Yes"
+                  - generic: "No"
+                  - generic: "Yes"
+                  - generic: "No"
+                  - generic: "Yes"
+                  - generic: "No"
+                  - generic: "Yes"
+                  - generic: "No"
+                - generic:
+                  - 'group "permitted: Actor may perform this operation?" [ref=e112] [cursor=pointer]':
+                    - generic [ref=e113]:
+                      - generic [ref=e114]: Start · permitted
+                      - generic [ref=e115]: Actor may perform this operation?
+                  - 'group "draft: Order is draft?" [ref=e116] [cursor=pointer]':
+                    - generic [ref=e117]:
+                      - generic [ref=e118]: Decision · draft
+                      - generic [ref=e119]: Order is draft?
+                  - 'group "customer_active: Customer is active?" [ref=e120] [cursor=pointer]':
+                    - generic [ref=e121]:
+                      - generic [ref=e122]: Decision · customer_active
+                      - generic [ref=e123]: Customer is active?
+                  - 'group "has_lines: Order has at least one line?" [ref=e124] [cursor=pointer]':
+                    - generic [ref=e125]:
+                      - generic [ref=e126]: Decision · has_lines
+                      - generic [ref=e127]: Order has at least one line?
+                  - 'group "tax_ready: Delivery tax calculation is current?" [ref=e128] [cursor=pointer]':
+                    - generic [ref=e129]:
+                      - generic [ref=e130]: Decision · tax_ready
+                      - generic [ref=e131]: Delivery tax calculation is current?
+                  - 'group "credit: PREPAY commitment or projected customer exposure is within credit limit?" [ref=e132] [cursor=pointer]':
+                    - generic [ref=e133]:
+                      - generic [ref=e134]: Decision · credit
+                      - generic [ref=e135]: PREPAY commitment or projected customer exposure is within credit limit?
+                  - 'group "submitted: Submitted; awaiting approval" [ref=e136] [cursor=pointer]':
+                    - generic [ref=e137]:
+                      - generic [ref=e138]: Outcome · submitted
+                      - generic [ref=e139]: Submitted; awaiting approval
+                  - 'group "blocked: Correct the failed checks; unchanged" [ref=e140] [cursor=pointer]':
+                    - generic [ref=e141]:
+                      - generic [ref=e142]: Stopped · blocked
+                      - generic [ref=e143]: Correct the failed checks; unchanged
+                  - 'group "denied: Permission denied; unchanged" [ref=e144] [cursor=pointer]':
+                    - generic [ref=e145]:
+                      - generic [ref=e146]: Stopped · denied
+                      - generic [ref=e147]: Permission denied; unchanged
+            - img
+            - generic "Control Panel" [ref=e148]:
+              - button "Zoom In" [ref=e149] [cursor=pointer]:
+                - img [ref=e150]
+              - button "Zoom Out" [ref=e152] [cursor=pointer]:
+                - img [ref=e153]
+              - button "Fit View" [ref=e155] [cursor=pointer]:
+                - img [ref=e156]
+            - img "Decision graph minimap" [ref=e159]
+            - link "React Flow attribution" [ref=e170] [cursor=pointer]:
+              - /url: https://reactflow.dev?utm_source=attribution
+              - text: React Flow
+        - group [ref=e172]:
+          - 'generic "Text alternative: decisions and outcomes" [ref=e173] [cursor=pointer]'
+        - group [ref=e174]:
+          - generic "Mermaid source" [ref=e175] [cursor=pointer]
+      - contentinfo [ref=e176]:
+        - generic [ref=e177]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e178]: Static view · Razor
+```

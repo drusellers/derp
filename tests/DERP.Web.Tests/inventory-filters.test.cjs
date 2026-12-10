@@ -14,7 +14,7 @@ function fixture(fetch) {
     const document = {
         querySelectorAll: () => [input], getElementById: () => list, createElement: () => ({})
     };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../src/hosts/DERP.Web/wwwroot/js/inventory-filters.js"), "utf8"), {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../src/hosts/DERP.Host/wwwroot/js/inventory-filters.js"), "utf8"), {
         document, window: { location: { href: "http://localhost:5263/inventory" } }, URL, AbortController, fetch,
         setTimeout: fn => { timer = fn; return 1; }, clearTimeout: () => { timer = null; }
     });

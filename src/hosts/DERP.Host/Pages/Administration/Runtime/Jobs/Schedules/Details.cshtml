@@ -1,0 +1,23 @@
+@page "/administration/runtime/jobs/schedules/{id:guid}"
+@model DERP.Web.Pages.Administration.Runtime.Jobs.Schedules.DetailsModel
+@{ ViewData["Title"] = Model.Schedule.Name; }
+<h1>@Model.Schedule.Name</h1>
+<p>@Model.Schedule.JobKey · @Model.Schedule.CronExpression · @Model.Schedule.TimeZoneId · @(Model.Schedule.IsEnabled ? "Enabled" : "Paused") · @Model.Schedule.MisfirePolicy</p>
+<pre>@Model.Schedule.Parameters.GetRawText()</pre>
+@if (Model.CanManage) { <a asp-page="Edit" asp-route-id="@Model.Schedule.Id">Edit</a> }
+<a asp-page="../Executions/Index" asp-route-scheduleId="@Model.Schedule.Id">Execution history</a>
+@if (Model.CanManage) {
+<form method="post" asp-page-handler="@(Model.Schedule.IsEnabled ? "Pause" : "Resume")">
+<input type="hidden" name="expectedRevision" value="@Model.Schedule.Revision" />
+<label><input type="checkbox" name="confirmed" value="true" required /> Confirm schedule change</label>
+<button type="submit">@(Model.Schedule.IsEnabled ? "Pause cron" : "Resume cron")</button>
+</form>
+}
+@if (Model.CanRun) {
+<form method="post" asp-page-handler="Run">
+<input type="hidden" name="requestId" value="@Model.RequestId" />
+<label><input type="checkbox" name="confirmed" value="true" required /> Submit a durable manual execution request</label>
+<button type="submit">Run once through scheduler</button>
+</form>
+}
+<p>Manual submission may bypass pause, never feature, company or authorization checks. No job executes inside this request.</p>

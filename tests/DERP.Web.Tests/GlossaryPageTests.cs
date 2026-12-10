@@ -48,7 +48,8 @@ public sealed class GlossaryPageTests
             var html = await client.GetStringAsync(path);
             var main = Regex.Match(html, "<main\\b[\\s\\S]*?</main>").Value;
             Assert.That(main, Is.Not.Empty.And.Not.Contain("<form").And.Not.Contain("<button").And.Not.Contain("<script"));
-            Assert.That(html, Does.Contain("href=\"/learn/glossary\"").And.Contain("href=\"/setup/decision-graphs\""));
+            var relatedPage = path == "/learn" ? "/learn/glossary" : "/learn";
+            Assert.That(main, Does.Contain($"href=\"{relatedPage}\"").And.Contain("href=\"/setup/decision-graphs\""));
         }
         var index = Regex.Match(await client.GetStringAsync("/learn"), "<main\\b[\\s\\S]*?</main>").Value;
         foreach (Match link in Regex.Matches(index, "href=\"([^\"#]+)\""))

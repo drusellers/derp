@@ -1,0 +1,7 @@
+@model DERP.Scheduling.JobPage<DERP.Scheduling.ScheduleSnapshot>
+<table><caption>Schedules</caption><thead><tr><th>Name</th><th>Job</th><th>Cron / time zone</th><th>State</th></tr></thead><tbody>
+@foreach (var item in Model.Rows) {
+<tr><td><a asp-page="/Administration/Runtime/Jobs/Schedules/Details" asp-route-id="@item.Id">@item.Name</a></td><td>@item.JobKey</td><td>@item.CronExpression · @item.TimeZoneId</td><td>@(item.IsEnabled ? "Enabled" : "Paused")</td></tr>
+}
+</tbody></table>
+@if (Model.Rows.Count==0) { <p>No schedules recorded for this page.</p> }

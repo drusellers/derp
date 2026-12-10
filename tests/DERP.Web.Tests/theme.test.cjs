@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const source = readFileSync(resolve(__dirname, '../../src/hosts/DERP.Web/wwwroot/js/theme.js'), 'utf8');
+const source = readFileSync(resolve(__dirname, '../../src/hosts/DERP.Host/wwwroot/js/theme.js'), 'utf8');
 
 function setup({ saved = null, dark = false, blockedStorage = false } = {}) {
     const dataset = {};

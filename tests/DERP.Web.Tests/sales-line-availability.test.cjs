@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const script = fs.readFileSync(path.join(__dirname,
-    "../../src/hosts/DERP.Web/wwwroot/js/sales-line-availability.js"), "utf8");
+    "../../src/hosts/DERP.Host/wwwroot/js/sales-line-availability.js"), "utf8");
 function fixture(atpNow = "2") {
     const item = {
         selectedOptions: [{ dataset: { availability: "10 EA on hand", atpNow,

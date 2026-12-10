@@ -1,0 +1,366 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - button "Apply role" [ref=e14] [cursor=pointer]
+        - generic [ref=e15]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e16]: Dev/test workspace
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - paragraph [ref=e26]:
+          - link "Sales process workspaces" [ref=e27] [cursor=pointer]:
+            - /url: /order-to-cash/orders
+          - text: ·
+          - link "Order document and maintenance" [ref=e28] [cursor=pointer]:
+            - /url: /sales/orders/2ffb6520-6794-4e84-a8ce-88cac39d5fe5
+        - heading "Sales order 000027" [level=1] [ref=e29]
+        - generic "Sales order status" [ref=e30]:
+          - generic [ref=e31]:
+            - term [ref=e32]: Lifecycle
+            - definition [ref=e33]:
+              - generic [ref=e34]: PendingApproval
+          - generic [ref=e35]:
+            - term [ref=e36]: Customer
+            - definition [ref=e37]:
+              - link "Workspace customers" [ref=e38] [cursor=pointer]:
+                - /url: /master-data/customers/154f9dbb-3701-4bbf-bd3a-3a44fba284bf
+          - generic [ref=e39]:
+            - term [ref=e40]: Order date
+            - definition [ref=e41]: 2026-01-15
+          - generic [ref=e42]:
+            - term [ref=e43]: Customer PO number
+            - definition [ref=e44]: Not provided
+          - generic [ref=e45]:
+            - term [ref=e46]: Billing
+            - definition [ref=e47]: NotInvoiced
+          - generic [ref=e48]:
+            - term [ref=e49]: Settlement
+            - definition [ref=e50]: NotBilled
+          - generic [ref=e51]:
+            - term [ref=e52]: Fulfillment
+            - definition [ref=e53]: NotShipped
+        - table "Agreed order lines" [ref=e55]:
+          - caption [ref=e56]: Agreed order lines
+          - rowgroup [ref=e57]:
+            - row "Line Item Quantity Unit price Shipped Remaining Fulfillment" [ref=e58]:
+              - columnheader "Line" [ref=e59]
+              - columnheader "Item" [ref=e60]
+              - columnheader "Quantity" [ref=e61]
+              - columnheader "Unit price" [ref=e62]
+              - columnheader "Shipped" [ref=e63]
+              - columnheader "Remaining" [ref=e64]
+              - columnheader "Fulfillment" [ref=e65]
+          - rowgroup [ref=e66]:
+            - row "1 WS-1FF59A89 · Workspace items 2 5.0000 0 2 Not shipped" [ref=e67]:
+              - cell "1" [ref=e68]
+              - cell "WS-1FF59A89 · Workspace items" [ref=e69]:
+                - link "WS-1FF59A89 · Workspace items" [ref=e70] [cursor=pointer]:
+                  - /url: /master-data/items/d4a3dc52-51e8-41aa-a98f-6c362cbf1e07
+              - cell "2" [ref=e71]
+              - cell "5.0000" [ref=e72]
+              - cell "0" [ref=e73]
+              - cell "2" [ref=e74]
+              - cell "Not shipped" [ref=e75]
+        - generic "Order totals" [ref=e76]:
+          - generic [ref=e77]:
+            - term [ref=e78]: Subtotal
+            - definition [ref=e79]: "10.00"
+          - generic [ref=e80]:
+            - term [ref=e81]: Freight
+            - definition [ref=e82]: "0.00"
+          - generic [ref=e83]:
+            - term [ref=e84]: Tax
+            - definition [ref=e85]: "0.00"
+          - generic [ref=e86]:
+            - term [ref=e87]: Total
+            - definition [ref=e88]: "10.00"
+        - paragraph [ref=e89]: Only draft order lines can be updated or deleted. Revise a rejected order before editing.
+        - region "Delivery, freight and tax" [ref=e90]:
+          - generic [ref=e91]:
+            - heading "Delivery, freight and tax" [level=2] [ref=e92]
+            - link "Review saved addresses and tax history" [ref=e93] [cursor=pointer]:
+              - /url: /order-to-cash/orders/2ffb6520-6794-4e84-a8ce-88cac39d5fe5/charges
+              - text: Review saved addresses and tax history →
+          - generic "Delivery, freight and tax summary" [ref=e94]:
+            - generic [ref=e95]:
+              - term [ref=e96]: Ship to
+              - definition [ref=e97]: Not selected
+            - generic [ref=e98]:
+              - term [ref=e99]: Bill to
+              - definition [ref=e100]: Not selected
+            - generic [ref=e101]:
+              - term [ref=e102]: Freight charge
+              - definition [ref=e103]: "0.00"
+            - generic [ref=e104]:
+              - term [ref=e105]: Tax
+              - definition [ref=e106]: "0.00"
+            - generic [ref=e107]:
+              - term [ref=e108]: Tax calculation
+              - definition [ref=e109]:
+                - generic [ref=e110]: Not required
+          - paragraph [ref=e111]: Select delivery addresses and set the freight charge before calculating tax. A freight charge does not record a shipment.
+        - region "Review order approval" [ref=e112]:
+          - heading "Review order approval" [level=2] [ref=e113]
+          - paragraph [ref=e114]: Submitted by web-dev at 2026-12-10 05:31:55Z. Commercial content is frozen while awaiting review.
+          - paragraph [ref=e115]: Review the party, quantities, agreed prices and total. Approval rechecks current business rules; it does not move stock or post accounting.
+          - paragraph [ref=e116]: Self-approval is allowed. The development actor does not prove a separate reviewer.
+          - group [ref=e117]:
+            - generic "Current approval checks · accepted" [ref=e118] [cursor=pointer]
+          - button "Approve order" [ref=e120] [cursor=pointer]
+          - generic [ref=e121]:
+            - generic [ref=e122]:
+              - text: Reason for returning this order
+              - textbox "Reason for returning this order" [ref=e123]
+            - button "Return for changes" [ref=e124] [cursor=pointer]
+          - button "Withdraw submission" [ref=e126] [cursor=pointer]
+        - region "Payment and terms" [ref=e127]:
+          - generic [ref=e128]:
+            - heading "Payment and terms" [level=2] [ref=e129]
+            - link "Learn why about customer receipts and order funding (opens in a new tab)" [ref=e130] [cursor=pointer]:
+              - /url: /order-to-cash/learn/customer-payments#customer-receipt
+              - text: Learn why
+              - generic [ref=e131]: about customer receipts and order funding
+              - img [ref=e132]
+              - generic [ref=e136]: (opens in a new tab)
+          - generic [ref=e137]:
+            - generic [ref=e138]:
+              - text: PREPAY
+              - heading "Prepayment required" [level=3] [ref=e139]
+              - paragraph [ref=e140]: 10.00 still needed before shipping.
+            - generic [ref=e141]:
+              - term [ref=e142]: Assigned to order
+              - definition [ref=e143]: 0.00 / 10.00
+          - generic [ref=e144]:
+            - alert [ref=e145]:
+              - list [ref=e146]:
+                - listitem [ref=e147]: January 2026 is closed. Reopen the accounting period with a reason before posting.
+            - region "Review and post the customer receipt" [ref=e148]:
+              - generic [ref=e149]:
+                - paragraph [ref=e150]:
+                  - img [ref=e151]
+                  - text: Decision-graph action
+                - paragraph [ref=e157]:
+                  - text: Performed by
+                  - link "Accounts receivable" [ref=e158] [cursor=pointer]:
+                    - /url: /setup/roles#receivables
+                    - generic [ref=e160]: Accounts receivable
+              - heading "Review and post the customer receipt" [level=2] [ref=e161]
+              - complementary "Draft to posting stages" [ref=e162]:
+                - list [ref=e163]:
+                  - listitem [ref=e164]:
+                    - img [ref=e165]
+                    - generic [ref=e168]: 1. Prepare draft
+                  - listitem [ref=e169]:
+                    - img [ref=e170]
+                    - generic [ref=e172]: 2. Review and post
+                - paragraph [ref=e173]:
+                  - text: The customer receipt draft is saved, but not posted. Review the party, amounts and accounting date before posting its accounting effect.
+                  - link "Why separate steps? (opens in a new tab)" [ref=e174] [cursor=pointer]:
+                    - /url: /learn/draft-review-post#two-stages
+                    - text: Why separate steps?
+                    - img [ref=e175]
+                    - generic [ref=e179]: (opens in a new tab)
+              - paragraph [ref=e180]: Workspace customers · Sales order 000027
+              - paragraph [ref=e181]: Review the amount and accounting date. Posting commits the receipt and its General Ledger journal; funding assignment and invoice settlement are separate.
+              - generic [ref=e182]:
+                - paragraph [ref=e183]:
+                  - strong [ref=e184]: 0.00 / 10.00 funded · 10.00 still needed.
+                  - text: Post and assign funding before shipping.
+                - generic "Payment review" [ref=e185]:
+                  - generic [ref=e186]:
+                    - term [ref=e187]: Customer receipt
+                    - definition [ref=e188]:
+                      - link "000009" [ref=e189] [cursor=pointer]:
+                        - /url: /order-to-cash/receipts/9aa5425e-a9c9-49c7-88ec-a04890061383
+                  - generic [ref=e190]:
+                    - term [ref=e191]: Status
+                    - definition [ref=e192]:
+                      - generic [ref=e193]: Draft
+                  - generic [ref=e194]:
+                    - term [ref=e195]: Document date
+                    - definition [ref=e196]: 2026-01-15
+                  - generic [ref=e197]:
+                    - term [ref=e198]: Amount
+                    - definition [ref=e199]: "10.00"
+                  - generic [ref=e200]:
+                    - term [ref=e201]: Unapplied
+                    - definition [ref=e202]: "10.00"
+                - form "Review and post the customer receipt" [ref=e203]:
+                  - alert [ref=e204]:
+                    - list [ref=e205]:
+                      - listitem [ref=e206]: January 2026 is closed. Reopen the accounting period with a reason before posting.
+                  - generic [ref=e207]:
+                    - text: Draft customer receipt
+                    - combobox "Draft customer receipt" [ref=e208]:
+                      - option "Select a document"
+                      - option "000009 · 2026-01-15 · 10.00" [selected]
+                  - generic [ref=e209]:
+                    - text: Accounting date
+                    - textbox "Accounting date" [ref=e210]: 2026-01-15
+                  - button "Post customer receipt" [ref=e212] [cursor=pointer]:
+                    - text: Post customer receipt
+                    - generic [ref=e213]: →
+                - group [ref=e214]:
+                  - generic "Other documents and actions ›" [ref=e215] [cursor=pointer]
+                - paragraph [ref=e216]:
+                  - link "Learn why these are separate steps (opens in a new tab)" [ref=e217] [cursor=pointer]:
+                    - /url: /order-to-cash/learn/customer-payments#payment-steps
+                    - text: Learn why these are separate steps
+                    - img [ref=e218]
+                    - generic [ref=e222]: (opens in a new tab)
+          - region "Customer receipts for this order" [ref=e223]:
+            - heading "Customer receipts for this order" [level=3] [ref=e224]
+            - table "Customer receipt balances and order links" [ref=e226]:
+              - caption [ref=e227]: Customer receipt balances and order links
+              - rowgroup [ref=e228]:
+                - row "Receipt Status Amount Unapplied Order link Journal" [ref=e229]:
+                  - columnheader "Receipt" [ref=e230]
+                  - columnheader "Status" [ref=e231]
+                  - columnheader "Amount" [ref=e232]
+                  - columnheader "Unapplied" [ref=e233]
+                  - columnheader "Order link" [ref=e234]
+                  - columnheader "Journal" [ref=e235]
+              - rowgroup [ref=e236]:
+                - row "000009 Draft 10.00 10.00 Started here; not assigned Not posted" [ref=e237]:
+                  - rowheader "000009" [ref=e238]:
+                    - link "000009" [ref=e239] [cursor=pointer]:
+                      - /url: /order-to-cash/receipts/9aa5425e-a9c9-49c7-88ec-a04890061383
+                  - cell "Draft" [ref=e240]:
+                    - generic [ref=e241]: Draft
+                  - cell "10.00" [ref=e242]
+                  - cell "10.00" [ref=e243]
+                  - cell "Started here; not assigned" [ref=e244]
+                  - cell "Not posted" [ref=e245]
+          - group [ref=e246]:
+            - generic "Terms, credit and payment definitions ›" [ref=e247] [cursor=pointer]
+        - region "Review the submitted order" [ref=e248]:
+          - heading "Review the submitted order" [level=2] [ref=e249]
+          - generic [ref=e250]:
+            - paragraph [ref=e251]:
+              - img [ref=e252]
+              - text: Decision-graph action
+            - paragraph [ref=e258]:
+              - text: Performed by
+              - link "Sales" [ref=e259] [cursor=pointer]:
+                - /url: /setup/roles#sales
+                - generic [ref=e261]: Sales
+          - paragraph [ref=e263]: Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.
+          - group [ref=e264]:
+            - generic "Other available actions" [ref=e265] [cursor=pointer]
+            - option "Sales · Submit for approval — Freeze the draft for explicit review" [selected]
+            - option "Sales · Change draft line — Replace agreed quantity and price"
+            - option "Sales · Revise rejected order — Reopen a rejected order for corrections"
+            - option "Sales · Cancel order — Withdraw the order, keeping its history"
+            - option "Sales · Close order — Finish a fully shipped and billed order"
+            - option "Accounts receivable · Assign posted payment to order — Earmark posted customer cash for this order"
+            - option "Accounts receivable · Prepare remaining invoice — Create a draft bill; do not post it yet"
+          - note [ref=e266]:
+            - text: Accept the order and satisfy its funding or credit requirements before scheduling or shipping.
+            - link "Review payment and terms" [ref=e267] [cursor=pointer]:
+              - /url: /order-to-cash/orders/2ffb6520-6794-4e84-a8ce-88cac39d5fe5#payment-terms-title
+        - heading "Current action previews" [level=2] [ref=e268]
+        - paragraph [ref=e269]: Advisory evaluations of current facts. Commands always recheck.
+        - group [ref=e270]:
+          - 'generic "Submit order Predicted: Blocked" [ref=e271] [cursor=pointer]':
+            - generic [ref=e272]: ×
+            - generic [ref=e273]: Submit order
+            - generic [ref=e274]: "Predicted: Blocked"
+            - img [ref=e275]
+        - group [ref=e277]:
+          - 'generic "Approve order Predicted: Accepted" [ref=e278] [cursor=pointer]':
+            - generic [ref=e279]: ✓
+            - generic [ref=e280]: Approve order
+            - generic [ref=e281]: "Predicted: Accepted"
+            - img [ref=e282]
+        - group [ref=e284]:
+          - 'generic "Return order Predicted: Returned" [ref=e285] [cursor=pointer]':
+            - generic [ref=e286]: −
+            - generic [ref=e287]: Return order
+            - generic [ref=e288]: "Predicted: Returned"
+            - img [ref=e289]
+        - group [ref=e291]:
+          - 'generic "Withdraw order Predicted: Withdrawn" [ref=e292] [cursor=pointer]':
+            - generic [ref=e293]: −
+            - generic [ref=e294]: Withdraw order
+            - generic [ref=e295]: "Predicted: Withdrawn"
+            - img [ref=e296]
+        - group [ref=e298]:
+          - 'generic "Revise order Predicted: Blocked" [ref=e299] [cursor=pointer]':
+            - generic [ref=e300]: ×
+            - generic [ref=e301]: Revise order
+            - generic [ref=e302]: "Predicted: Blocked"
+            - img [ref=e303]
+        - group [ref=e305]:
+          - 'generic "Cancel order Predicted: Cancelled" [ref=e306] [cursor=pointer]':
+            - generic [ref=e307]: ✓
+            - generic [ref=e308]: Cancel order
+            - generic [ref=e309]: "Predicted: Cancelled"
+            - img [ref=e310]
+        - group [ref=e312]:
+          - 'generic "Close order Predicted: Blocked" [ref=e313] [cursor=pointer]':
+            - generic [ref=e314]: ×
+            - generic [ref=e315]: Close order
+            - generic [ref=e316]: "Predicted: Blocked"
+            - img [ref=e317]
+        - group [ref=e319]:
+          - 'generic "Prepare invoice Predicted: Blocked" [ref=e320] [cursor=pointer]':
+            - generic [ref=e321]: ×
+            - generic [ref=e322]: Prepare invoice
+            - generic [ref=e323]: "Predicted: Blocked"
+            - img [ref=e324]
+        - region "Recorded history" [ref=e326]:
+          - heading "Recorded history" [level=2] [ref=e327]
+          - list [ref=e328]:
+            - listitem [ref=e329]:
+              - group [ref=e330]:
+                - generic "CreateOrder · created 2026-12-10 05:31:54Z" [ref=e331] [cursor=pointer]:
+                  - img [ref=e332]
+                  - generic [ref=e334]: CreateOrder · created
+                  - time [ref=e335]: 2026-12-10 05:31:54Z
+                  - img [ref=e336]
+            - listitem [ref=e338]:
+              - group [ref=e339]:
+                - generic "AddOrderLine · edited 2026-12-10 05:31:55Z" [ref=e340] [cursor=pointer]:
+                  - img [ref=e341]
+                  - generic [ref=e343]: AddOrderLine · edited
+                  - time [ref=e344]: 2026-12-10 05:31:55Z
+                  - img [ref=e345]
+            - listitem [ref=e347]:
+              - group [ref=e348]:
+                - generic "SubmitOrder · submitted 2026-12-10 05:31:55Z" [ref=e349] [cursor=pointer]:
+                  - img [ref=e350]
+                  - generic [ref=e352]: SubmitOrder · submitted
+                  - time [ref=e353]: 2026-12-10 05:31:55Z
+                  - img [ref=e354]
+      - contentinfo [ref=e356]:
+        - generic [ref=e357]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e358]: Static view · Razor
+```

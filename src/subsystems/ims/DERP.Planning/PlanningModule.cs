@@ -8,6 +8,7 @@ public sealed class PlanningModule : IModule
         "Shortage inquiries, available-to-promise calculations and buyer-reviewed purchase proposals.", "subsystems", new("ims", "Inventory Management System"))
     {
         Events = DERP.Planning.PlanningStockEvents.Definitions,
+        ScheduledJobs = DERP.Planning.CheckShortagesJob.Contributions,
         Projections = PlanningProjections.All,
         Resources = PlanningResources.All,
         PublicSurfaceReviewed = true,

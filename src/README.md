@@ -25,18 +25,18 @@ TMS (Transportation Management System) is a capability label, **not an extracted
 | [processes](processes/) | DERP.Processes owns optional code-defined learning metadata and evaluation contracts, never business execution |
 | [integrations](integrations/) | DERP.ApplicationComposition explicitly shares host registration; DERP.EDI, DERP.EdiIntegration, DERP.DataLoader: generic X12, reviewed ERP adapters and explicit atomic setup loading |
 | [business-configuration](business-configuration/README.md) | DERP.FunctionalDesign and DERP.Onboarding: reviewed decisions/application evidence, discovery/progress and explicit verification; setup stays with the domain owner |
-| [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UserInterfaceManagement, DERP.ModuleManagement, DERP.EventManagement: shared contracts, infrastructure and technical services |
-| [hosts](hosts/) | DERP.Web, DERP.CLI, DERP.Migrations and independent DERP.Worker: composition and entry points |
+| [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UserInterfaceManagement, DERP.ModuleManagement, DERP.EventManagement, DERP.Scheduling and DERP.RuntimeManagement: shared contracts, infrastructure and technical services |
+| [hosts](hosts/) | DERP.Host (role-selectable runtime), DERP.CLI and DERP.Migrations: composition and explicit entry points |
 
 Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name covers both operation coordinators and WMS integration. Routes such as `/order-to-cash`, `/procure-to-pay` and `/master-data` remain unchanged; they are not filesystem aliases.
 
 ## Event Management
 
-`platform/DERP.EventManagement` owns native PostgreSQL transactional publication, durable leased delivery, bounded authorized inspection and retained operator receipts. `hosts/DERP.Worker` is thin continuous hosting; optional Web hosting and finite CLI drain use the same engine. Stock owns its four immutable movement contracts; Planning retains deduplicated advisory notices without automatic refresh, buying or accounting. See [architecture](../docs/event-management.md) and [operations](../docs/event-operations.md). Scope is local single-database only; no production tenancy/RLS claim.
+`platform/DERP.EventManagement` owns native PostgreSQL transactional publication, durable leased delivery, bounded authorized inspection and retained operator receipts. `hosts/DERP.Host --roles events` provides continuous hosting; finite CLI drain uses the same engine. The separate Worker executable has been retired. Stock owns its four immutable movement contracts; Planning retains deduplicated advisory notices without automatic refresh, buying or accounting. See [architecture](../docs/event-management.md) and [operations](../docs/event-operations.md). Scope is local single-database only; no production tenancy/RLS claim.
 
 ## User Interface Management
 
-`platform/DERP.UserInterfaceManagement` evolves the former DERP.UI assembly into the shared owner of UI definition registries, discovery/addressing contracts and existing layout/workspace persistence. ASP.NET/Razor, concrete business context and transport adapters remain under `hosts/DERP.Web/UserInterfaceManagement`. Registry/Definition/Snapshot/Resolver/Validator/Store names distinguish responsibilities. Only mapped entities/DbContext retain DERP.UI CLR identities for historical migrations; the ui schema is unchanged. This is a platform module, not a new operational subsystem. See [UI capabilities](../docs/ui-capabilities.md).
+`platform/DERP.UserInterfaceManagement` evolves the former DERP.UI assembly into the shared owner of UI definition registries, discovery/addressing contracts and existing layout/workspace persistence. ASP.NET/Razor, concrete business context and transport adapters remain under `hosts/DERP.Host/UserInterfaceManagement`. Registry/Definition/Snapshot/Resolver/Validator/Store names distinguish responsibilities. Only mapped entities/DbContext retain DERP.UI CLR identities for historical migrations; the ui schema is unchanged. This is a platform module, not a new operational subsystem. See [UI capabilities](../docs/ui-capabilities.md).
 
 ## Ownership and persistence boundaries
 

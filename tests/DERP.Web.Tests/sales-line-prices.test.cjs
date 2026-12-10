@@ -17,7 +17,7 @@ function fixture(value = "") {
         }
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,
-        "../../src/hosts/DERP.Web/wwwroot/js/sales-line-prices.js"), "utf8"), { document });
+        "../../src/hosts/DERP.Host/wwwroot/js/sales-line-prices.js"), "utf8"), { document });
     return { item, price };
 }
 
@@ -44,6 +44,6 @@ test("loading the form preserves a posted override, including free prices", () =
 
 test("non-draft pages without an add-line form are safe", () => {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,
-        "../../src/hosts/DERP.Web/wwwroot/js/sales-line-prices.js"), "utf8"),
+        "../../src/hosts/DERP.Host/wwwroot/js/sales-line-prices.js"), "utf8"),
         { document: { getElementById() { return null; } } });
 });

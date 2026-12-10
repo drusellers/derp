@@ -1,0 +1,349 @@
+{
+  "config": {
+    "configFile": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/playwright.config.ts",
+    "rootDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "oms",
+        "name": "oms",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/sales-item-picker.spec.ts",
+          "**/ship-via.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "pms",
+        "name": "pms",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "fms",
+        "name": "fms",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "ims",
+        "name": "ims",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mdm",
+        "name": "mdm",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/customer-tabs.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "wms",
+        "name": "wms",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "operations",
+        "name": "operations",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "integrations",
+        "name": "integrations",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "business-configuration",
+        "name": "business-configuration",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/$^/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "processes",
+        "name": "processes",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/process-documentation.spec.ts",
+          "**/process-drawer.spec.ts",
+          "**/process-wizard.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "platform-ui",
+        "name": "platform-ui",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/module-widgets.spec.ts",
+          "**/screen-templates.spec.ts",
+          "**/composition-grid.spec.ts",
+          "**/saved-layout.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "platform",
+        "name": "platform",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/configuration.spec.ts",
+          "**/llm-management.spec.ts",
+          "**/diagnostic-toggles.spec.ts",
+          "**/diagnostics.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "documentation",
+        "name": "documentation",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/api-reference.spec.ts",
+          "**/database-reference.spec.ts",
+          "**/erd.spec.ts",
+          "**/modules.spec.ts",
+          "**/viewer.spec.ts"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/test-results/safe/artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "shell",
+        "name": "shell",
+        "testDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/learning-panel.spec.ts",
+          "**/open-work.spec.ts",
+          "**/role-picker.spec.ts",
+          "**/sidebar-footer.spec.ts",
+          "**/role-handoff.spec.ts",
+          "**/sidebar.spec.ts"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "./test-results/safe/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 4,
+    "webServer": {
+      "command": "exec dotnet run --no-build --no-launch-profile --project .. --urls http://127.0.0.1:5278 --roles ui,api",
+      "url": "http://127.0.0.1:5278/livez",
+      "reuseExistingServer": false,
+      "gracefulShutdown": {
+        "signal": "SIGTERM",
+        "timeout": 5000
+      },
+      "timeout": 30000
+    }
+  },
+  "suites": [
+    {
+      "title": "ship-via.spec.ts",
+      "file": "ship-via.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Ship Via setup exposes delivery intent separately from carrier offerings",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "oms",
+              "projectName": "oms",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 732,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-10T06:44:18.137Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "0b0f2a4dc10eaf3f578f-ae1694efb914a886fa58",
+          "file": "ship-via.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-10T06:44:15.600Z",
+    "duration": 3673.121,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

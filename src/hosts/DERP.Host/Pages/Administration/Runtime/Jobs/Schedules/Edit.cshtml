@@ -1,0 +1,17 @@
+@page "/administration/runtime/jobs/schedules/{id:guid}/edit"
+@model DERP.Web.Pages.Administration.Runtime.Jobs.Schedules.EditModel
+@{ ViewData["Title"] = "Maintain schedule"; }
+<h1>Maintain schedule</h1><p>Save administrative intent. This process does not execute the job. Parameters must match the code-owned job definition; never include credentials.</p>
+<form method="post">
+<input asp-for="ScheduleId" type="hidden" /><input asp-for="Revision" type="hidden" />
+<p><label asp-for="JobKey">Job key</label><input asp-for="JobKey" readonly="@(Model.Revision is not null)" /></p>
+<p><label asp-for="Name"></label><input asp-for="Name" required maxlength="200" /></p>
+<p><label asp-for="Cron">Quartz cron expression</label><input asp-for="Cron" required /></p>
+<p><label asp-for="Zone">Time zone</label><input asp-for="Zone" required /></p>
+<p><label asp-for="CompanyId">Company UUID (blank explicitly means global)</label><input asp-for="CompanyId" /></p>
+<p><label asp-for="Parameters">JSON parameters</label><textarea asp-for="Parameters" rows="6"></textarea></p>
+<p><label asp-for="Misfire">Misfire policy</label><select asp-for="Misfire" asp-items="Html.GetEnumSelectList<DERP.Abstractions.Scheduling.JobMisfirePolicy>()"></select></p>
+<p><label><input asp-for="Enabled" /> Enable cron schedule</label></p>
+<button type="submit">Save schedule</button>
+</form>
+<a asp-page="../Definitions/Index">Job definitions and parameter schemas</a>

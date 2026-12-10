@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/hosts/DERP.Web/DERP.Web.csproj" />
+    <ProjectReference Include="../../src/hosts/DERP.Host/DERP.Host.csproj" />
     <ProjectReference Include="../../src/hosts/DERP.CLI/DERP.CLI.csproj" />
     <ProjectReference Include="../../src/subsystems/fms/DERP.GL/DERP.GL.csproj" />
     <ProjectReference Include="../../src/hosts/DERP.Migrations/DERP.Migrations.csproj" />

@@ -1,0 +1,11 @@
+@page "/administration/runtime/jobs/definitions/{key}"
+@model DERP.Web.Pages.Administration.Runtime.Jobs.Definitions.DetailsModel
+@{ ViewData["Title"] = Model.Job.Definition.Name; }
+<h1>@Model.Job.Definition.Name</h1><p>@Model.Job.Definition.Description</p>
+<p>@Model.Job.Definition.Key · @Model.Job.Definition.Module · Suggested cron: @(Model.Job.Definition.DefaultCron ?? "None")</p>
+<p>Manual execution allowed: @Model.Job.Definition.AllowManualExecution · Recovery: @Model.Job.Definition.RecoveryPolicy</p>
+<p>Required service operations: @string.Join(", ",Model.Job.Definition.RequiredOperations)</p>
+<p>Required features: @string.Join(", ",Model.Job.Definition.RequiredFeatures)</p>
+<h2>Parameter schema</h2><pre>@Model.Job.ParameterSchema.GetRawText()</pre>
+<a asp-page="../Schedules/Edit" asp-route-jobKey="@Model.Job.Definition.Key">Create a schedule</a> ·
+<a asp-page="../Schedules/Index" asp-route-jobKey="@Model.Job.Definition.Key">Schedules</a>

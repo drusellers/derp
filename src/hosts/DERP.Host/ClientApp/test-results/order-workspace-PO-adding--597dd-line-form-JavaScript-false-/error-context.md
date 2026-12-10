@@ -1,0 +1,215 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - button "Apply role" [ref=e14] [cursor=pointer]
+        - generic [ref=e15]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e16]: Dev/test workspace
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - paragraph [ref=e26]:
+          - link "Purchase process workspaces" [ref=e27] [cursor=pointer]:
+            - /url: /procure-to-pay/orders
+          - text: ·
+          - link "Order document and maintenance" [ref=e28] [cursor=pointer]:
+            - /url: /purchasing/orders/ced63864-c1b2-4f0f-aa6f-17e1c4b8e2c5
+        - heading "Purchase order 000007" [level=1] [ref=e29]
+        - generic "Purchase order status" [ref=e30]:
+          - generic [ref=e31]:
+            - term [ref=e32]: Lifecycle
+            - definition [ref=e33]:
+              - generic [ref=e34]: Draft
+          - generic [ref=e35]:
+            - term [ref=e36]: Vendor
+            - definition [ref=e37]:
+              - link "Line workflow vendors" [ref=e38] [cursor=pointer]:
+                - /url: /master-data/vendors/d866326b-d47d-42dd-bd71-558f09f91609/edit
+          - generic [ref=e39]:
+            - term [ref=e40]: Order date
+            - definition [ref=e41]: 2026-01-15
+          - generic [ref=e42]:
+            - term [ref=e43]: Billing
+            - definition [ref=e44]: NotInvoiced
+          - generic [ref=e45]:
+            - term [ref=e46]: Settlement
+            - definition [ref=e47]: NotBilled
+          - generic [ref=e48]:
+            - term [ref=e49]: Receiving
+            - definition [ref=e50]: NotReceived
+        - alert:
+          - list
+        - table "Agreed order lines" [ref=e52]:
+          - caption [ref=e53]: Agreed order lines
+          - rowgroup [ref=e54]:
+            - row "Line Item Vendor item number Quantity Unit cost" [ref=e55]:
+              - columnheader "Line" [ref=e56]
+              - columnheader "Item" [ref=e57]
+              - columnheader "Vendor item number" [ref=e58]
+              - columnheader "Quantity" [ref=e59]
+              - columnheader "Unit cost" [ref=e60]
+          - rowgroup
+        - region "Add a draft line" [ref=e61]:
+          - generic [ref=e62]:
+            - paragraph [ref=e63]:
+              - img [ref=e64]
+              - text: Decision-graph action
+            - paragraph [ref=e70]:
+              - text: Performed by
+              - link "Purchasing" [ref=e71] [cursor=pointer]:
+                - /url: /setup/roles#purchasing
+                - generic [ref=e73]: Purchasing
+          - heading "Add a draft line" [level=2] [ref=e74]
+          - paragraph [ref=e75]: Runs through the decision graph to check the draft and item before adding the line.
+          - form "Add a draft line" [ref=e76]:
+            - generic [ref=e77]:
+              - generic [ref=e78]:
+                - text: Vendor item
+                - combobox "Vendor item" [ref=e79]:
+                  - option "Select an item supplied by this vendor" [selected]
+                  - option "LINE-33383CA4 · Line workflow items · LINE-33383ca4 · 5.0000 / EA"
+              - generic [ref=e80]:
+                - text: Quantity
+                - spinbutton "Quantity" [ref=e81]: "1"
+              - generic [ref=e82]:
+                - text: Agreed unit cost
+                - spinbutton "Agreed unit cost" [ref=e83]
+              - button "Add draft line" [ref=e84] [cursor=pointer]:
+                - text: Add draft line
+                - generic [ref=e85]: →
+            - paragraph [ref=e86]: Blank uses the current vendor/item price. Enter an agreed cost to override it; zero means free. Item selling price is never used.
+          - paragraph [ref=e87]:
+            - link "Maintain this vendor’s items and prices" [ref=e88] [cursor=pointer]:
+              - /url: /procure-to-pay/supplier-items?VendorNumber=LINE-33383CA4
+        - region "Payment and terms" [ref=e89]:
+          - heading "Payment and terms" [level=2] [ref=e90]
+          - region "Credit and funding guidance" [ref=e91]:
+            - generic "Credit and funding" [ref=e92]:
+              - generic [ref=e93]:
+                - term [ref=e94]: Terms
+                - definition [ref=e95]: PREPAY
+              - generic [ref=e96]:
+                - term [ref=e97]: Credit limit
+                - definition [ref=e98]: "0.00"
+              - generic [ref=e99]:
+                - term [ref=e100]: Exposure
+                - definition [ref=e101]: "0.00"
+              - generic [ref=e102]:
+                - term [ref=e103]: Headroom
+                - definition [ref=e104]: "0.00"
+              - generic [ref=e105]:
+                - term [ref=e106]: Order funded
+                - definition [ref=e107]: 0.00 / 0.00
+            - paragraph [ref=e108]:
+              - text: PREPAY requires full funding before receiving.
+              - link "Record, post and assign cash below" [ref=e109] [cursor=pointer]:
+                - /url: "#order-workspace"
+              - text: without leaving this order. Method/reference labels do not charge a card. Never enter card numbers or security codes.
+          - region "Vendor EDI" [ref=e111]:
+            - heading "Vendor EDI" [level=2] [ref=e112]
+            - paragraph [ref=e113]:
+              - text: This vendor is not an EDI trading partner.
+              - link "Set up this vendor as an EDI trading partner" [ref=e114] [cursor=pointer]:
+                - /url: /edi/partners/edit?vendorId=d866326b-d47d-42dd-bd71-558f09f91609&OrderId=ced63864-c1b2-4f0f-aa6f-17e1c4b8e2c5
+              - text: .
+        - region "Submit for approval" [ref=e115]:
+          - heading "Submit for approval" [level=2] [ref=e116]
+          - paragraph [ref=e117]:
+            - link "Receive into one or more storage bins · 000007" [ref=e118] [cursor=pointer]:
+              - /url: /warehouse/purchase-orders/ced63864-c1b2-4f0f-aa6f-17e1c4b8e2c5
+          - generic [ref=e119]:
+            - paragraph [ref=e120]:
+              - img [ref=e121]
+              - text: Decision-graph action
+            - paragraph [ref=e127]:
+              - text: Performed by
+              - link "Purchasing" [ref=e128] [cursor=pointer]:
+                - /url: /setup/roles#purchasing
+                - generic [ref=e130]: Purchasing
+          - paragraph [ref=e132]: Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.
+          - group [ref=e133]:
+            - generic "Other available actions" [ref=e134] [cursor=pointer]
+            - option "Purchasing · Submit for approval — Freeze the draft for explicit review — Unavailable" [disabled] [selected]
+            - option "Purchasing · Change draft line — Replace agreed quantity and purchase cost — Unavailable" [disabled]
+            - option "Purchasing · Revise rejected order — Reopen a rejected purchase order — Unavailable" [disabled]
+            - option "Purchasing · Cancel purchase order — Withdraw the commitment, keeping its history"
+            - option "Purchasing · Close purchase order — Finish a fully received and invoiced order — Unavailable" [disabled]
+            - option "Planning · Preview line schedule — Check a proposed schedule without saving — Unavailable" [disabled]
+            - option "Planning · Schedule line — Plan where and when goods are expected — Unavailable" [disabled]
+            - option "Warehouse · Receive line quantity — Add stock and record receipt accrual — Unavailable" [disabled]
+            - option "Accounts payable · Assign posted payment to order — Earmark a posted vendor payment — Unavailable" [disabled]
+            - option "Accounts payable · Receive vendor invoice — Capture the vendor’s bill for received goods — Unavailable" [disabled]
+          - form "Submit for approval" [ref=e135]:
+            - heading "Submit for approval" [level=3] [ref=e136]
+            - paragraph [ref=e137]:
+              - strong [ref=e138]: "Unavailable now:"
+              - text: A current business check blocks this action. Review the decision details.
+            - generic [ref=e139]:
+              - generic [ref=e140]:
+                - paragraph [ref=e141]: What this does
+                - paragraph [ref=e142]: Review agreed lines, delivery, terms and total. Submission checks current business rules and waits for a reviewer; it does not accept the order.
+              - generic [ref=e143]:
+                - paragraph [ref=e144]: After this action succeeds
+                - paragraph [ref=e145]: Review the submitted order and approve it or return it for changes. Self-approval is allowed in this learning app.
+            - button "Submit for approval" [disabled] [ref=e146]:
+              - text: Submit for approval
+              - generic [ref=e147]: →
+          - group [ref=e148]:
+            - generic "Action availability and current previews" [ref=e149] [cursor=pointer]
+        - heading "Related invoices" [level=2] [ref=e150]
+        - generic [ref=e151]:
+          - paragraph [ref=e152]: No vendor invoices have been prepared for this order. Vendor invoices are matched to received goods; preparing one does not post it or pay the vendor.
+          - paragraph [ref=e153]: Add agreed purchase lines, then submit the draft before receiving goods.
+          - paragraph [ref=e154]:
+            - link "Add a draft line" [ref=e155] [cursor=pointer]:
+              - /url: /procure-to-pay/orders/ced63864-c1b2-4f0f-aa6f-17e1c4b8e2c5#add-line-title
+              - text: Add a draft line →
+        - heading "Physical receipts" [level=2] [ref=e156]
+        - generic [ref=e157]:
+          - paragraph [ref=e158]: No goods have been received for this order. Record a physical receipt when goods arrive to add stock and post receipt accrual. A schedule does not record receipt.
+          - paragraph [ref=e159]: Add agreed purchase lines, then submit the draft before receiving goods.
+          - paragraph [ref=e160]:
+            - link "Add a draft line" [ref=e161] [cursor=pointer]:
+              - /url: /procure-to-pay/orders/ced63864-c1b2-4f0f-aa6f-17e1c4b8e2c5#add-line-title
+              - text: Add a draft line →
+        - region "Recorded history" [ref=e162]:
+          - heading "Recorded history" [level=2] [ref=e163]
+          - list [ref=e164]:
+            - listitem [ref=e165]:
+              - group [ref=e166]:
+                - generic "CreatePurchaseOrder · created 2026-12-10 05:30:26Z" [ref=e167] [cursor=pointer]:
+                  - img [ref=e168]
+                  - generic [ref=e170]: CreatePurchaseOrder · created
+                  - time [ref=e171]: 2026-12-10 05:30:26Z
+                  - img [ref=e172]
+      - contentinfo [ref=e174]:
+        - generic [ref=e175]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e176]: Static view · Razor
+```

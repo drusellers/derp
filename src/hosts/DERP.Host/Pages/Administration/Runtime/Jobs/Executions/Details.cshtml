@@ -1,0 +1,11 @@
+@page "/administration/runtime/jobs/executions/{id:guid}"
+@model DERP.Web.Pages.Administration.Runtime.Jobs.Executions.DetailsModel
+@{ ViewData["Title"] = "Job execution"; }
+<h1>Job execution @Model.Execution.Id</h1>
+<p>@Model.Execution.JobKey · @Model.Execution.Status · @Model.Execution.TriggerType</p>
+<p>Requested by @Model.Execution.RequestedBy · Runtime @Model.Execution.RuntimeInstanceId</p>
+<p>Scheduled @Model.Execution.ScheduledAt · Started @Model.Execution.StartedAt · Completed @Model.Execution.CompletedAt</p>
+<p>Trace @Model.Execution.TraceId</p><p>@Model.Execution.ErrorMessage</p>
+<h2>Parameter snapshot</h2><pre>@Model.Execution.Parameters.GetRawText()</pre>
+@if (Model.Execution.Result is { } result) { <h2>Result summary</h2><pre>@result.GetRawText()</pre> }
+<a asp-page="../Schedules/Details" asp-route-id="@Model.Execution.ScheduleId">Schedule</a>

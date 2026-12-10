@@ -4,7 +4,7 @@ Native PostgreSQL, structured CloudEvents 1.0, at-least-once delivery. Not event
 
 ## Runtime
 
-[Worker](../src/hosts/DERP.Worker/README.md), optional Web hosting and `derp events drain` share one bounded dispatcher. Publication requires an existing active PostgreSQL transaction. Business facts/envelopes/references/fan-out commit together. Handlers use the supplied transaction/service principal; effects, child events and fenced completion commit together. Heartbeats, recovery, safe diagnostics, bounded exponential retry/jitter and retained dead letters are shared, never transport-specific.
+The unified [runtime host's events role](runtime-and-scheduling.md) and `derp events drain` share one bounded dispatcher; the Worker executable has been retired. Publication requires an existing active PostgreSQL transaction. Business facts/envelopes/references/fan-out commit together. Handlers use the supplied transaction/service principal; effects, child events and fenced completion commit together. Heartbeats, recovery, safe diagnostics, bounded exponential retry/jitter and retained dead letters are shared, never transport-specific.
 
 Worker service grants default to none. `events.workers.run` enables the technical worker only; each consumer still needs its business grants. Host settings precedence is host defaults/files → database settings → environment → command line. Runtime identity/policy is snapshotted at startup. No host migrates on startup; see [database migrations](database-migrations.md).
 

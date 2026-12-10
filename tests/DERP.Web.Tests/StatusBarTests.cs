@@ -61,9 +61,9 @@ public sealed class StatusBarTests
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "derp.slnx"))) root = root.Parent;
         Assert.That(root, Is.Not.Null);
         var source = File.ReadAllText(Path.Combine(root!.FullName,
-            $"src/hosts/DERP.Web/Pages/{process}/Orders/Details.cshtml"));
+            $"src/hosts/DERP.Host/Pages/{process}/Orders/Details.cshtml"));
         if (process == "OrderToCash" && label.StartsWith("Logistics", StringComparison.Ordinal))
-            source = File.ReadAllText(Path.Combine(root.FullName, "src/hosts/DERP.Web/Pages/Shared/_SalesOrderLogistics.cshtml"));
+            source = File.ReadAllText(Path.Combine(root.FullName, "src/hosts/DERP.Host/Pages/Shared/_SalesOrderLogistics.cshtml"));
         var barStart = source.IndexOf("new StatusBar(" + (label.Contains('{') ? "$" : "") + "\"" + label + "\"", StringComparison.Ordinal);
         Assert.That(barStart, Is.GreaterThanOrEqualTo(0));
         var barEnd = source.IndexOf("' />", barStart, StringComparison.Ordinal);
@@ -85,7 +85,7 @@ public sealed class StatusBarTests
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "derp.slnx"))) root = root.Parent;
         Assert.That(root, Is.Not.Null);
-        var source = File.ReadAllText(Path.Combine(root!.FullName, "src/hosts/DERP.Web/Pages", page + ".cshtml"));
+        var source = File.ReadAllText(Path.Combine(root!.FullName, "src/hosts/DERP.Host/Pages", page + ".cshtml"));
         Assert.That(source, Does.Contain("<partial name=\"_StatusBar\"").And.Not.Contain("interview-status"));
     }
 }

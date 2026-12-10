@@ -84,7 +84,7 @@ public sealed class MigrationPostgresTests
                 SELECT table_schema || '.' || table_name
                 FROM information_schema.tables
                 WHERE table_type = 'BASE TABLE'
-                  AND table_schema IN ('events', 'ui', 'system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
+                  AND table_schema IN ('scheduling', 'runtime', 'quartz', 'events', 'ui', 'system', 'configuration', 'IAM', 'customers', 'vendors', 'inventory', 'warehouse', 'stock', 'gl', 'sales', 'purchasing', 'receivables', 'payables', 'planning', 'functional_design', 'payment_terms', 'llm', 'onboarding')
                 ORDER BY 1
                 """, inspect);
             var actualTables = new List<string>();
@@ -93,6 +93,11 @@ public sealed class MigrationPostgresTests
                     actualTables.Add(reader.GetString(0));
             Assert.That(actualTables, Is.EquivalentTo(new[]
             {
+                "scheduling.__EFMigrationsHistory", "scheduling.job_schedules", "scheduling.job_executions",
+                "runtime.__EFMigrationsHistory", "runtime.instances",
+                "quartz.qrtz_job_details", "quartz.qrtz_triggers", "quartz.qrtz_simple_triggers", "quartz.qrtz_simprop_triggers",
+                "quartz.qrtz_cron_triggers", "quartz.qrtz_blob_triggers", "quartz.qrtz_calendars", "quartz.qrtz_paused_trigger_grps",
+                "quartz.qrtz_fired_triggers", "quartz.qrtz_scheduler_state", "quartz.qrtz_locks",
                 "planning.__EFMigrationsHistory", "planning.purchase_proposals", "planning.proposal_operations", "planning.proposal_scopes", "planning.proposal_allocations", "planning.stock_change_notices",
                 "functional_design.__EFMigrationsHistory", "functional_design.sessions", "functional_design.operations",
                 "onboarding.__EFMigrationsHistory", "onboarding.onboarding", "onboarding.onboarding_item", "onboarding.onboarding_entry",

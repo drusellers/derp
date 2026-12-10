@@ -1,0 +1,239 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - paragraph [ref=e67]:
+        - strong [ref=e68]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e69]:
+        - heading "Sales posting accounts" [level=1] [ref=e70]
+        - paragraph [ref=e71]:
+          - link "Manage simulated tax rates and customer exemptions" [ref=e72] [cursor=pointer]:
+            - /url: /settings/tax
+        - paragraph [ref=e73]: Choose the general-ledger accounts used when posting customer receipts and sales invoices.
+        - paragraph [ref=e74]:
+          - text: Saving changes database settings for
+          - strong [ref=e75]: Development
+          - text: only, overriding global defaults for this environment. It does not post any documents.
+        - alert [ref=e76]:
+          - list [ref=e77]:
+            - listitem [ref=e78]: Sales and Purchasing Cash mappings must agree. Resolve Purchasing setup explicitly.
+        - generic [ref=e79]:
+          - group "Accounts receivable" [ref=e80]:
+            - generic [ref=e81]: Accounts receivable
+            - generic [ref=e82]: Select or create
+            - combobox "Select or create" [ref=e83]:
+              - option "Select existing"
+              - option "Create new" [selected]
+            - paragraph [ref=e84]:
+              - strong [ref=e85]: "Type: Asset"
+            - paragraph [ref=e86]: "Common numbers: 1000–1999 · Assets. Numbering is a suggestion, not a restriction."
+            - generic [ref=e87]:
+              - generic [ref=e88]: Number
+              - textbox "Number" [ref=e89]: BROWSER-Receivables-1796880264593
+              - generic [ref=e90]: Name
+              - textbox "Name" [ref=e91]: Browser Receivables
+              - paragraph [ref=e92]: Creates an active Asset account when you save these settings. The new account and mapping save together. In Select existing mode, these fields are ignored.
+          - group "Sales revenue" [ref=e93]:
+            - generic [ref=e94]: Sales revenue
+            - generic [ref=e95]: Select or create
+            - combobox "Select or create" [ref=e96]:
+              - option "Select existing"
+              - option "Create new" [selected]
+            - paragraph [ref=e97]:
+              - strong [ref=e98]: "Type: Revenue"
+            - paragraph [ref=e99]: "Common numbers: 4000–4999 · Revenue; 7000–7999 · Other income. Numbering is a suggestion, not a restriction."
+            - generic [ref=e100]:
+              - generic [ref=e101]: Number
+              - textbox "Number" [ref=e102]: BROWSER-Revenue-1796880264593
+              - generic [ref=e103]: Name
+              - textbox "Name" [ref=e104]: Browser Revenue
+              - paragraph [ref=e105]: Creates an active Revenue account when you save these settings. The new account and mapping save together. In Select existing mode, these fields are ignored.
+          - group "Cash / bank" [ref=e106]:
+            - generic [ref=e107]: Cash / bank
+            - generic [ref=e108]: Select or create
+            - combobox "Select or create" [ref=e109]:
+              - option "Select existing"
+              - option "Create new" [selected]
+            - paragraph [ref=e110]:
+              - strong [ref=e111]: "Type: Asset"
+            - paragraph [ref=e112]: "Common numbers: 1000–1999 · Assets. Numbering is a suggestion, not a restriction."
+            - generic [ref=e113]:
+              - generic [ref=e114]: Number
+              - textbox "Number" [ref=e115]: BROWSER-Cash-1796880264593
+              - generic [ref=e116]: Name
+              - textbox "Name" [ref=e117]: Browser Cash
+              - paragraph [ref=e118]: Creates an active Asset account when you save these settings. The new account and mapping save together. In Select existing mode, these fields are ignored.
+          - group "Shipping revenue (optional)" [ref=e119]:
+            - generic [ref=e120]: Shipping revenue (optional)
+            - generic [ref=e121]: Select or create
+            - combobox "Select or create" [ref=e122]:
+              - option "Select existing" [selected]
+              - option "Create new"
+            - paragraph [ref=e123]:
+              - strong [ref=e124]: "Type: Revenue"
+            - paragraph [ref=e125]: "Common numbers: 4000–4999 · Revenue; 7000–7999 · Other income. Numbering is a suggestion, not a restriction."
+            - generic [ref=e126]:
+              - generic [ref=e127]: Existing account
+              - combobox "Existing account" [ref=e128]:
+                - option "Not configured"
+                - option "4000 · Sales Revenue"
+                - option "4000-10 · Shipping Revenue" [selected]
+          - group "Tax payable (optional)" [ref=e129]:
+            - generic [ref=e130]: Tax payable (optional)
+            - generic [ref=e131]: Select or create
+            - combobox "Select or create" [ref=e132]:
+              - option "Select existing" [selected]
+              - option "Create new"
+            - paragraph [ref=e133]:
+              - strong [ref=e134]: "Type: Liability"
+            - paragraph [ref=e135]: "Common numbers: 2000–2999 · Liabilities. Numbering is a suggestion, not a restriction."
+            - generic [ref=e136]:
+              - generic [ref=e137]: Existing account
+              - combobox "Existing account" [ref=e138]:
+                - option "Not configured"
+                - option "2000 · Accounts Payable"
+                - option "2000-10 · Tax Payable" [selected]
+                - option "2100 · Received Not Invoiced"
+          - paragraph [ref=e139]: Only active accounts of the correct type are listed. Each role must use a different account. Cash must match Purchasing when configured. An AR control account with posted activity cannot be changed here.
+          - paragraph [ref=e140]: Shipping revenue and tax payable are needed when posting invoices with those amounts. Blank optional selections clear their mappings for this environment; they do not remove global defaults.
+          - button "Save posting accounts" [ref=e141] [cursor=pointer]
+        - heading "Saved settings and currently loaded accounts" [level=2] [ref=e142]
+        - table [ref=e144]:
+          - rowgroup [ref=e145]:
+            - row "Role Database account Source Currently loaded account" [ref=e146]:
+              - columnheader "Role" [ref=e147]
+              - columnheader "Database account" [ref=e148]
+              - columnheader "Source" [ref=e149]
+              - columnheader "Currently loaded account" [ref=e150]
+          - rowgroup [ref=e151]:
+            - row "Accounts receivable 1100 Global Matches saved account 1100" [ref=e152]:
+              - cell "Accounts receivable" [ref=e153]
+              - cell "1100" [ref=e154]
+              - cell "Global" [ref=e155]
+              - cell "Matches saved account 1100" [ref=e156]:
+                - generic "Matches saved account" [ref=e157]:
+                  - img "Matches saved account" [ref=e158]: ✓
+                  - text: "1100"
+            - row "Sales revenue 4000 Global Matches saved account 4000" [ref=e159]:
+              - cell "Sales revenue" [ref=e160]
+              - cell "4000" [ref=e161]
+              - cell "Global" [ref=e162]
+              - cell "Matches saved account 4000" [ref=e163]:
+                - generic "Matches saved account" [ref=e164]:
+                  - img "Matches saved account" [ref=e165]: ✓
+                  - text: "4000"
+            - row "Cash / bank 1000 Global Matches saved account 1000" [ref=e166]:
+              - cell "Cash / bank" [ref=e167]
+              - cell "1000" [ref=e168]
+              - cell "Global" [ref=e169]
+              - cell "Matches saved account 1000" [ref=e170]:
+                - generic "Matches saved account" [ref=e171]:
+                  - img "Matches saved account" [ref=e172]: ✓
+                  - text: "1000"
+            - row "Shipping revenue (optional) 4000-10 Global Matches saved account 4000-10" [ref=e173]:
+              - cell "Shipping revenue (optional)" [ref=e174]
+              - cell "4000-10" [ref=e175]
+              - cell "Global" [ref=e176]
+              - cell "Matches saved account 4000-10" [ref=e177]:
+                - generic "Matches saved account" [ref=e178]:
+                  - img "Matches saved account" [ref=e179]: ✓
+                  - text: 4000-10
+            - row "Tax payable (optional) 2000-10 Global Matches saved account 2000-10" [ref=e180]:
+              - cell "Tax payable (optional)" [ref=e181]
+              - cell "2000-10" [ref=e182]
+              - cell "Global" [ref=e183]
+              - cell "Matches saved account 2000-10" [ref=e184]:
+                - generic "Matches saved account" [ref=e185]:
+                  - img "Matches saved account" [ref=e186]: ✓
+                  - text: 2000-10
+        - paragraph [ref=e187]: A green check means the loaded and saved accounts match, not that posting readiness has been verified. Differences show currently loaded → saved in database.
+        - paragraph [ref=e188]: Hosts reload database settings periodically, normally within 30 seconds. Environment variables or command-line overrides may take precedence; compare the currently loaded account column before retrying. Saving is audited but does not verify accounting readiness or alter existing journals.
+        - paragraph [ref=e189]:
+          - link "Find or maintain GL accounts" [ref=e190] [cursor=pointer]:
+            - /url: /finance/accounts
+          - text: ·
+          - link "Guided setup and decision history (FDD)" [ref=e191] [cursor=pointer]:
+            - /url: /functional-design
+      - contentinfo [ref=e192]:
+        - generic [ref=e193]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e194]: Static view · Razor
+```

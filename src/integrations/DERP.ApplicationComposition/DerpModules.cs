@@ -24,6 +24,8 @@ public static class DerpModules
         new LlmModule(),
         new ModuleManagementModule(),
         new EventManagementModule(),
+        new SchedulingModule(),
+        new RuntimeManagementModule(),
         new TaxModule(),
         new UserInterfaceManagementModule(),
         new ProcessesModule(),

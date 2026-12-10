@@ -1,0 +1,167 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - button "Apply role" [ref=e14] [cursor=pointer]
+        - generic [ref=e15]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e16]: Dev/test workspace
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - paragraph [ref=e26]:
+          - link "Journals" [ref=e27] [cursor=pointer]:
+            - /url: /finance/journals
+        - paragraph [ref=e28]:
+          - text: "Posting intent:"
+          - strong [ref=e29]: Standard
+        - heading "Dropdown journal 1796880286095-false" [level=1] [ref=e30]
+        - alert:
+          - list
+        - generic "Journal status" [ref=e31]:
+          - generic [ref=e32]:
+            - term [ref=e33]: Status
+            - definition [ref=e34]:
+              - generic [ref=e35]: Draft
+          - generic [ref=e36]:
+            - term [ref=e37]: Accounting date
+            - definition [ref=e38]: 2026-01-15
+          - generic [ref=e39]:
+            - term [ref=e40]: Source module
+            - definition [ref=e41]: Manual
+        - generic [ref=e42]:
+          - term [ref=e43]: Journal ID
+          - definition [ref=e44]: 27bb447f-b741-4f8e-bb07-7cce39332460
+          - term [ref=e45]: Business occurrence date
+          - definition [ref=e46]: 2026-01-15
+          - term [ref=e47]: System recorded at (UTC)
+          - definition [ref=e48]: 2026-12-10 05:24:46Z
+          - term [ref=e49]: Financial effect
+          - definition [ref=e50]: original
+          - term [ref=e51]: Source document
+          - definition [ref=e52]: None
+          - term [ref=e53]: Posted at (UTC)
+          - definition [ref=e54]: Not posted
+          - term [ref=e55]: Posted by
+          - definition [ref=e56]: Not posted
+        - paragraph [ref=e57]: Draft — these lines do not affect account balances. Appending a line invalidates validation; posting always rechecks current rules.
+        - table "Journal postings" [ref=e59]:
+          - caption [ref=e60]: Journal postings
+          - rowgroup [ref=e61]:
+            - row "Line Account Debit Credit" [ref=e62]:
+              - columnheader "Line" [ref=e63]
+              - columnheader "Account" [ref=e64]
+              - columnheader "Debit" [ref=e65]
+              - columnheader "Credit" [ref=e66]
+          - rowgroup
+          - rowgroup [ref=e67]:
+            - row "Total 0.00 0.00" [ref=e68]:
+              - rowheader "Total" [ref=e69]
+              - cell "0.00" [ref=e70]
+              - cell "0.00" [ref=e71]
+        - region "Append posting" [ref=e72]:
+          - paragraph [ref=e73]:
+            - img [ref=e74]
+            - text: Business-rule action
+          - heading "Append posting" [level=2] [ref=e80]
+          - paragraph [ref=e81]: Add a line to this manual draft. Checks the journal version, active account and debit/credit values. This does not post to GL balances.
+          - form "Append posting" [ref=e82]:
+            - generic [ref=e83]:
+              - generic [ref=e84]:
+                - generic [ref=e85]: Account number
+                - combobox "Account number" [ref=e87]
+                - paragraph [ref=e88]: Search by account number or name. Choose an active account.
+              - generic [ref=e89]:
+                - text: Classification
+                - combobox "Classification" [ref=e90]:
+                  - option "Unclassified" [selected]
+              - paragraph [ref=e91]:
+                - link "Maintain optional dimensions" [ref=e92] [cursor=pointer]:
+                  - /url: /finance/dimensions
+              - generic [ref=e93]:
+                - text: Debit
+                - spinbutton "Debit" [ref=e94]: "0"
+              - generic [ref=e95]:
+                - text: Credit
+                - spinbutton "Credit" [ref=e96]: "0"
+            - button "Append line" [ref=e97] [cursor=pointer]:
+              - text: Append line
+              - generic [ref=e98]: →
+        - region "Post journal" [ref=e99]:
+          - paragraph [ref=e100]:
+            - img [ref=e101]
+            - text: Business-rule action
+          - heading "Post journal" [level=2] [ref=e107]
+          - paragraph [ref=e108]: Recheck posting rules and the journal version, then post this balanced manual journal. Posted journals are immutable.
+          - heading "Posting validation" [level=3] [ref=e109]
+          - paragraph [ref=e110]: Posting requires at least two lines and equal debits and credits.
+          - paragraph [ref=e111]: January 2026 is closed. Reopen the accounting period with a reason before posting.
+          - form "Post journal" [ref=e112]:
+            - button "Post journal" [disabled] [ref=e113]:
+              - text: Post journal
+              - generic [ref=e114]: →
+        - generic [ref=e115]:
+          - paragraph [ref=e116]: Business-rule action
+          - heading "Validation and cancellation" [level=2] [ref=e117]
+          - heading "Validate journal" [level=3] [ref=e118]
+          - paragraph [ref=e119]: Record current eligibility without affecting balances. Posting checks the rules again.
+          - form "Validate journal" [ref=e120]:
+            - button "Validate journal" [disabled] [ref=e121]
+          - heading "Cancel unposted journal" [level=3] [ref=e122]
+          - paragraph [ref=e123]: Retain the journal and your reason without posting its amounts.
+          - form "Cancel unposted journal" [ref=e124]:
+            - generic [ref=e125]:
+              - text: Cancellation reason
+              - textbox "Cancellation reason" [ref=e126]
+            - button "Cancel unposted journal" [ref=e127] [cursor=pointer]
+        - heading "Journal command history" [level=2] [ref=e128]
+        - table [ref=e129]:
+          - rowgroup [ref=e130]:
+            - row "Command Actor Recorded at (UTC) Reason Result" [ref=e131]:
+              - columnheader "Command" [ref=e132]
+              - columnheader "Actor" [ref=e133]
+              - columnheader "Recorded at (UTC)" [ref=e134]
+              - columnheader "Reason" [ref=e135]
+              - columnheader "Result" [ref=e136]
+          - rowgroup [ref=e137]:
+            - row "Create · v1 web-dev 2026-12-10 05:24:46Z Create manual journal Draft journal" [ref=e138]:
+              - cell "Create · v1" [ref=e139]:
+                - link "Create · v1" [ref=e140] [cursor=pointer]:
+                  - /url: /setup/decision-graphs/gl/CreateJournal?version=1
+              - cell "web-dev" [ref=e141]
+              - cell "2026-12-10 05:24:46Z" [ref=e142]
+              - cell "Create manual journal" [ref=e143]
+              - cell "Draft journal" [ref=e144]:
+                - link "Draft journal" [ref=e145] [cursor=pointer]:
+                  - /url: /finance/journals/27bb447f-b741-4f8e-bb07-7cce39332460
+        - paragraph [ref=e146]: Showing at most the latest 20 receipts. The CLI and API provide paged history. Manual journals have no upstream Accounting Engine trace.
+      - contentinfo [ref=e147]:
+        - generic [ref=e148]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e149]: Static view · Razor
+```

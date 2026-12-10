@@ -14,7 +14,7 @@ function fixture() {
         getElementById: () => ({ textContent: JSON.stringify({ FIRST: 5, SECOND: 0 }) }),
         querySelectorAll: () => [untouched, override]
     };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../src/hosts/DERP.Web/wwwroot/js/supplier-prices.js"), "utf8"), { document });
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../src/hosts/DERP.Host/wwwroot/js/supplier-prices.js"), "utf8"), { document });
     return { selector, untouched, override, notice };
 }
 

@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/platform/">
+    <Project Path="src/platform/DERP.RuntimeManagement/DERP.RuntimeManagement.csproj" />
+    <Project Path="src/platform/DERP.Scheduling/DERP.Scheduling.csproj" />
+  </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/business-configuration/">
     <Project Path="src/business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />
@@ -7,8 +11,7 @@
   <Folder Name="/src/hosts/">
     <Project Path="src/hosts/DERP.CLI/DERP.CLI.csproj" />
     <Project Path="src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
-    <Project Path="src/hosts/DERP.Web/DERP.Web.csproj" />
-    <Project Path="src/hosts/DERP.Worker/DERP.Worker.csproj" />
+    <Project Path="src/hosts/DERP.Host/DERP.Host.csproj" />
   </Folder>
   <Folder Name="/src/integrations/">
     <Project Path="src/integrations/DERP.ApplicationComposition/DERP.ApplicationComposition.csproj" />
@@ -86,6 +89,7 @@
     <Project Path="tests/DERP.Purchasing.Tests/DERP.Purchasing.Tests.csproj" />
     <Project Path="tests/DERP.Receivables.Tests/DERP.Receivables.Tests.csproj" />
     <Project Path="tests/DERP.Sales.Tests/DERP.Sales.Tests.csproj" />
+    <Project Path="tests/DERP.Scheduling.Tests/DERP.Scheduling.Tests.csproj" />
     <Project Path="tests/DERP.Stock.Tests/DERP.Stock.Tests.csproj" />
     <Project Path="tests/DERP.Vendors.Tests/DERP.Vendors.Tests.csproj" />
     <Project Path="tests/DERP.Warehouse.Tests/DERP.Warehouse.Tests.csproj" />

@@ -234,7 +234,7 @@ on the source order, with stock movement references and purchase receipt accrual
 and settlement pages link posted GL journals and applications.
 
 Before receiving/posting, configure existing GL public account numbers under `Sales:Accounts:*` and
-`Purchasing:Accounts:*` using the standard configuration pipeline; see the [Web host](../src/hosts/DERP.Web/README.md).
+`Purchasing:Accounts:*` using the standard configuration pipeline; see the [Web host](../src/hosts/DERP.Host/README.md).
 Missing mappings render form feedback, not invented defaults. Posting-account records remain explicit
 process constructor inputs, not new business setup tables.
 

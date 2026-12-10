@@ -1,0 +1,11 @@
+.git
+.idea
+**/bin
+**/obj
+**/node_modules
+**/test-results
+**/playwright-report
+artifacts
+plans
+test-data
+*.txt

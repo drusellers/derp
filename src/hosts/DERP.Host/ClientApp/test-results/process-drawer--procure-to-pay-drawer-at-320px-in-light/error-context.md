@@ -1,0 +1,63 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - heading "Vendor invoices" [level=1] [ref=e26]
+        - paragraph [ref=e27]:
+          - link "Enter vendor bill" [ref=e28] [cursor=pointer]:
+            - /url: /procure-to-pay/invoices/new
+          - text: for expenses, or prepare receipt-matched invoices from their
+          - link "source orders" [ref=e29] [cursor=pointer]:
+            - /url: /procure-to-pay/orders
+          - text: .
+        - alert:
+          - list
+        - table "Vendor invoices" [ref=e30]:
+          - caption [ref=e31]: Vendor invoices
+          - rowgroup [ref=e32]:
+            - row "Number Vendor Kind Status Total" [ref=e33]:
+              - columnheader "Number" [ref=e34]
+              - columnheader "Vendor" [ref=e35]
+              - columnheader "Kind" [ref=e36]
+              - columnheader "Status" [ref=e37]
+              - columnheader "Total" [ref=e38]
+          - rowgroup
+        - navigation "Invoice pages" [ref=e39]:
+          - generic [ref=e40]: Page 1
+      - contentinfo [ref=e41]:
+        - generic [ref=e42]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e43]: Static view · Razor
+```

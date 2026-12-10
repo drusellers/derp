@@ -19,12 +19,16 @@ public sealed partial class WebWriteTests
         Assert.That(registry.Select(s => s.Id).Distinct().Count(), Is.EqualTo(registry.Count));
         Assert.That(registry.Select(s => s.Key).Distinct().Count(), Is.EqualTo(registry.Count));
         Assert.That(registry.Count, Is.GreaterThan(50));
-        Assert.That(registry.Count(s => s.Configurable), Is.EqualTo(4));
+        Assert.That(registry.Where(s => s.Configurable).Select(s => s.CompositionKey), Is.EquivalentTo(
+            factory.Services.GetRequiredService<RecordScreenRegistry>().All.Select(s => s.Key)
+                .Concat(factory.Services.GetServices<CollectionScreenDefinition>().Select(s => s.Key))));
         var customers = registry.Single(s => s.CompositionKey == "sales.customers.detail");
         Assert.That(customers.Template, Is.EqualTo("Master"));
         Assert.That(customers.Routes, Has.Count.EqualTo(2));
         Assert.That(customers.CollectionPage, Is.EqualTo("/MasterData/Customers/Index"));
-        var list = registry.Single(s => s.Id == "page:/Pages/MasterData/Customers/Index.cshtml");
+        var customerList = registry.Single(s => s.Id == "page:/Pages/MasterData/Customers/Index.cshtml");
+        Assert.That(customerList.Configurable, Is.True, "The adopted customer collection has its own layout metadata.");
+        var list = registry.Single(s => s.Id == "page:/Pages/MasterData/Vendors/Index.cshtml");
         Assert.That(list.Template, Is.EqualTo("List")); Assert.That(list.Configurable, Is.False);
         var edit = registry.Single(s => s.Id == "page:/Pages/MasterData/Customers/Edit.cshtml");
         Assert.That(edit.Routes.Any(r => r.EndsWith("/new")), Is.True);
@@ -33,7 +37,7 @@ public sealed partial class WebWriteTests
         Assert.That(registry.SelectMany(s => s.Routes).Any(r => r.StartsWith("/api/") || r == "/livez"), Is.False);
         Assert.That(registry.Any(s => s.Id.Contains("/Shared/")), Is.False);
 
-        var html = await Get("/ui/screens?Search=page%3A%2FPages%2FMasterData%2FCustomers%2FIndex.cshtml");
+        var html = await Get("/ui/screens?Search=page%3A%2FPages%2FMasterData%2FVendors%2FIndex.cshtml");
         Assert.That(html, Does.Contain("All routed screens").And.Contain("1 matching screens").And.Contain("Static &#xB7; Code-defined"));
         Assert.That(html, Does.Contain("data-registry-id=\"" + list.Id + "\"").And.Contain("<td>List</td>"));
         html = await Get("/ui/screens?Search=mvc%3ACustomers.Detail");

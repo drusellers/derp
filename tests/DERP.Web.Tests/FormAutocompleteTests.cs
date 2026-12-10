@@ -11,7 +11,7 @@ public sealed class FormAutocompleteTests
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "derp.slnx"))) root = root.Parent;
         Assert.That(root, Is.Not.Null);
-        var source = File.ReadAllText(Path.Combine(root!.FullName, "src", "hosts", "DERP.Web", "Pages", page));
+        var source = File.ReadAllText(Path.Combine(root!.FullName, "src", "hosts", "DERP.Host", "Pages", page));
         var fields = Regex.Matches(source, """<(?:form|input|select)\b(?:"[^"]*"|'[^']*'|[^'">])*>""")
             .Select(m => m.Value)
             .Where(tag => !tag.Contains("type=\"hidden\"", StringComparison.Ordinal)
@@ -27,7 +27,7 @@ public sealed class FormAutocompleteTests
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "derp.slnx"))) root = root.Parent;
         Assert.That(root, Is.Not.Null);
-        var pages = Path.Combine(root!.FullName, "src", "hosts", "DERP.Web", "Pages");
+        var pages = Path.Combine(root!.FullName, "src", "hosts", "DERP.Host", "Pages");
         var count = 0;
         foreach (var area in new[] { "MasterData", "Finance", "OrderToCash", "ProcureToPay", "Planning", "FunctionalDesign" })
         foreach (var file in Directory.EnumerateFiles(Path.Combine(pages, area), "*.cshtml", SearchOption.AllDirectories))

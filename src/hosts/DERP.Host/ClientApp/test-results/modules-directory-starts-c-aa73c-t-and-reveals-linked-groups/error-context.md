@@ -1,0 +1,406 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - generic [ref=e26]:
+          - heading "Modules" [level=1] [ref=e27]
+          - paragraph [ref=e28]: Explore the projects that make up DERP and how they depend on each other.
+          - group [ref=e29]:
+            - generic "About this catalog" [ref=e30] [cursor=pointer]
+        - generic [ref=e31]:
+          - generic [ref=e32]:
+            - checkbox "Include Web, CLI and Migrations hosts" [ref=e33]
+            - text: Include Web, CLI and Migrations hosts
+          - button "Apply view" [ref=e34] [cursor=pointer]
+        - navigation "Module views" [ref=e35]:
+          - link "Modules" [ref=e36] [cursor=pointer]:
+            - /url: /documentation/modules
+          - link "Graph" [ref=e37] [cursor=pointer]:
+            - /url: /documentation/modules/graph
+        - region "Module directory" [ref=e38]:
+          - generic [ref=e39]:
+            - heading "Module directory" [level=2] [ref=e40]
+            - paragraph [ref=e41]: 34 projects · 6 subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL. Contributed widgets lists registered capabilities by their owning module, including disabled features; registration is not permission to view business data.
+            - generic [ref=e42]:
+              - button "Expand all groups" [ref=e43] [cursor=pointer]
+              - button "Collapse all groups" [ref=e44] [cursor=pointer]
+          - navigation "Module categories" [ref=e45]:
+            - link "FMS (4)" [ref=e46] [cursor=pointer]:
+              - /url: "#module-category-fms"
+            - link "IMS (2)" [ref=e47] [cursor=pointer]:
+              - /url: "#module-category-ims"
+            - link "MDM (2)" [ref=e48] [cursor=pointer]:
+              - /url: "#module-category-mdm"
+            - link "OMS (1)" [ref=e49] [cursor=pointer]:
+              - /url: "#module-category-oms"
+            - link "PMS (1)" [ref=e50] [cursor=pointer]:
+              - /url: "#module-category-pms"
+            - link "WMS (3)" [ref=e51] [cursor=pointer]:
+              - /url: "#module-category-wms"
+            - link "business-configuration (2)" [ref=e52] [cursor=pointer]:
+              - /url: "#module-category-business-configuration"
+            - link "integrations (4)" [ref=e53] [cursor=pointer]:
+              - /url: "#module-category-integrations"
+            - link "operations (2)" [ref=e54] [cursor=pointer]:
+              - /url: "#module-category-operations"
+            - link "platform (12)" [ref=e55] [cursor=pointer]:
+              - /url: "#module-category-platform"
+            - link "processes (1)" [ref=e56] [cursor=pointer]:
+              - /url: "#module-category-processes"
+          - region "Subsystems" [ref=e57]:
+            - heading "Subsystems" [level=3] [ref=e58]
+            - group [ref=e59]:
+              - generic "› FMS Financial Management System 4 modules" [ref=e60] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e61]: FMS
+                - generic [ref=e62]: Financial Management System
+                - generic [ref=e63]: 4 modules
+            - group [ref=e64]:
+              - generic "› IMS Inventory Management System 2 modules" [ref=e65] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e66]: IMS
+                - generic [ref=e67]: Inventory Management System
+                - generic [ref=e68]: 2 modules
+            - group [ref=e69]:
+              - generic "› MDM Master Data Management 2 modules" [ref=e70] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e71]: MDM
+                - generic [ref=e72]: Master Data Management
+                - generic [ref=e73]: 2 modules
+            - group [ref=e74]:
+              - generic "› OMS Order Management System 1 module" [ref=e75] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e76]: OMS
+                - generic [ref=e77]: Order Management System
+                - generic [ref=e78]: 1 module
+            - group [ref=e79]:
+              - generic "› PMS Purchasing Management System 1 module" [ref=e80] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e81]: PMS
+                - generic [ref=e82]: Purchasing Management System
+                - generic [ref=e83]: 1 module
+            - group [ref=e84]:
+              - generic "› WMS Warehouse Management System 3 modules" [ref=e85] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e86]: WMS
+                - generic [ref=e87]: Warehouse Management System
+                - generic [ref=e88]: 3 modules
+              - paragraph [ref=e89]:
+                - link "View Warehouse Management System details" [ref=e90] [cursor=pointer]:
+                  - /url: /documentation/subsystems/wms
+              - article [ref=e91]:
+                - heading "DERP.Stock" [level=4] [ref=e92]:
+                  - link "DERP.Stock" [ref=e93] [cursor=pointer]:
+                    - /url: /documentation/modules/stock
+                - generic [ref=e94]:
+                  - paragraph [ref=e95]: Quantity-only inventory movements, receipts, issues, adjustments and transfers.
+                  - paragraph [ref=e96]:
+                    - text: "Module key:"
+                    - code [ref=e97]: stock
+                    - generic [ref=e98]:
+                      - text: "· Subsystem:"
+                      - link "Warehouse Management System" [ref=e99] [cursor=pointer]:
+                        - /url: /documentation/subsystems/wms
+                  - paragraph [ref=e100]:
+                    - generic [ref=e101]: Declared dependencies
+                    - link "DERP.Inventory" [ref=e102] [cursor=pointer]:
+                      - /url: /documentation/modules/inventory
+                    - text: ","
+                    - link "DERP.Warehouse" [ref=e103] [cursor=pointer]:
+                      - /url: /documentation/modules/warehouse
+                    - text: .
+                  - generic [ref=e104]:
+                    - heading "Public operations" [level=5] [ref=e105]
+                    - list [ref=e106]:
+                      - listitem [ref=e107]:
+                        - code [ref=e108]: wms.stock.stock-operations.graph
+                        - text: · Query · Graph
+                        - text: Graph through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e109]:
+                        - code [ref=e110]: wms.stock.stock-operations.receive
+                        - text: · Command · Receive
+                        - text: Receive through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e111]:
+                        - code [ref=e112]: wms.stock.stock-operations.issue
+                        - text: · Command · Issue
+                        - text: Issue through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e113]:
+                        - code [ref=e114]: wms.stock.stock-operations.adjust
+                        - text: · Command · Adjust
+                        - text: Adjust through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e115]:
+                        - code [ref=e116]: wms.stock.stock-operations.transfer
+                        - text: · Command · Transfer
+                        - text: Transfer through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e117]:
+                        - code [ref=e118]: wms.stock.stock-operations.post
+                        - text: · Command · Post
+                        - text: Post through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e119]:
+                        - code [ref=e120]: wms.stock.stock-operations.explain
+                        - text: · Query · Explain
+                        - text: Explain through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e121]:
+                        - code [ref=e122]: wms.stock.stock-operations.on-hand
+                        - text: · Query · On Hand
+                        - text: On Hand through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e123]:
+                        - code [ref=e124]: wms.stock.stock-operations.availability
+                        - text: · Query · Availability
+                        - text: Availability through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e125]:
+                        - code [ref=e126]: wms.stock.stock-operations.history
+                        - text: · Query · History
+                        - text: History through DERP.Stock.StockOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e127]: Operation declarations never grant execution permissions.
+                  - generic [ref=e128]:
+                    - heading "Contributed screens" [level=5] [ref=e129]
+                    - list [ref=e130]:
+                      - listitem [ref=e131]:
+                        - link "Bin stock" [ref=e132] [cursor=pointer]:
+                          - /url: /warehouse/stock
+                  - generic [ref=e133]:
+                    - heading "Contributed widgets" [level=5] [ref=e134]
+                    - paragraph [ref=e135]: No registered widgets.
+              - article [ref=e136]:
+                - heading "DERP.Warehouse" [level=4] [ref=e137]:
+                  - link "DERP.Warehouse" [ref=e138] [cursor=pointer]:
+                    - /url: /documentation/modules/warehouse
+                - generic [ref=e139]:
+                  - paragraph [ref=e140]: Warehouse facilities, bins, postal origins and physical allocation records; posted quantities belong to Stock.
+                  - paragraph [ref=e141]:
+                    - text: "Module key:"
+                    - code [ref=e142]: warehouse
+                    - generic [ref=e143]:
+                      - text: "· Subsystem:"
+                      - link "Warehouse Management System" [ref=e144] [cursor=pointer]:
+                        - /url: /documentation/subsystems/wms
+                  - paragraph [ref=e145]:
+                    - generic [ref=e146]: Declared dependencies
+                    - link "DERP.Data" [ref=e147] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e148]:
+                    - heading "Public operations" [level=5] [ref=e149]
+                    - list [ref=e150]:
+                      - listitem [ref=e151]:
+                        - code [ref=e152]: wms.warehouse.warehouse-master-operations.list
+                        - text: · Query · List
+                        - text: List through DERP.Warehouse.WarehouseMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e153]:
+                        - code [ref=e154]: wms.warehouse.warehouse-master-operations.get
+                        - text: · Query · Get
+                        - text: Get through DERP.Warehouse.WarehouseMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e155]:
+                        - code [ref=e156]: wms.warehouse.warehouse-master-operations.get-by-code
+                        - text: · Query · Get By Code
+                        - text: Get By Code through DERP.Warehouse.WarehouseMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e157]:
+                        - code [ref=e158]: wms.warehouse.warehouse-master-operations.create
+                        - text: · Command · Create
+                        - text: Create through DERP.Warehouse.WarehouseMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e159]:
+                        - code [ref=e160]: wms.warehouse.warehouse-master-operations.update
+                        - text: · Command · Update
+                        - text: Update through DERP.Warehouse.WarehouseMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e161]:
+                        - code [ref=e162]: wms.warehouse.warehouse-operations.add-bin
+                        - text: · Command · Add Bin
+                        - text: Add Bin through DERP.Warehouse.WarehouseOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e163]:
+                        - code [ref=e164]: wms.warehouse.warehouse-operations.change-default-bin
+                        - text: · Command · Change Default Bin
+                        - text: Change Default Bin through DERP.Warehouse.WarehouseOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e165]:
+                        - code [ref=e166]: wms.warehouse.warehouse-operations.edit-bin
+                        - text: · Command · Edit Bin
+                        - text: Edit Bin through DERP.Warehouse.WarehouseOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e167]: Operation declarations never grant execution permissions.
+                  - generic [ref=e168]:
+                    - heading "Contributed screens" [level=5] [ref=e169]
+                    - list [ref=e170]:
+                      - listitem [ref=e171]:
+                        - link "Warehouses and bins" [ref=e172] [cursor=pointer]:
+                          - /url: /warehouse/warehouses
+                      - listitem [ref=e173]:
+                        - link "Allocations" [ref=e174] [cursor=pointer]:
+                          - /url: /warehouse/allocations
+                  - generic [ref=e175]:
+                    - heading "Contributed widgets" [level=5] [ref=e176]
+                    - list [ref=e177]:
+                      - listitem [ref=e178]:
+                        - strong [ref=e179]:
+                          - link "Warehouse details" [ref=e180] [cursor=pointer]:
+                            - /url: /ui/widgets/warehouse.warehouse-details
+                        - text: ·
+                        - code [ref=e181]: warehouse.warehouse-details
+                        - text: "Regions: aside, main. Feature: warehouse · Enabled. Permission:"
+                        - code [ref=e182]: ReadWarehouse
+                        - text: .
+              - article [ref=e183]:
+                - heading "DERP.WarehouseManagement" [level=4] [ref=e184]:
+                  - link "DERP.WarehouseManagement" [ref=e185] [cursor=pointer]:
+                    - /url: /documentation/modules/warehouse-execution
+                - generic [ref=e186]:
+                  - paragraph [ref=e187]: "Warehouse execution: outbound shipments, pick tickets, protected staging, cartons and work queues."
+                  - paragraph [ref=e188]:
+                    - text: "Module key:"
+                    - code [ref=e189]: warehouse-execution
+                    - generic [ref=e190]:
+                      - text: "· Subsystem:"
+                      - link "Warehouse Management System" [ref=e191] [cursor=pointer]:
+                        - /url: /documentation/subsystems/wms
+                  - paragraph [ref=e192]:
+                    - generic [ref=e193]: Declared dependencies
+                    - link "DERP.SalesOperations" [ref=e194] [cursor=pointer]:
+                      - /url: /documentation/modules/sales-operations
+                    - text: .
+                  - generic [ref=e195]:
+                    - heading "Public operations" [level=5] [ref=e196]
+                    - list [ref=e197]:
+                      - listitem [ref=e198]:
+                        - code [ref=e199]: wms.warehouse-execution.warehouse-execution-operations.create
+                        - text: · Command · Create
+                        - text: Create through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e200]:
+                        - code [ref=e201]: wms.warehouse-execution.warehouse-execution-operations.release
+                        - text: · Command · Release
+                        - text: Release through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e202]:
+                        - code [ref=e203]: wms.warehouse-execution.warehouse-execution-operations.assign
+                        - text: · Command · Assign
+                        - text: Assign through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e204]:
+                        - code [ref=e205]: wms.warehouse-execution.warehouse-execution-operations.claim
+                        - text: · Command · Claim
+                        - text: Claim through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e206]:
+                        - code [ref=e207]: wms.warehouse-execution.warehouse-execution-operations.start
+                        - text: · Command · Start
+                        - text: Start through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e208]:
+                        - code [ref=e209]: wms.warehouse-execution.warehouse-execution-operations.confirm-pick
+                        - text: · Command · Confirm Pick
+                        - text: Confirm Pick through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e210]:
+                        - code [ref=e211]: wms.warehouse-execution.warehouse-execution-operations.add-carton
+                        - text: · Command · Add Carton
+                        - text: Add Carton through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e212]:
+                        - code [ref=e213]: wms.warehouse-execution.warehouse-execution-operations.pack
+                        - text: · Command · Pack
+                        - text: Pack through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e214]:
+                        - code [ref=e215]: wms.warehouse-execution.warehouse-execution-operations.close-carton
+                        - text: · Command · Close Carton
+                        - text: Close Carton through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e216]:
+                        - code [ref=e217]: wms.warehouse-execution.warehouse-execution-operations.ready
+                        - text: · Command · Ready
+                        - text: Ready through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e218]:
+                        - code [ref=e219]: wms.warehouse-execution.warehouse-execution-operations.reopen
+                        - text: · Command · Reopen
+                        - text: Reopen through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e220]:
+                        - code [ref=e221]: wms.warehouse-execution.warehouse-execution-operations.cancel
+                        - text: · Command · Cancel
+                        - text: Cancel through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e222]:
+                        - code [ref=e223]: wms.warehouse-execution.warehouse-execution-operations.dispatch
+                        - text: · Command · Dispatch
+                        - text: Dispatch through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e224]:
+                        - code [ref=e225]: wms.warehouse-execution.warehouse-execution-operations.inspect
+                        - text: · Query · Inspect
+                        - text: Inspect through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e226]:
+                        - code [ref=e227]: wms.warehouse-execution.warehouse-execution-operations.get
+                        - text: · Query · Get
+                        - text: Get through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e228]:
+                        - code [ref=e229]: wms.warehouse-execution.warehouse-execution-operations.outbound-queue
+                        - text: · Query · Outbound Queue
+                        - text: Outbound Queue through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e230]:
+                        - code [ref=e231]: wms.warehouse-execution.warehouse-execution-operations.work-queue
+                        - text: · Query · Work Queue
+                        - text: Work Queue through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e232]:
+                        - code [ref=e233]: wms.warehouse-execution.warehouse-execution-operations.set-policy
+                        - text: · Command · Set Policy
+                        - text: Set Policy through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e234]: Operation declarations never grant execution permissions.
+                  - generic [ref=e235]:
+                    - heading "Contributed screens" [level=5] [ref=e236]
+                    - list [ref=e237]:
+                      - listitem [ref=e238]:
+                        - link "Warehouse execution" [ref=e239] [cursor=pointer]:
+                          - /url: /warehouse/work
+                  - generic [ref=e240]:
+                    - heading "Contributed widgets" [level=5] [ref=e241]
+                    - paragraph [ref=e242]: No registered widgets.
+          - region "Supporting modules" [ref=e243]:
+            - heading "Supporting modules" [level=3] [ref=e244]
+            - group [ref=e245]:
+              - generic "› business-configuration 2 modules" [ref=e246] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e247]: business-configuration
+                - generic [ref=e248]: 2 modules
+            - group [ref=e249]:
+              - generic "› integrations 4 modules" [ref=e250] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e251]: integrations
+                - generic [ref=e252]: 4 modules
+            - group [ref=e253]:
+              - generic "› operations 2 modules" [ref=e254] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e255]: operations
+                - generic [ref=e256]: 2 modules
+            - group [ref=e257]:
+              - generic "› platform 12 modules" [ref=e258] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e259]: platform
+                - generic [ref=e260]: 12 modules
+            - group [ref=e261]:
+              - generic "› processes 1 module" [ref=e262] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e263]: processes
+                - generic [ref=e264]: 1 module
+      - contentinfo [ref=e265]:
+        - generic [ref=e266]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e267]: Static view · Razor
+```

@@ -21,8 +21,14 @@ public static class ApplicationServiceRegistration
     public static IServiceCollection AddDerpApplicationServices(this IServiceCollection services)
     {
         services.AddDerpDataCore();
-        services.TryAddSingleton(DerpModules.CreateRegistry());
+        var modules = DerpModules.CreateRegistry();
+        services.TryAddSingleton(modules);
+        DERP.Scheduling.JobServiceRegistration.AddDerpScheduling(services, new DERP.Scheduling.JobRegistry(modules.All));
+        services.TryAddScoped<DERP.Abstractions.Scheduling.IJobCompanyBinding, LocalJobCompanyBinding>();
         services.TryAddScoped<DERP.ModuleManagement.ModuleQueries>();
+        services.TryAddSingleton(new DERP.RuntimeManagement.RuntimeHeartbeatOptions());
+        services.TryAddScoped<DERP.RuntimeManagement.RuntimeQueries>();
+        services.TryAddScoped<DERP.RuntimeManagement.RuntimeHeartbeat>();
         DERP.EventManagement.EventServiceRegistration.AddDerpEventManagement(services,
             new DERP.EventManagement.EventRegistry(DerpModules.CreateDefinitions()));
         services.TryAddScoped<CustomerMasterOperations>();
@@ -53,6 +59,8 @@ public static class ApplicationServiceRegistration
     {
         services.AddDerpApplicationServices();
         services.AddDerpDbContext<DERP.EventManagement.EventDbContext>(configure);
+        services.AddDerpDbContext<DERP.Scheduling.SchedulingDbContext>(configure);
+        services.AddDerpDbContext<DERP.RuntimeManagement.RuntimeDbContext>(configure);
         services.AddDerpSales(configure);
         services.AddDerpReceivables(configure);
         services.AddDerpPurchasing(configure);

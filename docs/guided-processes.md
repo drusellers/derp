@@ -22,7 +22,7 @@ Existing `/order-to-cash/...` and `/procure-to-pay/...` pages remain conventiona
 
 ## Enablement
 
-`src/hosts/DERP.Web/appsettings.yaml` defaults to:
+`src/hosts/DERP.Host/appsettings.yaml` defaults to:
 
 ```yaml
 Processes:

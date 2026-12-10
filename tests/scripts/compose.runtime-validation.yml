@@ -1,0 +1,32 @@
+# Test-only overrides. Never share validation volumes or fixed public ports with a real deployment.
+services:
+  all:
+    ports: !override ["127.0.0.1::8080"]
+    environment:
+      ConnectionStrings__Derp: Host=postgres;Database=derp_runtime;Username=runtime_validator;Password=local-validation-only
+      Runtime__HeartbeatSeconds: 2
+      Runtime__UnavailableAfterSeconds: 6
+      Scheduling__Worker__MisfireThresholdSeconds: 2
+  ui:
+    ports: !override ["127.0.0.1::8080"]
+    environment:
+      ConnectionStrings__Derp: Host=postgres;Database=derp_runtime;Username=runtime_validator;Password=local-validation-only
+      Runtime__HeartbeatSeconds: 2
+      Runtime__UnavailableAfterSeconds: 6
+  api:
+    ports: !override ["127.0.0.1::8080"]
+    environment:
+      ConnectionStrings__Derp: Host=postgres;Database=derp_runtime;Username=runtime_validator;Password=local-validation-only
+      Runtime__HeartbeatSeconds: 2
+      Runtime__UnavailableAfterSeconds: 6
+  scheduler:
+    environment:
+      ConnectionStrings__Derp: Host=postgres;Database=derp_runtime;Username=runtime_validator;Password=local-validation-only
+      Runtime__HeartbeatSeconds: 2
+      Runtime__UnavailableAfterSeconds: 6
+      Scheduling__Worker__MisfireThresholdSeconds: 2
+  events:
+    environment:
+      ConnectionStrings__Derp: Host=postgres;Database=derp_runtime;Username=runtime_validator;Password=local-validation-only
+      Runtime__HeartbeatSeconds: 2
+      Runtime__UnavailableAfterSeconds: 6

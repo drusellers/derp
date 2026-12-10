@@ -1,0 +1,9 @@
+@page "/administration/runtime/diagnostics"
+@model DERP.Web.Pages.Administration.Runtime.DiagnosticsModel
+@{ ViewData["Title"] = "Runtime diagnostics"; }
+<h1>Runtime diagnostics</h1>
+<p>This process: @Model.Current.InstanceId · @string.Join(" · ",Model.Current.ActiveRoles)</p>
+<p>Local learning identities are not production authentication. No connection strings, grants or secrets are displayed.</p>
+<p><a href="/livez">Process liveness</a> · <a href="/readyz">Storage readiness</a> · <a asp-page="Jobs/Executions/Index">Execution evidence</a></p>
+<p>Role membership alone does not prove scheduler readiness. Missing worker grants leave background roles idle; inspect startup/reconciliation logs and execution history. Runtime heartbeats do not establish Quartz execution ownership.</p>
+<a asp-page="Index">Runtime Administration</a>

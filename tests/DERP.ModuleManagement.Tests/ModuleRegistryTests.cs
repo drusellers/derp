@@ -11,7 +11,7 @@ public sealed class ModuleRegistryTests
     public void Shared_composition_has_owner_definitions_and_preserves_subsystem_keys()
     {
         var registry = DerpModules.CreateRegistry();
-        Assert.That(registry.All, Has.Count.EqualTo(32));
+        Assert.That(registry.All, Has.Count.EqualTo(34));
         Assert.That(registry.Get("wms.stock").AssemblyName, Is.EqualTo("DERP.Stock"));
         Assert.That(registry.Get("stock"), Is.SameAs(registry.Get("DERP.Stock")));
         Assert.That(registry.Get("inventory").QualifiedKey, Is.EqualTo("ims.inventory"));

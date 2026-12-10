@@ -1,8 +1,14 @@
 # derp
 
+## Runtime host foundation — implementation in progress
+
+The executable is now `src/hosts/DERP.Host` (`derp-host`), with `ui`, `api`, `scheduler` and `events` roles. Background-only operation uses the Generic Host without a public listener. Database migrations remain a separate deployment command.
+
+The scheduling engine, durable history schema and diagnostic/read-only Planning job definitions are implemented. **Runtime/scheduling administration, heartbeat hosting, the application container and final topology/failure validation are not yet complete.** See [implementation progress](docs/runtime-implementation-progress.md); this is not yet the full iteration's definition of done.
+
 ## Event Management
 
-C# module discovery and [native PostgreSQL Event Management](docs/event-management.md) are shared across programmatic services, CLI, API, UI and read-only MCP. A thin independent Worker, optional Web hosting and finite `events drain` use one fenced runtime. Stock → Planning notices remain advisory: no automatic refresh, buying or accounting. See the [operator guide](docs/event-operations.md); consumers default to no service grants.
+C# module discovery and [native PostgreSQL Event Management](docs/event-management.md) are shared across programmatic services, CLI, API, UI and read-only MCP. The unified host's `events` role and finite `events drain` use one fenced runtime; the separate Worker executable has been retired. Stock → Planning notices remain advisory: no automatic refresh, buying or accounting. See the [operator guide](docs/event-operations.md); consumers default to no service grants.
 
 ## Company onboarding
 
@@ -27,6 +33,10 @@ This is not intended to become a production ERP. It is a learning project for ex
 Optional [guided process foundations](docs/guided-processes.md) are separate from business execution in `src/operations`; `Processes:Enabled` defaults false. Standard ERP screens, APIs, CLI and integrations remain independent of learning sessions.
 
 Browse the [ERP source map](src/README.md): OMS, WMS, FMS, PMS, IMS and MDM under `src/subsystems`, cross-module execution under `src/operations` and optional learning under `src/processes`, plus business configuration, integrations, platform and hosts. `/documentation/modules` exposes C#-owned subsystem membership and explicitly declared semantic dependencies; offline auditing verifies actual project references; no namespace, schema or transaction boundary changes are implied. The [business setup guide](src/business-configuration/README.md) distinguishes domain-owned setup from technical application configuration.
+
+## Browser testing
+
+Playwright coverage is selectable by subsystem (`--project=oms`, `--project=pms`, etc.). Audited-safe spec files run with four workers; shared-state workflows remain globally serial. See [browser testing](docs/browser-testing.md) for commands, disposable-database requirements and measured results.
 
 ## Test Companies
 
@@ -169,7 +179,7 @@ Planned concerns:
 
 ## Web Host and Configuration
 
-`DERP.Web` hosts Razor Pages at `/` and JSON APIs under `/api`. The local dev/test workbench includes GL account/journal writes and inquiry at `/finance`, shared-master maintenance at `/master-data`, and initial Order to Cash / Procure to Pay process screens. Login is intentionally deferred: browser writes are audited as `web-dev`, with an explicit permissive local process adapter; keep this learning host local. Antiforgery, concurrency, domain validation and posted-document protections remain enforced. See [Web](src/hosts/DERP.Web/README.md) and [web routes](docs/web-routes.md). It uses YAML configuration through `NetEscapades.Configuration.Yaml` instead of JSON appsettings files.
+`DERP.Web` hosts Razor Pages at `/` and JSON APIs under `/api`. The local dev/test workbench includes GL account/journal writes and inquiry at `/finance`, shared-master maintenance at `/master-data`, and initial Order to Cash / Procure to Pay process screens. Login is intentionally deferred: browser writes are audited as `web-dev`, with an explicit permissive local process adapter; keep this learning host local. Antiforgery, concurrency, domain validation and posted-document protections remain enforced. See [Web](src/hosts/DERP.Host/README.md) and [web routes](docs/web-routes.md). It uses YAML configuration through `NetEscapades.Configuration.Yaml` instead of JSON appsettings files.
 
 Configuration files should stay intentionally small. The key host-level value is `ConnectionStrings:Derp`; most application/module configuration should live in PostgreSQL through `DERP.Configuration`. Environment variable override name: `ConnectionStrings__Derp`.
 

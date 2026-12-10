@@ -43,7 +43,7 @@ public sealed class RegistryTests
     [Test]
     public void Management_module_does_not_reference_web_or_business_ui_assemblies()
     {
-        Assert.That(typeof(WidgetRegistry).Assembly.GetReferencedAssemblies().Select(a => a.Name), Has.None.EqualTo("DERP.Web"));
+        Assert.That(typeof(WidgetRegistry).Assembly.GetReferencedAssemblies().Select(a => a.Name), Has.None.EqualTo("derp-host"));
         Assert.That(typeof(DERP.UI.ScreenLayout).FullName, Is.EqualTo("DERP.UI.ScreenLayout"));
     }
 

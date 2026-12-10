@@ -1,0 +1,129 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - generic [ref=e22]:
+        - navigation "Breadcrumb" [ref=e23]:
+          - list [ref=e24]:
+            - listitem [ref=e25]: Sales
+            - listitem [ref=e26]:
+              - text: /
+              - link "Sales orders" [ref=e27] [cursor=pointer]:
+                - /url: /sales/orders
+            - listitem [ref=e28]:
+              - text: /
+              - link "000009" [ref=e29] [cursor=pointer]:
+                - /url: /sales/orders/c162268d-901b-47e9-b1f2-029dceeedfcf
+            - listitem [ref=e30]: /Edit draft
+        - paragraph [ref=e31]:
+          - strong [ref=e32]: Dev/test mode
+          - text: · writes audited as web-dev · no login
+      - main [ref=e33]:
+        - generic [ref=e34]:
+          - generic [ref=e35]:
+            - paragraph [ref=e36]: Sales
+            - heading "Edit sales order 000009" [level=1] [ref=e37]
+            - generic [ref=e39]: Draft
+            - paragraph [ref=e40]: Update the order header and lines, then save all changes together.
+          - alert [ref=e41]:
+            - list
+          - generic [ref=e42]:
+            - region "Order details" [ref=e43]:
+              - heading "Order details" [level=2] [ref=e44]
+              - paragraph [ref=e45]: The customer is fixed. If it is incorrect, cancel this order and create a new one.
+              - generic [ref=e46]:
+                - generic [ref=e47]:
+                  - generic [ref=e48]:
+                    - text: Order date
+                    - textbox "Order date" [ref=e49]: 2026-01-15
+                  - generic [ref=e50]:
+                    - text: Customer PO reference
+                    - textbox "Customer PO reference" [ref=e51]
+                - paragraph [ref=e52]:
+                  - link "Edit ship-to, bill-to, freight and tax on the order" [ref=e53] [cursor=pointer]:
+                    - /url: /sales/orders/c162268d-901b-47e9-b1f2-029dceeedfcf#order-delivery
+                  - text: . Save this draft before leaving; delivery has its own save action.
+            - region "Draft lines" [ref=e54]:
+              - heading "Draft lines" [level=2] [ref=e55]
+              - paragraph [ref=e56]: Select an item to use its catalog price, then override the agreed unit price if needed. Existing line prices stay unchanged. Row changes take effect only when you save.
+              - generic [ref=e57]:
+                - table "Draft lines" [ref=e59]:
+                  - caption [ref=e60]: Draft lines
+                  - rowgroup [ref=e61]:
+                    - row "Item Quantity Agreed unit price Action" [ref=e62]:
+                      - columnheader "Item" [ref=e63]
+                      - columnheader "Quantity" [ref=e64]
+                      - columnheader "Agreed unit price" [ref=e65]
+                      - columnheader "Action" [ref=e66]
+                  - rowgroup [ref=e67]:
+                    - row "Select an item 1 Remove row 1" [ref=e68]:
+                      - cell "Select an item" [ref=e69]:
+                        - combobox "Item for row 1" [ref=e70]:
+                          - button "Select an item" [ref=e71] [cursor=pointer]:
+                            - generic [ref=e72]: Select an item
+                          - option "Select an item" [selected]
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                      - cell "1" [ref=e73]:
+                        - spinbutton "Quantity for row 1" [ref=e74]: "1"
+                      - cell [ref=e75]:
+                        - spinbutton "Price for row 1" [ref=e76]
+                      - cell "Remove row 1" [ref=e77]:
+                        - button "Remove row 1" [ref=e78] [cursor=pointer]
+                - button "Add a line row" [ref=e79] [cursor=pointer]
+            - generic "Draft actions" [ref=e80]:
+              - button "Save draft" [ref=e81] [cursor=pointer]
+              - link "Cancel" [ref=e82] [cursor=pointer]:
+                - /url: /sales/orders/c162268d-901b-47e9-b1f2-029dceeedfcf
+      - contentinfo [ref=e83]:
+        - generic [ref=e84]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e85]: Static view · Razor
+```

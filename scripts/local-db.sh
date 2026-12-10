@@ -116,7 +116,7 @@ main() {
             if [[ "$action" == web ]]; then
                 [[ $# == 0 ]] || fail 'web takes no arguments; use dotnet directly for custom host options'
                 start
-                exec dotnet run --project "$ROOT/src/hosts/DERP.Web" --launch-profile http
+                exec dotnet run --project "$ROOT/src/hosts/DERP.Host" --launch-profile http
             fi
             for arg in "$@"; do
                 case "$arg" in --connection|--connection=*) fail 'Use DERP_DB for local CLI selection, or dotnet directly with --connection.' ;; esac

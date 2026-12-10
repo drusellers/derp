@@ -12,7 +12,7 @@ async function fixture(t) {
     await mkdir(dirname(join(root, path)), { recursive: true });
     await writeFile(join(root, path), '<Project />');
   }
-  for (const path of ['subsystems/wms/DERP.Stock', 'subsystems/ims/DERP.Inventory', 'platform/DERP.Data', 'hosts/DERP.Web'])
+  for (const path of ['subsystems/wms/DERP.Stock', 'subsystems/ims/DERP.Inventory', 'platform/DERP.Data', 'hosts/DERP.Host'])
     await put(`${path}/${basename(path)}.csproj`);
   function evaluate(project) {
     const name = basename(project, '.csproj');

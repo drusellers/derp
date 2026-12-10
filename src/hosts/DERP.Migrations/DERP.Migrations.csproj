@@ -12,6 +12,8 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <ProjectReference Include="../../platform/DERP.EventManagement/DERP.EventManagement.csproj" />
+    <ProjectReference Include="../../platform/DERP.Scheduling/DERP.Scheduling.csproj" />
+    <ProjectReference Include="../../platform/DERP.RuntimeManagement/DERP.RuntimeManagement.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />
@@ -27,6 +29,9 @@
     <ProjectReference Include="../../subsystems/fms/DERP.Receivables/DERP.Receivables.csproj" />
     <ProjectReference Include="../../subsystems/oms/DERP.Sales/DERP.Sales.csproj" />
     <ProjectReference Include="../../subsystems/pms/DERP.Purchasing/DERP.Purchasing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Sql/quartz-3.22.13-postgres.sql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../business-configuration/DERP.FunctionalDesign/DERP.FunctionalDesign.csproj" />

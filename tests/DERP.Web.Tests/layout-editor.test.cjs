@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { resizedSpan, beforePoint } = require('../../src/hosts/DERP.Web/wwwroot/js/layout-editor.js');
+const { resizedSpan, beforePoint } = require('../../src/hosts/DERP.Host/wwwroot/js/layout-editor.js');
 
 test('width snaps to twelve-column tracks including the gap', () => {
     assert.equal(resizedSpan(12, -306, 604, 8), 6);

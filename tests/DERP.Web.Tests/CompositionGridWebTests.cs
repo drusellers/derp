@@ -42,7 +42,8 @@ public sealed partial class WebWriteTests
         // The default client has no loopback peer and must fail closed even when it requests grid.
         var disabled = await Get(editor + "/detail?grid");
         Assert.That(disabled, Does.Not.Contain("data-screen-grid=").And.Not.Contain("composition-grid-label").And.Not.Contain("diagnostic-toggles"));
-        var plain = await browser.GetStringAsync("/master-data/customers");
+        // The customer list now has Screen metadata. Use a genuinely conventional page for the disabled-toggle assertion.
+        var plain = await browser.GetStringAsync("/learn/glossary");
         Assert.That(plain, Does.Contain("diagnostic-toggles").And.Contain("Available on screens with Screen metadata"));
     }
 

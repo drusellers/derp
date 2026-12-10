@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Durable scheduling administration, code-owned job definitions and execution history.</Description>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DERP.Abstractions/DERP.Abstractions.csproj" />
+    <ProjectReference Include="../DERP.Data/DERP.Data.csproj" />
+    <ProjectReference Include="../DERP.ModuleManagement/DERP.ModuleManagement.csproj" />
+    <ProjectReference Include="../DERP.UserInterfaceManagement/DERP.UserInterfaceManagement.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
+    <!-- Expression validation only. Scheduler/trigger/execution adapters live in DERP.Host. -->
+    <PackageReference Include="Quartz" Version="3.22.13" />
+  </ItemGroup>
+</Project>

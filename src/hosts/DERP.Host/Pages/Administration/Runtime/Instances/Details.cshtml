@@ -1,0 +1,7 @@
+@page "/administration/runtime/instances/{id}"
+@model DERP.Web.Pages.Administration.Runtime.Instances.DetailsModel
+@{ ViewData["Title"] = "Runtime instance"; }
+<h1>@Model.Instance.HostName</h1>
+<p>@Model.Instance.InstanceId</p><p>@string.Join(" · ",Model.Instance.ActiveRoles) · Version @Model.Instance.ApplicationVersion</p>
+<p>Started @Model.Instance.StartedAt · Last heartbeat @Model.Instance.LastHeartbeatAt · @(Model.Instance.Available ? "Available" : "Unavailable")</p>
+<a asp-page="../Index">Runtime Administration</a>

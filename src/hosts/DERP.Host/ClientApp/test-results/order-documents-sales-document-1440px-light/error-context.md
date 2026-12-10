@@ -1,0 +1,180 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - generic [ref=e66]:
+        - navigation "Breadcrumb" [ref=e67]:
+          - list [ref=e68]:
+            - listitem [ref=e69]: Sales
+            - listitem [ref=e70]:
+              - text: /
+              - link "Sales orders" [ref=e71] [cursor=pointer]:
+                - /url: /sales/orders
+            - listitem [ref=e72]:
+              - text: /
+              - link "000011" [ref=e73] [cursor=pointer]:
+                - /url: /sales/orders/8dc1310f-bcff-4abf-8ce6-afad5e86d4bb
+            - listitem [ref=e74]: /Edit draft
+        - paragraph [ref=e75]:
+          - strong [ref=e76]: Dev/test mode
+          - text: · writes audited as web-dev · no login
+      - main [ref=e77]:
+        - generic [ref=e78]:
+          - generic [ref=e79]:
+            - paragraph [ref=e80]: Sales
+            - heading "Edit sales order 000011" [level=1] [ref=e81]
+            - generic [ref=e83]: Draft
+            - paragraph [ref=e84]: Update the order header and lines, then save all changes together.
+          - alert [ref=e85]:
+            - list
+          - generic [ref=e86]:
+            - region "Order details" [ref=e87]:
+              - heading "Order details" [level=2] [ref=e88]
+              - paragraph [ref=e89]: The customer is fixed. If it is incorrect, cancel this order and create a new one.
+              - generic [ref=e90]:
+                - generic [ref=e91]:
+                  - generic [ref=e92]:
+                    - text: Order date
+                    - textbox "Order date" [ref=e93]: 2026-01-15
+                  - generic [ref=e94]:
+                    - text: Customer PO reference
+                    - textbox "Customer PO reference" [ref=e95]
+                - paragraph [ref=e96]:
+                  - link "Edit ship-to, bill-to, freight and tax on the order" [ref=e97] [cursor=pointer]:
+                    - /url: /sales/orders/8dc1310f-bcff-4abf-8ce6-afad5e86d4bb#order-delivery
+                  - text: . Save this draft before leaving; delivery has its own save action.
+            - region "Draft lines" [ref=e98]:
+              - heading "Draft lines" [level=2] [ref=e99]
+              - paragraph [ref=e100]: Select an item to use its catalog price, then override the agreed unit price if needed. Existing line prices stay unchanged. Row changes take effect only when you save.
+              - generic [ref=e101]:
+                - table "Draft lines" [ref=e103]:
+                  - caption [ref=e104]: Draft lines
+                  - rowgroup [ref=e105]:
+                    - row "Item Quantity Agreed unit price Action" [ref=e106]:
+                      - columnheader "Item" [ref=e107]
+                      - columnheader "Quantity" [ref=e108]
+                      - columnheader "Agreed unit price" [ref=e109]
+                      - columnheader "Action" [ref=e110]
+                  - rowgroup [ref=e111]:
+                    - row "Select an item 1 Remove row 1" [ref=e112]:
+                      - cell "Select an item" [ref=e113]:
+                        - combobox "Item for row 1" [ref=e114]:
+                          - button "Select an item" [ref=e115] [cursor=pointer]:
+                            - generic [ref=e116]: Select an item
+                          - option "Select an item" [selected]
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                          - option
+                      - cell "1" [ref=e117]:
+                        - spinbutton "Quantity for row 1" [ref=e118]: "1"
+                      - cell [ref=e119]:
+                        - spinbutton "Price for row 1" [ref=e120]
+                      - cell "Remove row 1" [ref=e121]:
+                        - button "Remove row 1" [ref=e122] [cursor=pointer]
+                - button "Add a line row" [ref=e123] [cursor=pointer]
+            - generic "Draft actions" [ref=e124]:
+              - button "Save draft" [ref=e125] [cursor=pointer]
+              - link "Cancel" [ref=e126] [cursor=pointer]:
+                - /url: /sales/orders/8dc1310f-bcff-4abf-8ce6-afad5e86d4bb
+      - contentinfo [ref=e127]:
+        - generic [ref=e128]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e129]: Static view · Razor
+```

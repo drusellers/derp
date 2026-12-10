@@ -286,6 +286,15 @@ public sealed class DerpWebApiTests
             this.configurationOverrides = configurationOverrides ?? new Dictionary<string, string?>();
         }
 
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            // Role selection happens before service/endpoint composition. Supply it as host bootstrap
+            // configuration, not a late ConfigureAppConfiguration callback after roles are frozen.
+            builder.ConfigureHostConfiguration(configuration => configuration.AddInMemoryCollection(
+                configurationOverrides.Where(pair => pair.Key.StartsWith("Runtime:", StringComparison.Ordinal))));
+            return base.CreateHost(builder);
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseContentRoot(GetWebProjectPath());
@@ -295,7 +304,8 @@ public sealed class DerpWebApiTests
             {
                 // Database-free/owner-only fixtures use explicit public presentation defaults.
                 // Full migrated write fixtures opt into the real UI store below.
-                if (!configurationOverrides.ContainsKey("Test:PersistedWorkspaceNavigation"))
+                if (!configurationOverrides.ContainsKey("Test:PersistedWorkspaceNavigation")
+                    && services.Any(s => s.ServiceType == typeof(DERP.UserInterfaceManagement.IWorkspaceNavigationRegistry)))
                     services.AddScoped<DERP.UserInterfaceManagement.IWorkspaceNavigationReader, CodeNavigationReader>();
                 services.AddHttpClient("LlmCatalog").ConfigurePrimaryHttpMessageHandler(() => new LlmHttpTestHandler());
                 services.AddHttpClient<DERP.Llm.LlmHealthCheck>().ConfigurePrimaryHttpMessageHandler(() => LlmRequests);
@@ -328,7 +338,7 @@ public sealed class DerpWebApiTests
                 throw new DirectoryNotFoundException("Could not find the derp solution root.");
             }
 
-            return Path.Combine(directory.FullName, "src", "hosts", "DERP.Web");
+            return Path.Combine(directory.FullName, "src", "hosts", "DERP.Host");
         }
     }
 }

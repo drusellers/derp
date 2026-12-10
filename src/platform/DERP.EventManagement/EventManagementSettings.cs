@@ -9,8 +9,8 @@ internal static class EventManagementSettings
     private static readonly EventWorkerOptions Defaults = new();
     public static IReadOnlyList<ModuleSettingDefinition> All { get; } =
     [
-        new("Events:Worker:Enabled", "Web-hosted worker enabled", "boolean",
-            "Start the optional worker inside Web. The standalone Worker host is separate; this flag alone grants no execution permissions.",
+        new("Events:Worker:Enabled", "Legacy Web worker switch (retired)", "boolean",
+            "Retained for historical FDD v1 interpretation only. Ignored by runtime activation; select the events role and explicit grants instead.",
             ModuleSettingKind.Deployment, "Per host / environment", "false",
             "true or false. Deployment changes require host restart.", "Deployment configuration"),
         new("Events:Worker:ActorId", "Worker audit identity", "string",

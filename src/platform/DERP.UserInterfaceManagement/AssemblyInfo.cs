@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
-[assembly: InternalsVisibleTo("DERP.Web")]
+[assembly: InternalsVisibleTo("derp-host")]
 [assembly: InternalsVisibleTo("DERP.Web.Tests")]

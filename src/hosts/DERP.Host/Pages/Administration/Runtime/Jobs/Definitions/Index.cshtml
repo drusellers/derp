@@ -1,0 +1,8 @@
+@page "/administration/runtime/jobs/definitions"
+@model DERP.Web.Pages.Administration.Runtime.Jobs.Definitions.IndexModel
+@{ ViewData["Title"] = "Job definitions"; }
+<h1>Job definitions</h1><p>Module-owned executable capabilities. Suggested cron expressions do not create schedules or grant execution.</p>
+<ul>@foreach (var definition in Model.Definitions.Rows) {
+<li><a asp-page="Details" asp-route-key="@definition.Key">@definition.Name</a> · @definition.Module</li>
+}</ul>
+<a asp-page="Index" asp-route-offset="@(Model.Offset + Model.Limit)" asp-route-limit="@Model.Limit">Next</a> · <a asp-page="../../Index">Runtime Administration</a>

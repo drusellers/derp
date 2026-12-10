@@ -48,6 +48,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         reference.SetAction(_ => output.WriteLine(GetReferenceJson()));
         root.Subcommands.Add(reference);
         root.Subcommands.Add(Events());
+        root.Subcommands.Add(Runtime());
+        root.Subcommands.Add(Jobs());
         root.Subcommands.Add(Customers());
         root.Subcommands.Add(Vendors());
         root.Subcommands.Add(Items());

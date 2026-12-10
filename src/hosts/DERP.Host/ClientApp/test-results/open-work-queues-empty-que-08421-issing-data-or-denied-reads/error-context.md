@@ -1,0 +1,201 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - paragraph [ref=e67]:
+        - strong [ref=e68]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e69]:
+        - heading "Open Work" [level=1] [ref=e70]
+        - paragraph [ref=e71]:
+          - link "All departments" [ref=e72] [cursor=pointer]:
+            - /url: /open-work
+        - heading "Sales" [level=2] [ref=e73]:
+          - generic [ref=e74]:
+            - img [ref=e75]
+            - generic [ref=e79]: Sales
+        - paragraph [ref=e80]: Company-wide work for this role, not personal assignments. Selecting a role changes this view, not your login or permissions.
+        - paragraph [ref=e81]: Suggested next steps, not approval. Each operation checks its business rules again.
+        - list "Role actions" [ref=e82]:
+          - listitem [ref=e83]:
+            - link "Create sales order" [ref=e84] [cursor=pointer]:
+              - /url: /order-to-cash/orders/new
+        - generic [ref=e85]:
+          - region "Complete draft and rejected sales orders" [ref=e86]:
+            - heading "Complete draft and rejected sales orders" [level=2] [ref=e87]
+            - generic [ref=e88]:
+              - paragraph [ref=e89]: 8 matching documents · page 1
+              - region "Complete draft and rejected sales orders" [ref=e90]:
+                - table "Complete draft and rejected sales orders" [ref=e91]:
+                  - rowgroup [ref=e92]:
+                    - row "Document / task Date Reason Next step" [ref=e93]:
+                      - columnheader "Document / task" [ref=e94]
+                      - columnheader "Date" [ref=e95]
+                      - columnheader "Reason" [ref=e96]
+                      - columnheader "Next step" [ref=e97]
+                  - rowgroup [ref=e98]:
+                    - row "000001 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e99]:
+                      - rowheader "000001" [ref=e100]:
+                        - link "000001" [ref=e101] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/3bedc02b-be47-482d-9409-8e824ae6f49d
+                      - cell "2026-12-10" [ref=e102]:
+                        - time [ref=e103]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e104]
+                      - cell "Complete and review draft" [ref=e105]:
+                        - link "Complete and review draft" [ref=e106] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/3bedc02b-be47-482d-9409-8e824ae6f49d?operation=Submit
+                    - row "000002 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e107]:
+                      - rowheader "000002" [ref=e108]:
+                        - link "000002" [ref=e109] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/24674cde-20ad-4e1c-91e7-0363535d1cda
+                      - cell "2026-12-10" [ref=e110]:
+                        - time [ref=e111]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e112]
+                      - cell "Complete and review draft" [ref=e113]:
+                        - link "Complete and review draft" [ref=e114] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/24674cde-20ad-4e1c-91e7-0363535d1cda?operation=Submit
+                    - row "000003 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e115]:
+                      - rowheader "000003" [ref=e116]:
+                        - link "000003" [ref=e117] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/ae04fb81-ba8e-40b7-95b8-22a1c3aeeabc
+                      - cell "2026-12-10" [ref=e118]:
+                        - time [ref=e119]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e120]
+                      - cell "Complete and review draft" [ref=e121]:
+                        - link "Complete and review draft" [ref=e122] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/ae04fb81-ba8e-40b7-95b8-22a1c3aeeabc?operation=Submit
+                    - row "000004 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e123]:
+                      - rowheader "000004" [ref=e124]:
+                        - link "000004" [ref=e125] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/d9fbd05d-6687-43ee-baec-8b06af3b751f
+                      - cell "2026-12-10" [ref=e126]:
+                        - time [ref=e127]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e128]
+                      - cell "Complete and review draft" [ref=e129]:
+                        - link "Complete and review draft" [ref=e130] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/d9fbd05d-6687-43ee-baec-8b06af3b751f?operation=Submit
+                    - row "000005 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e131]:
+                      - rowheader "000005" [ref=e132]:
+                        - link "000005" [ref=e133] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/70146335-2aa2-466d-806c-d2ef217abd6f
+                      - cell "2026-12-10" [ref=e134]:
+                        - time [ref=e135]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e136]
+                      - cell "Complete and review draft" [ref=e137]:
+                        - link "Complete and review draft" [ref=e138] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/70146335-2aa2-466d-806c-d2ef217abd6f?operation=Submit
+                    - row "000006 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e139]:
+                      - rowheader "000006" [ref=e140]:
+                        - link "000006" [ref=e141] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/40eea848-8d8d-4d78-b16a-44cb5f3b037c
+                      - cell "2026-12-10" [ref=e142]:
+                        - time [ref=e143]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e144]
+                      - cell "Complete and review draft" [ref=e145]:
+                        - link "Complete and review draft" [ref=e146] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/40eea848-8d8d-4d78-b16a-44cb5f3b037c?operation=Submit
+                    - row "000007 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e147]:
+                      - rowheader "000007" [ref=e148]:
+                        - link "000007" [ref=e149] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/e9610943-42d9-424b-9d91-61e0479a9c5a
+                      - cell "2026-12-10" [ref=e150]:
+                        - time [ref=e151]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e152]
+                      - cell "Complete and review draft" [ref=e153]:
+                        - link "Complete and review draft" [ref=e154] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/e9610943-42d9-424b-9d91-61e0479a9c5a?operation=Submit
+                    - row "000008 2026-12-10 Complete agreed lines and review the draft before submission. Complete and review draft" [ref=e155]:
+                      - rowheader "000008" [ref=e156]:
+                        - link "000008" [ref=e157] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/755e4cef-d8b9-4c39-9258-9cfb7096df6e
+                      - cell "2026-12-10" [ref=e158]:
+                        - time [ref=e159]: 2026-12-10
+                      - cell "Complete agreed lines and review the draft before submission." [ref=e160]
+                      - cell "Complete and review draft" [ref=e161]:
+                        - link "Complete and review draft" [ref=e162] [cursor=pointer]:
+                          - /url: /order-to-cash/orders/755e4cef-d8b9-4c39-9258-9cfb7096df6e?operation=Submit
+          - region "Review orders awaiting approval" [ref=e163]:
+            - heading "Review orders awaiting approval" [level=2] [ref=e164]
+            - paragraph [ref=e166]: No matching work in this queue.
+      - contentinfo [ref=e167]:
+        - generic [ref=e168]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e169]: Static view · Razor
+```

@@ -1,0 +1,9 @@
+@model DERP.RuntimeManagement.RuntimePage
+<p><strong>@Model.Rows.Count(i => i.Available)</strong> available instances · <strong>@Model.Rows.Where(i => i.Available).SelectMany(i => i.ActiveRoles).Distinct().Count()</strong> active roles (up to @Model.Limit instances shown).</p>
+<table><caption>Runtime instances</caption><thead><tr><th>Instance</th><th>Roles</th><th>Availability</th><th>Last heartbeat</th></tr></thead><tbody>
+@foreach (var item in Model.Rows)
+{
+<tr><td><a asp-page="/Administration/Runtime/Instances/Details" asp-route-id="@item.InstanceId">@item.HostName — @item.InstanceId</a></td><td>@string.Join(" · ",item.ActiveRoles)</td><td>@(item.Available ? "Available" : "Unavailable")</td><td>@item.LastHeartbeatAt</td></tr>
+}
+</tbody></table>
+@if (Model.Rows.Count == 0) { <p>No runtime heartbeats recorded.</p> }

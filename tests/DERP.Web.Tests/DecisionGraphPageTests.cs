@@ -15,7 +15,10 @@ public sealed class DecisionGraphPageTests
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var html = await client.GetStringAsync("/setup/decision-graphs");
-        Assert.That(Regex.Matches(html, "href=\"/setup/decision-graphs\"").Count, Is.EqualTo(2));
+        // The learning hub replaces duplicated shell links. The destination still has a real route.
+        var allPages = await client.GetStringAsync("/pages");
+        Assert.That(allPages, Does.Contain("href=\"/setup/decision-graphs\""));
+        Assert.That(html, Does.Contain("href=\"/setup/decision-graphs/sales/SubmitOrder\""));
         Assert.That(html, Does.Contain("SubmitOrder").And.Contain("Mermaid source").And.Contain("Text alternative"));
         Assert.That(html, Does.Not.Contain("https://cdn"));
     }

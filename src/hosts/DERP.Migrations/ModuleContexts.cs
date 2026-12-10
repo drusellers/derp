@@ -41,6 +41,8 @@ public static class ModuleContexts
     [
         new SystemDbContext(Options<SystemDbContext>(SystemDbContext.Schema, connectionString)),
         new EventDbContext(Options<EventDbContext>(EventDbContext.Schema, connectionString)),
+        new DERP.Scheduling.SchedulingDbContext(Options<DERP.Scheduling.SchedulingDbContext>(DERP.Scheduling.SchedulingDbContext.Schema, connectionString)),
+        new DERP.RuntimeManagement.RuntimeDbContext(Options<DERP.RuntimeManagement.RuntimeDbContext>(DERP.RuntimeManagement.RuntimeDbContext.Schema, connectionString)),
         new ConfigurationDbContext(Options<ConfigurationDbContext>(ConfigurationDataDefaults.Schema, connectionString)),
         new UiDbContext(Options<UiDbContext>(UiDbContext.Schema, connectionString)),
         new LlmDbContext(Options<LlmDbContext>(LlmDbContext.Schema, connectionString)),
@@ -62,6 +64,16 @@ public static class ModuleContexts
         new OnboardingDbContext(Options<OnboardingDbContext>(OnboardingDbContext.Schema, connectionString)),
         new WarehouseManagementDbContext(Options<WarehouseManagementDbContext>(WarehouseManagementDbContext.Schema, connectionString)),
     ];
+}
+
+public sealed class SchedulingContextFactory : IDesignTimeDbContextFactory<DERP.Scheduling.SchedulingDbContext>
+{
+    public DERP.Scheduling.SchedulingDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<DERP.Scheduling.SchedulingDbContext>(DERP.Scheduling.SchedulingDbContext.Schema));
+}
+
+public sealed class RuntimeContextFactory : IDesignTimeDbContextFactory<DERP.RuntimeManagement.RuntimeDbContext>
+{
+    public DERP.RuntimeManagement.RuntimeDbContext CreateDbContext(string[] args) => new(ModuleContexts.Options<DERP.RuntimeManagement.RuntimeDbContext>(DERP.RuntimeManagement.RuntimeDbContext.Schema));
 }
 
 public sealed class EventContextFactory : IDesignTimeDbContextFactory<EventDbContext>

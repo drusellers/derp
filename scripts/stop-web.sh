@@ -9,14 +9,14 @@ fi
 
 for pid in $pids; do
     command=$(ps -p "$pid" -o comm= || true)
-    if [[ "${command##*/}" != "DERP.Web" ]]; then
+    if [[ "${command##*/}" != "derp-host" ]]; then
         echo "Refusing to stop unrelated process $pid ($command) on port 5263." >&2
         exit 1
     fi
 done
 
 for pid in $pids; do
-    echo "Stopping DERP.Web (PID $pid) on port 5263."
+    echo "Stopping derp-host (PID $pid) on port 5263."
     kill -TERM "$pid"
 done
 

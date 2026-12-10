@@ -1,0 +1,1341 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [pressed] [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - paragraph [ref=e23]:
+        - strong [ref=e24]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e25]:
+        - generic [ref=e26]:
+          - heading "Modules" [level=1] [ref=e27]
+          - paragraph [ref=e28]: Explore the projects that make up DERP and how they depend on each other.
+          - group [ref=e29]:
+            - generic "About this catalog" [ref=e30] [cursor=pointer]
+        - generic [ref=e31]:
+          - generic [ref=e32]:
+            - checkbox "Include Web, CLI and Migrations hosts" [ref=e33]
+            - text: Include Web, CLI and Migrations hosts
+          - button "Apply view" [ref=e34] [cursor=pointer]
+        - navigation "Module views" [ref=e35]:
+          - link "Modules" [ref=e36] [cursor=pointer]:
+            - /url: /documentation/modules
+          - link "Graph" [ref=e37] [cursor=pointer]:
+            - /url: /documentation/modules/graph
+        - region "Module directory" [ref=e38]:
+          - generic [ref=e39]:
+            - heading "Module directory" [level=2] [ref=e40]
+            - paragraph [ref=e41]: 34 projects · 6 subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL. Contributed widgets lists registered capabilities by their owning module, including disabled features; registration is not permission to view business data.
+            - generic [ref=e42]:
+              - button "Expand all groups" [ref=e43] [cursor=pointer]
+              - button "Collapse all groups" [ref=e44] [cursor=pointer]
+          - navigation "Module categories" [ref=e45]:
+            - link "FMS (4)" [ref=e46] [cursor=pointer]:
+              - /url: "#module-category-fms"
+            - link "IMS (2)" [ref=e47] [cursor=pointer]:
+              - /url: "#module-category-ims"
+            - link "MDM (2)" [ref=e48] [cursor=pointer]:
+              - /url: "#module-category-mdm"
+            - link "OMS (1)" [ref=e49] [cursor=pointer]:
+              - /url: "#module-category-oms"
+            - link "PMS (1)" [ref=e50] [cursor=pointer]:
+              - /url: "#module-category-pms"
+            - link "WMS (3)" [ref=e51] [cursor=pointer]:
+              - /url: "#module-category-wms"
+            - link "business-configuration (2)" [ref=e52] [cursor=pointer]:
+              - /url: "#module-category-business-configuration"
+            - link "integrations (4)" [ref=e53] [cursor=pointer]:
+              - /url: "#module-category-integrations"
+            - link "operations (2)" [ref=e54] [cursor=pointer]:
+              - /url: "#module-category-operations"
+            - link "platform (12)" [ref=e55] [cursor=pointer]:
+              - /url: "#module-category-platform"
+            - link "processes (1)" [ref=e56] [cursor=pointer]:
+              - /url: "#module-category-processes"
+          - region "Subsystems" [ref=e57]:
+            - heading "Subsystems" [level=3] [ref=e58]
+            - group [ref=e59]:
+              - generic "› FMS Financial Management System 4 modules" [ref=e60] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e61]: FMS
+                - generic [ref=e62]: Financial Management System
+                - generic [ref=e63]: 4 modules
+              - paragraph [ref=e64]:
+                - link "View Financial Management System details" [ref=e65] [cursor=pointer]:
+                  - /url: /documentation/subsystems/fms
+              - article [ref=e66]:
+                - heading "DERP.GL" [level=4] [ref=e67]:
+                  - link "DERP.GL" [ref=e68] [cursor=pointer]:
+                    - /url: /documentation/modules/general-ledger
+                - generic [ref=e69]:
+                  - paragraph [ref=e70]: General Ledger accounts, journals, postings and trial balances.
+                  - paragraph [ref=e71]:
+                    - text: "Module key:"
+                    - code [ref=e72]: general-ledger
+                    - generic [ref=e73]:
+                      - text: "· Subsystem:"
+                      - link "Financial Management System" [ref=e74] [cursor=pointer]:
+                        - /url: /documentation/subsystems/fms
+                  - paragraph [ref=e75]:
+                    - generic [ref=e76]: Declared dependencies
+                    - link "DERP.Data" [ref=e77] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e78]:
+                    - heading "Public operations" [level=5] [ref=e79]
+                    - list [ref=e80]:
+                      - listitem [ref=e81]:
+                        - code [ref=e82]: fms.general-ledger.dimensions.list
+                        - text: · Query · List
+                        - text: Owned optional financial classification operation.
+                      - listitem [ref=e83]:
+                        - code [ref=e84]: fms.general-ledger.dimensions.create
+                        - text: · Command · Create
+                        - text: Owned optional financial classification operation.
+                      - listitem [ref=e85]:
+                        - code [ref=e86]: fms.general-ledger.dimensions.create-value
+                        - text: · Command · CreateValue
+                        - text: Owned optional financial classification operation.
+                      - listitem [ref=e87]:
+                        - code [ref=e88]: fms.general-ledger.dimensions.resolve
+                        - text: · Command · Resolve
+                        - text: Owned optional financial classification operation.
+                      - listitem [ref=e89]:
+                        - code [ref=e90]: fms.general-ledger.dimensions.activate
+                        - text: · Command · Activate
+                        - text: Owned optional financial classification operation.
+                      - listitem [ref=e91]:
+                        - code [ref=e92]: fms.general-ledger.dimensions.activate-value
+                        - text: · Command · ActivateValue
+                        - text: Owned optional financial classification operation.
+                      - listitem [ref=e93]:
+                        - code [ref=e94]: fms.general-ledger.financial-reports.trialbalance
+                        - text: · Query · TrialBalance
+                        - text: Authorized consistent posted financial inquiry.
+                      - listitem [ref=e95]:
+                        - code [ref=e96]: fms.general-ledger.financial-reports.incomestatement
+                        - text: · Query · IncomeStatement
+                        - text: Authorized consistent posted financial inquiry.
+                      - listitem [ref=e97]:
+                        - code [ref=e98]: fms.general-ledger.financial-reports.balancesheet
+                        - text: · Query · BalanceSheet
+                        - text: Authorized consistent posted financial inquiry.
+                      - listitem [ref=e99]:
+                        - code [ref=e100]: fms.general-ledger.financial-reports.generalledger
+                        - text: · Query · GeneralLedger
+                        - text: Authorized consistent posted financial inquiry.
+                      - listitem [ref=e101]:
+                        - code [ref=e102]: fms.general-ledger.financial-reports.accountactivity
+                        - text: · Query · AccountActivity
+                        - text: Authorized consistent posted financial inquiry.
+                      - listitem [ref=e103]:
+                        - code [ref=e104]: fms.general-ledger.balances.reconcile
+                        - text: · Query · Reconcile balances
+                        - text: Compare cached grains to direct postings.
+                      - listitem [ref=e105]:
+                        - code [ref=e106]: fms.general-ledger.balances.rebuild
+                        - text: · Command · Rebuild balances
+                        - text: Atomic ledger-barrier protected cache rebuild.
+                      - listitem [ref=e107]:
+                        - code [ref=e108]: fms.general-ledger.financial-books-operations.get
+                        - text: · Query · Financial books
+                        - text: Read configured legal entity, ledger, chart and calendar; registration grants no access.
+                      - listitem [ref=e109]:
+                        - code [ref=e110]: fms.general-ledger.financial-books-operations.initialize
+                        - text: · Command · Initialize financial books
+                        - text: Explicit atomic USD accrual setup, without accounts, periods or opening balances.
+                      - listitem [ref=e111]:
+                        - code [ref=e112]: fms.general-ledger.account-master-operations.list
+                        - text: · Query · List
+                        - text: List through DERP.GL.AccountMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e113]:
+                        - code [ref=e114]: fms.general-ledger.account-master-operations.get
+                        - text: · Query · Get
+                        - text: Get through DERP.GL.AccountMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e115]:
+                        - code [ref=e116]: fms.general-ledger.account-master-operations.get-by-number
+                        - text: · Query · Get By Number
+                        - text: Get By Number through DERP.GL.AccountMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e117]:
+                        - code [ref=e118]: fms.general-ledger.account-master-operations.create
+                        - text: · Command · Create
+                        - text: Create through DERP.GL.AccountMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e119]:
+                        - code [ref=e120]: fms.general-ledger.account-master-operations.update
+                        - text: · Command · Update
+                        - text: Update through DERP.GL.AccountMasterOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e121]:
+                        - code [ref=e122]: fms.general-ledger.gl-journal-operations.validate
+                        - text: · Query · Validate
+                        - text: Validate through DERP.GL.GlJournalOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e123]:
+                        - code [ref=e124]: fms.general-ledger.gl-period-operations.list
+                        - text: · Query · List
+                        - text: List through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e125]:
+                        - code [ref=e126]: fms.general-ledger.gl-period-operations.detail
+                        - text: · Query · Detail
+                        - text: Detail through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e127]:
+                        - code [ref=e128]: fms.general-ledger.gl-period-operations.history
+                        - text: · Query · History
+                        - text: History through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e129]:
+                        - code [ref=e130]: fms.general-ledger.gl-period-operations.preview
+                        - text: · Query · Preview
+                        - text: Preview through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e131]:
+                        - code [ref=e132]: fms.general-ledger.gl-period-operations.create-year
+                        - text: · Command · Create Year
+                        - text: Create Year through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e133]:
+                        - code [ref=e134]: fms.general-ledger.journal-maintenance.create-adjustment
+                        - text: · Command · Create Adjustment
+                        - text: Create an explicitly authorized adjustment-intent draft.
+                      - listitem [ref=e135]:
+                        - code [ref=e136]: fms.general-ledger.gl-period-operations.open
+                        - text: · Command · Open
+                        - text: Audited ledger-period transition.
+                      - listitem [ref=e137]:
+                        - code [ref=e138]: fms.general-ledger.gl-period-operations.restrict
+                        - text: · Command · Restrict
+                        - text: Audited ledger-period transition.
+                      - listitem [ref=e139]:
+                        - code [ref=e140]: fms.general-ledger.gl-period-operations.permanently-close
+                        - text: · Command · PermanentlyClose
+                        - text: Audited ledger-period transition.
+                      - listitem [ref=e141]:
+                        - code [ref=e142]: fms.general-ledger.gl-period-operations.close
+                        - text: · Command · Close
+                        - text: Close through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e143]:
+                        - code [ref=e144]: fms.general-ledger.gl-period-operations.reopen
+                        - text: · Command · Reopen
+                        - text: Reopen through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e145]:
+                        - code [ref=e146]: fms.general-ledger.gl-period-operations.validate-year
+                        - text: · Query · Validate Year
+                        - text: Validate Year through DERP.GL.GlPeriodOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e147]:
+                        - code [ref=e148]: fms.general-ledger.gl-reports.setup-reference
+                        - text: · Query · Setup Reference
+                        - text: Setup Reference through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e149]:
+                        - code [ref=e150]: fms.general-ledger.gl-reports.trial-balance
+                        - text: · Query · Trial Balance
+                        - text: Trial Balance through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e151]:
+                        - code [ref=e152]: fms.general-ledger.gl-reports.balance
+                        - text: · Query · Balance
+                        - text: Balance through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e153]:
+                        - code [ref=e154]: fms.general-ledger.gl-reports.ledger
+                        - text: · Query · Ledger
+                        - text: Ledger through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e155]:
+                        - code [ref=e156]: fms.general-ledger.journal-maintenance.detail
+                        - text: · Query · Journal detail
+                        - text: Read an authorized journal and retained reversal link.
+                      - listitem [ref=e157]:
+                        - code [ref=e158]: fms.general-ledger.journal-maintenance.history
+                        - text: · Query · Journal history
+                        - text: Read bounded immutable journal command receipts.
+                      - listitem [ref=e159]:
+                        - code [ref=e160]: fms.general-ledger.journal-maintenance.validate
+                        - text: · Command · Validate journal
+                        - text: Retain validation evidence; posting still rechecks current invariants.
+                      - listitem [ref=e161]:
+                        - code [ref=e162]: fms.general-ledger.journal-maintenance.cancel
+                        - text: · Command · Cancel journal
+                        - text: Retain an unposted journal without changing balances.
+                      - listitem [ref=e163]:
+                        - code [ref=e164]: fms.general-ledger.journal-maintenance.reverse
+                        - text: · Command · Reverse manual journal
+                        - text: Create one full compensating journal without editing the original. Source corrections stay with their owner.
+                      - listitem [ref=e165]:
+                        - code [ref=e166]: fms.general-ledger.journal-maintenance.create
+                        - text: · Command · Create
+                        - text: Create through DERP.GL.JournalMaintenance. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e167]:
+                        - code [ref=e168]: fms.general-ledger.journal-maintenance.append
+                        - text: · Command · Append
+                        - text: Append through DERP.GL.JournalMaintenance. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e169]:
+                        - code [ref=e170]: fms.general-ledger.journal-maintenance.post
+                        - text: · Command · Post
+                        - text: Post through DERP.GL.JournalMaintenance. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e171]: Operation declarations never grant execution permissions.
+                  - generic [ref=e172]:
+                    - heading "Contributed screens" [level=5] [ref=e173]
+                    - list [ref=e174]:
+                      - listitem [ref=e175]:
+                        - link "General Accounting" [ref=e176] [cursor=pointer]:
+                          - /url: /finance
+                      - listitem [ref=e177]:
+                        - link "Financial dimensions" [ref=e178] [cursor=pointer]:
+                          - /url: /finance/dimensions
+                      - listitem [ref=e179]:
+                        - link "Income statement" [ref=e180] [cursor=pointer]:
+                          - /url: /finance/income-statement
+                      - listitem [ref=e181]:
+                        - link "Balance sheet" [ref=e182] [cursor=pointer]:
+                          - /url: /finance/balance-sheet
+                      - listitem [ref=e183]:
+                        - link "General ledger detail" [ref=e184] [cursor=pointer]:
+                          - /url: /finance/general-ledger
+                      - listitem [ref=e185]:
+                        - link "Chart of accounts" [ref=e186] [cursor=pointer]:
+                          - /url: /finance/accounts
+                      - listitem [ref=e187]:
+                        - link "Journals" [ref=e188] [cursor=pointer]:
+                          - /url: /finance/journals
+                      - listitem [ref=e189]:
+                        - link "Trial balance" [ref=e190] [cursor=pointer]:
+                          - /url: /finance/trial-balance
+                      - listitem [ref=e191]:
+                        - link "Financial books" [ref=e192] [cursor=pointer]:
+                          - /url: /finance/books
+                      - listitem [ref=e193]:
+                        - link "Accounting periods" [ref=e194] [cursor=pointer]:
+                          - /url: /finance/periods
+                  - generic [ref=e195]:
+                    - heading "Contributed widgets" [level=5] [ref=e196]
+                    - list [ref=e197]:
+                      - listitem [ref=e198]:
+                        - strong [ref=e199]:
+                          - link "Financial position" [ref=e200] [cursor=pointer]:
+                            - /url: /ui/widgets/gl.workspace-balances
+                        - text: ·
+                        - code [ref=e201]: gl.workspace-balances
+                        - text: "Regions: main, summary. Feature: Always available · Enabled. Permission:"
+                        - code [ref=e202]: ReadFinancialReports
+                        - text: .
+                      - listitem [ref=e203]:
+                        - strong [ref=e204]:
+                          - link "Fiscal period controls" [ref=e205] [cursor=pointer]:
+                            - /url: /ui/widgets/gl.workspace-periods
+                        - text: ·
+                        - code [ref=e206]: gl.workspace-periods
+                        - text: "Regions: main. Feature: Always available · Enabled. Permission:"
+                        - code [ref=e207]: ReadAccountingPeriods
+                        - text: .
+                      - listitem [ref=e208]:
+                        - strong [ref=e209]:
+                          - link "Unposted journals" [ref=e210] [cursor=pointer]:
+                            - /url: /ui/widgets/gl.workspace-journals
+                        - text: ·
+                        - code [ref=e211]: gl.workspace-journals
+                        - text: "Regions: main. Feature: Always available · Enabled. Permission:"
+                        - code [ref=e212]: ReadJournal
+                        - text: .
+              - article [ref=e213]:
+                - heading "DERP.Payables" [level=4] [ref=e214]:
+                  - link "DERP.Payables" [ref=e215] [cursor=pointer]:
+                    - /url: /documentation/modules/payables
+                - generic [ref=e216]:
+                  - paragraph [ref=e217]: Vendor invoices, expense bills, payments, applications and payables settings.
+                  - paragraph [ref=e218]:
+                    - text: "Module key:"
+                    - code [ref=e219]: payables
+                    - generic [ref=e220]:
+                      - text: "· Subsystem:"
+                      - link "Financial Management System" [ref=e221] [cursor=pointer]:
+                        - /url: /documentation/subsystems/fms
+                  - paragraph [ref=e222]:
+                    - generic [ref=e223]: Declared dependencies
+                    - link "DERP.PaymentTerms" [ref=e224] [cursor=pointer]:
+                      - /url: /documentation/modules/payment-terms
+                    - text: ","
+                    - link "DERP.Data" [ref=e225] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e226]:
+                    - heading "Public operations" [level=5] [ref=e227]
+                    - paragraph [ref=e228]: No declared public operations.
+                    - paragraph [ref=e229]: Operation declarations never grant execution permissions.
+                  - generic [ref=e230]:
+                    - heading "Contributed screens" [level=5] [ref=e231]
+                    - list [ref=e232]:
+                      - listitem [ref=e233]:
+                        - link "Vendor invoices" [ref=e234] [cursor=pointer]:
+                          - /url: /procure-to-pay/invoices
+                      - listitem [ref=e235]:
+                        - link "Vendor payments" [ref=e236] [cursor=pointer]:
+                          - /url: /procure-to-pay/payments
+                  - generic [ref=e237]:
+                    - heading "Contributed widgets" [level=5] [ref=e238]
+                    - paragraph [ref=e239]: No registered widgets.
+              - article [ref=e240]:
+                - heading "DERP.PaymentTerms" [level=4] [ref=e241]:
+                  - link "DERP.PaymentTerms" [ref=e242] [cursor=pointer]:
+                    - /url: /documentation/modules/payment-terms
+                - generic [ref=e243]:
+                  - paragraph [ref=e244]: Shared immutable payment-term definitions and pure payment-rule snapshots.
+                  - paragraph [ref=e245]:
+                    - text: "Module key:"
+                    - code [ref=e246]: payment-terms
+                    - generic [ref=e247]:
+                      - text: "· Subsystem:"
+                      - link "Financial Management System" [ref=e248] [cursor=pointer]:
+                        - /url: /documentation/subsystems/fms
+                  - paragraph [ref=e249]:
+                    - generic [ref=e250]: Declared dependencies
+                    - link "DERP.Data" [ref=e251] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e252]:
+                    - heading "Public operations" [level=5] [ref=e253]
+                    - list [ref=e254]:
+                      - listitem [ref=e255]:
+                        - code [ref=e256]: fms.payment-terms.payment-term-operations.list
+                        - text: · Query · List
+                        - text: List through DERP.PaymentTerms.PaymentTermOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e257]:
+                        - code [ref=e258]: fms.payment-terms.payment-term-operations.create
+                        - text: · Command · Create
+                        - text: Create through DERP.PaymentTerms.PaymentTermOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e259]: Operation declarations never grant execution permissions.
+                  - generic [ref=e260]:
+                    - heading "Contributed screens" [level=5] [ref=e261]
+                    - list [ref=e262]:
+                      - listitem [ref=e263]:
+                        - link "Payment terms" [ref=e264] [cursor=pointer]:
+                          - /url: /settings/payment-terms
+                  - generic [ref=e265]:
+                    - heading "Contributed widgets" [level=5] [ref=e266]
+                    - paragraph [ref=e267]: No registered widgets.
+              - article [ref=e268]:
+                - heading "DERP.Receivables" [level=4] [ref=e269]:
+                  - link "DERP.Receivables" [ref=e270] [cursor=pointer]:
+                    - /url: /documentation/modules/receivables
+                - generic [ref=e271]:
+                  - paragraph [ref=e272]: Customer invoices, receipts, applications and receivables settings.
+                  - paragraph [ref=e273]:
+                    - text: "Module key:"
+                    - code [ref=e274]: receivables
+                    - generic [ref=e275]:
+                      - text: "· Subsystem:"
+                      - link "Financial Management System" [ref=e276] [cursor=pointer]:
+                        - /url: /documentation/subsystems/fms
+                  - paragraph [ref=e277]:
+                    - generic [ref=e278]: Declared dependencies
+                    - link "DERP.PaymentTerms" [ref=e279] [cursor=pointer]:
+                      - /url: /documentation/modules/payment-terms
+                    - text: ","
+                    - link "DERP.Data" [ref=e280] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e281]:
+                    - heading "Public operations" [level=5] [ref=e282]
+                    - list [ref=e283]:
+                      - listitem [ref=e284]:
+                        - code [ref=e285]: fms.receivables.customer-terms-inquiry.get
+                        - text: · Query · Get
+                        - text: Get through DERP.Receivables.CustomerTermsInquiry. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e286]: Operation declarations never grant execution permissions.
+                  - generic [ref=e287]:
+                    - heading "Contributed screens" [level=5] [ref=e288]
+                    - list [ref=e289]:
+                      - listitem [ref=e290]:
+                        - link "Customer invoices" [ref=e291] [cursor=pointer]:
+                          - /url: /order-to-cash/invoices
+                      - listitem [ref=e292]:
+                        - link "Customer receipts" [ref=e293] [cursor=pointer]:
+                          - /url: /order-to-cash/receipts
+                  - generic [ref=e294]:
+                    - heading "Contributed widgets" [level=5] [ref=e295]
+                    - list [ref=e296]:
+                      - listitem [ref=e297]:
+                        - strong [ref=e298]:
+                          - link "AR terms and credit" [ref=e299] [cursor=pointer]:
+                            - /url: /ui/widgets/receivables.customer-terms
+                        - text: ·
+                        - code [ref=e300]: receivables.customer-terms
+                        - text: "Regions: aside, main, summary. Feature: receivables · Enabled. Permission:"
+                        - code [ref=e301]: ReadCustomerFinancialSettings
+                        - text: .
+            - group [ref=e302]:
+              - generic "› IMS Inventory Management System 2 modules" [ref=e303] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e304]: IMS
+                - generic [ref=e305]: Inventory Management System
+                - generic [ref=e306]: 2 modules
+            - group [ref=e307]:
+              - generic "› MDM Master Data Management 2 modules" [ref=e308] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e309]: MDM
+                - generic [ref=e310]: Master Data Management
+                - generic [ref=e311]: 2 modules
+            - group [ref=e312]:
+              - generic "› OMS Order Management System 1 module" [ref=e313] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e314]: OMS
+                - generic [ref=e315]: Order Management System
+                - generic [ref=e316]: 1 module
+            - group [ref=e317]:
+              - generic "› PMS Purchasing Management System 1 module" [ref=e318] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e319]: PMS
+                - generic [ref=e320]: Purchasing Management System
+                - generic [ref=e321]: 1 module
+            - group [ref=e322]:
+              - generic "› WMS Warehouse Management System 3 modules" [ref=e323] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e324]: WMS
+                - generic [ref=e325]: Warehouse Management System
+                - generic [ref=e326]: 3 modules
+          - region "Supporting modules" [ref=e327]:
+            - heading "Supporting modules" [level=3] [ref=e328]
+            - group [ref=e329]:
+              - generic "› business-configuration 2 modules" [ref=e330] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e331]: business-configuration
+                - generic [ref=e332]: 2 modules
+            - group [ref=e333]:
+              - generic "› integrations 4 modules" [ref=e334] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e335]: integrations
+                - generic [ref=e336]: 4 modules
+            - group [ref=e337]:
+              - generic "› operations 2 modules" [ref=e338] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e339]: operations
+                - generic [ref=e340]: 2 modules
+            - group [ref=e341]:
+              - generic "› platform 12 modules" [ref=e342] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e343]: platform
+                - generic [ref=e344]: 12 modules
+              - article [ref=e345]:
+                - heading "DERP.Abstractions" [level=4] [ref=e346]:
+                  - link "DERP.Abstractions" [ref=e347] [cursor=pointer]:
+                    - /url: /documentation/modules/abstractions
+                - generic [ref=e348]:
+                  - paragraph [ref=e349]: Shared identity, authorization and explainable-operation contracts.
+                  - paragraph [ref=e350]:
+                    - text: "Module key:"
+                    - code [ref=e351]: abstractions
+                  - paragraph [ref=e352]:
+                    - generic [ref=e353]: Declared dependencies
+                    - text: None.
+                  - generic [ref=e354]:
+                    - heading "Public operations" [level=5] [ref=e355]
+                    - paragraph [ref=e356]: No declared public operations.
+                    - paragraph [ref=e357]: Operation declarations never grant execution permissions.
+                  - generic [ref=e358]:
+                    - heading "Contributed screens" [level=5] [ref=e359]
+                    - paragraph [ref=e360]: No registered screen entry points available.
+                  - generic [ref=e361]:
+                    - heading "Contributed widgets" [level=5] [ref=e362]
+                    - paragraph [ref=e363]: No registered widgets.
+              - article [ref=e364]:
+                - heading "DERP.Configuration" [level=4] [ref=e365]:
+                  - link "DERP.Configuration" [ref=e366] [cursor=pointer]:
+                    - /url: /documentation/modules/configuration
+                - generic [ref=e367]:
+                  - paragraph [ref=e368]: PostgreSQL-backed application configuration integrated with .NET configuration providers.
+                  - paragraph [ref=e369]:
+                    - text: "Module key:"
+                    - code [ref=e370]: configuration
+                  - paragraph [ref=e371]:
+                    - generic [ref=e372]: Declared dependencies
+                    - link "DERP.Data" [ref=e373] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e374]:
+                    - heading "Public operations" [level=5] [ref=e375]
+                    - list [ref=e376]:
+                      - listitem [ref=e377]:
+                        - code [ref=e378]: configuration.derp-configuration-store.set
+                        - text: · Command · Set
+                        - text: Set through DERP.Configuration.DerpConfigurationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e379]:
+                        - code [ref=e380]: configuration.derp-configuration-store.set-many
+                        - text: · Command · Set Many
+                        - text: Set Many through DERP.Configuration.DerpConfigurationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e381]:
+                        - code [ref=e382]: configuration.derp-configuration-store.delete
+                        - text: · Command · Delete
+                        - text: Delete through DERP.Configuration.DerpConfigurationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e383]: Operation declarations never grant execution permissions.
+                  - generic [ref=e384]:
+                    - heading "Contributed screens" [level=5] [ref=e385]
+                    - list [ref=e386]:
+                      - listitem [ref=e387]:
+                        - link "Configuration" [ref=e388] [cursor=pointer]:
+                          - /url: /configuration
+                  - generic [ref=e389]:
+                    - heading "Contributed widgets" [level=5] [ref=e390]
+                    - paragraph [ref=e391]: No registered widgets.
+              - article [ref=e392]:
+                - heading "DERP.Data" [level=4] [ref=e393]:
+                  - link "DERP.Data" [ref=e394] [cursor=pointer]:
+                    - /url: /documentation/modules/data
+                - generic [ref=e395]:
+                  - paragraph [ref=e396]: Common PostgreSQL and EF Core infrastructure, auditing and optimistic concurrency.
+                  - paragraph [ref=e397]:
+                    - text: "Module key:"
+                    - code [ref=e398]: data
+                  - paragraph [ref=e399]:
+                    - generic [ref=e400]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e401] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: .
+                  - generic [ref=e402]:
+                    - heading "Public operations" [level=5] [ref=e403]
+                    - paragraph [ref=e404]: No declared public operations.
+                    - paragraph [ref=e405]: Operation declarations never grant execution permissions.
+                  - generic [ref=e406]:
+                    - heading "Contributed screens" [level=5] [ref=e407]
+                    - paragraph [ref=e408]: No registered screen entry points available.
+                  - generic [ref=e409]:
+                    - heading "Contributed widgets" [level=5] [ref=e410]
+                    - paragraph [ref=e411]: No registered widgets.
+              - article [ref=e412]:
+                - heading "DERP.Email" [level=4] [ref=e413]:
+                  - link "DERP.Email" [ref=e414] [cursor=pointer]:
+                    - /url: /documentation/modules/email
+                - generic [ref=e415]:
+                  - paragraph [ref=e416]: Immediate email delivery through null and filesystem providers.
+                  - paragraph [ref=e417]:
+                    - text: "Module key:"
+                    - code [ref=e418]: email
+                  - paragraph [ref=e419]:
+                    - generic [ref=e420]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e421] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: ","
+                    - link "DERP.Configuration" [ref=e422] [cursor=pointer]:
+                      - /url: /documentation/modules/configuration
+                    - text: .
+                  - generic [ref=e423]:
+                    - heading "Public operations" [level=5] [ref=e424]
+                    - list [ref=e425]:
+                      - listitem [ref=e426]:
+                        - code [ref=e427]: email.email-settings-operations.read
+                        - text: · Query · Read
+                        - text: Read through DERP.Email.EmailSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e428]:
+                        - code [ref=e429]: email.email-settings-operations.save
+                        - text: · Command · Save
+                        - text: Save through DERP.Email.EmailSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e430]: Operation declarations never grant execution permissions.
+                  - generic [ref=e431]:
+                    - heading "Contributed screens" [level=5] [ref=e432]
+                    - list [ref=e433]:
+                      - listitem [ref=e434]:
+                        - link "Email settings" [ref=e435] [cursor=pointer]:
+                          - /url: /settings/email
+                  - generic [ref=e436]:
+                    - heading "Contributed widgets" [level=5] [ref=e437]
+                    - paragraph [ref=e438]: No registered widgets.
+              - article [ref=e439]:
+                - heading "DERP.EventManagement" [level=4] [ref=e440]:
+                  - link "DERP.EventManagement" [ref=e441] [cursor=pointer]:
+                    - /url: /documentation/modules/event-management
+                - generic [ref=e442]:
+                  - paragraph [ref=e443]: Native PostgreSQL event contracts, transactional publication, leased delivery and authorized diagnostics.
+                  - paragraph [ref=e444]:
+                    - text: "Module key:"
+                    - code [ref=e445]: event-management
+                  - paragraph [ref=e446]:
+                    - generic [ref=e447]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e448] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: ","
+                    - link "DERP.Data" [ref=e449] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: ","
+                    - link "DERP.ModuleManagement" [ref=e450] [cursor=pointer]:
+                      - /url: /documentation/modules/module-management
+                    - text: ","
+                    - link "DERP.UserInterfaceManagement" [ref=e451] [cursor=pointer]:
+                      - /url: /documentation/modules/user-interface-management
+                    - text: .
+                  - generic [ref=e452]:
+                    - heading "Public operations" [level=5] [ref=e453]
+                    - list [ref=e454]:
+                      - listitem [ref=e455]:
+                        - code [ref=e456]: events.history.list
+                        - text: · Query · List events
+                        - text: Bounded scoped metadata and indexed entity history.
+                      - listitem [ref=e457]:
+                        - code [ref=e458]: events.history.get
+                        - text: · Query · Get event
+                        - text: Independent payload permission and all-related-resource visibility.
+                      - listitem [ref=e459]:
+                        - code [ref=e460]: events.trace.get
+                        - text: · Query · Get causal trace
+                        - text: Bounded authorized causal traversal, never correlation equality.
+                      - listitem [ref=e461]:
+                        - code [ref=e462]: events.subscriptions.list
+                        - text: · Query · List subscriptions
+                        - text: Bounded code identity/policy inspection.
+                      - listitem [ref=e463]:
+                        - code [ref=e464]: events.subscriptions.get
+                        - text: · Query · Get subscription
+                        - text: Resolve a UUID or stable key.
+                      - listitem [ref=e465]:
+                        - code [ref=e466]: events.deliveries.list
+                        - text: · Query · List deliveries
+                        - text: Bounded scoped queue metadata, no tokens/errors/payloads.
+                      - listitem [ref=e467]:
+                        - code [ref=e468]: events.deliveries.get
+                        - text: · Query · Get delivery
+                        - text: Scoped metadata, never a lease capability.
+                      - listitem [ref=e469]:
+                        - code [ref=e470]: events.attempts.list
+                        - text: · Query · List attempts
+                        - text: Retained technical outcomes without raw diagnostics.
+                      - listitem [ref=e471]:
+                        - code [ref=e472]: events.metrics.get
+                        - text: · Query · Get metrics
+                        - text: Bounded resource-filtered counts and hourly buckets.
+                      - listitem [ref=e473]:
+                        - code [ref=e474]: events.subscriptions.enable
+                        - text: · Command · Enable subscription
+                        - text: Audited idempotent optimistic-concurrency control.
+                      - listitem [ref=e475]:
+                        - code [ref=e476]: events.subscriptions.disable
+                        - text: · Command · Disable subscription
+                        - text: Pause claims without suppressing future fan-out.
+                      - listitem [ref=e477]:
+                        - code [ref=e478]: events.deliveries.redrive
+                        - text: · Command · Redrive dead letter
+                        - text: Audited bounded budget, retaining attempts and pause state.
+                      - listitem [ref=e479]:
+                        - code [ref=e480]: events.drain
+                        - text: · Command · Drain event deliveries
+                        - text: Run the separately authorized consumer service principal within finite bounds; not generic command execution.
+                      - listitem [ref=e481]:
+                        - code [ref=e482]: events.catalog.list
+                        - text: · Query · List event types
+                        - text: Inspect registered contracts.
+                      - listitem [ref=e483]:
+                        - code [ref=e484]: events.catalog.get
+                        - text: · Query · Get event type
+                        - text: Inspect contract/schema metadata.
+                      - listitem [ref=e485]:
+                        - code [ref=e486]: events.modules.list
+                        - text: · Query · List event modules
+                        - text: Inspect declared module event surfaces, including empty surfaces.
+                      - listitem [ref=e487]:
+                        - code [ref=e488]: events.modules.get
+                        - text: · Query · Get module events
+                        - text: Inspect one module's published/consumed events.
+                      - listitem [ref=e489]:
+                        - code [ref=e490]: events.topology.get
+                        - text: · Query · Get event topology
+                        - text: Inspect configured module relationships; not a runtime trace.
+                    - paragraph [ref=e491]: Operation declarations never grant execution permissions.
+                  - generic [ref=e492]:
+                    - heading "Contributed screens" [level=5] [ref=e493]
+                    - list [ref=e494]:
+                      - listitem [ref=e495]:
+                        - link "Events" [ref=e496] [cursor=pointer]:
+                          - /url: /events
+                  - generic [ref=e497]:
+                    - heading "Contributed widgets" [level=5] [ref=e498]
+                    - list [ref=e499]:
+                      - listitem [ref=e500]:
+                        - strong [ref=e501]:
+                          - link "Causal trace" [ref=e502] [cursor=pointer]:
+                            - /url: /ui/widgets/events.trace
+                        - text: ·
+                        - code [ref=e503]: events.trace
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e504]: events.history.read
+                        - text: .
+                      - listitem [ref=e505]:
+                        - strong [ref=e506]:
+                          - link "Configured topology" [ref=e507] [cursor=pointer]:
+                            - /url: /ui/widgets/events.topology
+                        - text: ·
+                        - code [ref=e508]: events.topology
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e509]: events.topology.read
+                        - text: .
+                      - listitem [ref=e510]:
+                        - strong [ref=e511]:
+                          - link "Dead letters" [ref=e512] [cursor=pointer]:
+                            - /url: /ui/widgets/events.dead-letters
+                        - text: ·
+                        - code [ref=e513]: events.dead-letters
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e514]: events.deliveries.read
+                        - text: .
+                      - listitem [ref=e515]:
+                        - strong [ref=e516]:
+                          - link "Deliveries" [ref=e517] [cursor=pointer]:
+                            - /url: /ui/widgets/events.deliveries
+                        - text: ·
+                        - code [ref=e518]: events.deliveries
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e519]: events.deliveries.read
+                        - text: .
+                      - listitem [ref=e520]:
+                        - strong [ref=e521]:
+                          - link "Entity event history" [ref=e522] [cursor=pointer]:
+                            - /url: /ui/widgets/events.entity-history
+                        - text: ·
+                        - code [ref=e523]: events.entity-history
+                        - text: "Regions: aside, main. Feature: events · Enabled. Permission:"
+                        - code [ref=e524]: events.history.read
+                        - text: .
+                      - listitem [ref=e525]:
+                        - strong [ref=e526]:
+                          - link "Event contracts" [ref=e527] [cursor=pointer]:
+                            - /url: /ui/widgets/events.catalog
+                        - text: ·
+                        - code [ref=e528]: events.catalog
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e529]: events.catalog.read
+                        - text: .
+                      - listitem [ref=e530]:
+                        - strong [ref=e531]:
+                          - link "Event detail" [ref=e532] [cursor=pointer]:
+                            - /url: /ui/widgets/events.detail
+                        - text: ·
+                        - code [ref=e533]: events.detail
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e534]: events.history.read
+                        - text: .
+                      - listitem [ref=e535]:
+                        - strong [ref=e536]:
+                          - link "Event summary" [ref=e537] [cursor=pointer]:
+                            - /url: /ui/widgets/events.summary
+                        - text: ·
+                        - code [ref=e538]: events.summary
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e539]: events.diagnostics.read
+                        - text: .
+                      - listitem [ref=e540]:
+                        - strong [ref=e541]:
+                          - link "Event throughput" [ref=e542] [cursor=pointer]:
+                            - /url: /ui/widgets/events.throughput
+                        - text: ·
+                        - code [ref=e543]: events.throughput
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e544]: events.diagnostics.read
+                        - text: .
+                      - listitem [ref=e545]:
+                        - strong [ref=e546]:
+                          - link "Module event surfaces" [ref=e547] [cursor=pointer]:
+                            - /url: /ui/widgets/events.modules
+                        - text: ·
+                        - code [ref=e548]: events.modules
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e549]: events.catalog.read
+                        - text: .
+                      - listitem [ref=e550]:
+                        - strong [ref=e551]:
+                          - link "Recent events" [ref=e552] [cursor=pointer]:
+                            - /url: /ui/widgets/events.recent
+                        - text: ·
+                        - code [ref=e553]: events.recent
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e554]: events.history.read
+                        - text: .
+                      - listitem [ref=e555]:
+                        - strong [ref=e556]:
+                          - link "Subscriptions" [ref=e557] [cursor=pointer]:
+                            - /url: /ui/widgets/events.subscriptions
+                        - text: ·
+                        - code [ref=e558]: events.subscriptions
+                        - text: "Regions: aside, main, summary. Feature: events · Enabled. Permission:"
+                        - code [ref=e559]: events.subscriptions.read
+                        - text: .
+              - article [ref=e560]:
+                - heading "DERP.IAM" [level=4] [ref=e561]:
+                  - link "DERP.IAM" [ref=e562] [cursor=pointer]:
+                    - /url: /documentation/modules/iam
+                - generic [ref=e563]:
+                  - paragraph [ref=e564]: User identities and authentication-facing persistence.
+                  - paragraph [ref=e565]:
+                    - text: "Module key:"
+                    - code [ref=e566]: iam
+                  - paragraph [ref=e567]:
+                    - generic [ref=e568]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e569] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: ","
+                    - link "DERP.Data" [ref=e570] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e571]:
+                    - heading "Public operations" [level=5] [ref=e572]
+                    - list [ref=e573]:
+                      - listitem [ref=e574]:
+                        - code [ref=e575]: iam.local-identity-store.create-user
+                        - text: · Command · Create User
+                        - text: Create User through DERP.IAM.LocalIdentityStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e576]:
+                        - code [ref=e577]: iam.local-identity-store.find-identity
+                        - text: · Query · Find Identity
+                        - text: Find Identity through DERP.IAM.LocalIdentityStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e578]: Operation declarations never grant execution permissions.
+                  - generic [ref=e579]:
+                    - heading "Contributed screens" [level=5] [ref=e580]
+                    - paragraph [ref=e581]: No registered screen entry points available.
+                  - generic [ref=e582]:
+                    - heading "Contributed widgets" [level=5] [ref=e583]
+                    - paragraph [ref=e584]: No registered widgets.
+              - article [ref=e585]:
+                - heading "DERP.Llm" [level=4] [ref=e586]:
+                  - link "DERP.Llm" [ref=e587] [cursor=pointer]:
+                    - /url: /documentation/modules/llm
+                - generic [ref=e588]:
+                  - paragraph [ref=e589]: LLM provider catalogs, approved model policies, profiles and connection settings.
+                  - paragraph [ref=e590]:
+                    - text: "Module key:"
+                    - code [ref=e591]: llm
+                  - paragraph [ref=e592]:
+                    - generic [ref=e593]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e594] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: ","
+                    - link "DERP.Configuration" [ref=e595] [cursor=pointer]:
+                      - /url: /documentation/modules/configuration
+                    - text: ","
+                    - link "DERP.Data" [ref=e596] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e597]:
+                    - heading "Public operations" [level=5] [ref=e598]
+                    - list [ref=e599]:
+                      - listitem [ref=e600]:
+                        - code [ref=e601]: llm.catalog.read
+                        - text: · Query · Read model catalog
+                        - text: Read bounded provider/model reference metadata; not approval or readiness.
+                      - listitem [ref=e602]:
+                        - code [ref=e603]: llm.llm-approval-operations.list
+                        - text: · Query · List
+                        - text: List through DERP.Llm.LlmApprovalOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e604]:
+                        - code [ref=e605]: llm.llm-approval-operations.save
+                        - text: · Command · Save
+                        - text: Save through DERP.Llm.LlmApprovalOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e606]:
+                        - code [ref=e607]: llm.llm-approval-operations.test
+                        - text: · Command · Test
+                        - text: Test through DERP.Llm.LlmApprovalOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e608]:
+                        - code [ref=e609]: llm.llm-approval-operations.catalog-matches
+                        - text: · Query · Catalog Matches
+                        - text: Catalog Matches through DERP.Llm.LlmApprovalOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e610]:
+                        - code [ref=e611]: llm.llm-approval-operations.effective
+                        - text: · Query · Effective
+                        - text: Effective through DERP.Llm.LlmApprovalOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e612]:
+                        - code [ref=e613]: llm.llm-catalog-operations.status
+                        - text: · Query · Status
+                        - text: Status through DERP.Llm.LlmCatalogOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e614]:
+                        - code [ref=e615]: llm.llm-catalog-operations.refresh
+                        - text: · Command · Refresh
+                        - text: Refresh through DERP.Llm.LlmCatalogOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e616]:
+                        - code [ref=e617]: llm.llm-profile-operations.list
+                        - text: · Query · List
+                        - text: List through DERP.Llm.LlmProfileOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e618]:
+                        - code [ref=e619]: llm.llm-profile-operations.save
+                        - text: · Command · Save
+                        - text: Save through DERP.Llm.LlmProfileOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e620]:
+                        - code [ref=e621]: llm.llm-profile-operations.set-default
+                        - text: · Command · Set Default
+                        - text: Set Default through DERP.Llm.LlmProfileOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e622]:
+                        - code [ref=e623]: llm.llm-profile-operations.resolve
+                        - text: · Query · Resolve
+                        - text: Resolve through DERP.Llm.LlmProfileOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e624]:
+                        - code [ref=e625]: llm.llm-settings-operations.read
+                        - text: · Query · Read
+                        - text: Read through DERP.Llm.LlmSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e626]:
+                        - code [ref=e627]: llm.llm-settings-operations.save
+                        - text: · Command · Save
+                        - text: Save through DERP.Llm.LlmSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e628]:
+                        - code [ref=e629]: llm.llm-settings-operations.save-connections
+                        - text: · Command · Save Connections
+                        - text: Save Connections through DERP.Llm.LlmSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e630]:
+                        - code [ref=e631]: llm.llm-settings-operations.test
+                        - text: · Command · Test
+                        - text: Test through DERP.Llm.LlmSettingsOperations. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e632]: Operation declarations never grant execution permissions.
+                  - generic [ref=e633]:
+                    - heading "Contributed screens" [level=5] [ref=e634]
+                    - list [ref=e635]:
+                      - listitem [ref=e636]:
+                        - link "LLM Settings" [ref=e637] [cursor=pointer]:
+                          - /url: /llm
+                  - generic [ref=e638]:
+                    - heading "Contributed widgets" [level=5] [ref=e639]
+                    - paragraph [ref=e640]: No registered widgets.
+              - article [ref=e641]:
+                - heading "DERP.ModuleManagement" [level=4] [ref=e642]:
+                  - link "DERP.ModuleManagement" [ref=e643] [cursor=pointer]:
+                    - /url: /documentation/modules/module-management
+                - generic [ref=e644]:
+                  - paragraph [ref=e645]: Code-owned module registry, public capability discovery and validation.
+                  - paragraph [ref=e646]:
+                    - text: "Module key:"
+                    - code [ref=e647]: module-management
+                  - paragraph [ref=e648]:
+                    - generic [ref=e649]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e650] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: .
+                  - generic [ref=e651]:
+                    - heading "Public operations" [level=5] [ref=e652]
+                    - list [ref=e653]:
+                      - listitem [ref=e654]:
+                        - code [ref=e655]: modules.list
+                        - text: · Query · List modules
+                        - text: Inspect bounded module definitions.
+                      - listitem [ref=e656]:
+                        - code [ref=e657]: modules.get
+                        - text: · Query · Get module
+                        - text: Inspect one owner-contributed definition.
+                      - listitem [ref=e658]:
+                        - code [ref=e659]: modules.surface
+                        - text: · Query · Get module surface
+                        - text: Inspect registered host adapters without executing them.
+                      - listitem [ref=e660]:
+                        - code [ref=e661]: modules.schemas
+                        - text: · Query · Get operation schemas
+                        - text: Inspect only registered request/result contracts; shape is not execution permission.
+                    - paragraph [ref=e662]: Operation declarations never grant execution permissions.
+                  - generic [ref=e663]:
+                    - heading "Contributed screens" [level=5] [ref=e664]
+                    - paragraph [ref=e665]: No registered screen entry points available.
+                  - generic [ref=e666]:
+                    - heading "Contributed widgets" [level=5] [ref=e667]
+                    - paragraph [ref=e668]: No registered widgets.
+              - article [ref=e669]:
+                - heading "DERP.RuntimeManagement" [level=4] [ref=e670]:
+                  - link "DERP.RuntimeManagement" [ref=e671] [cursor=pointer]:
+                    - /url: /documentation/modules/runtime-management
+                - generic [ref=e672]:
+                  - paragraph [ref=e673]: Process-lifetime role identity, PostgreSQL heartbeats and bounded operational inspection.
+                  - paragraph [ref=e674]:
+                    - text: "Module key:"
+                    - code [ref=e675]: runtime-management
+                  - paragraph [ref=e676]:
+                    - generic [ref=e677]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e678] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: ","
+                    - link "DERP.Data" [ref=e679] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: ","
+                    - link "DERP.UserInterfaceManagement" [ref=e680] [cursor=pointer]:
+                      - /url: /documentation/modules/user-interface-management
+                    - text: .
+                  - generic [ref=e681]:
+                    - heading "Public operations" [level=5] [ref=e682]
+                    - list [ref=e683]:
+                      - listitem [ref=e684]:
+                        - code [ref=e685]: runtime.instances.list
+                        - text: · Query · List
+                        - text: Authorized runtime heartbeat inspection; not remote instance control.
+                      - listitem [ref=e686]:
+                        - code [ref=e687]: runtime.instances.describe
+                        - text: · Query · Describe
+                        - text: Authorized runtime heartbeat inspection; not remote instance control.
+                      - listitem [ref=e688]:
+                        - code [ref=e689]: runtime.roles.list
+                        - text: · Query · Roles
+                        - text: Authorized runtime heartbeat inspection; not remote instance control.
+                    - paragraph [ref=e690]: Operation declarations never grant execution permissions.
+                  - generic [ref=e691]:
+                    - heading "Contributed screens" [level=5] [ref=e692]
+                    - list [ref=e693]:
+                      - listitem [ref=e694]:
+                        - link "Runtime Administration" [ref=e695] [cursor=pointer]:
+                          - /url: /administration/runtime
+                  - generic [ref=e696]:
+                    - heading "Contributed widgets" [level=5] [ref=e697]
+                    - list [ref=e698]:
+                      - listitem [ref=e699]:
+                        - strong [ref=e700]:
+                          - link "Runtime instances" [ref=e701] [cursor=pointer]:
+                            - /url: /ui/widgets/runtime.instances
+                        - text: ·
+                        - code [ref=e702]: runtime.instances
+                        - text: "Regions: main. Feature: runtime · Enabled. Permission:"
+                        - code [ref=e703]: runtime.instances.read
+                        - text: .
+              - article [ref=e704]:
+                - heading "DERP.Scheduling" [level=4] [ref=e705]:
+                  - link "DERP.Scheduling" [ref=e706] [cursor=pointer]:
+                    - /url: /documentation/modules/scheduling
+                - generic [ref=e707]:
+                  - paragraph [ref=e708]: Code-owned job definitions, durable administrator schedules and retained execution evidence.
+                  - paragraph [ref=e709]:
+                    - text: "Module key:"
+                    - code [ref=e710]: scheduling
+                  - paragraph [ref=e711]:
+                    - generic [ref=e712]: Declared dependencies
+                    - link "DERP.Abstractions" [ref=e713] [cursor=pointer]:
+                      - /url: /documentation/modules/abstractions
+                    - text: ","
+                    - link "DERP.Data" [ref=e714] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: ","
+                    - link "DERP.ModuleManagement" [ref=e715] [cursor=pointer]:
+                      - /url: /documentation/modules/module-management
+                    - text: ","
+                    - link "DERP.UserInterfaceManagement" [ref=e716] [cursor=pointer]:
+                      - /url: /documentation/modules/user-interface-management
+                    - text: .
+                  - generic [ref=e717]:
+                    - heading "Public operations" [level=5] [ref=e718]
+                    - list [ref=e719]:
+                      - listitem [ref=e720]:
+                        - code [ref=e721]: scheduling.definitions.list
+                        - text: · Query · List
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e722]:
+                        - code [ref=e723]: scheduling.definitions.describe
+                        - text: · Query · Describe
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e724]:
+                        - code [ref=e725]: scheduling.schedules.list
+                        - text: · Query · ListSchedules
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e726]:
+                        - code [ref=e727]: scheduling.schedules.describe
+                        - text: · Query · GetSchedule
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e728]:
+                        - code [ref=e729]: scheduling.schedules.save
+                        - text: · Command · Save
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e730]:
+                        - code [ref=e731]: scheduling.schedules.pause
+                        - text: · Command · Pause
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e732]:
+                        - code [ref=e733]: scheduling.schedules.resume
+                        - text: · Command · Resume
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e734]:
+                        - code [ref=e735]: scheduling.schedules.run
+                        - text: · Command · Run
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e736]:
+                        - code [ref=e737]: scheduling.executions.list
+                        - text: · Query · ListExecutions
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                      - listitem [ref=e738]:
+                        - code [ref=e739]: scheduling.executions.describe
+                        - text: · Query · GetExecution
+                        - text: Authorized scheduling administration; registration never grants job execution.
+                    - paragraph [ref=e740]: Operation declarations never grant execution permissions.
+                  - generic [ref=e741]:
+                    - heading "Contributed screens" [level=5] [ref=e742]
+                    - paragraph [ref=e743]: No registered screen entry points available.
+                  - generic [ref=e744]:
+                    - heading "Contributed widgets" [level=5] [ref=e745]
+                    - list [ref=e746]:
+                      - listitem [ref=e747]:
+                        - strong [ref=e748]:
+                          - link "Job executions" [ref=e749] [cursor=pointer]:
+                            - /url: /ui/widgets/scheduling.executions
+                        - text: ·
+                        - code [ref=e750]: scheduling.executions
+                        - text: "Regions: main. Feature: scheduling · Enabled. Permission:"
+                        - code [ref=e751]: scheduling.executions.read
+                        - text: .
+                      - listitem [ref=e752]:
+                        - strong [ref=e753]:
+                          - link "Scheduled jobs" [ref=e754] [cursor=pointer]:
+                            - /url: /ui/widgets/scheduling.schedules
+                        - text: ·
+                        - code [ref=e755]: scheduling.schedules
+                        - text: "Regions: main. Feature: scheduling · Enabled. Permission:"
+                        - code [ref=e756]: scheduling.schedules.read
+                        - text: .
+              - article [ref=e757]:
+                - heading "DERP.Tax" [level=4] [ref=e758]:
+                  - link "DERP.Tax" [ref=e759] [cursor=pointer]:
+                    - /url: /documentation/modules/tax
+                - generic [ref=e760]:
+                  - paragraph [ref=e761]: Tax calculation contracts and a deterministic simulated tax provider.
+                  - paragraph [ref=e762]:
+                    - text: "Module key:"
+                    - code [ref=e763]: tax
+                  - paragraph [ref=e764]:
+                    - generic [ref=e765]: Declared dependencies
+                    - text: None.
+                  - generic [ref=e766]:
+                    - heading "Public operations" [level=5] [ref=e767]
+                    - list [ref=e768]:
+                      - listitem [ref=e769]:
+                        - code [ref=e770]: tax.calculate
+                        - text: · Query · Calculate tax
+                        - text: Calculate a provider quote; no remittance, commitment or document posting. The owning workflow supplies its authorization context.
+                    - paragraph [ref=e771]: Operation declarations never grant execution permissions.
+                  - generic [ref=e772]:
+                    - heading "Contributed screens" [level=5] [ref=e773]
+                    - paragraph [ref=e774]: No registered screen entry points available.
+                  - generic [ref=e775]:
+                    - heading "Contributed widgets" [level=5] [ref=e776]
+                    - paragraph [ref=e777]: No registered widgets.
+              - article [ref=e778]:
+                - heading "DERP.UserInterfaceManagement" [level=4] [ref=e779]:
+                  - link "DERP.UserInterfaceManagement" [ref=e780] [cursor=pointer]:
+                    - /url: /documentation/modules/user-interface-management
+                - generic [ref=e781]:
+                  - paragraph [ref=e782]: "User interface management: code-owned capability registries, addressing, composition metadata, audited layouts and workspace navigation."
+                  - paragraph [ref=e783]:
+                    - text: "Module key:"
+                    - code [ref=e784]: user-interface-management
+                  - paragraph [ref=e785]:
+                    - generic [ref=e786]: Declared dependencies
+                    - link "DERP.Data" [ref=e787] [cursor=pointer]:
+                      - /url: /documentation/modules/data
+                    - text: .
+                  - generic [ref=e788]:
+                    - heading "Public operations" [level=5] [ref=e789]
+                    - list [ref=e790]:
+                      - listitem [ref=e791]:
+                        - code [ref=e792]: ui.capabilities.list
+                        - text: · Query · List UI capabilities
+                        - text: Inspect bounded UI definitions; no execution or business values.
+                      - listitem [ref=e793]:
+                        - code [ref=e794]: ui.capabilities.get
+                        - text: · Query · Get UI capability
+                        - text: Inspect one registered UI definition and its relationships.
+                      - listitem [ref=e795]:
+                        - code [ref=e796]: ui.addresses.resolve
+                        - text: · Query · Resolve UI address
+                        - text: Resolve an authorized semantic address; no rendering or business execution.
+                      - listitem [ref=e797]:
+                        - code [ref=e798]: user-interface-management.screen-layout-store.get-role-layout-edit-state
+                        - text: · Query · Get Role Layout Edit State
+                        - text: Get Role Layout Edit State through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e799]:
+                        - code [ref=e800]: user-interface-management.screen-layout-store.save-role-layout-edit
+                        - text: · Command · Save Role Layout Edit
+                        - text: Save Role Layout Edit through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e801]:
+                        - code [ref=e802]: user-interface-management.screen-layout-store.effective-selection
+                        - text: · Query · Effective Selection
+                        - text: Effective Selection through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e803]:
+                        - code [ref=e804]: user-interface-management.screen-layout-store.get-role-override
+                        - text: · Query · Get Role Override
+                        - text: Get Role Override through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e805]:
+                        - code [ref=e806]: user-interface-management.screen-layout-store.save-role-override
+                        - text: · Command · Save Role Override
+                        - text: Save Role Override through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e807]:
+                        - code [ref=e808]: user-interface-management.screen-layout-store.read-management-snapshot
+                        - text: · Query · Read Management Snapshot
+                        - text: Read Management Snapshot through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e809]:
+                        - code [ref=e810]: user-interface-management.screen-layout-store.selection
+                        - text: · Query · Selection
+                        - text: Selection through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e811]:
+                        - code [ref=e812]: user-interface-management.screen-layout-store.payload
+                        - text: · Query · Payload
+                        - text: Payload through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e813]:
+                        - code [ref=e814]: user-interface-management.screen-layout-store.get
+                        - text: · Query · Get
+                        - text: Get through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e815]:
+                        - code [ref=e816]: user-interface-management.screen-layout-store.list
+                        - text: · Query · List
+                        - text: List through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e817]:
+                        - code [ref=e818]: user-interface-management.screen-layout-store.save
+                        - text: · Command · Save
+                        - text: Save through DERP.UserInterfaceManagement.ScreenLayoutStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e819]:
+                        - code [ref=e820]: user-interface-management.workspace-navigation-store.read
+                        - text: · Query · Read
+                        - text: Read through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e821]:
+                        - code [ref=e822]: user-interface-management.workspace-navigation-store.effective
+                        - text: · Query · Effective
+                        - text: Effective through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e823]:
+                        - code [ref=e824]: user-interface-management.workspace-navigation-store.save
+                        - text: · Command · Save
+                        - text: Save through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                      - listitem [ref=e825]:
+                        - code [ref=e826]: user-interface-management.workspace-navigation-store.save-workspace
+                        - text: · Command · Save Workspace
+                        - text: Save Workspace through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.
+                    - paragraph [ref=e827]: Operation declarations never grant execution permissions.
+                  - generic [ref=e828]:
+                    - heading "Contributed screens" [level=5] [ref=e829]
+                    - list [ref=e830]:
+                      - listitem [ref=e831]:
+                        - link "User interface management" [ref=e832] [cursor=pointer]:
+                          - /url: /ui
+                      - listitem [ref=e833]:
+                        - link "UI capability explorer" [ref=e834] [cursor=pointer]:
+                          - /url: /ui/capabilities
+                      - listitem [ref=e835]:
+                        - link "Screen Management" [ref=e836] [cursor=pointer]:
+                          - /url: /ui/screens
+                      - listitem [ref=e837]:
+                        - link "Screen templates" [ref=e838] [cursor=pointer]:
+                          - /url: /ui/templates
+                      - listitem [ref=e839]:
+                        - link "Widget registry" [ref=e840] [cursor=pointer]:
+                          - /url: /ui/widgets
+                      - listitem [ref=e841]:
+                        - link "Workspace navigation" [ref=e842] [cursor=pointer]:
+                          - /url: /settings/workspaces
+                  - generic [ref=e843]:
+                    - heading "Contributed widgets" [level=5] [ref=e844]
+                    - paragraph [ref=e845]: No registered widgets.
+            - group [ref=e846]:
+              - generic "› processes 1 module" [ref=e847] [cursor=pointer]:
+                - text: ›
+                - generic [ref=e848]: processes
+                - generic [ref=e849]: 1 module
+      - contentinfo [ref=e850]:
+        - generic [ref=e851]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e852]: Static view · Razor
+```

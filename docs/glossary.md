@@ -261,7 +261,7 @@ An organization exchanging EDI documents with our company. Its DERP profile reco
 
 ## Partner code
 
-A unique, uppercase label for an EDI profile in DERP. It can reuse the vendor number, but it is not the ISA interchange ID or GS application ID used inside an X12 document. The profile name does not rename the vendor master. See the [trading partner guide](../src/hosts/DERP.Web/Pages/Edi/PartnerGuide.cshtml).
+A unique, uppercase label for an EDI profile in DERP. It can reuse the vendor number, but it is not the ISA interchange ID or GS application ID used inside an X12 document. The profile name does not rename the vendor master. See the [trading partner guide](../src/hosts/DERP.Host/Pages/Edi/PartnerGuide.cshtml).
 
 ## EDI envelope identifiers
 

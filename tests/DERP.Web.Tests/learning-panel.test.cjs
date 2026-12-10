@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { runInNewContext } = require('node:vm');
-const source = readFileSync(resolve(__dirname, '../../src/hosts/DERP.Web/wwwroot/js/learning-panel.js'), 'utf8');
+const source = readFileSync(resolve(__dirname, '../../src/hosts/DERP.Host/wwwroot/js/learning-panel.js'), 'utf8');
 
 function setup({ open = true, count = 1, blocked = false, protocol = 'http:' } = {}) {
     const writes = [];

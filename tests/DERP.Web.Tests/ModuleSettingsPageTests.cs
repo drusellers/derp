@@ -34,7 +34,7 @@ public sealed class ModuleSettingsPageTests
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
         using var client = factory.CreateClient();
-        foreach (var module in new[] { "inventory", "web" })
+        foreach (var module in new[] { "inventory", "host" })
         {
             var html = await client.GetStringAsync($"/documentation/modules/{module}/settings");
             Assert.That(html, Does.Contain("No settings declared for this module."));

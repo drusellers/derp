@@ -1,0 +1,165 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Accounting" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Accounting
+          - option "Sales"
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting" [selected]
+          - option "Implementation lead"
+        - button "Apply role" [ref=e14] [cursor=pointer]
+        - generic [ref=e15]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e16]: Dev/test workspace
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - group [ref=e19]:
+        - generic "Workspace navigation" [active] [ref=e20] [cursor=pointer]
+        - navigation "Main navigation" [ref=e21]:
+          - generic [ref=e22]:
+            - paragraph [ref=e23]: Finance
+            - list [ref=e24]:
+              - listitem [ref=e25]:
+                - link "Overview" [ref=e26] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=e27]:
+                - link "Open Work" [ref=e28] [cursor=pointer]:
+                  - /url: /open-work
+              - listitem [ref=e29]:
+                - link "All pages" [ref=e30] [cursor=pointer]:
+                  - /url: /pages
+          - region "Workspace pages" [ref=e31]:
+            - generic [ref=e32]:
+              - paragraph [ref=e33]: General Accounting
+              - list [ref=e34]:
+                - listitem [ref=e35]:
+                  - link "General Accounting" [ref=e36] [cursor=pointer]:
+                    - /url: /finance
+                - listitem [ref=e37]:
+                  - link "Financial books" [ref=e38] [cursor=pointer]:
+                    - /url: /finance/books
+                - listitem [ref=e39]:
+                  - link "Chart of accounts" [ref=e40] [cursor=pointer]:
+                    - /url: /finance/accounts
+                - listitem [ref=e41]:
+                  - link "Journals" [ref=e42] [cursor=pointer]:
+                    - /url: /finance/journals
+                - listitem [ref=e43]:
+                  - link "Financial dimensions" [ref=e44] [cursor=pointer]:
+                    - /url: /finance/dimensions
+                - listitem [ref=e45]:
+                  - link "Trial balance" [ref=e46] [cursor=pointer]:
+                    - /url: /finance/trial-balance
+                - listitem [ref=e47]:
+                  - link "Income statement" [ref=e48] [cursor=pointer]:
+                    - /url: /finance/income-statement
+                - listitem [ref=e49]:
+                  - link "Balance sheet" [ref=e50] [cursor=pointer]:
+                    - /url: /finance/balance-sheet
+                - listitem [ref=e51]:
+                  - link "General ledger detail" [ref=e52] [cursor=pointer]:
+                    - /url: /finance/general-ledger
+                - listitem [ref=e53]:
+                  - link "Accounting periods" [ref=e54] [cursor=pointer]:
+                    - /url: /finance/periods
+          - generic [ref=e55]:
+            - link "Settings" [ref=e56] [cursor=pointer]:
+              - /url: /settings
+              - img [ref=e57]
+            - link "Learning" [ref=e60] [cursor=pointer]:
+              - /url: /learning
+              - img [ref=e61]
+            - link "Documentation" [ref=e64] [cursor=pointer]:
+              - /url: /documentation
+              - img [ref=e65]
+    - generic [ref=e68]:
+      - paragraph [ref=e70]:
+        - strong [ref=e71]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e72]:
+        - heading "All pages" [level=1] [ref=e73]
+        - paragraph [ref=e74]: Find a screen across every workspace. This directory searches page descriptions, not business records.
+        - generic [ref=e75]:
+          - generic [ref=e76]: Find a page
+          - searchbox "Find a page" [ref=e77]: ledger
+          - generic [ref=e78]: Category
+          - combobox "Category" [ref=e79]:
+            - option "All categories" [selected]
+            - option "Configuration"
+            - option "Documentation"
+            - option "EDI"
+            - option "General Ledger"
+            - option "Inventory & Warehouse"
+            - option "Learning"
+            - option "Platform operations"
+            - option "Purchasing & Payables"
+            - option "Sales & Receivables"
+            - option "Setup"
+            - option "Shared masters"
+            - option "System Administration"
+            - option "Workspace"
+          - button "Find pages" [ref=e80] [cursor=pointer]
+          - link "Reset" [ref=e81] [cursor=pointer]:
+            - /url: /pages
+        - generic [ref=e82]:
+          - heading "General Ledger" [level=2] [ref=e83]
+          - list [ref=e84]:
+            - listitem [ref=e85]:
+              - link "Accounting periods" [ref=e86] [cursor=pointer]:
+                - /url: /finance/periods
+              - text: — Open accounting periods.
+            - listitem [ref=e87]:
+              - link "Balance sheet" [ref=e88] [cursor=pointer]:
+                - /url: /finance/balance-sheet
+              - text: — Open balance sheet.
+            - listitem [ref=e89]:
+              - link "Chart of accounts" [ref=e90] [cursor=pointer]:
+                - /url: /finance/accounts
+              - text: — Open chart of accounts.
+            - listitem [ref=e91]:
+              - link "Financial books" [ref=e92] [cursor=pointer]:
+                - /url: /finance/books
+              - text: — Open financial books.
+            - listitem [ref=e93]:
+              - link "Financial dimensions" [ref=e94] [cursor=pointer]:
+                - /url: /finance/dimensions
+              - text: — Open financial dimensions.
+            - listitem [ref=e95]:
+              - link "General Accounting" [ref=e96] [cursor=pointer]:
+                - /url: /finance
+              - text: — Open general accounting.
+            - listitem [ref=e97]:
+              - link "General ledger detail" [ref=e98] [cursor=pointer]:
+                - /url: /finance/general-ledger
+              - text: — Open general ledger detail.
+            - listitem [ref=e99]:
+              - link "Income statement" [ref=e100] [cursor=pointer]:
+                - /url: /finance/income-statement
+              - text: — Open income statement.
+            - listitem [ref=e101]:
+              - link "Journals" [ref=e102] [cursor=pointer]:
+                - /url: /finance/journals
+              - text: — Open journals.
+            - listitem [ref=e103]:
+              - link "Trial balance" [ref=e104] [cursor=pointer]:
+                - /url: /finance/trial-balance
+              - text: — Open trial balance.
+      - contentinfo [ref=e105]:
+        - generic [ref=e106]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e107]: Static view · Razor
+```

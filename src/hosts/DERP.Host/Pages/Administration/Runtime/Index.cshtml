@@ -1,0 +1,10 @@
+@page "/administration/runtime"
+@model DERP.Web.Pages.Administration.Runtime.IndexModel
+@{ ViewData["Title"] = "Runtime Administration"; }
+<h1>Runtime Administration</h1>
+<p>Heartbeat availability is not application readiness or proof of execution ownership.</p>
+<nav aria-label="Runtime administration">
+<a asp-page="Jobs/Definitions/Index">Job definitions</a> · <a asp-page="Jobs/Schedules/Index">Scheduled jobs</a> ·
+<a asp-page="Jobs/Executions/Index">Job executions</a> · <a asp-page="/Events/Index">Event Bus</a> · <a asp-page="Diagnostics">Runtime diagnostics</a>
+</nav>
+<screen-region name="main" aria-label="Runtime instances" />

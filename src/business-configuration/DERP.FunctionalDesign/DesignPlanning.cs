@@ -38,6 +38,7 @@ public static class DesignBindings
         .Concat(["Tax:Stub:Rates", "Tax:Stub:ShippingTaxable", "Purchasing:Accounts:Cash"]).ToArray();
     public static IReadOnlyList<string> ConfigurationKeysFor(DesignDefinition definition) => definition.Header.Id switch
     {
+        "event-management" when definition.Header.Version >= 2 => [], // Human-reviewed runtime deployment; never export key material/grants.
         "event-management" => EventWorkerConfiguration.Keys,
         "purchasing-posting" => [.. DERP.ProcureToPay.PurchasePostingPolicy.Roles.Select(r => r.Key), "Sales:Accounts:Cash"],
         "purchase-invoice-charges" => DERP.ProcureToPay.PurchaseInvoiceChargesPolicy.Roles.Select(r => r.Key).ToArray(),

@@ -1,0 +1,180 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DERP.Configuration;
+using DERP.Email;
+using DERP.Abstractions;
+using DERP.Web.Development;
+using DERP.Web.Diagnostics;
+using DERP.Web.UserInterfaceManagement;
+using DERP.Web.Widgets.Customers;
+using DERP.Web.Widgets.MasterRecords;
+using DERP.Web.Widgets.Receivables;
+using DERP.Web.Widgets.Sales;
+using DERP.Data;
+using DERP.GL;
+using DERP.Onboarding;
+using DERP.Abstractions.Onboarding;
+using DERP.Web.Onboarding;
+using LocalCompanyBinding = DERP.Web.Onboarding.LocalCompanyBinding;
+using DERP.Customers;
+using DERP.Vendors;
+using DERP.Inventory;
+using DERP.Warehouse;
+using DERP.Stock;
+using DERP.Sales;
+using DERP.Receivables;
+using DERP.Purchasing;
+using DERP.Payables;
+using DERP.Web.Processes;
+using Npgsql;
+using DERP.Web.Api;
+using DERP.Web.Health;
+using DERP.Web.Logging;
+using DERP.Web.Operations;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Serilog;
+
+
+namespace DERP.Host.Runtime.Ui;
+
+public sealed class UiRuntimeRole : IHttpRuntimeRole
+{
+    public string Key => "ui";
+    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddRuntimeAdministration();
+        services.AddScoped<DERP.Web.Pages.OrderFreightForms>();
+services.AddLocalDiagnostics(configuration);
+services.AddScreenComposition();
+services.AddGuidedProcesses();
+DERP.Web.UserInterfaceManagement.WorkspaceNavigationServices.AddWorkspaceNavigation(services);
+services.AddCustomerScreenWidgets();
+services.AddMasterRecordWidgets();
+DERP.Web.Widgets.Events.EventUiRegistration.AddEventWidgets(services);
+DERP.Web.Widgets.Finance.AccountingUiRegistration.AddAccountingWidgets(services);
+services.AddReceivablesScreenWidgets();
+services.AddSalesScreenWidgets();
+services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<ScreenRenderFilter>();
+    options.Filters.Add<ScreenCompositionFilter>();
+    options.Conventions.Add(new TraceEndpointConvention());
+});
+services.AddRazorPages(options =>
+{
+    options.Conventions.AddFolderApplicationModelConvention("/", model =>
+    {
+        foreach (var metadata in model.HandlerType.GetCustomAttributes(inherit: true)
+            .Where(a => a is ScreenTemplateAttribute or ScreenAttribute))
+            model.EndpointMetadata.Add(metadata);
+    });
+    foreach (var folder in new[] { "/MasterData", "/Finance/Accounts", "/Finance/Journals", "/Warehouse/Warehouses" })
+        options.Conventions.AddFolderApplicationModelConvention(folder, model =>
+            model.Filters.Add(new MasterOperationExceptionFilter()));
+    options.Conventions.AddFolderApplicationModelConvention("/Edi", model =>
+        model.Filters.Add(new DERP.Web.Pages.Edi.EdiAuthorizationFilter()));
+    // Keep existing ERD bookmarks working, while generating links under Database reference.
+    foreach (var (page, legacy) in new[]
+    {
+        ("/Setup/Erd", "/documentation/erd/{assemblyName?}"),
+        ("/Setup/Erd/Tables", "/documentation/erd/tables"),
+        ("/Setup/Erd/Table", "/documentation/erd/tables/{tableName}")
+    })
+    {
+        options.Conventions.AddPageRoute(page, legacy);
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors.Where(s =>
+                s.AttributeRouteModel?.Template?.Contains("documentation/database/", StringComparison.Ordinal) == true))
+            {
+                selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+                selector.AttributeRouteModel.Order = -2;
+            }
+        });
+    }
+    // Bare entry routes retain first/recommended lesson and default graph behavior.
+    // Required identity segments on the primary routes make generated detail links canonical.
+    options.Conventions.AddPageRoute("/Processes/Details", "/processes/{processKey}");
+    options.Conventions.AddPageRoute("/Setup/DecisionGraphs", "/setup/decision-graphs");
+    foreach (var page in new[] { "/Processes/Details", "/Setup/DecisionGraphs" })
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors.Where(s =>
+                s.AttributeRouteModel?.Template?.Contains("/steps/", StringComparison.Ordinal) == true ||
+                s.AttributeRouteModel?.Template?.Contains("{operation}", StringComparison.Ordinal) == true))
+            {
+                selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+                selector.AttributeRouteModel.Order = -2;
+            }
+        });
+    options.Conventions.AddPageRoute("/Administration/Runtime/Jobs/Schedules/Edit", "/administration/runtime/jobs/schedules/new");
+    options.Conventions.AddPageRouteModelConvention("/Administration/Runtime/Jobs/Schedules/Edit", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/edit", StringComparison.Ordinal) == true))
+        { selector.AttributeRouteModel!.SuppressLinkGeneration = false; selector.AttributeRouteModel.Order = -2; }
+    });
+    options.Conventions.AddPageRoute("/Finance/Accounts/Edit", "/finance/accounts/new");
+    options.Conventions.AddPageRoute("/MasterData/Customers/Edit", "/master-data/customers/new");
+    options.Conventions.AddPageRouteModelConvention("/MasterData/Customers/Edit", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/{id:guid}/edit", StringComparison.Ordinal) == true))
+        {
+            selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+            selector.AttributeRouteModel.Order = -2; // Prefer existing-record maintenance over the /new creation alias.
+        }
+    });
+    options.Conventions.AddPageRoute("/MasterData/Customers/Layout", "/master-data/customers/{id:guid}/detail/layout");
+    options.Conventions.AddPageRouteModelConvention("/MasterData/Customers/Layout", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template == "master-data/customers/{id:guid}/layout"
+            || s.AttributeRouteModel?.Template == "/master-data/customers/{id:guid}/layout"))
+        {
+            selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+            selector.AttributeRouteModel.Order = -2; // Generate the canonical layout URL, retaining the old alias for existing forms.
+        }
+    });
+    options.Conventions.AddPageRoute("/MasterData/Vendors/Edit", "/master-data/vendors/new");
+    options.Conventions.AddPageRoute("/MasterData/Items/Edit", "/master-data/items/new");
+    options.Conventions.AddPageRoute("/Warehouse/Warehouses/Edit", "/warehouse/warehouses/new");
+    options.Conventions.AddPageRouteModelConvention("/Warehouse/Warehouses/Edit", model =>
+    {
+        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/new", StringComparison.Ordinal) == true))
+            selector.AttributeRouteModel!.Order = 1; // Prefer the ID route for existing facilities, not /new?id=… .
+    });
+    // Run after all /new aliases: AddPageRoute suppresses the original selector's link generation.
+    foreach (var page in new[] { "/MasterData/Vendors/Edit", "/MasterData/Items/Edit", "/Warehouse/Warehouses/Edit" })
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/{id:guid}/edit", StringComparison.Ordinal) == true))
+            {
+                selector.AttributeRouteModel!.SuppressLinkGeneration = false;
+                selector.AttributeRouteModel.Order = -2;
+            }
+        });
+});
+
+        services.AddScoped<DERP.Web.Pages.Setup.IDatabaseSchemaQuery, DERP.Web.Pages.Setup.DatabaseSchemaQuery>();
+        services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, ModuleUiSurfaceProvider>();
+        services.AddScoped<PlanningWorkspace>();
+        services.AddScoped<OpenWorkQuery>();
+    }
+
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+// Validate immutable UI definitions/defaults before serving any request.
+endpoints.ServiceProvider.GetRequiredService<WidgetRegistry>();
+endpoints.ServiceProvider.GetRequiredService<ScreenTabRegistry>();
+endpoints.ServiceProvider.GetRequiredService<CodeUiFeatures>();
+var processRegistry = endpoints.ServiceProvider.GetRequiredService<DERP.Processes.ProcessRegistry>();
+foreach (var widget in endpoints.ServiceProvider.GetServices<WidgetDefinition>())
+    if (widget.ProcessKey is { } processKey && processRegistry.Find(processKey) is null)
+        throw new InvalidOperationException($"Instructional widget '{widget.Key}' references an unknown process.");
+
+
+        endpoints.MapRazorPages().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());
+        endpoints.MapControllers().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());
+        endpoints.MapScreenLayoutApi();
+        endpoints.MapUiCapabilityApi();
+    }
+}

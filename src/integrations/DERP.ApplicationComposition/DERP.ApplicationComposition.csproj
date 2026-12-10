@@ -17,6 +17,8 @@
     <ProjectReference Include="../../operations/DERP.PurchasingOperations/DERP.PurchasingOperations.csproj" />
     <ProjectReference Include="../../operations/DERP.SalesOperations/DERP.SalesOperations.csproj" />
     <ProjectReference Include="../../platform/DERP.Abstractions/DERP.Abstractions.csproj" />
+    <ProjectReference Include="../../platform/DERP.Scheduling/DERP.Scheduling.csproj" />
+    <ProjectReference Include="../../platform/DERP.RuntimeManagement/DERP.RuntimeManagement.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />

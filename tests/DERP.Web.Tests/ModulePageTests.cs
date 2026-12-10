@@ -10,7 +10,7 @@ public sealed class ModulePageTests
     public void Csharp_catalog_contains_owner_descriptions_and_declared_dependencies_including_supporting_modules()
     {
         var modules = ModuleCatalog.Current;
-        Assert.That(modules, Has.Count.EqualTo(36));
+        Assert.That(modules, Has.Count.EqualTo(37)); // Unified Host plus Scheduling and Runtime Management.
         Assert.That(modules.Select(module => module.Name), Is.Unique);
         Assert.That(modules.Select(module => module.Key), Is.Unique);
         Assert.That(modules.All(module => !string.IsNullOrWhiteSpace(module.Key)), Is.True);
@@ -75,7 +75,7 @@ public sealed class ModulePageTests
     public void Default_view_excludes_hosts_and_mermaid_contains_only_declared_edges()
     {
         Assert.That(ModuleCatalog.Select(false).Any(module => module.Category == "hosts"), Is.False);
-        Assert.That(ModuleCatalog.Select(true).Any(module => module.Name == "DERP.Web"), Is.True);
+        Assert.That(ModuleCatalog.Select(true).Any(module => module.Name == "DERP.Host"), Is.True);
         var diagram = ModuleCatalog.ToMermaid([
             new("DERP.A", "A", "business", ["DERP.B"]),
             new("DERP.B", "B", "platform", ["DERP.C"]),
@@ -96,7 +96,7 @@ public sealed class ModulePageTests
         Assert.That(catalog.Find("customer-invoices")!.Module, Is.EqualTo("DERP.Receivables"));
         Assert.That(catalog.Find("sales-process")!.Module, Is.EqualTo("DERP.SalesOperations"));
         Assert.That(catalog.Find("screens")!.Module, Is.EqualTo("DERP.UserInterfaceManagement"));
-        Assert.That(catalog.Find("overview")!.Module, Is.EqualTo("DERP.Web"));
+        Assert.That(catalog.Find("overview")!.Module, Is.EqualTo("DERP.Host"));
     }
 
     [Test]
@@ -178,7 +178,7 @@ public sealed class ModulePageTests
             .And.Contain("href=\"/documentation/modules/graph\"")
             .And.Contain("Warehouse Management System").And.Contain("module-category-wms")
             .And.Contain("warehouse-execution").And.Contain("Order Management System")
-            .And.Contain("aria-current=\"page\"").And.Not.Contain("id=\"DERP.Web\""));
+            .And.Contain("aria-current=\"page\"").And.Not.Contain("id=\"DERP.Host\""));
         Assert.That(html, Does.Contain("<details class=\"module-category\"").And.Contain("<summary class=\"module-category-header\">")
             .And.Contain("Subsystems").And.Contain("Supporting modules").And.Contain("Collapse all groups"));
         Assert.That(html.IndexOf("id=\"module-category-wms\"", StringComparison.Ordinal),
@@ -206,10 +206,10 @@ public sealed class ModulePageTests
             Assert.That(Entry(widget.Module), Does.Contain($"data-widget-definition=\"{widget.Key}\""));
         Assert.That(Entry("DERP.Processes"), Does.Contain("processes.otc.orientation").And.Contain("processes.ptp.orientation").And.Contain("Disabled"));
         var graph = await client.GetStringAsync("/documentation/modules/graph?includeHosts=true");
-        Assert.That(graph, Does.Contain("id=\"modules-source\"").And.Contain("DERP.Web").And.Not.Contain("id=\"modules-list\"")
+        Assert.That(graph, Does.Contain("id=\"modules-source\"").And.Contain("DERP.Host").And.Not.Contain("id=\"modules-list\"")
             .And.Contain("href=\"/documentation/modules?includeHosts=true\""));
         var all = await client.GetStringAsync("/documentation/modules?includeHosts=true");
-        Assert.That(all, Does.Contain("id=\"DERP.Web\"").And.Contain("id=\"DERP.CLI\"")
+        Assert.That(all, Does.Contain("id=\"DERP.Host\"").And.Contain("id=\"DERP.CLI\"")
             .And.Contain("id=\"DERP.Migrations\""));
     }
 }

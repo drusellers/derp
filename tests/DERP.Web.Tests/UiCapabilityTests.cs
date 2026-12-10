@@ -16,6 +16,7 @@ public sealed class UiCapabilityTests
 {
     private static DerpWebApiTests.DerpWebApplicationFactory Factory() => new(new Dictionary<string, string?>
     {
+        ["Runtime:Roles"] = "ui,api",
         ["ConnectionStrings:Derp"] = "Host=127.0.0.1;Port=1;Database=unavailable;Username=none;Password=do-not-export;Timeout=1;Command Timeout=1"
     });
     [Test]

@@ -25,7 +25,7 @@ test('carrier changes filter levels, clear a foreign selection, and render charg
         closest() { return { querySelector: selector => selector === '[data-freight-service]' ? service : charge }; },
         addEventListener(event, handler) { events['carrier-' + event] = handler; },
     };
-    const source = fs.readFileSync(path.join(__dirname, '../../src/hosts/DERP.Web/wwwroot/js/freight-selection.js'), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '../../src/hosts/DERP.Host/wwwroot/js/freight-selection.js'), 'utf8');
     vm.runInNewContext(source, { document: { querySelectorAll: () => [carrier] } });
     assert.deepEqual(service.options.map(o => o.value), ['', 'one-day', 'three-day']);
     assert.equal(service.value, 'three-day');

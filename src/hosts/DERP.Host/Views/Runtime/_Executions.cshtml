@@ -1,0 +1,7 @@
+@model DERP.Scheduling.JobPage<DERP.Scheduling.ExecutionSnapshot>
+<table><caption>Execution history</caption><thead><tr><th>Execution</th><th>Job</th><th>Scheduled</th><th>Status</th></tr></thead><tbody>
+@foreach (var item in Model.Rows) {
+<tr><td><a asp-page="/Administration/Runtime/Jobs/Executions/Details" asp-route-id="@item.Id">@item.Id</a></td><td>@item.JobKey</td><td>@item.ScheduledAt</td><td>@item.Status</td></tr>
+}
+</tbody></table>
+@if (Model.Rows.Count==0) { <p>No executions recorded for this page.</p> }

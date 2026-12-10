@@ -85,7 +85,7 @@ if grep -q '^docker' "$LOG"; then fail 'CLI acquired Docker dependency'; fi
 contains "connection=$expected"
 : > "$LOG"
 DERP_DB=derp_example run web
-contains '/src/hosts/DERP.Web> <--launch-profile> <http>'
+contains '/src/hosts/DERP.Host> <--launch-profile> <http>'
 contains "connection=$expected"
 
 : > "$LOG"

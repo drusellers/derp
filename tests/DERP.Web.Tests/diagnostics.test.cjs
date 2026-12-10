@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { timeline, waterfall, poll, render, metrics } = require('../../src/hosts/DERP.Web/wwwroot/js/diagnostics.js');
+const { timeline, waterfall, poll, render, metrics } = require('../../src/hosts/DERP.Host/wwwroot/js/diagnostics.js');
 const span = (spanId, parentSpanId, ms, durationMs = 1) =>
     ({ spanId, parentSpanId, startTimeUtc: new Date(ms).toISOString(), durationMs, name: spanId, status: 'Unset' });
 
@@ -15,7 +15,7 @@ test('waterfall orders parents before children and preserves missing parents and
 test('no shell means no automatic retrieval', () => {
     const { readFileSync } = require('node:fs');
     const { runInNewContext } = require('node:vm');
-    const source = readFileSync(require.resolve('../../src/hosts/DERP.Web/wwwroot/js/diagnostics.js'), 'utf8');
+    const source = readFileSync(require.resolve('../../src/hosts/DERP.Host/wwwroot/js/diagnostics.js'), 'utf8');
     runInNewContext(source, {
         document: { readyState: 'complete', getElementById: () => null },
         window: { fetch: () => assert.fail('must not fetch without an enabled shell') }

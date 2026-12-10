@@ -80,7 +80,7 @@ record's allowed actions, contacts providers, exposes setting values or executes
 ## Inventory and ownership
 
 The complete runtime inventory is in
-[`ResourceCatalogDefinitions.cs`](../src/hosts/DERP.Web/Api/ResourceCatalogDefinitions.cs).
+[`ResourceCatalogDefinitions.cs`](../src/hosts/DERP.Host/Api/ResourceCatalogDefinitions.cs).
 Related child lines, snapshots and evidence are accounted for without manufacturing a CRUD resource
 for every table.
 

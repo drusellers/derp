@@ -1,0 +1,198 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e3]:
+    - link "DERP Learning ERP" [ref=e4] [cursor=pointer]:
+      - /url: /
+      - text: DERP
+      - generic [ref=e5]: Learning ERP
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: Work as
+        - combobox "Work as" [ref=e9]:
+          - button "Sales" [ref=e10] [cursor=pointer]:
+            - generic [ref=e13]: Sales
+          - option "Sales" [selected]
+          - option "Purchasing"
+          - option "Planning"
+          - option "Warehouse"
+          - option "Accounts receivable"
+          - option "Accounts payable"
+          - option "Accounting"
+          - option "Implementation lead"
+        - generic [ref=e14]: Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.
+      - generic [ref=e15]: Dev/test workspace
+      - button "Dark mode" [pressed] [ref=e16] [cursor=pointer]
+  - generic [ref=e17]:
+    - complementary [ref=e18]:
+      - navigation "Main navigation" [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Sales & Receivables
+          - list [ref=e23]:
+            - listitem [ref=e24]:
+              - link "Overview" [ref=e25] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=e26]:
+              - link "Open Work" [ref=e27] [cursor=pointer]:
+                - /url: /open-work
+            - listitem [ref=e28]:
+              - link "All pages" [ref=e29] [cursor=pointer]:
+                - /url: /pages
+        - region "Workspace pages" [ref=e30]:
+          - generic [ref=e31]:
+            - paragraph [ref=e32]: Sales
+            - list [ref=e33]:
+              - listitem [ref=e34]:
+                - link "Sales orders" [ref=e35] [cursor=pointer]:
+                  - /url: /sales/orders
+              - listitem [ref=e36]:
+                - link "Sales order approvals" [ref=e37] [cursor=pointer]:
+                  - /url: /sales/orders/approvals
+              - listitem [ref=e38]:
+                - link "Sales order workspace" [ref=e39] [cursor=pointer]:
+                  - /url: /order-to-cash/orders
+          - generic [ref=e40]:
+            - paragraph [ref=e41]: Receivables
+            - list [ref=e42]:
+              - listitem [ref=e43]:
+                - link "Customer invoices" [ref=e44] [cursor=pointer]:
+                  - /url: /order-to-cash/invoices
+              - listitem [ref=e45]:
+                - link "Customer receipts" [ref=e46] [cursor=pointer]:
+                  - /url: /order-to-cash/receipts
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: Masters
+            - list [ref=e49]:
+              - listitem [ref=e50]:
+                - link "Customers" [ref=e51] [cursor=pointer]:
+                  - /url: /master-data/customers
+        - generic [ref=e52]:
+          - link "Settings" [ref=e53] [cursor=pointer]:
+            - /url: /settings
+            - img [ref=e54]
+          - link "Learning" [ref=e57] [cursor=pointer]:
+            - /url: /learning
+            - img [ref=e58]
+          - link "Documentation" [ref=e61] [cursor=pointer]:
+            - /url: /documentation
+            - img [ref=e62]
+    - generic [ref=e65]:
+      - paragraph [ref=e67]:
+        - strong [ref=e68]: Dev/test mode
+        - text: · writes audited as web-dev · no login
+      - main [ref=e69]:
+        - heading "Vendor invoice 000001" [level=1] [ref=e70]
+        - generic "Vendor invoice status" [ref=e71]:
+          - generic [ref=e72]:
+            - term [ref=e73]: Status
+            - definition [ref=e74]:
+              - generic [ref=e75]: Draft
+          - generic [ref=e76]:
+            - term [ref=e77]: Vendor
+            - definition [ref=e78]: Threadline Finished Apparel
+          - generic [ref=e79]:
+            - term [ref=e80]: Total
+            - definition [ref=e81]: "125.00"
+          - generic [ref=e82]:
+            - term [ref=e83]: Outstanding balance
+            - definition [ref=e84]: Not posted
+          - generic [ref=e85]:
+            - term [ref=e86]: Invoice date
+            - definition [ref=e87]: 2026-01-15
+          - generic [ref=e88]:
+            - term [ref=e89]: Due
+            - definition [ref=e90]: 2026-01-15
+        - paragraph [ref=e91]: Standalone expense bill · no purchase order or goods receipt.
+        - paragraph [ref=e92]:
+          - text: "Vendor invoice number:"
+          - strong [ref=e93]: INTERNET-1796880906415-true
+        - alert [ref=e94]:
+          - list [ref=e95]:
+            - listitem [ref=e96]: January 2026 is closed. Reopen the accounting period with a reason before posting.
+        - table "Expense bill lines" [ref=e98]:
+          - caption [ref=e99]: Expense bill lines
+          - rowgroup [ref=e100]:
+            - row "Line Expense account Description Amount" [ref=e101]:
+              - columnheader "Line" [ref=e102]
+              - columnheader "Expense account" [ref=e103]
+              - columnheader "Description" [ref=e104]
+              - columnheader "Amount" [ref=e105]
+          - rowgroup [ref=e106]:
+            - row "1 6000 · Operating Expenses Internet <service> 100.00" [ref=e107]:
+              - cell "1" [ref=e108]
+              - cell "6000 · Operating Expenses" [ref=e109]:
+                - link "6000 · Operating Expenses" [ref=e110] [cursor=pointer]:
+                  - /url: /finance/accounts/b1d397b2-a925-4a8a-880b-4547eed240e1
+              - cell "Internet <service>" [ref=e111]
+              - cell "100.00" [ref=e112]
+            - row "2 6000 · Operating Expenses Support 25.00" [ref=e113]:
+              - cell "2" [ref=e114]
+              - cell "6000 · Operating Expenses" [ref=e115]:
+                - link "6000 · Operating Expenses" [ref=e116] [cursor=pointer]:
+                  - /url: /finance/accounts/b1d397b2-a925-4a8a-880b-4547eed240e1
+              - cell "Support" [ref=e117]
+              - cell "25.00" [ref=e118]
+        - region "Post invoice" [ref=e119]:
+          - generic [ref=e120]:
+            - paragraph [ref=e121]:
+              - img [ref=e122]
+              - text: Decision-graph action
+            - paragraph [ref=e128]:
+              - text: Performed by
+              - link "Accounts payable" [ref=e129] [cursor=pointer]:
+                - /url: /setup/roles#payables
+                - generic [ref=e130]:
+                  - img [ref=e131]
+                  - generic [ref=e135]: Accounts payable
+          - heading "Post invoice" [level=2] [ref=e136]
+          - complementary "Draft to posting stages" [ref=e137]:
+            - list [ref=e138]:
+              - listitem [ref=e139]:
+                - img [ref=e140]
+                - generic [ref=e143]: 1. Prepare draft
+              - listitem [ref=e144]:
+                - img [ref=e145]
+                - generic [ref=e147]: 2. Review and post
+            - paragraph [ref=e148]:
+              - text: The vendor invoice draft is saved, but not posted. Review the party, amounts and accounting date before posting its accounting effect.
+              - link "Why separate steps? (opens in a new tab)" [ref=e149] [cursor=pointer]:
+                - /url: /learn/draft-review-post#two-stages
+                - text: Why separate steps?
+                - img [ref=e150]
+                - generic [ref=e154]: (opens in a new tab)
+          - paragraph [ref=e155]: Your action runs through the decision graph. Business rules are checked when you execute; the action may be blocked.
+          - generic [ref=e157]:
+            - text: Action
+            - combobox "Action" [ref=e158]:
+              - option "Accounts payable · Post invoice — Record the invoice in accounting" [selected]
+              - option "Accounts payable · Cancel draft invoice — Discard an unposted bill, keeping history"
+              - option "Accounts payable · Apply payment — Match a posted vendor payment to this bill"
+          - paragraph [ref=e159]: Choosing another action loads its explanation and form, clearing unsaved entries. It does not execute the action.
+          - group [ref=e160]:
+            - generic "Learn what each action means" [ref=e161] [cursor=pointer]
+          - form "Post invoice" [ref=e162]:
+            - heading "Post invoice" [level=3] [ref=e163]
+            - generic [ref=e164]:
+              - generic [ref=e165]:
+                - paragraph [ref=e166]: What this does
+                - paragraph [ref=e167]: Posting debits the coded expense lines and credits accounts payable (AP), atomically with the invoice. It does not send money. Posted bills cannot be edited.
+              - generic [ref=e168]:
+                - paragraph [ref=e169]: After this action succeeds
+                - paragraph [ref=e170]: The invoice is now an amount owed to the vendor, not proof of payment. Record and post a vendor payment if needed, then apply it to this invoice.
+            - generic [ref=e172]:
+              - text: Accounting date
+              - textbox "Accounting date" [ref=e173]: 2026-01-15
+            - button "Post invoice" [ref=e174] [cursor=pointer]:
+              - text: Post invoice
+              - generic [ref=e175]: →
+        - paragraph [ref=e176]:
+          - link "Record vendor payment" [ref=e177] [cursor=pointer]:
+            - /url: /procure-to-pay/payments/new
+        - heading "Applications" [level=2] [ref=e178]
+      - contentinfo [ref=e179]:
+        - generic [ref=e180]: DERP · Learning ERP · Posted documents retain their history.
+        - generic [ref=e181]: Static view · Razor
+```

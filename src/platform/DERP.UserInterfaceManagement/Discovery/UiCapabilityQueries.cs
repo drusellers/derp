@@ -66,7 +66,7 @@ public sealed class UiCapabilityQueries(UiCapabilityRegistry registry, IOperatio
         IEnumerable<UiCapabilityReference> WidgetContexts(WidgetDefinition widget) => registry.Contexts.All
             .Where(c => c.Capabilities.Any(cap => widget.ContextCapability.IsAssignableFrom(cap.Capability)))
             .Select(c => new UiCapabilityReference("context", c.Key));
-        string OwnerModule(string kind, string key) => kind == "widget" ? registry.Widgets.Get(key).Module : registry.Screens.Address(key)?.Module ?? "DERP.Web";
+        string OwnerModule(string kind, string key) => kind == "widget" ? registry.Widgets.Get(key).Module : registry.Screens.Address(key)?.Module ?? "DERP.Host";
         IEnumerable<UiCapabilityReference> OwnerReferences(string kind, string key)
         {
             yield return new(kind, key);
@@ -90,7 +90,7 @@ public sealed class UiCapabilityQueries(UiCapabilityRegistry registry, IOperatio
             refs.AddRange(registry.Targets.Actions.Where(a => a.OwnerKind == "screen" && a.OwnerKey == screen.Key).Select(a => new UiCapabilityReference("action", UiTargetRegistry.Id(a.OwnerKind, a.OwnerKey, a.Key))));
             var regions = registry.Widgets.Regions(screen.CompositionKey ?? screen.Key);
             refs.AddRange(regions.Select(r => new UiCapabilityReference("region", screen.Key + ":" + r)));
-            Add("screen", screen.Key, address?.Name ?? screen.Name, address?.Module ?? "DERP.Web", address?.Description ?? "Routed screen inventory; semantic addressing is not adopted.",
+            Add("screen", screen.Key, address?.Name ?? screen.Name, address?.Module ?? "DERP.Host", address?.Description ?? "Routed screen inventory; semantic addressing is not adopted.",
                 address is null ? UiAdoption.InventoryOnly : UiAdoption.Addressable,
                 address is null ? UiAvailability.NotDeclared : await Availability([address.Permission], address.Parameters.Count != 0, address.RequiredFeature),
                 address is null ? [] : [address.Permission], refs, new

@@ -28,7 +28,7 @@ DERP is a learning ERP: a feature should help someone **do the work, understand 
 | [x] Master identity and maintenance are consistent | [`master-data-identity.md`](master-data-identity.md), shared master modules | Stable UUID relationships, editable unique public labels, audited/versioned changes, deactivation rather than historical deletion. |
 | [x] UI works beyond the happy path | Customer tabs, learning panel, workspace shell and their tests | Preserve failed input, isolate forms, retain antiforgery, support keyboard/no-JavaScript behavior, narrow layouts and both themes. |
 
-Source paths beginning `Pages/` or `Processes/` are relative to `src/hosts/DERP.Web/`. Module names refer to the source map in [`src/README.md`](../src/README.md).
+Source paths beginning `Pages/` or `Processes/` are relative to `src/hosts/DERP.Host/`. Module names refer to the source map in [`src/README.md`](../src/README.md).
 
 ## 2. Missed or uneven adoption
 
