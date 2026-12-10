@@ -16,6 +16,16 @@ Independent pages, resource details and lessons use path routes, not fragment or
 Warehouse navigation owns `/warehouse/warehouses`, `/warehouse/warehouses/{id}/bins`, `/warehouse/bins/{id}`, `/warehouse/stock`, `/warehouse/allocations`, `/warehouse/orders/{salesOrderId}` and `/warehouse/purchase-orders/{purchaseOrderId}`. Sales/PO pages and Warehouse Open Work link to physical workspaces. Business APIs under `/api` share owner boundaries; see [warehouse management](warehouse-management.md). The former generic location project/routes are retired; no compatibility aliases.
  and rollout
 
+## Runtime Administration
+
+- `/administration/runtime` — instance/role and scheduling overview; links to the existing Event Bus.
+- `/administration/runtime/instances/{id}` and `/administration/runtime/diagnostics` — per-lifetime heartbeat evidence and local runtime configuration, not remote lifecycle control.
+- `/administration/runtime/jobs/definitions` and `/administration/runtime/jobs/definitions/{key}` — code-owned jobs and parameter schemas.
+- `/administration/runtime/jobs/schedules`, `/new`, `/{id}` and `/{id}/edit` — durable schedule intent, revision-aware maintenance and explicit pause/resume/run commands.
+- `/administration/runtime/jobs/executions` and `/{id}` — immutable execution evidence. Lists use query-string filters/pagination; identities have real paths and unknown identities return404.
+
+These UI routes call shared authorized application services directly. The API role independently maps `/api/runtime/*` and `/api/jobs/*`; selecting a role does not grant authority. See [runtime hosting and scheduling](runtime-and-scheduling.md).
+
 ## Events
 
 `/events` is the shared, permission-filtered Event Management workspace (`events.workspace`): catalog/schema, summary/throughput, modules/topology, explorer/detail/trace, subscriptions, deliveries/attempts/dead letters and typed entity history. Separate pages at `/events/catalog`, `/events/modules`, `/events/topology`, `/events/explorer`, `/events/subscriptions`, `/events/deliveries`, `/events/dead-letters` and `/events/entities` prepare only their own data; catalog/event/delivery details use resource routes. Query strings are filters only, not page selectors. Filter fields differ by resource; cross-page navigation does not carry unrelated filters. Native controls POST to `/events/control` and retain antiforgery, explicit confirmation/reason, command UUIDs and expected revisions. Item records contribute an Event history tab. Seventeen supporting `/api/events` routes reuse the same services; no administrative publication or payload editing endpoint exists. See [Event Management](event-management.md) and [operator guide](event-operations.md).

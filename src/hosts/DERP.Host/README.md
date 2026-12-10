@@ -4,7 +4,7 @@
 
 `derp-host run --roles all|ui,api|ui|api|scheduler,events` selects responsibility, not content type. Standard `Runtime:Roles` configuration and environment arrays are supported. Development defaults to all; other environments require explicit roles. UI-only includes UI-specific JSON; API-only includes public APIs/OpenAPI and development-local MCP without Razor rendering. Background-only deployments build the Generic Host with no public listener. `Runtime:OperationalHttp:Enabled=true` separately enables health-only HTTP.
 
-Continuous event and scheduling execution require their explicit service grants (`events.workers.run` / `scheduling.workers.run`); otherwise those roles are explicitly idle. No role runs migrations at startup. Use the independent migration executable. Scheduling administration/container rollout remain under implementation; see [implementation progress](../../../docs/runtime-implementation-progress.md). Existing `DERP.Web.*` CLR namespaces are retained deliberately; the executable/assembly is `derp-host`.
+Continuous event and scheduling execution require their explicit service grants (`events.workers.run` / `scheduling.workers.run`); otherwise those roles are explicitly idle. No role runs migrations at startup. Use the independent migration executable. Shared scheduling/runtime administration and combined/split container deployment are available; see [runtime operation](../../../docs/runtime-and-scheduling.md), [deployment](../../../docker/host/README.md) and [verification results](../../../docs/runtime-implementation-progress.md). Existing `DERP.Web.*` CLR namespaces are retained deliberately; the executable/assembly is `derp-host`.
 
 ## UI capability explorer
 

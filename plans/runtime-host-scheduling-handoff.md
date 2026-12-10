@@ -1,4 +1,6 @@
-# Runtime host/scheduling execution handoff
+# Historical runtime host/scheduling execution handoff
+
+**Superseded by final verification:** the background batches completed, all1,033 Web cases are accounted for, final scheduling20/runtime Web25 checks and rebuilt-image database-outage/topology validation pass. See `docs/runtime-implementation-progress.md` for the current state. The checkpoint below is retained as execution history, not remaining work.
 
 ## Approved plan and status
 - Approved plan: `plans/runtime-host-scheduling.md`; steps **1–9 marked complete** using Plannotator. **Step 10 remains unchecked.** Call `plannotator_mark_done({step:10})` only after finishing verification/documentation.

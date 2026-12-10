@@ -1,10 +1,10 @@
 # derp
 
-## Runtime host foundation — implementation in progress
+## Runtime host and durable scheduling
 
 The executable is now `src/hosts/DERP.Host` (`derp-host`), with `ui`, `api`, `scheduler` and `events` roles. Background-only operation uses the Generic Host without a public listener. Database migrations remain a separate deployment command.
 
-The scheduling engine, durable history schema and diagnostic/read-only Planning job definitions are implemented. **Runtime/scheduling administration, heartbeat hosting, the application container and final topology/failure validation are not yet complete.** See [implementation progress](docs/runtime-implementation-progress.md); this is not yet the full iteration's definition of done.
+PostgreSQL-backed scheduling, execution history, runtime heartbeats and shared UI/API/CLI administration are implemented, including opt-in diagnostic and read-only Planning jobs. One application image supports combined or split deployments with explicit migrations. See [runtime operation and security scope](docs/runtime-and-scheduling.md), [container deployment](docker/host/README.md) and the [verification record](docs/runtime-implementation-progress.md). This remains a local learning ERP, not production authentication or multi-tenancy.
 
 ## Event Management
 

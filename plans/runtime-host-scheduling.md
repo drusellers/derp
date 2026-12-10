@@ -122,7 +122,7 @@ Critical paths (new files/directories are identified explicitly):
 - [x] 7. Add diagnostic and read-only Planning jobs with opt-in schedules, bounded results and module self-description.
 - [x] 8. Add shared administration operations, CLI/API adapters, HTML screens/widgets and Runtime Administration navigation.
 - [x] 9. Add the single application image and combined/split deployments with separate migration execution.
-- [ ] 10. Exercise complete topology/failure matrix, run regressions and document operation, constraints and security scope.
+- [x] 10. Exercise complete topology/failure matrix, run regressions and document operation, constraints and security scope.
 
 ## Verification
 ### Fast checks and existing regression coverage

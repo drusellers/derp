@@ -1,20 +1,47 @@
-# Runtime foundation implementation progress
+# Runtime host and scheduling verification record
 
-- Step 1: combined-host endpoint characterization passes; reference/ownership audit is in `runtime-surface-inventory.md`.
-- Step 2: unified host project/executable, immutable runtime context, role arguments/configuration precedence, shared application registration and background Generic Host branch. Existing Web CLR/resource identities retained deliberately. 31 focused role/combined-host tests and local-db shell regression checks pass.
-- Step 3: UI/API role adapters, shared antiforgery/operation filters, API-only OpenAPI, explicit events activation, optional health-only listener and unavailable-role discovery. Retired Worker after migrating independent-process coverage. 64 focused Web tests, all 8 Stock/Planning event integration tests (including occupied HTTP port and SIGTERM), 5 module-catalog script tests and local-db shell checks pass. A broader Web regression is running separately; unresolved baseline/rename regressions must be recorded and reviewed before final acceptance.
-- Step 4: DERP-owned job contracts/module contributions, immutable typed registry, strict bounded parameters, shared Quartz expression validation (parser only; no scheduler activation), explicit availability/grant/company checks and scoped system identity are implemented. Scheduling has no enabled schedules or background execution yet. 11 Scheduling contract tests, 17 Module Management tests and 38 focused host tests pass.
-- Step 5: scheduling schedules/executions, runtime instance persistence, explicit EF migrations, and the official Quartz 3.22.13 PostgreSQL schema (dedicated schema; upstream destructive reset block removed). Database constraints cover manual deduplication, one Running execution per schedule, legal transitions and immutable retained execution snapshots. Five migration/model tests pass, including both idempotent SQL and EF migration paths plus upgrade preservation. Offline SQL generation succeeds; no runtime executes migrations.
-- Step 6: clustered persistent Quartz adapter, serialized/revision-aware reconciliation, durable pending-manual dispatch, cron occurrence admission, guarded claims/completion, execution tracing/metrics sources, cancellation/ownership observation and mark-interrupted recovery callbacks. Ungranted scheduler roles remain explicitly idle. All 15 Scheduling tests pass, including real PostgreSQL/Quartz manual execution, no overlap, restart without replay, cron pause/resume, feature revalidation and graceful cancellation. Multi-process hard-kill/misfire/cluster fault testing and telemetry exporter wiring remain final-validation work, not claimed complete.
-- Step 7: code-owned `scheduling.diagnostic` and `planning.check-shortages` jobs are contributed through their modules, with suggested (not auto-created) schedules, explicit feature/grant requirements and bounded safe summaries. All 22 Planning tests and the real PostgreSQL job test pass; the latter verifies authorization and no proposal, purchase/order history or GL writes. Module information UI integration is step 8.
-- Step 8: shared authorized scheduling operations, code-owned definition schemas, stable manual request deduplication, CLI/API adapters, separate canonical administration pages, typed runtime/schedule/execution widgets, module Scheduled Jobs sections and navigation defaults. Heartbeats use PostgreSQL time with schema readiness separate from availability. A split UI/API + CLI integration test verifies durable Pending intent, pause/resume, widgets, canonical routes and no inline execution; module/CLI metadata tests pass.
-- Step 9: one non-root application image includes Host, explicit Migrations and CLI entry points; standalone Compose profiles provide combined or split roles, retained key/database volumes and loopback-only public ports. The image built successfully; explicit migrations completed on an isolated `derp-runtime-check` database. Combined Runtime Administration returned 200; split UI/API returned 200 on their own surfaces and 404 across role boundaries. Scheduler has neither a published port nor a listener on inherited ASP.NET port 8080.
-- Step 10 remains: full topology/failure matrix, regression investigation and final operational documentation.
+The ten-step foundation is implemented. Operational guidance: [runtime hosting and scheduling](runtime-and-scheduling.md), [container deployment](../docker/host/README.md). The original ownership characterization remains in [surface inventory](runtime-surface-inventory.md).
 
-## Latest checkpoint
+## Delivered
 
-- Solution build succeeds; `git diff --check` is clean.
-- Passing checks: 80 focused Web/role/module-page/MCP tests; 15 Scheduling tests (including real PostgreSQL/Quartz); 22 Planning tests; 17 Module Management tests; 5 migration/model/upgrade tests; 8 Stock/Planning event tests; 1 real Planning job test; module-catalog and local-db shell checks.
-- Full Web regression was interrupted after a long-running run and is **not** a pass. Observed unresolved assertions concern decision-graph links, glossary links, navigation/screen counts and the order Charges form convention. The renamed host's module-settings route was corrected and its focused tests now pass. These broader failures require a clean, non-concurrent regression investigation during step 10; no baseline attribution is claimed.
-- The same-process Quartz test harness explicitly replaces Quartz 3's process-global logging bridge between host lifetimes. Production uses one host per process.
-- No commits were created. The unrelated `plans/authentication.md` was left untouched. Event FDD v1 still documents the former worker-enabled switch and requires an explicit versioned update; it is not evidence of role activation.
+1. Characterized existing routes/services and inventoried Web/Worker references.
+2. Unified `DERP.Host`/`derp-host`, canonical ui/api/scheduler/events roles, immutable runtime context and shared configuration/bootstrap. Existing Web CLR/resource identities deliberately retained.
+3. Independent UI/API adapters, background Generic Host, explicit event activation, optional probes-only listener; retired Worker with event regression parity.
+4. Code-owned typed job contributions, immutable registry, strict bounded parameters, fail-closed availability/company/service identity and scoped execution.
+5. PostgreSQL schedule/execution/heartbeat persistence, durable lifecycle/retention constraints and explicit migrations including pinned Quartz3.22.13 schema. No runtime migrations.
+6. Clustered Quartz, serialized/revision-aware reconciliation, durable manual requests, guarded claims/completion, cancellation and conservative interruption. Missing native fire ownership repairs lost terminal evidence without replay; heartbeats never establish execution ownership.
+7. Opt-in diagnostic and read-only Planning shortage jobs, suggested—not automatically enabled—schedules, bounded safe results and mark-interrupted-only recovery.
+8. Shared authorized operations, CLI/API adapters, canonical administration screens, typed widgets, module Scheduled Jobs sections, preserved customized navigation and database-time heartbeats.
+9. One non-root application image containing Host/CLI/Migrations; explicit migration service and combined/split Compose profiles, retained database/key volumes and loopback UI/API ports.
+10. Representative topology/failure matrix, regression coverage and operational/security documentation completed as recorded below.
+
+## Regression evidence
+
+- Solution build succeeds; final build reports0 warnings/errors; `git diff --check` is clean.
+- Sequential full solution run passed all28 non-Web projects:1,264 cases, including Accounting285, CLI217, migrations23 and the original scheduling15. Later additions also pass: scheduling now20 (including native misfire/DST and lost-terminal-outcome coverage), plus the FDDv2 explicit-reviewed-rationale/no-config-write test.
+- The monolithic Web run passed733 cases, reported8 assertion failures, then hit its inactivity watchdog. **That run was aborted, not passed.** The active guided-walkthrough test passes both cases in isolation. Long-run test-host resource accumulation is suspected, not a proven root cause.
+- Corrected schema/API/navigation inventories and assertions for current decision-graph/glossary links, adopted customer collection layouts, static-page grid behavior and conditional operation-form classes. No baseline-failure attribution is made.
+- Fresh-process Web continuation passed all7 batches:57+44+55+54+38+61+9=318 case executions. Coverage reconciliation against discovery and actual passing TRX results accounts for **all1,033 discovered Web cases with zero missing**:715 previously passing cases outside rerun methods plus318 batch passes. Parameterized methods with failures rerun all cases; completed flags alone do not count failures as passes.
+- After the final recovery fix, focused runtime/admin/role/options Web checks pass25/25 and scheduling passes20/20. Frontend Node regression passes52/52; module-catalog and isolated local-database shell checks also passed.
+- Bounded runner: `tests/scripts/web-regression-batches.mjs`. It writes live logs/progress, uses mini dumps and rejects non-passing TRX outcomes. The original monolithic test-host issue remains a harness limitation, not a claimed fix or green run.
+
+## Final-image topology and fault evidence
+
+`tests/scripts/runtime-topology.mjs` builds on `tests/scripts/compose.runtime-validation.yml`; the final rebuilt `derp-runtime:dev` image passed with a runtime database login lacking database/schema CREATE privileges. Explicit migrations use separate credentials.
+
+- Same image across combined and split ui/api/scheduler/events, shared PostgreSQL schema and shared customer creation/rendering workflow; role-inappropriate UI/API routes return404.
+- Durable/idempotent manual submission remains Pending with no scheduler; starting schedulers completes it without CLI/UI/API inline execution.
+- Two scheduler processes serialize executions of one schedule; queued requests execute once. Distinct schedules remain independently schedulable.
+- Hard-killed owning process produces Interrupted evidence without automatic replay. Restart and later explicit work succeed.
+- Scheduler downtime tests Skip without old backlog and bounded FireOnce catch-up. Native policy tests additionally cover coalescing and daily local06:00 across23/25-hour DST days.
+- Database stop/start during claimed work retains ambiguous outcome without replay; native ownership reconciliation and subsequent work recover. A separate PostgreSQL test models the business-completion/history-write gap and verifies live native fire records are not prematurely interrupted.
+- Heartbeat expiry retains old process lifetimes as unavailable; current roles remain visible. Background containers publish no ports and refuse inherited ASP.NET8080 connections.
+- Unique validation project's containers, networks and volumes were removed in finally cleanup. Ordinary deployment shutdown retains its volumes; the normal development database was not reset.
+
+The matrix combines real process/database failures with modeled durable boundaries; it is not an exhaustive proof of arbitrary distributed interleavings or exactly-once business effects. Uncooperative/partitioned business code still requires owner-defined idempotency and explicit recovery review.
+
+## Scope and evidence locations
+
+This remains a local learning ERP: no production authentication, multi-tenancy/RLS, general queue/workflow engine, automatic buying, remote lifecycle control or service discovery. Event FDDv1 remains historical; v2 records human deployment/recovery review only and neither grants authority nor starts processes.
+
+Local validation logs and coverage reconciliation are under ignored `artifacts/runtime-validation/`; the reproducible scripts/tests and operator instructions are tracked. Full-run failure/abort evidence is retained alongside successful continuation results rather than overwritten. No commits were created by the agent.
