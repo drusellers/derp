@@ -1,0 +1,10 @@
+@page "/edi/outbox"
+@model DERP.Web.Pages.Edi.OutboxModel
+@{ ViewData["Title"] = "Outbound EDI outbox"; }
+<entity-screen template="List">
+<entity-identity title="Outbound EDI outbox" kind="EDI" description="Outbound persistence is reserved for a later increment. Test previews are not retained or sent." />
+<entity-actions label="EDI navigation"><a asp-page="/Edi/Inbox">Inbound inbox</a></entity-actions>
+<entity-section key="documents" title="Outbound documents" kind="RelatedCollection">
+<partial name="_Receipts" model="Model.Rows" />
+</entity-section>
+</entity-screen>

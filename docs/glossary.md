@@ -257,11 +257,23 @@ Related: [Trading partner](#trading-partner), [X12](#x12). See [EDI capabilities
 
 ## Trading partner
 
-An organization exchanging EDI documents with our company. Its DERP profile records our local identifiers, its remote identifiers, agreed envelope versions, usage indicator and transaction-set allowlist. Company-database enrollment links one profile to a customer or vendor; legacy imports stay unlinked until explicitly assigned. Activation controls new web exports and PO test previews, not prior files; it does not certify testing or enable transport. Customer-linked profiles support reviewed inbound 005010 850 uploads to draft sales orders.
+An organization exchanging EDI documents with our company. Its DERP profile records our local identifiers, its remote identifiers, agreed envelope versions, usage indicator and transaction-set allowlist. Company-database enrollment links one profile to a customer or vendor; legacy imports stay unlinked until explicitly assigned. Activation controls new web exports and PO test previews, not prior files; it does not certify testing or enable transport. Customer-linked profiles support durable receipt and explicitly reviewed inbound 005010 850 processing. A retained transaction can create a draft through Sales or associate an unchanged existing business PO; receipt alone never creates an order.
 
 ## Partner code
 
 A unique, uppercase label for an EDI profile in DERP. It can reuse the vendor number, but it is not the ISA interchange ID or GS application ID used inside an X12 document. The profile name does not rename the vendor master. See the [trading partner guide](../src/hosts/DERP.Host/Pages/Edi/PartnerGuide.cshtml).
+
+## EDI document receipt
+
+One retained physical interchange received through an ERP channel. DERP stores the original bytes and receipt provenance before parsing, including malformed documents. Identical retransmissions are separate receipts connected by a SHA-256 content hash; this physical identity is not the business purchase-order identity. See [the durable EDI workflow](edi-sales-order-import.md).
+
+## EDI transaction and processing attempt
+
+An EDI transaction is one ST/SE transaction set within a retained interchange, identified by its document and ordinal. A processing attempt records who ran a particular inspection or processor version, its outcome and structured diagnostics. Completed attempts are immutable. A successful envelope inspection does not mean a sales order was created or approved. Operational processing requires an actor-bound review fingerprint covering the source and resolved business dependencies; changed inputs require a fresh review. Unchanged business retransmissions associate the existing order, not a new copy.
+
+## EDI cross-reference
+
+A versioned, exact association between a partner's qualified external identifier and an existing ERP identity. Item references support VP, BP, UP and VN; known supplied identifiers must agree on one inventory item. Location references include ST/BT role and select an existing address of the enrolled customer. Case/spaces are preserved, inactive mappings block, and no fuzzy matching or master creation occurs. Changing mappings or reviewed addresses requires a fresh processing review; the original EDI bytes remain untouched.
 
 ## EDI envelope identifiers
 
@@ -273,7 +285,7 @@ The permitted X12 business document codes for manual profile validation, such as
 
 ## X12
 
-An EDI standard whose transaction sets identify business document types, such as 850 for a purchase order and 810 for an invoice. Envelopes identify sender/receiver and carry control numbers and counts. DERP checks these envelopes and offers a limited outbound 005010 PO 850 demo preview. The preview always uses test usage and fixed demonstration control numbers; do not send it. Customer-linked original 005010 850 uploads can create draft sales orders after explicit review. VP seller item numbers must match DERP item numbers; units must match and addresses are selected manually. Neither flow is complete typed support or partner-guide certification. A technical acknowledgment (997/999) is distinct from business acceptance (855); TA1 is an interchange-level acknowledgment segment, not a transaction set.
+An EDI standard whose transaction sets identify business document types, such as 850 for a purchase order and 810 for an invoice. Envelopes identify sender/receiver and carry control numbers and counts. DERP checks these envelopes and offers a limited outbound 005010 PO 850 demo preview. The preview always uses test usage and fixed demonstration control numbers; do not send it. Retained customer-linked original 005010 850 transactions can create drafts after an expiring, actor-bound review and explicit confirmation. The generic upload viewer remains view-only. VP/BP/UP/VN references resolve exact partner mappings to existing items; an unmapped VP may match a DERP item number directly. Units must match. ST/BT references select existing customer-owned addresses after review, without inventing postal data. Neither flow is complete typed support or partner-guide certification. A technical acknowledgment (997/999) is distinct from business acceptance (855); TA1 is an interchange-level acknowledgment segment, not a transaction set.
 
 ## Vendor-billed freight
 

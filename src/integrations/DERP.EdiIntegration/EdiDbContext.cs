@@ -10,9 +10,16 @@ public sealed class EdiDbContext(DbContextOptions<EdiDbContext> options) : DerpD
     protected override string? DefaultSchema => Schema;
     protected override IEnumerable<System.Reflection.Assembly> ModelConfigurationAssemblies => []; // Configured explicitly below.
     public DbSet<PartnerEnrollment> Partners => Set<PartnerEnrollment>();
+    public DbSet<EdiDocument> Documents => Set<EdiDocument>();
+    public DbSet<EdiTransaction> Transactions => Set<EdiTransaction>();
+    public DbSet<EdiProcessingAttempt> ProcessingAttempts => Set<EdiProcessingAttempt>();
+    public DbSet<PartnerItemReference> ItemReferences => Set<PartnerItemReference>();
+    public DbSet<PartnerLocationReference> LocationReferences => Set<PartnerLocationReference>();
 
     protected override void ConfigureModel(ModelBuilder model)
     {
+        EdiDocumentModel.Configure(model);
+        PartnerReferenceModel.Configure(model);
         var b = model.Entity<PartnerEnrollment>();
         b.ToTable("partners", t =>
         {
@@ -63,6 +70,21 @@ public sealed class EdiDbContext(DbContextOptions<EdiDbContext> options) : DerpD
 
     private void Retain()
     {
+        ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries().Any(e => e.State == EntityState.Deleted &&
+            e.Entity is EdiDocument or EdiTransaction or EdiProcessingAttempt or PartnerItemReference or PartnerLocationReference))
+            throw new InvalidOperationException("Retain EDI documents, transactions and processing history.");
+        foreach (var entry in ChangeTracker.Entries<EdiDocument>().Where(e => e.State == EntityState.Modified))
+            if (entry.Properties.Any(p => p.IsModified && p.Metadata.Name is nameof(EdiDocument.RawPayload)
+                or nameof(EdiDocument.ContentHash) or nameof(EdiDocument.Source) or nameof(EdiDocument.OriginalFilename)
+                or nameof(EdiDocument.ReceivedAt) or nameof(EdiDocument.ReceivedBy) or nameof(EdiDocument.Direction)))
+                throw new InvalidOperationException("Original EDI receipt evidence is immutable.");
+        if (ChangeTracker.Entries<EdiTransaction>().Any(e => e.State == EntityState.Modified &&
+            e.OriginalValues.GetValue<string>(nameof(EdiTransaction.ProcessingStatus)) == EdiProcessingStatus.Processed))
+            throw new InvalidOperationException("Processed EDI transaction evidence is immutable.");
+        if (ChangeTracker.Entries<EdiProcessingAttempt>().Any(e => e.State == EntityState.Modified &&
+            e.OriginalValues.GetValue<DateTimeOffset?>(nameof(EdiProcessingAttempt.CompletedAt)) is not null))
+            throw new InvalidOperationException("Completed EDI processing attempts are immutable.");
         if (ChangeTracker.Entries<PartnerEnrollment>().Any(e => e.State == EntityState.Deleted))
             throw new InvalidOperationException("Retain trading partners; deactivate instead of deleting.");
     }
@@ -86,6 +108,11 @@ public static class EdiServiceCollectionExtensions
         services.AddScoped<PartnerOperations>();
         services.AddScoped<PurchaseOrderX12Preview>();
         services.AddScoped<Inbound850Operations>();
+        services.AddScoped<EdiDocumentOperations>();
+        services.AddScoped<IInboundEdiProcessor, Inbound850Processor>();
+        services.AddScoped<EdiProcessingOperations>();
+        services.AddScoped<PartnerReferenceOperations>();
+        services.AddScoped<EdiWorkspaceOperations>();
         return services;
     }
 }

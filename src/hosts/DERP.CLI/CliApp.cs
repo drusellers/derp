@@ -66,7 +66,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(PaymentTerms());
         root.Subcommands.Add(Receivables());
         root.Subcommands.Add(Stock());
-        root.Subcommands.Add(new EdiCommands(input, output, error).Create());
+        root.Subcommands.Add(Edi());
         gl.Subcommands.Add(Accounts());
         gl.Subcommands.Add(Ledgers());
         gl.Subcommands.Add(Journals());
@@ -146,6 +146,13 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
             catch (DERP.Tax.TaxProviderException) { return Failure(parse, 5, "Tax provider failed; no new tax calculation was applied. Check provider configuration before retrying."); }
             catch (DecisionEvaluationException) { return Failure(parse, 5, "Decision evaluation failed due to a dependency error; no business acceptance/rejection was recorded."); }
             catch (UnauthorizedAccessException) { return Failure(parse, 2, "Operation denied."); }
+            catch (DERP.EdiIntegration.EdiProcessingException exception)
+            {
+                error.WriteLine(JsonOutput(parse)
+                    ? JsonSerializer.Serialize(new { code = exception.Code, error = exception.Message, reference = exception.Reference }, CliOutput.JsonOptions)
+                    : $"Error [{exception.Code}]: {exception.Message}");
+                return exception.Code is "transient-processing-failure" or "processing-outcome-unknown" ? 5 : 2;
+            }
             catch (DbUpdateConcurrencyException) { return Failure(parse, 4, "The document changed. Reload it before retrying."); }
             catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or FormatException or JsonException or IOException or OverflowException)
             { return Failure(parse, 2, exception.Message); }

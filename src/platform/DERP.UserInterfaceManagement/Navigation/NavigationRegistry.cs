@@ -61,9 +61,13 @@ public sealed class NavigationRegistry
         Page("customers", "Customers", "Shared masters", "/MasterData/Customers/Index", "/MasterData/Customers/", controller: "Customers", screen: "sales.customers.detail", module: "DERP.Customers"),
         Page("vendors", "Vendors", "Shared masters", "/MasterData/Vendors/Index", "/MasterData/Vendors/", controller: "MasterRecords:Vendor", screen: "purchasing.vendors.detail", module: "DERP.Vendors"),
         Page("items", "Items", "Shared masters", "/MasterData/Items/Index", "/MasterData/Items/", controller: "MasterRecords:Item", screen: "inventory.items.detail", module: "DERP.Inventory"),
-        Page("edi", "EDI setup", "EDI", "/Edi/Index", module: "DERP.EdiIntegration"),
+        Page("edi", "EDI Management", "EDI", "/Edi/Index", permission: "ReadEdiDashboard", screen: "edi.management.workspace", module: "DERP.EdiIntegration"),
+        Page("edi-attention", "EDI transactions requiring attention", "EDI", "/Edi/Attention", permission: "ReadEdiAttentionQueue", screen: "edi.management.attention", module: "DERP.EdiIntegration"),
         Page("edi-partners", "Trading partners", "EDI", "/Edi/Partners/Index", "/Edi/Partners/", module: "DERP.EdiIntegration"),
         Page("edi-upload", "Upload and view X12", "EDI", "/Edi/Upload", permission: "ViewEdiDocument", module: "DERP.EdiIntegration"),
+        Page("edi-inbox", "Inbound document inbox", "EDI", "/Edi/Inbox", permission: "ListEdiDocuments", module: "DERP.EdiIntegration"),
+        Page("edi-outbox", "Outbound document outbox", "EDI", "/Edi/Outbox", permission: "ListEdiDocuments", module: "DERP.EdiIntegration"),
+        Page("edi-receive", "Receive EDI document", "EDI", "/Edi/Receive", permission: "ReceiveEdiDocument", module: "DERP.EdiIntegration"),
         Page("edi-documents", "X12 document support", "EDI", "/Edi/Documents", module: "DERP.EdiIntegration"),
         Page("onboarding", "Company onboarding", "Setup", "/Onboarding/Index", "/Onboarding/", module: "DERP.Onboarding"),
         Page("functional-design", "Functional design", "Setup", "/FunctionalDesign/Index", "/FunctionalDesign/", module: "DERP.FunctionalDesign"),
@@ -118,6 +122,7 @@ public sealed class NavigationRegistry
         new StarterWorkspace(Guid.Parse("22222222-2222-4222-8222-222222222222"), "Purchasing & Payables", [new("Purchasing", ["purchase-orders", "purchase-approvals", "purchase-process"]), new("Payables", ["vendor-invoices", "vendor-payments"]), new("Masters", ["vendors", "vendor-items"])]),
         new StarterWorkspace(Guid.Parse("33333333-3333-4333-8333-333333333333"), "Inventory & Warehouse", [new("Planning", ["inventory", "items", "proposals", "shortages"]), new("Warehouse", ["warehouses", "bin-stock", "allocations", "warehouse-work"])]),
         new StarterWorkspace(Guid.Parse("44444444-4444-4444-8444-444444444444"), "Finance", [new("General Accounting", ["ledger", "financial-books", "accounts", "journals", "financial-dimensions", "trial-balance", "income-statement", "balance-sheet", "general-ledger-detail", "periods"])]),
-        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-partners", "edi-upload", "edi-documents"]), new("System Administration", ["runtime-administration", "events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["learning", "glossary", "decision-graphs", "roles"])])
+        new StarterWorkspace(Guid.Parse("66666666-6666-4666-8666-666666666666"), "EDI Management", [new("Documents", ["edi", "edi-inbox", "edi-outbox", "edi-receive", "edi-attention"]), new("Configuration", ["edi-partners"]), new("Inspection and support", ["edi-upload", "edi-documents"])]),
+        new StarterWorkspace(Guid.Parse("55555555-5555-4555-8555-555555555555"), "Administration", [new("Setup", ["onboarding", "functional-design"]), new("EDI", ["edi", "edi-inbox", "edi-outbox", "edi-attention", "edi-receive", "edi-partners", "edi-upload", "edi-documents"]), new("System Administration", ["runtime-administration", "events"]), new("Documentation", ["modules", "database-reference", "api"]), new("Learning", ["learning", "glossary", "decision-graphs", "roles"])])
     });
 }

@@ -9,10 +9,11 @@ public sealed class NavigationRegistryTests
     {
         var catalog = new NavigationRegistry();
         // Includes fixed Settings/Documentation footer destinations and the operational workspaces.
-        Assert.That(catalog.All.Count, Is.EqualTo(73));
+        Assert.That(catalog.All.Count, Is.EqualTo(77));
         var previousPages = new[]
         {
             "/Index",
+            "/Edi/Inbox", "/Edi/Receive", "/Edi/Outbox", "/Edi/Attention",
             "/Administration/Runtime/Index",
             "/OpenWork",
             "/Events/Index",
@@ -75,7 +76,7 @@ public sealed class NavigationRegistryTests
         Assert.That(catalog.All.Where(d => d.Id is not ("all-pages" or "settings" or "workspaces" or "processes" or "ui" or "ui-capabilities" or "screen-templates" or "widgets" or "learning-home" or "learning" or "glossary"))
             .Select(d => ((PageTarget)d.Target).Page), Is.EquivalentTo(previousPages));
         Assert.That(catalog.All.Select(d => d.Id).Distinct().Count(), Is.EqualTo(catalog.All.Count));
-        Assert.That(catalog.Starters, Has.Count.EqualTo(5));
+        Assert.That(catalog.Starters, Has.Count.EqualTo(6));
         foreach (var workspace in catalog.Starters)
         {
             var ids = workspace.Groups.SelectMany(g => g.Destinations).ToArray();

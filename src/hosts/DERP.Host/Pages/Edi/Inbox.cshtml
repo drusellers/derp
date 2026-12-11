@@ -1,0 +1,10 @@
+@page "/edi/inbox"
+@model DERP.Web.Pages.Edi.InboxModel
+@{ ViewData["Title"] = "Inbound EDI inbox"; }
+<entity-screen template="List">
+<entity-identity title="Inbound EDI inbox" kind="EDI" description="The 100 most recent retained receipts. Envelope validity is not business approval." />
+<entity-actions label="EDI actions"><a asp-page="/Edi/Receive">Receive document</a> · <a asp-page="/Edi/Outbox">Outbound outbox</a> · <a asp-page="/Edi/Partners/Index">Trading partners</a></entity-actions>
+<entity-section key="receipts" title="Received documents" kind="RelatedCollection">
+<partial name="_Receipts" model="Model.Rows" />
+</entity-section>
+</entity-screen>

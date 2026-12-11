@@ -203,7 +203,8 @@ public sealed partial class WebWriteTests
     public async Task Edi_navigation_groups_setup_partners_and_document_support()
     {
         var html = await Get("/edi");
-        Assert.That(html, Does.Contain("EDI setup").And.Contain("Inbound 850 creation is limited to reviewed drafts"));
+        Assert.That(html, Does.Contain("EDI Management").And.Contain("/edi/inbox").And.Contain("/edi/receive")
+            .And.Contain("Receiving a document never approves an order"));
         Assert.That(await Get("/edi/documents"), Does.Contain("limited outbound purchase-order 850 demo").And.Contain("TA1"));
     }
 }

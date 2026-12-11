@@ -1,0 +1,46 @@
+@page "/edi/documents/{id:guid}"
+@model DERP.Web.Pages.Edi.DocumentModel
+@{ ViewData["Title"] = "EDI document"; var document = Model.Detail.Document; }
+<link rel="stylesheet" href="~/css/edi-upload.css" asp-append-version="true" />
+<entity-screen template="Transaction">
+<entity-identity title="@(document.OriginalFilename ?? "EDI receipt")" kind="EDI document" description="Immutable original receipt. Inspection does not create an order." />
+<entity-actions label="Document actions">
+<a asp-page="/Edi/Inbox">Inbound inbox</a> · <a asp-page-handler="Payload" asp-route-id="@document.Id">Download exact original bytes</a>
+</entity-actions>
+<entity-section key="receipt" title="Receipt">
+<dl><dt>Envelope</dt><dd>@document.EnvelopeStatus</dd><dt>Received (UTC)</dt><dd>@document.ReceivedAt.ToString("u")</dd>
+<dt>Actor</dt><dd>@document.ReceivedBy</dd><dt>Source</dt><dd>@document.Source</dd>
+<dt>SHA-256</dt><dd><code>@document.ContentHash</code></dd>
+<dt>Sender</dt><dd>@document.SenderQualifier / @document.SenderId</dd>
+<dt>Receiver</dt><dd>@document.ReceiverQualifier / @document.ReceiverId</dd></dl>
+@if (document.EnvelopeStatus == "Received")
+{
+<form method="post" asp-page-handler="Inspect" asp-route-id="@document.Id"><button type="submit">Resume inspection</button></form>
+}
+<p>These diagnostics describe receipt inspection. Explicit partner resolutions and current business state remain in each transaction's retained history.</p>
+<pre>@document.Diagnostics</pre>
+</entity-section>
+<entity-section key="transactions" title="Transactions" kind="RelatedCollection">
+@foreach (var row in Model.Detail.Transactions)
+{
+<p><a asp-page="/Edi/Transaction" asp-route-id="@row.Id">Transaction @row.TransactionOrdinal · @row.TransactionSetCode · @(row.BusinessReference ?? row.TransactionControlNumber)</a> — @row.ProcessingStatus</p>
+}
+@foreach (var id in Model.Detail.IdenticalReceipts)
+{
+<p>Identical payload: <a asp-page="/Edi/Document" asp-route-id="@id">Other receipt</a></p>
+}
+</entity-section>
+<entity-section key="source" title="Original interchange">
+@if (Model.Parsed is { } parsed)
+{
+<div class="edi-hierarchy">
+@foreach (var node in DERP.Web.Pages.Edi.X12SegmentNode.Build(parsed))
+{
+<partial name="_X12Envelope" model="node" />
+}
+</div>
+}
+@if (Model.OriginalText is not null) { <details><summary>Original text (not canonicalized)</summary><pre>@Model.OriginalText</pre></details> }
+else { <p>The retained bytes cannot be displayed as UTF-8. Download the original for diagnosis.</p> }
+</entity-section>
+</entity-screen>

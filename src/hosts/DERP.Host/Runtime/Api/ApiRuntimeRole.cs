@@ -27,6 +27,7 @@ public sealed class ApiRuntimeRole : IHttpRuntimeRole
         endpoints.MapRuntimeJobApi();
         endpoints.MapModuleApi();
         endpoints.MapEventApi();
+        endpoints.MapEdiApi();
         endpoints.MapPlanningApi();
         endpoints.MapWarehouseApi();
         endpoints.MapWarehouseExecutionApi();

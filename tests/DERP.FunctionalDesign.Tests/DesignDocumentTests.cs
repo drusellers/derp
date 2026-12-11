@@ -58,11 +58,13 @@ public sealed class DesignDocumentTests
     [TestCase(1)]
     [TestCase(2)]
     [TestCase(3)]
+    [TestCase(4)]
     public void Edi_enrollment_records_reviewed_intent_without_creating_profiles_or_enabling_transport(int version)
     {
         var definition = DesignCatalog.Get("edi-partner-enrollment", version);
         Assert.That(definition.Questions.Select(q => q.Id),
-            Is.EqualTo(new[] { "partner-identifiers", "envelope-and-documents", "storage-and-verification" }));
+            Is.EqualTo(version < 4 ? new[] { "partner-identifiers", "envelope-and-documents", "storage-and-verification" }
+                : new[] { "partner-identifiers", "envelope-and-documents", "item-reference-policy", "location-reference-policy", "storage-and-verification" }));
         Assert.That(definition.Questions.All(q => q.Binding == "review-note" && q.Markdown.Contains("Mapping notes:")), Is.True);
         var session = new DesignSession(Guid.NewGuid(), "Offline EDI setup", definition, "");
         var answers = definition.Questions.Select(q => Answer(q.Id, "Verified independently.")).ToArray();
@@ -72,7 +74,7 @@ public sealed class DesignDocumentTests
         var plan = DesignBindings.Plan(session, definition, Facts(), DateTimeOffset.UtcNow);
         Assert.That(plan.CanApply, Is.True);
         Assert.That(plan.Changes, Is.Empty);
-        Assert.That(DesignDocuments.ReadAnswers(DesignDocuments.Export(session)).Answers.Count, Is.EqualTo(3));
+        Assert.That(DesignDocuments.ReadAnswers(DesignDocuments.Export(session)).Answers.Count, Is.EqualTo(definition.Questions.Count));
     }
 
     [Test]

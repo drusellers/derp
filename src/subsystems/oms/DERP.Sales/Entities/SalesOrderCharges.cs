@@ -25,6 +25,19 @@ public sealed partial class SalesOrder
         ShipToId = shipToId; BillToId = billToId; ShipToSnapshotJson = shipToJson; BillToSnapshotJson = billToJson;
         ShippingAmount = shipping; CurrentFreightCalculationId = null; TaxRequired = true; Reprice();
     }
+    internal void CaptureImportedAddresses(Guid? shipToId, Guid? billToId, string? shipToJson, string? billToJson)
+    {
+        Require(OrderStatus.Draft);
+        if (shipToId is { } ship)
+        {
+            SetDelivery(ship, billToId, shipToJson ?? throw new ArgumentException("A ship-to snapshot is required."), billToJson, 0);
+            return;
+        }
+        if (billToId is null || billToId == Guid.Empty || billToJson is null)
+            throw new ArgumentException("A reviewed bill-to identity and snapshot are required.");
+        BillToId = billToId; BillToSnapshotJson = billToJson;
+    }
+
     internal void ApplyTax(Guid calculationId, decimal amount)
     {
         Require(OrderStatus.Draft); Money(amount);

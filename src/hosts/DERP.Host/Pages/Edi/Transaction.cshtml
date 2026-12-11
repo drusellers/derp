@@ -1,0 +1,94 @@
+@page "/edi/transactions/{id:guid}"
+@model DERP.Web.Pages.Edi.TransactionModel
+@{ ViewData["Title"] = "EDI transaction"; var row = Model.Detail.Transaction; }
+<entity-screen template="Transaction">
+<entity-identity title="@("Transaction " + row.TransactionOrdinal + " · " + row.TransactionSetCode)" kind="EDI" description="Review original instructions and resolved business data before explicitly creating or associating a draft sales order." />
+<entity-actions label="Transaction navigation"><a asp-page="/Edi/Document" asp-route-id="@row.DocumentId">Original document</a> · <a asp-page="/Edi/Inbox">Inbox</a>
+@if (row.ResultResourceType == "sales.orders" && row.ResultResourceId is { } orderId)
+{ <a asp-page="/Sales/Orders/Details" asp-route-id="@orderId">Resulting sales order</a> }
+</entity-actions>
+<div asp-validation-summary="All" role="alert"></div>
+@if (Model.ProcessingCode is not null) { <p role="alert"><code>@Model.ProcessingCode</code></p> }
+@if (Model.Confirmation is not null) { <p role="status">@Model.Confirmation</p> }
+@if (Model.CanResolvePartner)
+{
+<entity-section key="partner-resolution" title="Resolve trading partner explicitly">
+<p>Unknown or ambiguous envelope identifiers are never guessed. Select the enrolled customer partner; its full agreement is validated before saving this resolution.</p>
+<form method="post" asp-page-handler="ResolvePartner" asp-route-id="@row.Id">
+<label>Enrolled partner <select asp-for="SelectedPartnerId" asp-items="Model.PartnerOptions"><option value="">Choose a partner</option></select></label>
+<label><input asp-for="ConfirmPartner" /> I confirm this business relationship for the retained transaction.</label>
+<button type="submit">Resolve partner; require fresh preview</button>
+</form>
+</entity-section>
+}
+@if (Model.CanMaintainReferences && row.PartnerId is { } referencePartner)
+{
+<p><a asp-page="/Edi/Partners/ItemReferences" asp-route-partnerId="@referencePartner" asp-route-ReturnTransactionId="@row.Id">Resolve item references</a> · <a asp-page="/Edi/Partners/LocationReferences" asp-route-partnerId="@referencePartner" asp-route-ReturnTransactionId="@row.Id">Resolve location references</a></p>
+}
+<entity-section key="identity" title="Transaction identity">
+<dl><dt>Type / version</dt><dd>@row.TransactionSetCode / @row.TransactionVersion</dd>
+<dt>Business reference</dt><dd>@row.BusinessReference</dd><dt>Status</dt><dd>@row.ProcessingStatus</dd>
+<dt>Group / transaction controls</dt><dd>@row.GroupControlNumber / @row.TransactionControlNumber</dd></dl>
+@if (row.PartnerId is { } partnerId && Model.PartnerLabel is not null)
+{ <p>Trading partner: <a asp-page="/Edi/Partners/Edit" asp-route-id="@partnerId">@Model.PartnerLabel</a></p> }
+@if (row.ProcessingStatus != "Processed" && Model.CanPreview)
+{
+<form method="post" asp-page-handler="Preview" asp-route-id="@row.Id"><button type="submit">Generate fresh processing preview</button></form>
+}
+</entity-section>
+@if (Model.Preview is { } preview)
+{
+<entity-section key="review" title="Processing preview">
+@foreach (var diagnostic in preview.Diagnostics)
+{
+<p><code>@diagnostic.Code</code> — @diagnostic.Message</p>
+@if (Model.CanMaintainReferences && row.PartnerId is { } mappingPartner && diagnostic.Reference is { } reference)
+{
+    if (reference.LocationRole is not null)
+    { <p><a asp-page="/Edi/Partners/LocationReferences" asp-route-partnerId="@mappingPartner" asp-route-LocationRole="@reference.LocationRole" asp-route-Qualifier="@reference.Qualifier" asp-route-ExternalIdentifier="@reference.ExternalIdentifier" asp-route-ReturnTransactionId="@row.Id">Resolve this location reference</a></p> }
+    else
+    { <p><a asp-page="/Edi/Partners/ItemReferences" asp-route-partnerId="@mappingPartner" asp-route-Qualifier="@reference.Qualifier" asp-route-ExternalIdentifier="@reference.ExternalIdentifier" asp-route-ReturnTransactionId="@row.Id">Resolve item mapping for this exception</a></p> }
+}
+}
+@if (preview.ExistingOrderId is { } existingOrderId)
+{ <p><a asp-page="/Sales/Orders/Details" asp-route-id="@existingOrderId">Review existing sales order</a></p> }
+@if (preview.Data is { } data)
+{
+<dl><dt>Customer</dt><dd><a asp-route="customer.detail" asp-route-id="@data.CustomerId">@data.CustomerLabel</a></dd>
+<dt>Customer PO</dt><dd>@data.BusinessReference</dd><dt>Order date</dt><dd>@data.Date</dd></dl>
+<table><caption>Resolved order lines</caption><thead><tr><th>Item</th><th>Quantity</th><th>Unit</th><th>Unit price</th></tr></thead><tbody>
+@foreach (var line in data.Lines)
+{ <tr><td><a asp-route="item.detail" asp-route-id="@line.ItemId">@line.ItemNumber</a></td><td>@line.Quantity</td><td>@line.StockingUnit</td><td>@line.UnitPrice</td></tr> }
+</tbody></table>
+@if (data.Addresses is { } resolved)
+{
+    @foreach (var entry in new[] { (Role: "Ship-to", Address: resolved.ShipTo), (Role: "Bill-to", Address: resolved.BillTo) })
+    {
+        if (entry.Address is not { } address) continue;
+        <h3>Resolved @entry.Role — @address.Code</h3>
+        <address>@address.Address.Name<br />@address.Address.Line1<br />@address.Address.Line2<br />@address.Address.City, @address.Address.Region @address.Address.PostalCode · @address.Address.CountryCode</address>
+    }
+}
+@foreach (var notice in data.Notices) { <p>@notice</p> }
+<details><summary>Interpreted transaction data</summary><pre>@data.Interpreted</pre></details>
+}
+@if (preview.ReviewFingerprint is not null && Model.CanProcess)
+{
+<p>Review expires at @preview.ExpiresAt?.ToString("u"). Changes to reviewed inputs require a fresh preview.</p>
+<form method="post" asp-page-handler="Process" asp-route-id="@row.Id">
+<input asp-for="ReviewFingerprint" type="hidden" />
+<label><input asp-for="Confirmed" /> I reviewed the customer, PO reference, lines, prices and delivery limitations.</label>
+<button type="submit">@(preview.ExistingOrderId is null ? "Create draft sales order" : "Associate existing sales order")</button>
+</form>
+}
+</entity-section>
+}
+<entity-section key="history" title="Processing history" kind="RelatedCollection">
+@foreach (var attempt in Model.Detail.Attempts)
+{
+<article><h3>Attempt @attempt.AttemptNumber — @attempt.Outcome</h3>
+<p>@attempt.ProcessorKey v@attempt.ProcessorVersion · @attempt.Actor · @attempt.StartedAt.ToString("u")</p>
+<details><summary>Retained diagnostics and review evidence</summary><pre>@attempt.Diagnostics</pre></details></article>
+}
+</entity-section>
+</entity-screen>

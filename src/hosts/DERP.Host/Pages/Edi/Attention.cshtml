@@ -1,0 +1,16 @@
+@page "/edi/attention"
+@model DERP.Web.Pages.Edi.AttentionModel
+@{ ViewData["Title"] = "EDI transactions requiring attention"; }
+<entity-screen template="List">
+<entity-identity title="EDI transactions requiring attention" kind="EDI" description="Latest retained blockers for up to 100 transactions. Correct master data or configuration, never the original payload; then generate a fresh review." />
+<entity-actions label="EDI navigation"><a asp-page="/Edi/Index">EDI Management</a> · <a asp-page="/Edi/Inbox">Inbox</a> · <a asp-page="/Edi/Partners/Index">Trading partners</a></entity-actions>
+<entity-section key="exceptions" title="Retained exceptions" kind="RelatedCollection">
+@if (Model.Rows.Count == 0) { <p>No transactions currently require attention.</p> }
+@foreach (var row in Model.Rows)
+{
+<article><h3><a asp-page="/Edi/Transaction" asp-route-id="@row.TransactionId">@row.TransactionSetCode · @(row.BusinessReference ?? "Transaction")</a> — @row.Status</h3>
+<p><a asp-page="/Edi/Document" asp-route-id="@row.DocumentId">Original document</a></p>
+<details><summary>Latest structured diagnostic</summary><pre>@row.Diagnostics</pre></details></article>
+}
+</entity-section>
+</entity-screen>

@@ -18,7 +18,7 @@ public sealed class WorkspaceNavigationTests
     public void Workspace_document_is_bounded_typed_and_preserves_intentionally_empty_workspaces()
     {
         var defaults = catalog.Defaults;
-        Assert.That(WorkspaceNavigationValidation.Normalize(defaults, catalog).Workspaces, Has.Count.EqualTo(5));
+        Assert.That(WorkspaceNavigationValidation.Normalize(defaults, catalog).Workspaces, Has.Count.EqualTo(6));
         var first = defaults.Workspaces[0];
         WorkspaceDocument Single(WorkspaceDefinition w) => new(1, [w]);
         Assert.That(WorkspaceNavigationValidation.Normalize(Single(first with { Groups = [] }), catalog).Workspaces[0].Groups, Is.Empty);

@@ -1,0 +1,15 @@
+@model IReadOnlyList<DERP.EdiIntegration.EdiDocumentSummary>
+@if (Model.Count == 0) { <p>No retained documents.</p> }
+else
+{
+<table>
+<caption>Retained EDI documents</caption>
+<thead><tr><th>Document</th><th>Received (UTC)</th><th>Source</th><th>Envelope</th></tr></thead>
+<tbody>
+@foreach (var row in Model)
+{
+<tr><td><a asp-page="/Edi/Document" asp-route-id="@row.Id">@(row.OriginalFilename ?? "EDI receipt")</a></td><td>@row.ReceivedAt.ToString("u")</td><td>@row.Source</td><td>@row.EnvelopeStatus</td></tr>
+}
+</tbody>
+</table>
+}

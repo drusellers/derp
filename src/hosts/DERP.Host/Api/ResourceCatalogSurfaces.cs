@@ -30,6 +30,14 @@ public static class ResourceCatalogSurfaces
         Cli("events.subscriptions", "events subscriptions", "list show", "enable disable", "Command UUID, expected revision and audit reason; pause preserves fan-out.");
         Cli("events.deliveries", "events deliveries", "list show", "redrive", "Dead letters only; new bounded budget preserves lifetime attempts and pause state.");
         Cli("events.attempts", "events deliveries", "attempts", "", "No raw exception text, payloads or lease capability tokens.");
+        Cli("edi.documents", "edi", "", "receive", "Stores original bytes in the selected company database; never creates orders.");
+        Cli("edi.documents", "edi inbox", "list", "");
+        Cli("edi.documents", "edi document", "show", "inspect", "Inspection can resume interrupted receipt; it is not business processing.");
+        Cli("edi.partner-item-references", "edi item-reference", "list", "save", "Exact qualified mappings; version checks and retained deactivation apply.");
+        Cli("edi.partner-location-references", "edi location-reference", "list", "save", "Existing customer-owned ST/BT addresses only; no invented postal data.");
+        Cli("edi.transactions", "edi attention", "list", "");
+        Cli("edi.transactions", "edi", "metrics", "");
+        Cli("edi.transactions", "edi transaction", "show", "preview process retry resolve-partner", "Preview retains a 30-minute actor-bound review. Process/retry require --review and --confirm; duplicate association never modifies Sales.");
         Cli("customers.customers", "customer", "list search show", "create update activate deactivate");
         Cli("vendors.vendors", "vendor", "list show", "create update activate deactivate");
         Cli("inventory.items", "item", "list show", "create update");
@@ -110,7 +118,7 @@ public static class ResourceCatalogSurfaces
             ("purchasing.schedules", "/procure-to-pay/orders/{id:guid}"), ("purchasing.receipts", "/warehouse/purchase-orders/{id:guid}"),
             ("payables.financial-settings", "/master-data/vendors/{id:guid}/financial-settings"), ("payables.invoices", "/procure-to-pay/invoices"),
             ("payables.payments", "/procure-to-pay/payments"), ("payables.order-finance", "/procure-to-pay/orders/{id:guid}"),
-            ("stock.movements", "/warehouse/stock"), ("planning.proposals", "/planning/proposals"), ("edi.partners", "/edi/partners"),
+            ("stock.movements", "/warehouse/stock"), ("planning.proposals", "/planning/proposals"), ("edi.partners", "/edi/partners"), ("edi.documents", "/edi/inbox"), ("edi.transactions", "/edi/transactions/{id:guid}"), ("edi.partner-item-references", "/edi/partners/{partnerId:guid}/item-references/{id:guid?}"), ("edi.partner-location-references", "/edi/partners/{partnerId:guid}/location-references/{id:guid?}"),
             ("functional-design.definitions", "/functional-design"), ("functional-design.sessions", "/functional-design/{id:guid}"),
             ("functional-design.evidence", "/functional-design/{id:guid}"), ("onboarding.definitions", "/onboarding"), ("onboarding.progress", "/onboarding/{id:guid}"),
             ("configuration.entries", "/configuration"), ("email.settings", "/settings/email"), ("llm.connections", "/llm/providers"),

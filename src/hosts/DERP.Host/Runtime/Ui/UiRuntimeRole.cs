@@ -64,6 +64,7 @@ DERP.Web.UserInterfaceManagement.WorkspaceNavigationServices.AddWorkspaceNavigat
 services.AddCustomerScreenWidgets();
 services.AddMasterRecordWidgets();
 DERP.Web.Widgets.Events.EventUiRegistration.AddEventWidgets(services);
+DERP.Web.Widgets.Edi.EdiUiRegistration.AddEdiWidgets(services);
 DERP.Web.Widgets.Finance.AccountingUiRegistration.AddAccountingWidgets(services);
 services.AddReceivablesScreenWidgets();
 services.AddSalesScreenWidgets();

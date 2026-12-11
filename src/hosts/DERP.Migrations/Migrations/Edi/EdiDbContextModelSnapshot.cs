@@ -53,6 +53,263 @@ namespace DERP.Migrations.Migrations.Edi
                         });
                 });
 
+            modelBuilder.Entity("DERP.EdiIntegration.EdiDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_hash");
+
+                    b.Property<string>("Diagnostics")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("diagnostics");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("direction");
+
+                    b.Property<string>("EnvelopeStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("envelope_status");
+
+                    b.Property<string>("InterchangeControlNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("interchange_control_number");
+
+                    b.Property<string>("OriginalFilename")
+                        .HasColumnType("text")
+                        .HasColumnName("original_filename");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<byte[]>("RawPayload")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("raw_payload");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("ReceivedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("received_by");
+
+                    b.Property<string>("ReceiverId")
+                        .HasColumnType("text")
+                        .HasColumnName("receiver_id");
+
+                    b.Property<string>("ReceiverQualifier")
+                        .HasColumnType("text")
+                        .HasColumnName("receiver_qualifier");
+
+                    b.Property<string>("SenderId")
+                        .HasColumnType("text")
+                        .HasColumnName("sender_id");
+
+                    b.Property<string>("SenderQualifier")
+                        .HasColumnType("text")
+                        .HasColumnName("sender_qualifier");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash");
+
+                    b.HasIndex("Direction", "ReceivedAt");
+
+                    b.HasIndex("PartnerId", "Direction", "InterchangeControlNumber");
+
+                    b.ToTable("documents", "edi", t =>
+                        {
+                            t.HasCheckConstraint("ck_edi_document_direction", "direction IN ('Inbound', 'Outbound')");
+
+                            t.HasCheckConstraint("ck_edi_document_envelope", "envelope_status IN ('Received', 'Valid', 'Invalid')");
+
+                            t.HasCheckConstraint("ck_edi_document_hash", "length(content_hash) = 64");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.EdiProcessingAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actor");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_number");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<string>("Diagnostics")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("diagnostics");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("ProcessorKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("processor_key");
+
+                    b.Property<string>("ProcessorVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("processor_version");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transaction_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartedAt");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique()
+                        .HasFilter("completed_at IS NULL");
+
+                    b.HasIndex("TransactionId", "AttemptNumber")
+                        .IsUnique();
+
+                    b.ToTable("processing_attempts", "edi", t =>
+                        {
+                            t.HasCheckConstraint("ck_edi_attempt_completion", "(completed_at IS NULL AND outcome = 'Started') OR (completed_at IS NOT NULL AND completed_at >= started_at AND outcome <> 'Started')");
+
+                            t.HasCheckConstraint("ck_edi_attempt_number", "attempt_number > 0");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.EdiTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BusinessFingerprint")
+                        .HasColumnType("text")
+                        .HasColumnName("business_fingerprint");
+
+                    b.Property<string>("BusinessReference")
+                        .HasColumnType("text")
+                        .HasColumnName("business_reference");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("GroupControlNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("group_control_number");
+
+                    b.Property<Guid?>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("ProcessingStatus")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("processing_status");
+
+                    b.Property<Guid?>("ResultResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("result_resource_id");
+
+                    b.Property<string>("ResultResourceType")
+                        .HasColumnType("text")
+                        .HasColumnName("result_resource_type");
+
+                    b.Property<DateTimeOffset?>("ReviewExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("review_expires_at");
+
+                    b.Property<string>("ReviewFingerprint")
+                        .HasColumnType("text")
+                        .HasColumnName("review_fingerprint");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<string>("TransactionControlNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transaction_control_number");
+
+                    b.Property<int>("TransactionOrdinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("transaction_ordinal");
+
+                    b.Property<string>("TransactionSetCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transaction_set_code");
+
+                    b.Property<string>("TransactionVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("transaction_version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId", "TransactionOrdinal")
+                        .IsUnique();
+
+                    b.HasIndex("PartnerId", "BusinessReference");
+
+                    b.HasIndex("ProcessingStatus", "Id");
+
+                    b.HasIndex("ResultResourceType", "ResultResourceId");
+
+                    b.HasIndex("PartnerId", "GroupControlNumber", "TransactionControlNumber");
+
+                    b.ToTable("transactions", "edi", t =>
+                        {
+                            t.HasCheckConstraint("ck_edi_transaction_ordinal", "transaction_ordinal > 0");
+
+                            t.HasCheckConstraint("ck_edi_transaction_result", "(processing_status = 'Processed' AND result_resource_type IS NOT NULL AND result_resource_id IS NOT NULL AND processed_at IS NOT NULL) OR (processing_status <> 'Processed' AND result_resource_type IS NULL AND result_resource_id IS NULL AND processed_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_edi_transaction_review", "(review_fingerprint IS NULL AND review_expires_at IS NULL AND reviewed_by IS NULL) OR (review_fingerprint IS NOT NULL AND review_expires_at IS NOT NULL AND reviewed_by IS NOT NULL AND processing_status IN ('ReadyForReview', 'Processing'))");
+
+                            t.HasCheckConstraint("ck_edi_transaction_status", "processing_status IN ('Received', 'Validated', 'ReadyForReview', 'NeedsAttention', 'Processing', 'Processed', 'Failed', 'Invalid', 'Unsupported')");
+                        });
+                });
+
             modelBuilder.Entity("DERP.EdiIntegration.PartnerEnrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -145,6 +402,244 @@ namespace DERP.Migrations.Migrations.Edi
                         });
                 });
 
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerItemReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("ExternalIdentifier")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("external_identifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("Qualifier")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("qualifier");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("PartnerId", "Qualifier", "ExternalIdentifier")
+                        .IsUnique();
+
+                    b.ToTable("partner_item_references", "edi", t =>
+                        {
+                            t.HasCheckConstraint("ck_edi_item_external", "external_identifier !~ '^ *$' AND external_identifier ~ '^[ -~]+$'");
+
+                            t.HasCheckConstraint("ck_edi_item_qualifier", "qualifier IN ('VP', 'BP', 'UP', 'VN')");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerLocationReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BillToId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_to_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("ExternalIdentifier")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("external_identifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("LocationRole")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("location_role");
+
+                    b.Property<DateTimeOffset?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modified_by");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("Qualifier")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("qualifier");
+
+                    b.Property<Guid?>("ShipToId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ship_to_id");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillToId", "CustomerId");
+
+                    b.HasIndex("ShipToId", "CustomerId");
+
+                    b.HasIndex("PartnerId", "LocationRole", "Qualifier", "ExternalIdentifier")
+                        .IsUnique();
+
+                    b.ToTable("partner_location_references", "edi", t =>
+                        {
+                            t.HasCheckConstraint("ck_edi_location_external", "external_identifier !~ '^ *$' AND external_identifier ~ '^[ -~]+$'");
+
+                            t.HasCheckConstraint("ck_edi_location_qualifier", "qualifier ~ '^[A-Z0-9]{1,2}$'");
+
+                            t.HasCheckConstraint("ck_edi_location_role", "(location_role = 'ST' AND ship_to_id IS NOT NULL AND bill_to_id IS NULL) OR (location_role = 'BT' AND bill_to_id IS NOT NULL AND ship_to_id IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerReferenceModel+BillToReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("bill_tos", "customers", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerReferenceModel+ItemReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("items", "inventory", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerReferenceModel+ShipToReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ship_tos", "customers", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.EdiDocument", b =>
+                {
+                    b.HasOne("DERP.EdiIntegration.PartnerEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.EdiProcessingAttempt", b =>
+                {
+                    b.HasOne("DERP.EdiIntegration.EdiTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.EdiTransaction", b =>
+                {
+                    b.HasOne("DERP.EdiIntegration.EdiDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.EdiIntegration.PartnerEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("DERP.EdiIntegration.PartnerEnrollment", b =>
                 {
                     b.HasOne("DERP.EdiIntegration.EdiDbContext+CustomerReference", null)
@@ -221,6 +716,42 @@ namespace DERP.Migrations.Migrations.Edi
 
                     b.Navigation("Agreement")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerItemReference", b =>
+                {
+                    b.HasOne("DERP.EdiIntegration.PartnerReferenceModel+ItemReference", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.EdiIntegration.PartnerEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DERP.EdiIntegration.PartnerLocationReference", b =>
+                {
+                    b.HasOne("DERP.EdiIntegration.PartnerEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DERP.EdiIntegration.PartnerReferenceModel+BillToReference", null)
+                        .WithMany()
+                        .HasForeignKey("BillToId", "CustomerId")
+                        .HasPrincipalKey("Id", "CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DERP.EdiIntegration.PartnerReferenceModel+ShipToReference", null)
+                        .WithMany()
+                        .HasForeignKey("ShipToId", "CustomerId")
+                        .HasPrincipalKey("Id", "CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

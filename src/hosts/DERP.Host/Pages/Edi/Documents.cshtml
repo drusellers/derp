@@ -16,7 +16,7 @@
     transaction contents follow X12 rules or a partner's implementation guide. No transaction set currently has complete typed reading,
     writing and guide validation. The bounded 850 draft-creation flow is described below.</p>
 <h2>Available: inbound 005010 customer 850 → draft sales order</h2>
-<p><a asp-page="/Edi/Upload">Upload and inspect X12</a> to view segments and numbered elements, then optionally validate an original stand-alone 850 against an active customer partner. VP identifies an exact DERP item number; quantity units must match stocking units. Review before atomic draft creation. Duplicate partner/PO references cannot create another order. Unsupported business terms block import, not generic viewing. Addresses remain manual; no acknowledgment or automatic acceptance is generated.</p>
+<p><a asp-page="/Edi/Upload">Upload and inspect X12</a> is view-only. <a asp-page="/Edi/Receive">Receive and retain</a> stores original bytes and transaction identities in the <a asp-page="/Edi/Inbox">inbox</a>. Open the retained transaction for a source-bound business preview and explicit draft creation. Exact VP/BP/UP/VN mappings resolve existing inventory identities, with direct VP item-number compatibility. Stocking units must match. Qualified ST/BT references resolve existing customer-owned addresses; missing/conflicting references require attention. Business duplicates associate the existing order, while changed instructions produce a reviewable conflict.</p>
 <h2>Available: limited outbound purchase-order 850 demo preview</h2>
 <p>Vendor-linked active profiles permitting 850 with ISA 00501 / GS 005010 can preview current PO numbers, dates, ordered quantities, supported stocking units, agreed costs and retained vendor item references. Open the purchase order and choose View X12 doc.</p>
 <p>Preview only — do not send. Every preview uses T (test), regardless of the saved usage indicator, and fixed demonstration control numbers. There is no durable outbound document or production allocation. No currency, addresses or delivery dates are invented.</p>
@@ -27,7 +27,7 @@
     <h3>@group.Key</h3>
     <div class="table-scroll">
         <table>
-            <caption>@group.Key — full typed support remains unimplemented (850 has bounded inbound drafts and an outbound demo)</caption>
+            <caption>@group.Key — generic envelopes; bounded typed 850 drafts/outbound demo are not full partner-guide certification</caption>
             <thead><tr><th scope="col">Code</th><th scope="col">Document</th><th scope="col">Typed support / ERP processing</th></tr></thead>
             <tbody>
             @foreach (var document in group)
@@ -41,7 +41,7 @@
 <p>TA1 is an interchange-level acknowledgment segment, not an ST/SE transaction set; the current envelope model cannot process it.
     Unlisted transaction sets have no document-specific support either.</p>
 <h2>Not supported: live exchange and automation</h2>
-<p>There is no VAN, FTP/SFTP or AS2 delivery, automated polling, inbox/outbox, transport-level duplicate tracking, control-number allocation,
+<p>There is no VAN, FTP/SFTP or AS2 delivery, automated polling, business retransmission resolution, production control-number allocation,
     automatic acknowledgment generation or automatic ERP posting. Binary BIN/BDS segments and concatenated interchanges are rejected.</p>
 <h2>Next step</h2>
 <p>Link a vendor trading-partner profile, then inspect a PO test preview or export the portable profile for manual CLI envelope validation. Agree the transaction version and

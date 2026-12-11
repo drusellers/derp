@@ -2667,6 +2667,99 @@
       ]
     },
     {
+      "Path": "edi attention list",
+      "Description": "List up to 100 transactions needing attention with latest retained diagnostics.",
+      "Parameters": []
+    },
+    {
+      "Path": "edi document inspect",
+      "Description": "Resume inspection after an interrupted receive; does not process an order.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi document show",
+      "Description": "Show original receipt and transaction identities.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi inbox list",
+      "Description": "List the latest 100 inbound receipts.",
+      "Parameters": []
+    },
+    {
+      "Path": "edi item-reference list",
+      "Description": "List retained mappings for an enrolled partner.",
+      "Parameters": [
+        {
+          "Name": "partner-id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi item-reference save",
+      "Description": "Create, change or deactivate one mapping using the shared version/ownership checks; never creates master data.",
+      "Parameters": [
+        {
+          "Name": "file",
+          "Kind": "Argument",
+          "Description": "SavePartnerItemReference / SavePartnerLocationReference JSON, or - for stdin; includes stable id and expectedVersion.",
+          "Type": "String",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi location-reference list",
+      "Description": "List retained mappings for an enrolled partner.",
+      "Parameters": [
+        {
+          "Name": "partner-id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi location-reference save",
+      "Description": "Create, change or deactivate one mapping using the shared version/ownership checks; never creates master data.",
+      "Parameters": [
+        {
+          "Name": "file",
+          "Kind": "Argument",
+          "Description": "SavePartnerItemReference / SavePartnerLocationReference JSON, or - for stdin; includes stable id and expectedVersion.",
+          "Type": "String",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi metrics",
+      "Description": "Read actual company-wide EDI counts and transaction volume; no processing.",
+      "Parameters": []
+    },
+    {
       "Path": "edi partner-validate",
       "Description": "Validate a trading-partner JSON profile.",
       "Parameters": [
@@ -2710,6 +2803,126 @@
           "Description": "Create a new output file; default is stdout. Existing files are never overwritten.",
           "Type": "String",
           "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "edi receive",
+      "Description": "Retain original X12 bytes in the selected company database; never creates an order.",
+      "Parameters": [
+        {
+          "Name": "file",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "String",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi transaction preview",
+      "Description": "Resolve and retain an expiring review; creates no order. Requires an audit actor.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "edi transaction process",
+      "Description": "Explicitly create a draft or associate the unchanged existing business order; never auto-approves.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        },
+        {
+          "Name": "--review",
+          "Kind": "Option",
+          "Description": "Fingerprint from a fresh preview by this actor.",
+          "Type": "String",
+          "Required": true
+        },
+        {
+          "Name": "--confirm",
+          "Kind": "Option",
+          "Description": "Explicitly confirm the reviewed business data.",
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "edi transaction resolve-partner",
+      "Description": "Explicitly select an unresolved transaction\u0027s enrolled customer partner; validates agreement and requires a fresh review.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        },
+        {
+          "Name": "--partner",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        },
+        {
+          "Name": "--confirm",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "edi transaction retry",
+      "Description": "Explicitly create a draft or associate the unchanged existing business order; never auto-approves.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
+        },
+        {
+          "Name": "--review",
+          "Kind": "Option",
+          "Description": "Fingerprint from a fresh preview by this actor.",
+          "Type": "String",
+          "Required": true
+        },
+        {
+          "Name": "--confirm",
+          "Kind": "Option",
+          "Description": "Explicitly confirm the reviewed business data.",
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "edi transaction show",
+      "Description": "Show transaction identity, results and retained processing history.",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "Guid",
+          "Required": true
         }
       ]
     },

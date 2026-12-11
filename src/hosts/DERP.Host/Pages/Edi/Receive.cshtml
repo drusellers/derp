@@ -1,0 +1,14 @@
+@page "/edi/receive"
+@model DERP.Web.Pages.Edi.ReceiveModel
+@{ ViewData["Title"] = "Receive EDI document"; }
+<entity-screen template="Editor">
+<entity-identity title="Receive EDI document" kind="EDI" description="Retain the original interchange, including malformed or unsupported documents. Receiving never creates a sales order." />
+<entity-actions label="EDI navigation"><a asp-page="/Edi/Inbox">Inbound inbox</a></entity-actions>
+<entity-section key="receive" title="Original interchange">
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post" enctype="multipart/form-data">
+<label>X12 file (up to 256 KB) <input asp-for="DocumentFile" type="file" required /></label>
+<button type="submit">Receive and retain</button>
+</form>
+</entity-section>
+</entity-screen>

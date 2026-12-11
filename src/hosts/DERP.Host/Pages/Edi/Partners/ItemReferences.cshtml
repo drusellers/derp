@@ -1,0 +1,27 @@
+@page "/edi/partners/{partnerId:guid}/item-references/{id:guid?}"
+@model DERP.Web.Pages.Edi.Partners.ItemReferencesModel
+@{ ViewData["Title"] = "EDI item cross-references"; }
+<entity-screen template="Editor">
+<entity-identity title="Item cross-references" kind="EDI configuration" description="@Model.PartnerLabel" />
+<entity-actions label="Reference navigation"><a asp-page="/Edi/Partners/Edit" asp-route-id="@Model.PartnerId">Trading partner</a> · <a asp-page="/Edi/Partners/LocationReferences" asp-route-partnerId="@Model.PartnerId">Location references</a></entity-actions>
+<entity-section key="mapping" title="@(Model.EditingId is null ? "Save an item mapping" : "Edit retained mapping")">
+<p>Use exact VP, BP, UP or VN identifiers. All known supplied identifiers must agree. Only an unmapped VP may fall back to an exact DERP item number. Inactive mappings block processing; they do not fall back.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post">
+<input asp-for="NewId" type="hidden" /><input asp-for="ExpectedVersion" type="hidden" /><input asp-for="ReturnTransactionId" type="hidden" />
+<label>Qualifier <input asp-for="Qualifier" maxlength="2" required readonly="@(Model.EditingId is not null)" /></label>
+<label>External identifier <input asp-for="ExternalIdentifier" maxlength="48" required readonly="@(Model.EditingId is not null)" /></label>
+<label>Existing inventory item <select asp-for="ItemId" asp-items="Model.Items"><option value="">Choose an item</option></select></label>
+<label><input asp-for="IsActive" /> Active</label>
+<button type="submit">Save mapping; require fresh preview</button>
+</form>
+</entity-section>
+<entity-section key="references" title="Retained mappings" kind="RelatedCollection">
+<table><caption>Item identifiers for this partner (up to 1,000)</caption><thead><tr><th>Qualifier</th><th>External identifier</th><th>Item</th><th>Status</th><th>Last changed (UTC)</th><th>Maintenance</th></tr></thead><tbody>
+@foreach (var row in Model.Rows)
+{
+<tr><td>@row.Qualifier</td><td>@row.ExternalIdentifier</td><td><a asp-route="item.detail" asp-route-id="@row.ItemId">@Model.Labels[row.ItemId]</a></td><td>@(row.IsActive ? "Active" : "Inactive")</td><td>@(row.ModifiedBy ?? row.CreatedBy) · @((row.ModifiedAt ?? row.CreatedAt).ToString("u"))</td><td><a asp-page="/Edi/Partners/ItemReferences" asp-route-partnerId="@Model.PartnerId" asp-route-id="@row.Id">Edit mapping</a></td></tr>
+}
+</tbody></table>
+</entity-section>
+</entity-screen>

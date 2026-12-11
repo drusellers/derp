@@ -12,40 +12,75 @@ using ParadeDB.EntityFrameworkCore.Extensions;
 namespace DERP.EdiIntegration;
 
 public sealed record Inbound850Preview(Guid PartnerId, Guid PartnerVersion, Guid CustomerId, string CustomerLabel,
-    Inbound850Order Order, IReadOnlyList<DraftOrderImportLine> Lines, string SourceFingerprint, string ReviewFingerprint);
+    Inbound850Order Order, IReadOnlyList<DraftOrderImportLine> Lines, string SourceFingerprint, string ReviewFingerprint,
+    EdiResolvedAddresses? Addresses = null, IReadOnlyList<EdiReferenceEvidence>? ReferenceEvidence = null);
 
 public sealed class Inbound850Operations(PartnerOperations partners, InventoryDbContext inventory,
-    CustomersDbContext customers)
+    CustomersDbContext customers, EdiDbContext references)
 {
     public static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
     public async Task<Inbound850Preview> Preview(Guid partnerId, string text, CancellationToken ct = default)
     {
-        if (text.Length > 256_000) throw new ArgumentException("Upload an X12 document up to 256 KB.");
         await partners.Require("ImportEdiSalesOrder", partnerId, ct);
         var partner = await partners.Get(partnerId, ct) ?? throw new ArgumentException("Choose a saved trading partner.");
+        return await Resolve(partner, text, inventory, customers, references, false, false, ct);
+    }
+
+    // Trusted integration seam: all source checks use and lock the caller's actual transaction.
+    internal async Task<Inbound850Preview> PreviewInTransaction(DbContext context, Guid partnerId, string text,
+        CancellationToken ct, bool structured = true)
+    {
+        await partners.Require("ImportEdiSalesOrder", partnerId, ct);
+        await partners.Require("ReadEdiPartner", partnerId, ct);
+        var connection = context.Database.GetDbConnection();
+        var transaction = context.Database.CurrentTransaction?.GetDbTransaction()
+            ?? throw new InvalidOperationException("Source review requires the caller transaction.");
+        await using var edi = new EdiDbContext(new DbContextOptionsBuilder<EdiDbContext>()
+            .UseNpgsql(connection, pg => pg.UseParadeDb()).Options);
+        await using var items = new InventoryDbContext(new DbContextOptionsBuilder<InventoryDbContext>()
+            .UseNpgsql(connection, pg => pg.UseParadeDb()).Options);
+        await using var parties = new CustomersDbContext(new DbContextOptionsBuilder<CustomersDbContext>()
+            .UseNpgsql(connection, pg => pg.UseParadeDb()).Options);
+        await edi.Database.UseTransactionAsync(transaction, ct);
+        await items.Database.UseTransactionAsync(transaction, ct);
+        await parties.Database.UseTransactionAsync(transaction, ct);
+        var partner = await edi.Partners.FromSqlInterpolated($"SELECT * FROM edi.partners WHERE id = {partnerId} FOR UPDATE")
+            .AsNoTracking().SingleOrDefaultAsync(ct) ?? throw new EdiProcessingException("unknown-trading-partner", "The enrolled partner no longer exists.");
+        return await Resolve(partner, text, items, parties, edi, true, structured, ct);
+    }
+
+    private async Task<Inbound850Preview> Resolve(PartnerEnrollment partner, string text, InventoryDbContext items,
+        CustomersDbContext parties, EdiDbContext referenceDb, bool locked, bool structured, CancellationToken ct)
+    {
+        Exception Error(string code, string message) => structured ? new EdiProcessingException(code, message) : new ArgumentException(message);
+        if (text.Length > 256_000) throw Error("document-too-large", "Upload an X12 document up to 256 KB.");
         if (!partner.IsActive || partner.CustomerId is not { } customerId)
-            throw new ArgumentException("Choose an active customer-linked trading partner.");
+            throw Error("inactive-or-unlinked-trading-partner", "Choose an active customer-linked trading partner.");
         await partners.Require("ReadCustomer", customerId, ct);
-        var customer = await customers.Customers.AsNoTracking().SingleAsync(c => c.Id == customerId, ct);
-        if (!customer.IsActive) throw new ArgumentException("The linked customer is inactive.");
+        var customer = locked
+            ? await parties.Customers.FromSqlInterpolated($"SELECT * FROM customers.customers WHERE id = {customerId} FOR SHARE").AsNoTracking().SingleAsync(ct)
+            : await parties.Customers.AsNoTracking().SingleAsync(c => c.Id == customerId, ct);
+        if (!customer.IsActive) throw Error("inactive-customer", "The linked customer is inactive.");
         var document = X12Codec.Read(text);
-        partner.Profile().Validate(document, EdiDirection.Inbound);
+        try { partner.Profile().Validate(document, EdiDirection.Inbound); }
+        catch (X12Exception ex) when (structured) { throw new EdiProcessingException("trading-partner-agreement-mismatch", ex.Message); }
         var order = Inbound850.Read(document);
-        List<DraftOrderImportLine> lines = [];
-        foreach (var line in order.Lines)
-        {
-            var item = await inventory.Items.AsNoTracking().SingleOrDefaultAsync(i => i.Number == line.SellerItemNumber, ct)
-                ?? throw new ArgumentException($"Line {line.Number}: VP item '{line.SellerItemNumber}' does not match a DERP item number.");
-            await partners.Require("ReadItem", item.Id, ct);
-            var unit = item.StockingUnit switch { "M" => "MR", "L" => "LT", _ => item.StockingUnit };
-            if (line.Unit != unit) throw new ArgumentException($"Line {line.Number}: unit {line.Unit} does not match {item.Number}'s stocking unit {unit}. No conversions are supported.");
-            lines.Add(new(item.Id, item.Number, item.StockingUnit, line.Quantity, line.UnitPrice));
-        }
+        var resolved = await InboundReferenceResolution.Resolve(partner.Id, customerId, order, referenceDb, items, parties, partners, locked, structured, ct);
+        var lines = resolved.Lines;
         _ = SalesAccounting.ValidateImportedLines(lines);
+        order = order with { Notices = order.Notices.Concat(resolved.Notices).ToArray() };
         var sourceHash = Hash(X12Codec.Write(document));
-        var reviewHash = Hash(JsonSerializer.Serialize(new { partner.Id, partner.Version, customerId, sourceHash, lines }));
-        return new(partner.Id, partner.Version, customerId, customer.Number + " · " + customer.Name, order, lines, sourceHash, reviewHash);
+        var reviewHash = Hash(JsonSerializer.Serialize(new { partner.Id, partner.Version, customerId,
+            CustomerVersion = customer.Version, sourceHash, lines, ReferenceVersions = resolved.Versions, resolved.Addresses, ReferenceEvidence = resolved.Evidence }));
+        return new(partner.Id, partner.Version, customerId, customer.Number + " · " + customer.Name, order, lines, sourceHash, reviewHash, resolved.Addresses, resolved.Evidence);
+    }
+
+    internal static Guid CommandId(Guid partnerId, string purchaseOrderNumber)
+    {
+        // Preserve the exact legacy serialized property names and PO comparison semantics.
+        var key = SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { partnerId, PurchaseOrderNumber = purchaseOrderNumber })));
+        return new Guid(key.AsSpan(0, 16));
     }
 
     public async Task<Guid> Create(SalesAccounting sales, Guid partnerId, string text, string expectedReview, CancellationToken ct = default)
@@ -53,20 +88,12 @@ public sealed class Inbound850Operations(PartnerOperations partners, InventoryDb
         var preview = await Preview(partnerId, text, ct);
         if (preview.ReviewFingerprint != expectedReview)
             throw new ArgumentException("Setup or item resolution changed. Upload and review the document again.");
-        // Same partner + exact business PO reference is always the same command, even with a new envelope.
-        var key = SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { partnerId, preview.Order.PurchaseOrderNumber })));
-        var commandId = new Guid(key.AsSpan(0, 16));
-        return await sales.CreateImportedDraft(commandId, preview.CustomerId, preview.Order.Date,
-            preview.Order.PurchaseOrderNumber, preview.SourceFingerprint, preview.Lines, async (context, token) =>
+        return await sales.CreateImportedDraft(CommandId(partnerId, preview.Order.PurchaseOrderNumber), preview.CustomerId, preview.Order.Date,
+            preview.Order.PurchaseOrderNumber, preview.SourceFingerprint, preview.Lines, preview.Addresses?.ToImport(), async (context, token) =>
             {
-                await partners.Require("ImportEdiSalesOrder", partnerId, token);
-                await using var current = new EdiDbContext(new DbContextOptionsBuilder<EdiDbContext>()
-                    .UseNpgsql(context.Database.GetDbConnection(), pg => pg.UseParadeDb()).Options);
-                await current.Database.UseTransactionAsync(context.Database.CurrentTransaction!.GetDbTransaction(), token);
-                var partner = await current.Partners.FromSqlInterpolated($"SELECT * FROM edi.partners WHERE id = {partnerId} FOR UPDATE")
-                    .AsNoTracking().SingleAsync(token);
-                if (partner.Version != preview.PartnerVersion || !partner.IsActive || partner.CustomerId != preview.CustomerId)
-                    throw new ArgumentException("The partner changed. Upload and review again.");
+                var current = await PreviewInTransaction(context, partnerId, text, token, structured: false);
+                if (current.ReviewFingerprint != preview.ReviewFingerprint)
+                    throw new ArgumentException("Setup or item resolution changed. Upload and review the document again.");
             }, ct);
     }
 }

@@ -1,0 +1,9 @@
+@model DERP.Web.Widgets.Edi.EdiRecentModel
+<h3>Recent processing activity</h3>
+@if (Model.Rows.Count == 0) { <p>No retained processing activity.</p> }
+else
+{
+<table><caption>Latest 20 actual inspection, review, resolution and processing attempts</caption><thead><tr><th>Transaction</th><th>Outcome</th><th>Actor</th><th>Started (UTC)</th></tr></thead><tbody>
+@foreach (var row in Model.Rows) { <tr><td><a asp-page="/Edi/Transaction" asp-route-id="@row.TransactionId">Attempt @row.AttemptNumber · @row.ProcessorKey</a></td><td>@row.Outcome</td><td>@row.Actor</td><td>@row.StartedAt.ToString("u")</td></tr> }
+</tbody></table>
+}

@@ -1,22 +1,21 @@
 @page "/edi"
-@{ ViewData["Title"] = "EDI setup"; }
-<h1>EDI setup</h1>
-<p>Electronic data interchange (EDI) uses agreed identifiers and document formats to exchange business documents. A trading partner profile records that agreement; saving one does not activate a connection.</p>
-<p><a asp-page="/Edi/PartnerGuide" asp-fragment="purpose">Learn about trading partners and EDI setup</a></p>
-<h2>Create a sales order from a customer purchase order</h2>
+@model DERP.Web.Pages.Edi.IndexModel
+@{ ViewData["Title"] = "EDI Management"; }
+<entity-screen template="Master">
+<entity-identity title="EDI Management" kind="Integration workspace" description="Retain evidence, resolve business references and explicitly review inbound purchase orders. Receiving a document never approves an order or creates one automatically." />
+<entity-actions label="EDI operations">
+<a asp-page="/Edi/Receive">Receive document</a> · <a asp-page="/Edi/Inbox">Inbound inbox</a> · <a asp-page="/Edi/Outbox">Outbound outbox</a> · <a asp-page="/Edi/Attention">Transactions requiring attention</a> · <a asp-page="/Edi/Partners/Index">Trading partners and cross-references</a>
+</entity-actions>
+<entity-section key="summary" title="Committed operational state" kind="MetricGroup"><screen-region name="summary" aria-label="EDI operational metrics" /></entity-section>
+<entity-section key="activity" title="Volume, exceptions and processing activity"><screen-region name="main" aria-label="EDI workspace activity" /></entity-section>
+<screen-region name="aside" aria-label="Supporting EDI information" />
+<entity-section key="workflow" title="Resolve, review, create a draft">
 <ol>
-    <li><a asp-page="/Edi/Partners/Index">Enroll a customer trading partner</a> with the agreed ISA/GS identifiers, 00501 / 005010 versions and transaction set 850.</li>
-    <li><a asp-page="/Edi/Upload">Upload and inspect X12</a>. Select the customer partner to validate and preview an original 850.</li>
-    <li>Review item numbers, quantities and agreed prices, then explicitly create a draft sales order. Select addresses on the draft.</li>
+<li>Enroll an active customer trading partner and receive an original 005010 850.</li>
+<li>Inspect the retained transaction. Resolve unknown or ambiguous partners explicitly. Save exact VP/BP/UP/VN item mappings and ST/BT location mappings to existing customer addresses.</li>
+<li>Generate a fresh preview. Review customer, PO, lines, prices and resolved delivery information, then explicitly confirm draft creation or association with an unchanged existing order.</li>
 </ol>
-<p>For a generic segment/element viewer, upload without selecting a partner. Viewing creates no ERP records.</p>
-<h2>Set up a vendor</h2>
-<ol>
-    <li>Choose an existing active vendor and obtain both sides' ISA and GS identifiers.</li>
-    <li><a asp-page="/Edi/Partners/Index">Maintain trading partners</a> — link one profile per vendor, agree the versions and enable transaction set 850 for purchase orders.</li>
-    <li>Open the vendor's purchase order and choose <strong>View X12 doc</strong> to inspect a limited 005010 test preview.</li>
-</ol>
-<p><a asp-page="/Edi/Partners/Import">Import existing local profiles</a> only after reviewing the source catalog. Imported profiles need an explicit vendor assignment.</p>
-<h2>Know the limits</h2>
-<p><a asp-page="/Edi/Documents">X12 document support</a> distinguishes generic envelope checks from the demo PO mapping and future documents.</p>
-<p>Preview only — do not send. There is no delivery, durable document history, acknowledgment automation or partner-guide certification. Inbound 850 creation is limited to reviewed drafts; acceptance and fulfillment remain explicit.</p>
+<p>Changed business instructions create a conflict, not an automatic order edit. No automatic approval, allocation, fulfillment, posting or transport is enabled.</p>
+<p><a asp-page="/Edi/Upload">Upload and inspect X12 without retention</a> remains view-only. <a asp-page="/Edi/Documents">X12 document support</a> · <a asp-page="/Edi/PartnerGuide" asp-fragment="purpose">Learn about trading partners</a> · <a asp-page="/Edi/Partners/Import">Review local profile import</a>.</p>
+</entity-section>
+</entity-screen>

@@ -13,7 +13,7 @@ namespace DERP.Web.Pages.Sales.Orders;
 [DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Transaction)]
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     InventoryDbContext inventory, WebBusinessOperations processes, IOperationAuthorizer authorizer,
-    CustomerAddressOperations addresses, OrderFreightForms freightForms) : WritePageModel
+    CustomerAddressOperations addresses, OrderFreightForms freightForms, DERP.EdiIntegration.EdiDocumentOperations edi) : WritePageModel
 {
     public OrderDocument Document { get; private set; } = null!;
     [BindProperty] public OrderReviewInput Input { get; set; } = new();
@@ -37,6 +37,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         var workflow = await processes.Sales(false, ct);
         var history = await workflow.OrderHistory(id, ct);
         var lineage = await workflow.OrderLineage(id, ct);
+        var ediSources = await authorizer.IsAllowed("ReadEdiOrderSources", id, ct)
+            ? await edi.ForSalesOrder(id, ct) : [];
         var credit = await workflow.CheckOrderCredit(id, ct);
         var submission = history.LastOrDefault(h => h.Outcome == "submitted");
         static string? Reason(string request)
@@ -53,7 +55,8 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
             history.Select(h => new OrderDocumentHistory(h.Operation, h.Outcome, h.Actor, h.At, Reason(h.Request))).ToArray(),
             await workflow.OrderActions(id, ct), order.Version, submission?.Id, submission?.Actor, submission?.At,
             order.CustomerPurchaseOrderNumber, Input,
-            lineage.Invoices.Select(i => new OrderDocumentLink("/OrderToCash/Invoices/Details", i.Id, "Customer invoice " + i.Number)).ToArray(),
+            lineage.Invoices.Select(i => new OrderDocumentLink("/OrderToCash/Invoices/Details", i.Id, "Customer invoice " + i.Number))
+                .Concat(ediSources.Select(s => new OrderDocumentLink("/Edi/Transaction", s.TransactionId, "EDI purchase order " + s.BusinessReference))).ToArray(),
             ["Subtotal: " + UsdDisplay.Amount(order.Subtotal), "Freight: " + UsdDisplay.Amount(order.ShippingAmount), "Tax: " + UsdDisplay.Amount(order.TaxAmount),
                 "Payment terms: " + credit.TermCode, order.ShipToId is null ? "Ship-to: not selected" : "Ship-to and freight snapshots: review delivery in the process workspace"]);
         var canReadAddresses = await authorizer.IsAllowed("ReadCustomerAddresses", order.CustomerId, ct);

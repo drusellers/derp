@@ -1,0 +1,9 @@
+@model DERP.EdiIntegration.EdiWorkspaceMetrics
+<h3>Transaction volume by type</h3>
+@if (Model.Volume.Count == 0) { <p>No retained transactions.</p> }
+else
+{
+<table><caption>All retained ST/SE transaction identities, including retransmissions</caption><thead><tr><th>Transaction type</th><th>Count</th></tr></thead><tbody>
+@foreach (var row in Model.Volume) { <tr><td>@row.TransactionSetCode</td><td>@row.Count</td></tr> }
+</tbody></table>
+}

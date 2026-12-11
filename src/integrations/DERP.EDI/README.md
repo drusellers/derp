@@ -31,12 +31,14 @@ versions, test/production usage and an explicit transaction-set allowlist.
 Portable profiles remain JSON files for CLI/offline use. `TradingPartnerFileStore` remains
 available for offline callers. Web maintenance at `/edi/partners` now uses the separate
 [DERP.EdiIntegration](../DERP.EdiIntegration/README.md) DLL and PostgreSQL schema `edi`.
-It links one profile per vendor, with audit/version checks and an explicit legacy local-catalog
-import at `/edi/partners/import`. Import preserves source files and UUIDs; imported profiles
-need manual vendor assignment. Export retains the existing portable CLI JSON format.
+It links a profile to an existing customer or vendor, with audit/version checks and an explicit legacy
+local-catalog import at `/edi/partners/import`. Import preserves files and UUIDs; imported profiles
+need explicit business enrollment. Export retains the existing portable CLI JSON format.
 Activation gates new web profile exports and PO test previews; earlier files remain usable.
 Customer links and reviewed inbound 005010 850 draft creation are implemented in EdiIntegration.
-External item mappings, acknowledgment policy and durable control-number allocation remain deferred. Never put transport credentials in these profiles.
+Exact VP/BP/UP/VN item mappings and customer ST/BT location references are implemented in EdiIntegration,
+not in this protocol library. Acknowledgments and production control-number allocation remain deferred.
+Never put transport credentials in these profiles.
 
 See [the sample profile](examples/acme.partner.json). Local and remote identifiers
 reverse when validating inbound versus outbound documents. Validating against a profile
@@ -44,15 +46,26 @@ does not rewrite a document or generate an acknowledgment.
 
 ## Web maintenance
 
-- `/edi` groups setup, trading partners and X12 document support.
+- `/edi` is the composed EDI Management workspace with actual persisted-data widgets and exception navigation.
+- `/edi/receive`, `/edi/inbox`, retained document/transaction details and `/edi/attention` provide operational review.
+- `/edi/upload` remains a generic, unretained, view-only inspector.
 - `/edi/documents` distinguishes generic envelope support, the limited outbound PO 850 demo
   and the unimplemented full typed transaction checklist below.
-- `/edi/partners` lists company-database vendor enrollments; create/edit, deactivate and export JSON.
+- `/edi/partners` maintains customer/vendor enrollments and links to exact item/location references; retain/deactivate rather than delete.
 - Test usage is the default. Choosing production only changes the expected ISA indicator;
   saving never connects a partner or processes ERP documents.
 - The current host intentionally uses permissive dev/test authorization. Keep antiforgery
   and stale-edit protections; this is not a production enrollment permission model.
-- The `edi-partner-enrollment` FDD v2 records vendor/database/demo-preview review intent only; v1 remains unchanged. Neither writes profiles.
+- The `edi-partner-enrollment` FDD v4 records reviewed partner/reference decisions only. Versions 1–3 remain unchanged historical definitions; none writes profiles or mappings.
+
+## Bounded typed inbound 850
+
+`Inbound850` interprets one original stand-alone 005010 850 with validated BEG/PO1/CTT values.
+`Inbound850Line.ProductIdentifiers` retains every qualifier/identifier pair; `SellerItemNumber` is a compatibility
+display field, not an ERP resolution rule. Header ST/BT identifiers and their N2/N3/N4 segments are retained.
+The typed model has no ERP persistence, customer/item/address UUIDs, fuzzy matching or business writes.
+EdiIntegration applies its explicit supported mapping/ownership rules and rejects unsupported instructions.
+See [the operational workflow](../../../docs/edi-sales-order-import.md) and [shirt fixture](../../../test-data/edi/acme-shirts-850.x12).
 
 ## CLI
 
@@ -99,7 +112,7 @@ ERP integration is a separate milestone for each document.
 - [ ] 865 — Purchase Order Change Acknowledgment/Request — Seller Initiated.
 
 An inbound original customer 005010 850 now maps to reviewed draft Sales creation through
-EdiIntegration; see [the upload workflow](../../../docs/edi-sales-order-import.md). The separate EdiIntegration
+EdiIntegration; see [the durable processing workflow](../../../docs/edi-sales-order-import.md). The separate EdiIntegration
 DLL now offers a limited outbound supplier 850 test preview from Purchasing data (005010 only,
 fixed demo control numbers, always T). **Do not send it.** This is not a full typed 850 implementation
 or partner-guide validation, so the checklist intentionally remains unchecked. An 855 is business acceptance/rejection, not a 997/999.
@@ -129,13 +142,14 @@ or partner-guide validation, so the checklist intentionally remains unchecked. A
 - [ ] 843 — Response to Request for Quotation.
 - [ ] 832 — Price/Sales Catalog.
 
-Select the first transaction version and partner guide before implementing a typed
-document. Do not silently assume a universal mapping across versions or partners.
-Start with 850/855 and technical acknowledgments; sequence the rest with ERP capabilities.
+Select an explicit transaction version and partner guide before expanding typed support.
+The bounded 005010 850 reader is not universal mapping across versions or partners.
+Sequence additional 850/855 capabilities and technical acknowledgments with ERP capabilities.
 
 ## Explicitly deferred
 
 VAN, FTP/SFTP and AS2; automated delivery/polling; automatic ERP acceptance/posting;
-durable inbox/outbox and transport retries/replay detection (Sales imports guard duplicate partner/PO references); automatic acknowledgment generation.
+outbound generation/production control allocation, transport retries and automatic acknowledgment generation.
+Durable inbound receipt, explicit reviewed processing and business duplicate handling live in EdiIntegration.
 Business modules must not depend on this library. Future adapters call business operations,
 not HTTP endpoints or direct entity inserts.

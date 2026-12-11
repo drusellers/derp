@@ -37,6 +37,13 @@ public sealed class OperationHttpFilter(IAntiforgery antiforgery) : IEndpointFil
                 statusCode: 409, contentType: "application/problem+json");
         }
         catch (UnauthorizedAccessException) { return Results.Problem(statusCode: 403, title: "Operation access denied."); }
+        catch (DERP.EdiIntegration.EdiProcessingException ex)
+        {
+            var status = ex.Code is "transient-processing-failure" or "processing-outcome-unknown" ? 503
+                : ex.Code == "processing-confirmation-required" ? 400 : 409;
+            return Results.Problem(statusCode: status, title: ex.Message, type: "urn:derp:problem:edi:" + ex.Code,
+                extensions: new Dictionary<string, object?> { ["code"] = ex.Code, ["reference"] = ex.Reference });
+        }
         catch (KeyNotFoundException) { return Results.Problem(statusCode: 404, title: "Resource was not found."); }
         catch (ArgumentException ex) { return Results.Problem(statusCode: 400, title: ex.Message); }
         catch (DbUpdateConcurrencyException) { return Results.Problem(statusCode: 409, title: "Resource changed; reload before retrying."); }

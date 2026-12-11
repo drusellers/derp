@@ -1,0 +1,28 @@
+@page "/edi/partners/{partnerId:guid}/location-references/{id:guid?}"
+@model DERP.Web.Pages.Edi.Partners.LocationReferencesModel
+@{ ViewData["Title"] = "EDI location cross-references"; }
+<entity-screen template="Editor">
+<entity-identity title="Location cross-references" kind="EDI configuration" description="@Model.PartnerLabel" />
+<entity-actions label="Reference navigation"><a asp-page="/Edi/Partners/Edit" asp-route-id="@Model.PartnerId">Trading partner</a> · <a asp-page="/Edi/Partners/ItemReferences" asp-route-partnerId="@Model.PartnerId">Item references</a> · <a asp-page="/MasterData/Customers/Addresses" asp-route-id="@Model.CustomerId">Customer addresses</a></entity-actions>
+<entity-section key="mapping" title="@(Model.EditingId is null ? "Save a location mapping" : "Edit retained mapping")">
+<p>Map ST (ship-to) or BT (bill-to) to an existing address of that role for this customer. No address is invented. Supplied postal instructions must agree with the selected address; conflicting instructions block processing.</p>
+<div asp-validation-summary="All" role="alert"></div>
+<form method="post">
+<input asp-for="NewId" type="hidden" /><input asp-for="ExpectedVersion" type="hidden" /><input asp-for="ReturnTransactionId" type="hidden" />
+<label>Role (ST or BT) <input asp-for="LocationRole" maxlength="2" required readonly="@(Model.EditingId is not null)" /></label>
+<label>Qualifier <input asp-for="Qualifier" maxlength="2" required readonly="@(Model.EditingId is not null)" /></label>
+<label>External identifier <input asp-for="ExternalIdentifier" maxlength="80" required readonly="@(Model.EditingId is not null)" /></label>
+<label>Existing customer address <select asp-for="AddressId" asp-items="Model.Addresses"><option value="">Choose an address of the matching role</option></select></label>
+<label><input asp-for="IsActive" /> Active</label>
+<button type="submit">Save mapping; require fresh preview</button>
+</form>
+</entity-section>
+<entity-section key="references" title="Retained mappings" kind="RelatedCollection">
+<table><caption>Location identifiers for this partner (up to 1,000)</caption><thead><tr><th>Role</th><th>Qualifier</th><th>External identifier</th><th>Customer address</th><th>Status</th><th>Last changed (UTC)</th><th>Maintenance</th></tr></thead><tbody>
+@foreach (var row in Model.Rows)
+{
+<tr><td>@row.LocationRole</td><td>@row.Qualifier</td><td>@row.ExternalIdentifier</td><td>@Model.Labels.GetValueOrDefault((row.ShipToId ?? row.BillToId)!.Value, "Retained customer address")</td><td>@(row.IsActive ? "Active" : "Inactive")</td><td>@(row.ModifiedBy ?? row.CreatedBy) · @((row.ModifiedAt ?? row.CreatedAt).ToString("u"))</td><td><a asp-page="/Edi/Partners/LocationReferences" asp-route-partnerId="@Model.PartnerId" asp-route-id="@row.Id">Edit mapping</a></td></tr>
+}
+</tbody></table>
+</entity-section>
+</entity-screen>

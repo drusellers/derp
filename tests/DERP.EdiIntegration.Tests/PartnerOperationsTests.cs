@@ -34,6 +34,7 @@ public sealed partial class PartnerOperationsTests
         var services = new ServiceCollection();
         services.AddSingleton<ICurrentActor, Actor>();
         services.AddSingleton<IOperationAuthorizer>(authorizer);
+        services.AddSingleton<DERP.Abstractions.Events.IEventPublisherFactory>(DERP.ApplicationComposition.EventPublisherComposition.Create(new Actor()));
         DERP.Customers.CustomersServiceCollectionExtensions.AddDerpCustomers(services, o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
         DERP.Inventory.InventoryServiceCollectionExtensions.AddDerpInventory(services, o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
         services.AddDerpVendors(o => { o.ConnectionString = connection; o.EnableRetryOnFailure = false; });
