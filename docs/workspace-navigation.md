@@ -10,9 +10,11 @@ Use the Work as selector in the application header. In browsers supporting nativ
 
 There is no separate workspace picker. Navigation resolves the same `WorkspaceRole.Resolve` value as queues/layouts, including Open Work's explicit `?role=` query ahead of the role cookie. The old `derp.navigation-workspace` cookie is ignored; its selection endpoint and script are removed.
 
-Overview, Open Work and All pages remain available. `/pages` searches code-owned page metadata across workspaces, not business records. The anchored sidebar footer contains Settings and a book-icon Documentation link to `/documentation`, available across workspaces. The documentation hub links to Modules, ERD and API reference; both fixed footer destinations remain outside editable workspace groups.
+The workspace name sits above two wide, compact links at the top of the sidebar: Overview (Lucide map-pinned) and Open Work (inbox). The anchored sidebar footer has four icon links: All pages (Lucide square-text), Settings, Learning and Documentation. `/pages` searches code-owned page metadata across workspaces, not business records. The documentation hub at `/documentation` links to Modules, ERD and API reference. These fixed footer destinations remain outside editable workspace groups. The signed-in username and Sign out icon button (Lucide log-out) share the first footer row. All four utility links fit in a compact row underneath.
 
 ## Manage workspaces
+
+**Settings → Presentation → Work as roles** (`/settings/roles`) lists the built-in roles, their responsibilities and the workspace each role currently opens. It marks fallback workspaces when a role has no active binding. Role definitions are code-owned; workspace bindings are editable from Workspace navigation.
 
 **Settings → Workspace navigation** (`/settings/workspaces`) is a read-only list with workspace names, status, bound roles, order and group/page counts. Open a row for `/settings/workspaces/{id}`, or choose **New workspace** (`/settings/workspaces/new`).
 

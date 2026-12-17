@@ -1,9 +1,12 @@
 @page "/documentation/subsystems/{key}"
 @model DERP.Web.Pages.Setup.SubsystemDetailsModel
 @{ ViewData["Title"] = Model.Subsystem.Name; }
-<nav aria-label="Documentation breadcrumbs">
-    <a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Modules</a>
-</nav>
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Modules</a></li>
+        <li aria-current="page">@Model.Subsystem.Name</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@Model.Subsystem.Name</h1>
 <p><code>@Model.Subsystem.Key.ToUpperInvariant()</code> · @Model.Subsystem.Modules.Count modules</p>
 <p>A subsystem groups related business capabilities. Membership describes ownership; it does not grant permissions or change configuration.</p>

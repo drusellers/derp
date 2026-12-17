@@ -1,7 +1,13 @@
 @page "/procure-to-pay/invoices/new"
 @model DERP.Web.Pages.ProcureToPay.Invoices.NewModel
 @{ ViewData["Title"] = "Enter vendor bill"; }
-<p><a asp-page="./Index">Vendor invoices</a></p>
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li><a asp-page="./Index">Vendor invoices</a></li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>Enter vendor bill</h1>
 <div class="learning-layout">
     <partial name="_LearningPanel" model='new DERP.Web.Pages.LearningPanel("expense-bill-guide", "From a bill to accounting", "/Pages/ProcureToPay/Invoices/_BillLearning.cshtml")' />

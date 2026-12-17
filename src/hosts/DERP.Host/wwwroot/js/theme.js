@@ -24,7 +24,9 @@
         }
 
         function updateToggle() {
-            toggle.setAttribute("aria-pressed", String(isDark()));
+            const dark = isDark();
+            toggle.setAttribute("aria-pressed", String(dark));
+            toggle.setAttribute("title", dark ? "Switch to light mode" : "Switch to dark mode");
         }
 
         toggle.addEventListener("click", () => {

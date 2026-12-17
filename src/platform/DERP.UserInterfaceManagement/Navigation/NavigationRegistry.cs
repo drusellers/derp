@@ -90,6 +90,7 @@ public sealed class NavigationRegistry
         Page("screen-templates", "Screen templates", "Configuration", "/ScreenManagement/Templates", permission: "ReadScreenLayouts", module: "DERP.UserInterfaceManagement"),
         Page("widgets", "Widget registry", "Configuration", "/WidgetManagement/Index", permission: "ReadScreenLayouts", module: "DERP.UserInterfaceManagement"),
         Page("workspaces", "Workspace navigation", "Configuration", "/Settings/Workspaces", permission: "ReadWorkspaceNavigation", module: "DERP.UserInterfaceManagement"),
+        Page("work-as-roles", "Work as roles", "Configuration", "/Settings/Roles", permission: "ReadWorkspaceNavigation", module: "DERP.UserInterfaceManagement"),
         Page("documentation", "Documentation", "Documentation", "/Setup/Documentation"),
         Page("process-reference", "Business process library", "Documentation", "/Setup/Processes", module: "DERP.Processes"),
         Page("modules", "Modules", "Documentation", "/Setup/Modules", "/Setup/Modules"),

@@ -8,7 +8,7 @@ namespace DERP.Host.Runtime;
 
 public sealed class RuntimeComposer(RuntimeOptions options)
 {
-    private readonly IRuntimeRole[] roles = [new UiRuntimeRole(), new ApiRuntimeRole(), new EventsRuntimeRole(), new Scheduling.SchedulerRuntimeRole()];
+    private readonly IRuntimeRole[] roles = [new UiRuntimeRole(options.RazorRuntimeCompilationEnabled), new ApiRuntimeRole(), new EventsRuntimeRole(), new Scheduling.SchedulerRuntimeRole()];
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {

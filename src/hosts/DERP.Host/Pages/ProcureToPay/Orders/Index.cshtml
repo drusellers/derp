@@ -1,6 +1,12 @@
 @page "/procure-to-pay/orders"
 @model DERP.Web.Pages.ProcureToPay.Orders.IndexModel
 @{ ViewData["Title"] = "Purchase orders"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>Purchase orders</h1>
 <p><a asp-page="./New">New order</a> · <a asp-page="/ProcureToPay/Payments/Index">Vendor payments</a></p>
 <div asp-validation-summary="All" role="alert"></div>

@@ -2,6 +2,9 @@
 @model DERP.Web.Pages.MasterData.Customers.LayoutModel
 @{ ViewData["Title"] = Model.EditorTitle;
    ViewData["WorkspaceReturnUrl"] = Url.Page(Model.Screen.EditorPage, Model.EditorValues); }
+@section Breadcrumb {
+    <partial name="/Pages/Shared/_EntityLayoutBreadcrumb.cshtml" model="Model" />
+}
 <partial name="/Pages/Shared/_EntityLayoutEditor.cshtml" model="Model" />
 @section Scripts {
     <script src="~/js/layout-editor.js" asp-append-version="true" defer></script>

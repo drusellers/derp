@@ -1,7 +1,14 @@
 @page "/purchasing/orders/{id:guid}/edit"
 @model DERP.Web.Pages.Purchasing.Orders.EditModel
 @{ ViewData["Title"] = "Edit purchase order " + Model.Number; }
-<p><a asp-page="./Details" asp-route-id="@Model.OrderId">Back to order</a></p>
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Purchasing</li>
+        <li><a asp-page="./Index">Purchase orders</a></li>
+        <li><a asp-page="./Details" asp-route-id="@Model.OrderId">@Model.Number</a></li>
+        <li aria-current="page">Edit draft</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <partial name="_OrderDocumentValidation" model="Model" />
 <p>Edit the draft, then save all header and line changes together. The party is fixed; cancel and recreate an order entered for the wrong party.</p>

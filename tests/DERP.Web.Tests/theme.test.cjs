@@ -50,6 +50,7 @@ test('restores a valid preference before DOMContentLoaded', () => {
         assert.equal(app.toggle.hidden, true);
         app.events.DOMContentLoaded();
         assert.equal(app.attributes['aria-pressed'], String(saved === 'dark'));
+        assert.equal(app.attributes.title, saved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
         assert.equal(app.toggle.hidden, false);
     }
 });
@@ -61,10 +62,12 @@ test('follows live system changes until an explicit choice', () => {
     app.media.matches = true;
     app.events.systemChange();
     assert.equal(app.attributes['aria-pressed'], 'true');
+    assert.equal(app.attributes.title, 'Switch to light mode');
     assert.equal(app.dataset.theme, undefined);
     app.events.click();
     assert.equal(app.dataset.theme, 'light');
     assert.equal(app.stored(), 'light');
+    assert.equal(app.attributes.title, 'Switch to dark mode');
     app.events.systemChange();
     assert.equal(app.attributes['aria-pressed'], 'false');
     app.events.click();

@@ -2,5 +2,12 @@
 @model DERP.Web.Pages.Purchasing.Orders.DetailsModel
 <partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("procure-to-pay", Model.Document.Id))' />
 @{ ViewData["Title"] = "Purchase order " + Model.Document.Number; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Purchasing</li>
+        <li><a asp-page="./Index">Purchase orders</a></li>
+        <li aria-current="page">@Model.Document.Number</li>
+    </ol></entity-breadcrumb>
+}
 <partial name="_OrderDocumentValidation" model="Model" />
 <partial name="_OrderDocument" model="Model.Document" />

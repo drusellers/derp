@@ -1,17 +1,25 @@
 @page "/settings"
 @model DERP.Web.Pages.Settings.IndexModel
 @{ ViewData["Title"] = "Settings"; }
-<h1>Settings</h1>
-<p>Maintain shared presentation and business settings. Changing navigation does not change permissions.</p>
-@foreach (var group in Model.Links.GroupBy(l => l.Destination.Id == "ui" ? "Presentation" : l.Destination.Id == "configuration" ? "Diagnostics" : "Business settings"))
+<div class="workspace-intro">
+    <h1>Settings</h1>
+    <p>Configure how DERP looks, how business documents are processed, and how the system connects to other services.</p>
+</div>
+<div class="task-sections">
+@foreach (var group in Model.Groups)
 {
-    <section class="task-section">
-        <h2>@group.Key</h2>
-        <ul>
-        @foreach (var link in group)
+    var headingId = $"settings-{group.Id}";
+    <section class="task-section" aria-labelledby="@headingId">
+        <h2 id="@headingId">@group.Title</h2>
+        <ul class="task-list" role="list">
+        @foreach (var entry in group.Entries)
         {
-            <li><a href="@link.Url">@link.Destination.Label</a></li>
+            <li>
+                <a href="@entry.Link.Url">@entry.Link.Destination.Label</a>
+                @if (entry.Description is { } description) { <p>@description</p> }
+            </li>
         }
         </ul>
     </section>
 }
+</div>

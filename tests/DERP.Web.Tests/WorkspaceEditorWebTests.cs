@@ -32,7 +32,6 @@ public sealed partial class WebWriteTests
         var fields = WorkspaceForm(await client.GetStringAsync("/settings/workspaces/new"));
         var id = fields["Input.Id"];
         fields["Input.Name"] = "<Shared custom>";
-        fields["Input.Position"] = "2";
         fields["Input.RoleIds[0]"] = "accounting";
         fields["Input.RoleIds[1]"] = "purchasing";
         fields["command"] = "add-group";
@@ -44,14 +43,16 @@ public sealed partial class WebWriteTests
         using var linked = await EditorPost("/settings/workspaces/new", fields, "Draft");
         fields = WorkspaceForm(await linked.Content.ReadAsStringAsync());
         await using var scope = factory.Services.CreateAsyncScope(); var store = WorkspaceStore(scope.ServiceProvider);
-        Assert.That((await store.Read(default)).Version, Is.Null);
+        var before = await store.Read(default);
+        Assert.That(before.Version, Is.Null);
         using var saved = await EditorPost("/settings/workspaces/new", fields, "Save");
         Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         var path = "/settings/workspaces/" + id;
         Assert.That(saved.Headers.Location!.OriginalString, Is.EqualTo(path));
         var snapshot = await store.Read(default);
-        Assert.That(snapshot.Document.Workspaces, Has.Count.EqualTo(6));
-        var custom = snapshot.Document.Workspaces[1];
+        Assert.That(snapshot.Document.Workspaces.Select(w => w.Id), Is.EqualTo(before.Document.Workspaces.Select(w => w.Id).Append(Guid.Parse(id))));
+        var custom = snapshot.Document.Workspaces[^1];
+        Assert.That(custom.Id.ToString(), Is.EqualTo(id));
         Assert.That(custom.Name, Is.EqualTo("<Shared custom>"));
         Assert.That(custom.RoleIds, Is.EquivalentTo(new[] { "accounting", "purchasing" }));
         Assert.That(snapshot.Document.Workspaces.Where(w => w.Id != custom.Id).SelectMany(w => w.RoleIds!), Does.Not.Contain("accounting").And.Not.Contain("purchasing"));
@@ -99,25 +100,72 @@ public sealed partial class WebWriteTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             fields = WorkspaceForm(await response.Content.ReadAsStringAsync());
         }
-        await Draft("link-down:0:0");
+        await Draft("move-link:0:0:1");
         Assert.That(fields["Input.Groups[0].Destinations[0]"], Is.EqualTo("sales-approvals"));
         await Draft("remove-link:0:0");
         await Draft("add-group");
         fields["Input.Groups[3].Name"] = "Extra";
-        await Draft("group-up:3");
-        await Draft("remove-group:2");
+        var firstGroup = fields["Input.Groups[0].Name"];
+        await Draft("move-group:3:0");
+        Assert.That(fields["Input.Groups[0].Name"], Is.EqualTo("Extra"));
+        Assert.That(fields["Input.Groups[1].Name"], Is.EqualTo(firstGroup));
+        await Draft("remove-group:0");
         fields["Input.Active"] = "false";
-        fields["Input.Position"] = "5";
+        fields["Input.Position"] = "5"; // Obsolete posts cannot reorder a workspace.
         using var saved = await EditorPost(path, fields, "Save");
         Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         await using var scope = factory.Services.CreateAsyncScope(); var snapshot = await WorkspaceStore(scope.ServiceProvider).Read(default);
-        Assert.That(snapshot.Document.Workspaces[4].Active, Is.False);
-        Assert.That(snapshot.Document.Workspaces[4].Groups[0].Destinations, Does.Not.Contain("sales-approvals"));
-        Assert.That(snapshot.Document.Workspaces[4].RoleIds, Is.EquivalentTo(new[] { "sales", "receivables" }));
+        Assert.That(snapshot.Document.Workspaces[0].Active, Is.False);
+        Assert.That(snapshot.Document.Workspaces[0].Groups[0].Destinations, Does.Not.Contain("sales-approvals"));
+        Assert.That(snapshot.Document.Workspaces[0].RoleIds, Is.EquivalentTo(new[] { "sales", "receivables" }));
         fields = WorkspaceForm(await client.GetStringAsync(path)); fields["Input.Active"] = "true";
         using var reactivated = await EditorPost(path, fields, "Save");
         Assert.That(reactivated.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
     }
+    [Test]
+    public async Task Workspace_list_reorder_validates_the_full_order_and_rejects_stale_submissions()
+    {
+        const string path = "/settings/workspaces";
+        var html = await client.GetStringAsync(path);
+        var form = Regex.Match(html, """<form\b[^>]*data-workspace-order[^>]*>.*?</form>""", RegexOptions.Singleline).Value;
+        string Field(string name) => Regex.Match(form, $"<input(?=[^>]* name=\"{name}\")[^>]* value=\"([^\"]*)\"").Groups[1].Value;
+        var token = Field("__RequestVerificationToken");
+        Assert.That(token, Is.Not.Empty);
+        var displayed = Regex.Matches(form, "name=\"order\" value=\"([^\"]+)\"").Select(m => Guid.Parse(m.Groups[1].Value)).ToArray();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = WorkspaceStore(scope.ServiceProvider);
+        var before = await store.Read(default);
+        Assert.That(displayed, Is.EqualTo(before.Document.Workspaces.Select(w => w.Id)));
+        var reversed = displayed.Reverse().ToArray();
+        Task<HttpResponseMessage> Post(IEnumerable<Guid> ids, string? antiforgery) =>
+            client.PostAsync(path + "?handler=Reorder", new FormUrlEncodedContent(ids.Select(id => KeyValuePair.Create("order", id.ToString()))
+                .Append(KeyValuePair.Create("expectedVersion", Field("expectedVersion")))
+                .Append(KeyValuePair.Create("__RequestVerificationToken", antiforgery ?? ""))));
+
+        using var missingToken = await Post(reversed, null);
+        Assert.That(missingToken.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        foreach (var invalidOrder in new[] { displayed.Skip(1), displayed.Skip(1).Append(displayed[^1]), displayed.Skip(1).Append(Guid.NewGuid()) })
+        {
+            using var invalid = await Post(invalidOrder, token);
+            Assert.That(await invalid.Content.ReadAsStringAsync(), Does.Contain("The order must include every workspace exactly once."));
+        }
+        Assert.That((await store.Read(default)).Version, Is.EqualTo(before.Version));
+
+        using var saved = await Post(reversed, token);
+        Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        var after = await store.Read(default);
+        Assert.That(after.Document.Workspaces.Select(w => w.Id), Is.EqualTo(reversed));
+        foreach (var workspace in after.Document.Workspaces)
+        {
+            var original = before.Document.Workspaces.Single(w => w.Id == workspace.Id);
+            Assert.That(workspace.Name, Is.EqualTo(original.Name));
+            Assert.That(workspace.RoleIds, Is.EqualTo(original.RoleIds));
+        }
+        using var stale = await Post(displayed, token);
+        Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        Assert.That((await store.Read(default)).Version, Is.EqualTo(after.Version));
+    }
+
     private sealed class DenyNavigationManagement : IOperationAuthorizer
     {
         public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
@@ -132,10 +180,11 @@ public sealed partial class WebWriteTests
         foreach (var path in new[] { "/settings/workspaces", "/settings/workspaces/new", "/settings/workspaces/11111111-1111-4111-8111-111111111111" })
             using (var denied = await browser.GetAsync(path)) Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         await using var scope = host.Services.CreateAsyncScope(); var store = WorkspaceStore(scope.ServiceProvider);
-        Assert.That((await store.Effective(default)).Document.Workspaces, Has.Count.EqualTo(5));
+        var defaults = new WorkspaceNavigationRegistry(new NavigationRegistry()).Defaults;
+        Assert.That((await store.Effective(default)).Document.Workspaces.Select(w => w.Id), Is.EqualTo(defaults.Workspaces.Select(w => w.Id)));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.Read(default));
         Assert.That(await browser.GetStringAsync("/pages"), Does.Not.Contain("href=\"/settings/workspaces\""));
         Assert.That(await browser.GetStringAsync("/settings"), Does.Not.Contain("href=\"/settings/workspaces\""));
-        Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.Save(null, new DERP.UserInterfaceManagement.WorkspaceNavigationRegistry(new DERP.UserInterfaceManagement.NavigationRegistry()).Defaults, default));
+        Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.Save(null, defaults, default));
     }
 }

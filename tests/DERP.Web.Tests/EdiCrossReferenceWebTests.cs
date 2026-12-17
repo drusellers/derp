@@ -120,6 +120,11 @@ public sealed partial class WebWriteTests
         Assert.That(counts.GetProperty("processed").GetInt64(), Is.EqualTo(2));
         Assert.That(counts.GetProperty("attention").GetInt64(), Is.EqualTo(1));
         Assert.That(counts.GetProperty("unresolvedItems").GetInt64(), Is.Zero);
+        var workspace = await Get("/edi");
+        Assert.That(workspace, Does.Match("""(?s)<dt>Needs attention</dt>\s*<dd>1</dd>""")
+            .And.Match("""(?s)<dt>Processed</dt>\s*<dd>2</dd>""")
+            .And.Contain("edi-metric--attention").And.Contain($"href=\"/edi/transactions/{changed}\"")
+            .And.Contain("""<th scope="row">850</th><td class="edi-count">3</td>"""));
     }
 
     [Test]
@@ -128,6 +133,11 @@ public sealed partial class WebWriteTests
         var html = await Get("/edi");
         Assert.That(html, Does.Contain("EDI Management").And.Contain("Documents received today").And.Contain("No retained transactions")
             .And.Contain("No retained processing activity").And.Contain("/edi/attention"));
+        Assert.That(html, Does.Match("""(?s)data-region-key="summary">\s*<section[^>]*data-widget-key="edi.attention".*?<dt>Needs attention</dt>\s*<dd>0</dd>""")
+            .And.Match("""(?s)data-region-key="exceptions">\s*<section[^>]*data-widget-key="edi.unresolved-items".*?<dt>Unresolved items</dt>\s*<dd>0</dd>""")
+            .And.Match("""(?s)data-region-key="main">\s*<section[^>]*data-widget-key="edi.recent"[^>]*>\s*<h2>Recent processing activity</h2>""")
+            .And.Match("""(?s)data-region-key="aside">\s*<section[^>]*data-widget-key="edi.volume"[^>]*>\s*<h2>Transaction volume by type</h2>""")
+            .And.Contain("""<details class="edi-workspace__guide">""").And.Not.Contain("edi-metric--attention"));
         var widgets = factory.Services.GetRequiredService<DERP.UserInterfaceManagement.WidgetRegistry>().All.Where(x => x.Module == "DERP.EdiIntegration").ToArray();
         Assert.That(widgets, Has.Length.EqualTo(9));
         Assert.That(widgets.All(x => x.Usage.Interaction == DERP.UserInterfaceManagement.WidgetInteraction.Display), Is.True);
@@ -181,5 +191,12 @@ public sealed partial class WebWriteTests
         using var workspace = await noMetrics.GetAsync("/edi"); Assert.That(workspace.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         using var api = await noMetrics.GetAsync("/api/oms/edi/metrics"); Assert.That(api.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(api.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+
+        await using var noRecentFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        { services.RemoveAll<IOperationAuthorizer>(); services.AddScoped<IOperationAuthorizer>(_ => new ResourceAccess("ReadEdiRecentActivity")); }));
+        using var noRecent = noRecentFactory.CreateClient();
+        var overview = await noRecent.GetStringAsync("/edi");
+        Assert.That(overview, Does.Contain("Processing summary").And.Contain("Transaction volume by type")
+            .And.Not.Contain("Recent processing activity"));
     }
 }

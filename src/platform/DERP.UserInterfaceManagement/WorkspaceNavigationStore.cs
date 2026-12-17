@@ -37,22 +37,37 @@ public sealed class WorkspaceNavigationStore(NpgsqlDataSource source, TimeProvid
     }
     public Task Save(Guid? expectedVersion, WorkspaceDocument document, CancellationToken ct) => SaveDocument(expectedVersion, document, false, ct);
 
-    public async Task SaveWorkspace(Guid? expectedVersion, WorkspaceDefinition workspace, int position, bool create, CancellationToken ct)
+    private async Task<WorkspaceNavigationSnapshot> ReadForEdit(Guid? expectedVersion, CancellationToken ct)
     {
         await Require("ManageWorkspaceNavigation", ct);
         var snapshot = await Read(ct);
         if (snapshot.Version != expectedVersion) throw new DbUpdateConcurrencyException();
-        if (snapshot.Diagnostic is not null) throw new InvalidOperationException("Repair the invalid stored navigation before editing individual workspaces.");
-        var existing = snapshot.Document.Workspaces.FirstOrDefault(w => w.Id == workspace.Id);
-        if (create && existing is not null) throw new ArgumentException("That workspace ID is already in use.");
-        if (!create && existing is null) throw new KeyNotFoundException();
+        if (snapshot.Diagnostic is not null) throw new InvalidOperationException("Repair the invalid stored navigation before editing workspaces.");
+        return snapshot;
+    }
+
+    public async Task ReorderWorkspaces(Guid? expectedVersion, IReadOnlyList<Guid> order, CancellationToken ct)
+    {
+        var snapshot = await ReadForEdit(expectedVersion, ct);
+        var workspaces = snapshot.Document.Workspaces.ToDictionary(w => w.Id);
+        if (order.Count != workspaces.Count || order.Distinct().Count() != workspaces.Count || order.Any(id => !workspaces.ContainsKey(id)))
+            throw new ArgumentException("The order must include every workspace exactly once.");
+        await SaveDocument(expectedVersion, snapshot.Document with { Workspaces = order.Select(id => workspaces[id]).ToArray() }, true, ct);
+    }
+
+    public async Task SaveWorkspace(Guid? expectedVersion, WorkspaceDefinition workspace, bool create, CancellationToken ct)
+    {
+        var snapshot = await ReadForEdit(expectedVersion, ct);
+        var workspaces = snapshot.Document.Workspaces.ToList();
+        var index = workspaces.FindIndex(w => w.Id == workspace.Id);
+        if (create && index >= 0) throw new ArgumentException("That workspace ID is already in use.");
+        if (!create && index < 0) throw new KeyNotFoundException();
         // Validate the edited workspace strictly, while preserving removed code destinations in other workspaces.
         WorkspaceNavigationValidation.Normalize(new(1, [workspace with { Active = true }]), catalog);
         var selectedRoles = workspace.RoleIds ?? [];
         var others = snapshot.Document.Workspaces.Where(w => w.Id != workspace.Id).Select(w => w with
         { RoleIds = Array.AsReadOnly((w.RoleIds ?? []).Except(selectedRoles, StringComparer.Ordinal).ToArray()) }).ToList();
-        if (position < 1 || position > others.Count + 1) throw new ArgumentException("Choose a valid position in the workspace list.");
-        others.Insert(position - 1, workspace);
+        others.Insert(create ? others.Count : index, workspace);
         // The aggregate CAS makes edits and moving role bindings atomic, including concurrent detail editors.
         await SaveDocument(expectedVersion, new(1, others), true, ct);
     }

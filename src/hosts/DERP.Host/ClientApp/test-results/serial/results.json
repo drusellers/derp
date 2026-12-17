@@ -142,6 +142,7 @@
         "testIgnore": [],
         "testMatch": [
           "**/edi-upload.spec.ts",
+          "**/edi-workspace.spec.ts",
           "**/vendor-edi.spec.ts"
         ],
         "timeout": 30000
@@ -288,13 +289,13 @@
   },
   "suites": [
     {
-      "title": "authentication.spec.ts",
-      "file": "authentication.spec.ts",
+      "title": "workspace-navigation.spec.ts",
+      "file": "workspace-navigation.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "real login, protected navigation, logout and fresh login",
+          "title": "workspace list saves drag-and-drop order and supports moving with the keyboard",
           "ok": true,
           "tags": [],
           "tests": [
@@ -302,19 +303,19 @@
               "timeout": 30000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "platform",
-              "projectName": "platform",
+              "projectId": "shell",
+              "projectName": "shell",
               "results": [
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 739,
+                  "duration": 410,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T19:23:08.502Z",
+                  "startTime": "2026-12-17T15:58:20.398Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -322,9 +323,77 @@
               "status": "expected"
             }
           ],
-          "id": "70f6afe7e350c931056e-e5853bc5aeb6bcd43844",
-          "file": "authentication.spec.ts",
-          "line": 5,
+          "id": "62ee0100868f01d700c4-549a0812a8fb77d22345",
+          "file": "workspace-navigation.spec.ts",
+          "line": 66,
+          "column": 1
+        },
+        {
+          "title": "workspace details use two columns on desktop and stack on narrow screens",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "shell",
+              "projectName": "shell",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 141,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-17T15:58:21.336Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "62ee0100868f01d700c4-4dbe7f90ab61ae4205f0",
+          "file": "workspace-navigation.spec.ts",
+          "line": 91,
+          "column": 1
+        },
+        {
+          "title": "detail editor binds multiple roles, moves bindings atomically, and retains stale drafts without JavaScript",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "shell",
+              "projectName": "shell",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 663,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-17T15:58:21.482Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "62ee0100868f01d700c4-f40dbb68f53740a9f5ce",
+          "file": "workspace-navigation.spec.ts",
+          "line": 107,
           "column": 1
         }
       ]
@@ -332,9 +401,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T19:23:05.183Z",
-    "duration": 5058.729,
-    "expected": 1,
+    "startTime": "2026-12-17T15:58:17.108Z",
+    "duration": 5092.058,
+    "expected": 3,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

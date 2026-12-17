@@ -1,6 +1,12 @@
 @page "/purchasing/orders"
 @model DERP.Web.Pages.Purchasing.Orders.IndexModel
 @{ ViewData["Title"] = Model.Approvals ? "Purchase order approvals" : "Purchase orders"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Purchasing</li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <p><a asp-page="./New">New draft</a> · <a asp-page="./Index">All orders</a> · <a asp-page="./Approvals">Awaiting approval</a> · <a asp-page="/ProcureToPay/Orders/Index">Full process workspaces</a></p>
 <div asp-validation-summary="All" role="alert"></div>

@@ -6,7 +6,14 @@
    var payablesRole = DERP.Abstractions.ErpRoles.Get("payables");
    var purchasingRole = DERP.Abstractions.ErpRoles.Get("purchasing");
    var operationRole = OperationOwnership.ForPage("/ProcureToPay/Orders/Details", Model.SelectedOperation.Action)!; }
-<p><a asp-page="./Index">Purchase process workspaces</a> · <a asp-page="/Purchasing/Orders/Details" asp-route-id="@Model.Order.Id">Order document and maintenance</a></p>
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li><a asp-page="./Index">Purchase orders</a></li>
+        <li aria-current="page">@Model.Order.Number</li>
+    </ol></entity-breadcrumb>
+}
+<p><a asp-page="/Purchasing/Orders/Details" asp-route-id="@Model.Order.Id">Order document and maintenance</a></p>
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Purchase order status",
     new("Lifecycle", Model.Order.Status.ToString(), Badge: true),

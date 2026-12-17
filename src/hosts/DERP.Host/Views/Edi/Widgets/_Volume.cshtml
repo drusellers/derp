@@ -1,9 +1,21 @@
 @model DERP.EdiIntegration.EdiWorkspaceMetrics
-<h3>Transaction volume by type</h3>
-@if (Model.Volume.Count == 0) { <p>No retained transactions.</p> }
+<h2>Transaction volume by type</h2>
+@if (Model.Volume.Count == 0)
+{
+    <p class="edi-workspace__note">No retained transactions.</p>
+}
 else
 {
-<table><caption>All retained ST/SE transaction identities, including retransmissions</caption><thead><tr><th>Transaction type</th><th>Count</th></tr></thead><tbody>
-@foreach (var row in Model.Volume) { <tr><td>@row.TransactionSetCode</td><td>@row.Count</td></tr> }
-</tbody></table>
+    <div class="table-scroll" role="region" aria-label="Retained transactions by type" tabindex="0">
+        <table>
+            <caption>All retained transactions, including retransmissions</caption>
+            <thead><tr><th scope="col">Transaction type</th><th scope="col" class="edi-count">Count</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Volume)
+            {
+                <tr><th scope="row">@row.TransactionSetCode</th><td class="edi-count">@row.Count.ToString("N0")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
 }

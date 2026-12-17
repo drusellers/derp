@@ -27,7 +27,7 @@ export const browserSpecs: BrowserSpec[] = [
   ...specs('mdm', ['customer-tabs'], 'safe'),
   ...specs('wms', ['warehouse']),
   ...specs('operations', ['order-workspace']),
-  ...specs('integrations', ['edi-upload', 'vendor-edi']),
+  ...specs('integrations', ['edi-upload', 'edi-workspace', 'vendor-edi']),
   ...specs('business-configuration', ['onboarding']),
   ...specs('processes', ['process-documentation', 'process-drawer', 'process-wizard'], 'safe'),
   ...specs('platform-ui', ['entity-anatomy', 'layout-editor', 'master-records', 'visual-layout-editor']),

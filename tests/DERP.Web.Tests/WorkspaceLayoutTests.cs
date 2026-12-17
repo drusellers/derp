@@ -7,6 +7,7 @@ public sealed class WorkspaceLayoutTests
 {
     [TestCase("/", "/", "page", 0)]
     [TestCase("/open-work?role=accounting", "/open-work", "page", 0)]
+    [TestCase("/pages", "/pages", "page", 0)]
     [TestCase("/setup/decision-graphs", "/learning", "location", 4)]
     [TestCase("/learning", "/learning", "page", 0)]
     [TestCase("/learn", "/learning", "location", 0)]
@@ -37,13 +38,24 @@ public sealed class WorkspaceLayoutTests
             Assert.That(html, Does.Contain("href=\"#main\"").And.Contain("id=\"main\" tabindex=\"-1\""));
             Assert.That(html, Does.Contain("/css/tokens.css?v=").And.Contain("/js/theme.js?v="));
             Assert.That(html.IndexOf("/js/theme.js?v=", StringComparison.Ordinal), Is.LessThan(html.IndexOf("/css/tokens.css?v=", StringComparison.Ordinal)));
-            Assert.That(html, Does.Contain("id=\"theme-toggle\"").And.Contain("no login"));
+            Assert.That(html, Does.Contain("id=\"theme-toggle\"").And.Contain("Dev/test mode").And.Contain("no login")
+                .And.Not.Contain("Dev/test workspace"));
         });
         foreach (Match navigation in navigations)
         {
-            Assert.That(navigation.Value, Does.Contain("sidebar-content").And.Contain("sidebar-footer").And.Contain("/pages"));
-            var footer = Regex.Match(navigation.Value, """(?s)<div class="sidebar-footer">(.*)</div>""").Value;
-            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(3));
+            var header = Regex.Match(navigation.Value, """(?s)<div class="sidebar-header">(.*?)<div class="sidebar-content" """).Groups[1].Value;
+            Assert.That(header, Does.Match("""(?s)<p class="nav-heading sidebar-workspace-name"[^>]*>.*?</p>\s*<div class="sidebar-quick-links">\s*<a href="/".*?</a>\s*<a href="/open-work"""));
+            Assert.That(header, Does.Contain("sidebar-workspace-name")
+                .And.Contain("href=\"/\" class=\"sidebar-icon overview-link\" aria-label=\"Overview\" title=\"Overview\"")
+                .And.Contain("M18 8c0 3.613")
+                .And.Contain("href=\"/open-work\" class=\"sidebar-icon\" aria-label=\"Open Work\"")
+                .And.Not.Contain("href=\"/pages\""));
+            var bottom = Regex.Match(navigation.Value, """(?s)<div class="sidebar-bottom">.*?</nav>""").Value;
+            Assert.That(bottom, Does.Not.Contain("href=\"/open-work\""));
+            var footer = Regex.Match(bottom, """(?s)<div class="sidebar-footer">(.*)</div>""").Value;
+            Assert.That(Regex.Matches(footer, "<a\\b"), Has.Count.EqualTo(4));
+            Assert.That(footer, Does.Contain("href=\"/pages\" class=\"sidebar-icon all-pages-link\" aria-label=\"All pages\" title=\"All pages\"")
+                .And.Contain("M7 8h8M7 12h10M7 16h6"));
             Assert.That(footer, Does.Contain("aria-label=\"Settings\"").And.Contain("href=\"/documentation\"").And.Contain("aria-label=\"Documentation\"")
                 .And.Contain("<svg").And.Contain("aria-hidden=\"true\""));
             Assert.That(footer, Does.Contain("aria-label=\"Learning\"").And.Contain("href=\"/learning\"").And.Not.Contain("<details")

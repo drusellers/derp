@@ -1,6 +1,12 @@
 @page "/procure-to-pay/supplier-items"
 @model DERP.Web.Pages.ProcureToPay.SupplierItemsModel
 @{ ViewData["Title"] = "Vendor items and prices"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>Vendor items and prices</h1>
 <p>One flat purchase price per vendor/item, per stocking unit. Buyers may override the default on a draft PO.
     Catalog changes never reprice existing PO lines.</p>

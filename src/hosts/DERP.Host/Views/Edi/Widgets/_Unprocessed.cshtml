@@ -1,2 +1,5 @@
 @model DERP.EdiIntegration.EdiWorkspaceMetrics
-<article><h3>Unprocessed transactions</h3><strong>@Model.Unprocessed</strong><p>Received, Validated, ReadyForReview or Processing; no successful result yet.</p></article>
+<dl class="edi-metric">
+    <dt>Unprocessed</dt>
+    <dd>@Model.Unprocessed.ToString("N0")</dd>
+</dl>

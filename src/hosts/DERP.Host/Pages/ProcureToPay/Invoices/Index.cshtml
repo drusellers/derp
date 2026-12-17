@@ -1,6 +1,12 @@
 @page "/procure-to-pay/invoices"
 @model DERP.Web.Pages.ProcureToPay.Invoices.IndexModel
 @{ ViewData["Title"] = "Vendor invoices"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <p><a asp-page="./New">Enter vendor bill</a> for expenses, or prepare receipt-matched invoices from their <a asp-page="/ProcureToPay/Orders/Index">source orders</a>.</p>
 <div asp-validation-summary="All" role="alert"></div>

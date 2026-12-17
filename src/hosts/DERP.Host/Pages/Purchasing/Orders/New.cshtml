@@ -1,6 +1,13 @@
 @page "/purchasing/orders/new"
 @model DERP.Web.Pages.Purchasing.Orders.NewModel
 @{ ViewData["Title"] = "New purchase order"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Purchasing</li>
+        <li><a asp-page="./Index">Purchase orders</a></li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
 <section class="decision-action" aria-labelledby="create-operation-title">

@@ -1,5 +1,9 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using DERP.Abstractions;
 using DERP.Web.UserInterfaceManagement;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DERP.Web.Tests;
 
@@ -30,7 +34,8 @@ public sealed class WorkspaceDirectoryWebTests
         using var client = factory.CreateClient();
         var settings = await client.GetStringAsync("/settings");
         var content = settings[settings.IndexOf("<h1>Settings</h1>", StringComparison.Ordinal)..];
-        Assert.That(content, Does.Contain("<h2>Presentation</h2>").And.Contain("href=\"/ui\"").And.Contain("User interface management"));
+        Assert.That(SettingsSection(content, "presentation"), Does.Contain("<h2 id=\"settings-presentation\">Presentation</h2>")
+            .And.Contain("href=\"/ui\"").And.Contain("User interface management"));
         var hub = await client.GetStringAsync("/ui");
         Assert.That(hub, Does.Contain("<h1 class=\"entity-identity__title\">User interface management</h1>"));
         foreach (var path in new[] { "/ui/capabilities", "/ui/screens", "/ui/templates", "/ui/widgets", "/settings/workspaces" })
@@ -38,6 +43,65 @@ public sealed class WorkspaceDirectoryWebTests
             Assert.That(content, Does.Not.Contain("href=\"" + path + "\""), path + " belongs inside the hub.");
             Assert.That(hub, Does.Contain("href=\"" + path + "\""), path + " remains accessible.");
         }
+    }
+
+    [Test]
+    public async Task Settings_lists_work_as_roles_under_presentation_and_the_route_shows_the_catalog()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var settings = await client.GetStringAsync("/settings");
+        var presentation = SettingsSection(settings, "presentation");
+        Assert.That(presentation, Does.Contain("""href="/settings/roles">Work as roles</a>"""));
+
+        using var response = await client.GetAsync("/settings/roles");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
+        var html = await response.Content.ReadAsStringAsync();
+        foreach (var role in ErpRoles.All)
+        {
+            var row = Regex.Match(html, $"""<th scope="row">{Regex.Escape(WebUtility.HtmlEncode(role.Name))}</th>.*?</tr>""", RegexOptions.Singleline).Value;
+            var starter = DERP.UserInterfaceManagement.WorkspaceNavigationRegistry.StarterForRole(role.Id);
+            Assert.That(row, Does.Contain(WebUtility.HtmlEncode(role.Responsibility))
+                .And.Contain($"href=\"/settings/workspaces/{starter}\"")
+                .And.Not.Contain("(fallback)"), role.Id);
+        }
+    }
+
+    [TestCase("accounting", "/settings/payment-terms", "/settings/sales-posting", "/settings/purchase-posting", "/settings/purchase-invoices", "/settings/tax")]
+    [TestCase("shipping", "/settings/ship-via", "/settings/freight", "/settings/freight/fedex")]
+    [TestCase("system", "/settings/email", "/llm", "/configuration")]
+    public async Task Settings_groups_destinations_by_task(string section, params string[] paths)
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var html = await client.GetStringAsync("/settings");
+        var group = SettingsSection(html, section);
+        Assert.That(Regex.Matches(group, "href=\"([^\"]+)\"").Select(match => match.Groups[1].Value), Is.EqualTo(paths));
+    }
+
+    private static string SettingsSection(string html, string id) =>
+        Regex.Match(html, $"""<section[^>]* aria-labelledby="settings-{id}"[^>]*>.*?</section>""", RegexOptions.Singleline).Value;
+
+    private sealed class NoWorkspaceReader : IOperationAuthorizer
+    {
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(operation != "ReadWorkspaceNavigation");
+    }
+
+    [Test]
+    public async Task Settings_hides_roles_and_direct_load_requires_workspace_read_access()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(services =>
+        {
+            services.RemoveAll<IOperationAuthorizer>();
+            services.AddSingleton<IOperationAuthorizer, NoWorkspaceReader>();
+        }));
+        using var client = host.CreateClient();
+        Assert.That(await client.GetStringAsync("/settings"), Does.Not.Contain("href=\"/settings/roles\""));
+        using var response = await client.GetAsync("/settings/roles");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     [Test]

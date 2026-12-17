@@ -2,6 +2,13 @@
 @model DERP.Web.Pages.OrderToCash.Invoices.DetailsModel
 <partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Invoice.SalesOrderId))' />
 @{ ViewData["Title"] = "Customer invoice " + Model.Invoice.Number; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Order to cash</li>
+        <li><a asp-page="./Index">Customer invoices</a></li>
+        <li aria-current="page">@Model.Invoice.Number</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <p>Subtotal @Model.Invoice.Subtotal · Shipping @Model.Invoice.ShippingAmount · Tax @Model.Invoice.TaxAmount</p>
 <p><a asp-page="/OrderToCash/Orders/Charges" asp-route-id="@Model.Invoice.SalesOrderId">Source tax provenance</a></p>

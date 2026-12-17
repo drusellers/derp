@@ -7,7 +7,14 @@
    var operationRole = Model.ShowOperationForm
        ? OperationOwnership.ForPage("/OrderToCash/Orders/Details", Model.SelectedOperation.Action)!
        : salesRole; }
-<p><a asp-page="./Index">Sales process workspaces</a> · <a asp-page="/Sales/Orders/Details" asp-route-id="@Model.Order.Id">Order document and maintenance</a></p>
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Order to cash</li>
+        <li><a asp-page="./Index">Sales orders</a></li>
+        <li aria-current="page">@Model.Order.Number</li>
+    </ol></entity-breadcrumb>
+}
+<p><a asp-page="/Sales/Orders/Details" asp-route-id="@Model.Order.Id">Order document and maintenance</a></p>
 <h1>@ViewData["Title"]</h1>
 <partial name="_StatusBar" model='@(new StatusBar("Sales order status",
     new("Lifecycle", Model.Order.Status.ToString(), Badge: true),

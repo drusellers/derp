@@ -80,7 +80,7 @@ public sealed partial class WebWriteTests
         await using var scope = factory.Services.CreateAsyncScope(); var store = WorkspaceStore(scope.ServiceProvider);
         var initial = await store.Read(default);
         var finance = initial.Document.Workspaces[3] with { RoleIds = ["accounting", "sales"] };
-        await store.SaveWorkspace(null, finance, 4, false, default);
+        await store.SaveWorkspace(null, finance, false, default);
         var saved = await store.Read(default);
         Assert.That(saved.Document.Workspaces[0].RoleIds, Is.EqualTo(new[] { "receivables" }));
         Assert.That(saved.Document.Workspaces[3].RoleIds, Is.EqualTo(new[] { "accounting", "sales" }));
@@ -89,7 +89,7 @@ public sealed partial class WebWriteTests
             try
             {
                 var workspace = saved.Document.Workspaces[target];
-                await store.SaveWorkspace(saved.Version, workspace with { RoleIds = (workspace.RoleIds ?? []).Append("warehouse").ToArray() }, target + 1, false, default);
+                await store.SaveWorkspace(saved.Version, workspace with { RoleIds = (workspace.RoleIds ?? []).Append("warehouse").ToArray() }, false, default);
                 return true;
             }
             catch (DbUpdateConcurrencyException) { return false; }
@@ -98,12 +98,30 @@ public sealed partial class WebWriteTests
         var after = await store.Read(default);
         Assert.That(after.Document.Workspaces.Count(w => w.RoleIds!.Contains("warehouse")), Is.EqualTo(1));
         Assert.That(after.Document.Workspaces[2].RoleIds, Is.EqualTo(new[] { "planning" }));
-        Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => store.SaveWorkspace(saved.Version, finance, 4, false, default));
-        Assert.ThrowsAsync<ArgumentException>(() => store.SaveWorkspace(after.Version, finance, 4, true, default));
-        Assert.ThrowsAsync<KeyNotFoundException>(() => store.SaveWorkspace(after.Version, finance with { Id = Guid.NewGuid() }, 4, false, default));
+        Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => store.SaveWorkspace(saved.Version, finance, false, default));
+        Assert.ThrowsAsync<ArgumentException>(() => store.SaveWorkspace(after.Version, finance, true, default));
+        Assert.ThrowsAsync<KeyNotFoundException>(() => store.SaveWorkspace(after.Version, finance with { Id = Guid.NewGuid() }, false, default));
         await store.Save(after.Version, new(1, [finance]), default);
         var lastActive = await store.Read(default);
-        Assert.ThrowsAsync<ArgumentException>(() => store.SaveWorkspace(lastActive.Version, finance with { Active = false }, 1, false, default));
+        Assert.ThrowsAsync<ArgumentException>(() => store.SaveWorkspace(lastActive.Version, finance with { Active = false }, false, default));
+    }
+
+    [Test]
+    public async Task Roles_list_reflects_workspace_reassignment_and_inactive_binding_fallback()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var store = WorkspaceStore(scope.ServiceProvider);
+        var initial = await store.Read(default);
+        var finance = initial.Document.Workspaces.Single(w => w.RoleIds!.Contains("accounting"));
+        await store.SaveWorkspace(initial.Version, finance with { RoleIds = ["accounting", "sales"] }, false, default);
+
+        async Task<string> SalesRow() => System.Text.RegularExpressions.Regex.Match(await client.GetStringAsync("/settings/roles"),
+            """<th scope="row">Sales</th>.*?</tr>""", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        Assert.That(await SalesRow(), Does.Contain(">Finance</a>").And.Not.Contain("(fallback)"));
+
+        var changed = await store.Read(default);
+        await store.SaveWorkspace(changed.Version, finance with { Active = false, RoleIds = ["accounting", "sales"] }, false, default);
+        Assert.That(await SalesRow(), Does.Contain(">Sales &amp; Receivables</a>").And.Contain("(fallback)"));
     }
 
     [Test]
@@ -147,7 +165,7 @@ public sealed partial class WebWriteTests
         await db.Database.ExecuteSqlRawAsync("UPDATE ui.workspace_navigation SET payload = '{{}}'::jsonb");
         var fallback = await store.Effective(default);
         Assert.That(fallback.Diagnostic, Is.Not.Null);
-        Assert.That(fallback.Document.Workspaces, Has.Count.EqualTo(5));
+        Assert.That(fallback.Document.Workspaces.Select(w => w.Id), Is.EqualTo(initial.Document.Workspaces.Select(w => w.Id)));
         Assert.That(fallback.Version, Is.Not.EqualTo(row.Version));
         Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("20261202221247_RoleLayoutOverrides"));
     }

@@ -1,6 +1,13 @@
 @page "/order-to-cash/receipts/new"
 @model DERP.Web.Pages.OrderToCash.Receipts.NewModel
 @{ ViewData["Title"] = "Record customer receipt"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Order to cash</li>
+        <li><a asp-page="./Index">Customer receipts</a></li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
 <section class="decision-action" aria-labelledby="create-operation-title">

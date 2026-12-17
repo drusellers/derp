@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -38,10 +39,10 @@ public sealed partial class WebWriteTests
         Assert.That(registry.Any(s => s.Id.Contains("/Shared/")), Is.False);
 
         var html = await Get("/ui/screens?Search=page%3A%2FPages%2FMasterData%2FVendors%2FIndex.cshtml");
-        Assert.That(html, Does.Contain("All routed screens").And.Contain("1 matching screens").And.Contain("Static &#xB7; Code-defined"));
+        Assert.That(html, Does.Contain("All routed screens").And.Contain("1 matching screens").And.Contain("aria-label=\"Static &#xB7; Code-defined\""));
         Assert.That(html, Does.Contain("data-registry-id=\"" + list.Id + "\"").And.Contain("<td>List</td>"));
         html = await Get("/ui/screens?Search=mvc%3ACustomers.Detail");
-        Assert.That(html, Does.Contain("Configurable &#xB7; Role layout").And.Contain("Inspect layouts").And.Contain("Choose a record"));
+        Assert.That(html, Does.Contain("aria-label=\"Configurable &#xB7; Role layout\"").And.Contain("Inspect layouts").And.Contain("Choose a record"));
         Assert.That(html, Does.Contain("href=\"/ui/screens/sales.customers.detail\""));
         html = await Get("/ui/screens/" + list.Key);
         Assert.That(html, Does.Contain("This screen has no configurable widget layout.").And.Contain("<dd>List</dd>"));
@@ -63,5 +64,33 @@ public sealed partial class WebWriteTests
             using var invalid = await client.GetAsync("/ui/screens?" + query);
             Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         }
+    }
+
+    [Test]
+    public async Task Screen_registry_combines_search_and_filters_before_paging()
+    {
+        static string[] Rows(string html) => Regex.Matches(html, "data-registry-id=\"([^\"]+)\"")
+            .Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)).ToArray();
+
+        var registry = factory.Services.GetRequiredService<ScreenRegistry>().All();
+        var expected = registry.Where(s => !s.Configurable && s.Technology == "Razor Page" && s.Id.StartsWith("page:"))
+            .Select(s => s.Id).ToArray();
+        const string query = "Search=page%3A&ViewKind=Static&Technology=Razor%20Page";
+        var html = await Get("/ui/screens?" + query);
+        Assert.That(html, Does.Contain($"{expected.Length} matching screens").And.Contain("aria-label=\"Static &#xB7; Code-defined\""));
+        Assert.That(Rows(html), Is.EqualTo(expected.Take(50)));
+
+        var next = WebUtility.HtmlDecode(Regex.Match(html, "href=\"([^\"]+)\">Next screens</a>").Groups[1].Value);
+        Assert.That(next, Does.Contain("Search=page%3A").And.Contain("ViewKind=Static").And.Contain("Technology=Razor%20Page"));
+        Assert.That(Rows(await Get(next)), Is.EqualTo(expected.Skip(50).Take(50)));
+
+        var mvcTechnology = registry.Single(s => s.Id == "mvc:Customers.Detail").Technology;
+        html = await Get("/ui/screens?Search=mvc%3ACustomers.Detail&ViewKind=Configurable&Technology=" + Uri.EscapeDataString(mvcTechnology));
+        Assert.That(Rows(html), Is.EqualTo(new[] { "mvc:Customers.Detail" }));
+        Assert.That(html, Does.Contain("aria-label=\"Configurable &#xB7; Role layout\""));
+        html = await Get("/ui/screens?Search=mvc%3ACustomers.Detail&ViewKind=Static&Technology=" + Uri.EscapeDataString(mvcTechnology));
+        Assert.That(Rows(html), Is.Empty);
+        html = await Get("/ui/screens?Search=mvc%3ACustomers.Detail&ViewKind=Configurable&Technology=Razor%20Page");
+        Assert.That(Rows(html), Is.Empty);
     }
 }

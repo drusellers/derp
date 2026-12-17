@@ -1,8 +1,10 @@
 @page "/ui/capabilities"
 @model DERP.Web.Pages.ScreenManagement.CapabilitiesModel
 @{ ViewData["Title"] = "UI capability explorer"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Capability explorer</li></ol></entity-breadcrumb>
+}
 <entity-screen template="List">
-<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Capability explorer</li></ol></entity-breadcrumb>
 <entity-identity title="UI capability explorer" kind="User Interface Management" description="Inspect code-owned UI definitions and their relationships. Inspection is not permission to execute an action; declared targets may be absent from the current view." />
 <p><a asp-page="./Index">Screen Management</a> · <a asp-page="/WidgetManagement/Index">Widget registry</a> · <a href="~/api/ui/capabilities">HTTP API</a> · Read-only MCP tools at <code>/mcp</code> in Development only.</p>
 <form method="get" class="filters" autocomplete="off" data-1p-ignore="true">

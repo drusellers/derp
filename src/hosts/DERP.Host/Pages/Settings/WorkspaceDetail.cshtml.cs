@@ -14,6 +14,8 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
     public string RouteId { get; private set; } = "new";
     public bool IsNew => RouteId == "new";
     public bool CanManage { get; private set; }
+    public int? MovedGroupIndex { get; private set; }
+    public (int GroupIndex, int LinkIndex)? MovedLink { get; private set; }
     public WorkspaceNavigationSnapshot Snapshot { get; private set; } = null!;
     public IReadOnlyList<NavigationDestination> Destinations => catalog.All.Where(d => d.Id is not ("overview" or "open-work" or "all-pages" or "settings" or "processes")).ToArray();
     public string Label(string id) => catalog.Find(id)?.Label ?? $"Unknown destination: {id} — remove before saving";
@@ -24,7 +26,6 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
         public Guid? ExpectedVersion { get; set; }
         public string Name { get; set; } = "";
         public bool Active { get; set; } = true;
-        public int Position { get; set; } = 1;
         public List<string> RoleIds { get; set; } = [];
         public List<GroupInput> Groups { get; set; } = [];
         public WorkspaceDefinition Definition() => new(Id, Name, Active,
@@ -54,13 +55,12 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
             if (IsNew)
             {
                 if (!CanManage) return StatusCode(403);
-                Input = new() { Id = Guid.NewGuid(), ExpectedVersion = Snapshot.Version, Position = Snapshot.Document.Workspaces.Count + 1 };
+                Input = new() { Id = Guid.NewGuid(), ExpectedVersion = Snapshot.Version };
             }
             else
             {
                 var workspace = Snapshot.Document.Workspaces.Single(w => w.Id == Guid.Parse(id));
                 Input = new() { Id = workspace.Id, Name = workspace.Name, Active = workspace.Active, ExpectedVersion = Snapshot.Version,
-                    Position = Snapshot.Document.Workspaces.ToList().FindIndex(w => w.Id == workspace.Id) + 1,
                     RoleIds = (workspace.RoleIds ?? []).ToList(), Groups = workspace.Groups.Select(g => new GroupInput
                     { Name = g.Name, Destinations = g.Destinations.ToList() }).ToList() };
             }
@@ -75,7 +75,7 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
             if (!await Read(id, ct)) return NotFound();
             if (!CanManage) return StatusCode(403);
             if (!MatchesRoute()) return BadRequest();
-            if (ModelState.IsValid && await TryWriteAsync(() => store.SaveWorkspace(Input.ExpectedVersion, Input.Definition(), Input.Position, IsNew, ct)))
+            if (ModelState.IsValid && await TryWriteAsync(() => store.SaveWorkspace(Input.ExpectedVersion, Input.Definition(), IsNew, ct)))
             {
                 SavedMessage = "Workspace and role bindings saved. Other browsers see the change on their next request.";
                 return RedirectToPage(new { id = Input.Id });
@@ -112,17 +112,20 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
             if (parts.Length <= part || !int.TryParse(parts[part], out var index) || index < 0 || index >= count) throw new ArgumentException("Invalid draft action. Reload the editor.");
             return index;
         }
-        void Move<T>(List<T> list, int index, int delta)
+        static void Move<T>(List<T> list, int from, int to)
         {
-            var next = index + delta;
-            if (next < 0 || next >= list.Count) throw new ArgumentException("This entry is already at the edge.");
-            (list[index], list[next]) = (list[next], list[index]);
+            var item = list[from];
+            list.RemoveAt(from);
+            list.Insert(to, item);
         }
         var gi = Index(1, Input.Groups.Count); var group = Input.Groups[gi];
         switch (parts[0])
         {
-            case "group-up": Move(Input.Groups, gi, -1); return;
-            case "group-down": Move(Input.Groups, gi, 1); return;
+            case "move-group":
+                var destination = Index(2, Input.Groups.Count);
+                Move(Input.Groups, gi, destination);
+                MovedGroupIndex = destination;
+                return;
             case "remove-group": Input.Groups.RemoveAt(gi); return;
             case "add-link":
                 var target = group.AddDestination;
@@ -134,8 +137,11 @@ public sealed class WorkspaceDetailModel(WorkspaceNavigationStore store, Navigat
         var li = Index(2, group.Destinations.Count);
         switch (parts[0])
         {
-            case "link-up": Move(group.Destinations, li, -1); return;
-            case "link-down": Move(group.Destinations, li, 1); return;
+            case "move-link":
+                var destination = Index(3, group.Destinations.Count);
+                Move(group.Destinations, li, destination);
+                MovedLink = (gi, destination);
+                return;
             case "remove-link": group.Destinations.RemoveAt(li); return;
             default: throw new ArgumentException("Unknown draft action.");
         }

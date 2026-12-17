@@ -161,10 +161,11 @@ relationships are not reassigned. Correct master data or integration configurati
 ## UI/workspace and authorization
 
 `/edi` is semantic screen **edi.management.workspace**. The code-owned **EDI Management** starter workspace uses
-existing navigation/Work as infrastructure, not an IAM role. Nine read-only registered widgets show actual committed
-receipts today (UTC), processed/attention/failed/unprocessed transactions, volume by type, latest unresolved item/location
-exceptions and recent processing activity. No synthetic data is seeded. Attention includes Failed and overlaps that card;
-unresolved counts describe the latest retained blocker, not every possible missing identifier in a document.
+existing navigation/Work as infrastructure, not an IAM role. Nine read-only registered widgets show committed data.
+Two compact summary bars show today's receipts (UTC), processing states and reference exceptions. Recent processing
+activity and transaction volume by type sit side by side when space permits. No synthetic data is seeded. Failed is
+included in Needs attention; reference exception counts describe the latest retained blockers, not every possible missing
+identifier in a document, and the same transaction can count in both exception totals.
 
 - `/edi/receive`, `/edi/inbox`, `/edi/outbox`, `/edi/documents/{id}`, `/edi/transactions/{id}`.
 - `/edi/attention` (semantic screen **edi.management.attention**).

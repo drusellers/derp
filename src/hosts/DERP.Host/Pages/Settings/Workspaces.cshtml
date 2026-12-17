@@ -6,16 +6,34 @@
 <p>Source: @(Model.Snapshot.Version is null ? "Code defaults (not yet saved)" : "Shared saved configuration")</p>
 @if (Model.Snapshot.Diagnostic is not null) { <p role="alert">@Model.Snapshot.Diagnostic</p> }
 @if (Model.CanManage) { <p><a asp-page="/Settings/WorkspaceDetail" asp-route-id="new">New workspace</a></p> }
+@if (Model.SavedMessage is not null) { <p role="status">@Model.SavedMessage</p> }
+@{ var canReorder = Model.CanManage && Model.Snapshot.Diagnostic is null && Model.Snapshot.Document.Workspaces.Count > 1; }
+<form method="post" asp-page-handler="Reorder" data-workspace-order>
+@if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" role="alert"></div> }
+@if (canReorder)
+{
+    <input type="hidden" name="expectedVersion" value="@Model.Snapshot.Version" />
+    <p id="workspace-order-help" data-order-help hidden>Drag a workspace by its handle, or activate two handles to move the first workspace to the second one's position. The new order saves automatically.</p>
+    <p role="status" data-order-status></p>
+}
 <div class="table-scroll">
 <table>
-    <thead><tr><th scope="col">Order</th><th scope="col">Workspace</th><th scope="col">Status</th><th scope="col">Bound roles</th><th scope="col">Groups</th><th scope="col">Pages</th></tr></thead>
-    <tbody>
-    @for (var i = 0; i < Model.Snapshot.Document.Workspaces.Count; i++)
+    <thead><tr>
+        @if (canReorder) { <th scope="col" data-order-column hidden>Order</th> }
+        <th scope="col">Workspace</th><th scope="col">Status</th><th scope="col">Bound roles</th><th scope="col">Groups</th><th scope="col">Pages</th>
+    </tr></thead>
+    <tbody data-order-list>
+    @foreach (var workspace in Model.Snapshot.Document.Workspaces)
     {
-        var workspace = Model.Snapshot.Document.Workspaces[i];
         var roles = DERP.Web.Pages.Settings.WorkspacesModel.Roles(workspace);
-        <tr>
-            <td>@(i + 1)</td>
+        <tr data-order-item>
+            @if (canReorder)
+            {
+                <td data-order-column hidden>
+                    <input type="hidden" name="order" value="@workspace.Id" />
+                    <button type="button" class="workspace-order-handle" data-order-handle draggable="true" aria-label="Move @workspace.Name" aria-describedby="workspace-order-help" aria-pressed="false" hidden><span aria-hidden="true">⋮⋮</span></button>
+                </td>
+            }
             <td><a asp-page="/Settings/WorkspaceDetail" asp-route-id="@workspace.Id">@workspace.Name</a></td>
             <td>@(workspace.Active ? "Active" : "Inactive")</td>
             <td>@(roles.Length == 0 ? "Unassigned" : roles)</td>
@@ -26,4 +44,12 @@
     </tbody>
 </table>
 </div>
+</form>
 <p>Open a workspace to edit its links and bind roles. A role can have one workspace; a workspace can serve several roles. Unassigned roles use their starter workspace, or the first active workspace if that starter is unavailable.</p>
+
+@section Scripts {
+    @if (canReorder)
+    {
+        <script src="~/js/workspace-order.js" asp-append-version="true" defer></script>
+    }
+}

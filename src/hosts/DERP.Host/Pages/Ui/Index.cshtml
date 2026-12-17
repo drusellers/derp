@@ -1,26 +1,38 @@
 @page "/ui"
 @model DERP.Web.Pages.Ui.IndexModel
 @{ ViewData["Title"] = "User interface management"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li>Configuration</li><li aria-current="page">User interface management</li></ol></entity-breadcrumb>
+}
 <entity-screen template="Editor">
-<entity-breadcrumb><ol><li>Configuration</li><li aria-current="page">User interface management</li></ol></entity-breadcrumb>
-<entity-identity title="User interface management" kind="Presentation overview" description="Explore how DERP screens are assembled and where presentation can be configured. These tools describe or arrange the interface; they do not grant permission to business data or commands." />
-<div class="template-gallery">
-@foreach (var tool in Model.Tools)
+<entity-identity title="User interface management" kind="Presentation overview" description="Browse how screens are built, configure workspace navigation, or inspect UI capabilities. These tools do not grant permission to business data or commands." />
+@if (Model.CompositionTools.Count > 0 || Model.ModulesUrl is not null)
 {
-    <entity-section key="@tool.Id" title="@tool.Title" description="@tool.Description">
-        <p><a href="@tool.Url">Open @tool.Title.ToLowerInvariant()</a></p>
+    <entity-section key="screen-composition" title="Screen composition" description="Templates define the structure of screens; widgets supply content. Configurable screens can save a widget arrangement as a role layout.">
+        @if (Model.CompositionTools.Count > 0)
+        {
+            <dl>
+                @foreach (var tool in Model.CompositionTools)
+                {
+                    <dt><a href="@tool.Url">Open @tool.Title.ToLowerInvariant()</a></dt>
+                    <dd>@tool.Description</dd>
+                }
+            </dl>
+        }
+        @if (Model.ModulesUrl is { } modules) { <p><a href="@modules">Browse modules and their screen and widget contributions</a>.</p> }
     </entity-section>
 }
-</div>
-@if (Model.Tools.Count == 0) { <p>No presentation tools are available with your current permissions.</p> }
-<entity-section key="presentation-concepts" title="How the pieces fit">
-    <dl>
-        <dt>Screen</dt><dd>A routed page. Static screens are maintained in code and can still show live business data. Configurable record views support role layouts.</dd>
-        <dt>Template</dt><dd>The code-defined structure of a screen family: List, Master, Editor, or Transaction.</dd>
-        <dt>Widget</dt><dd>A registered contribution that prepares authorized content for supported screen regions.</dd>
-        <dt>Saved layout</dt><dd>A widget arrangement and typed presentation options for a composable screen. Work as roles can select shared layouts; fixed tabs remain code-defined.</dd>
-        <dt>Workspace</dt><dd>A shared arrangement of navigation links, selected through a Work as role binding. It is separate from a screen's layout.</dd>
-    </dl>
-    @if (Model.ModulesUrl is { } modules) { <p><a href="@modules">Browse modules and their screen and widget contributions</a>.</p> }
-</entity-section>
+@if (Model.WorkspaceUrl is { } workspace)
+{
+    <entity-section key="workspace-navigation" title="Workspace navigation" description="Maintain the groups and links people see in the sidebar and assign workspaces to Work as roles. This changes navigation, not individual screen layouts.">
+        <p><a href="@workspace">Open workspace navigation</a></p>
+    </entity-section>
+}
+@if (Model.CapabilityExplorerUrl is { } explorer)
+{
+    <entity-section key="capability-explorer" title="UI capability explorer" description="Inspect code-defined screens, fields, actions, typed contexts, and schemas across UI registries.">
+        <p><a href="@explorer">Open UI capability explorer</a></p>
+    </entity-section>
+}
+@if (!Model.HasTools) { <p>No presentation tools are available with your current permissions.</p> }
 </entity-screen>

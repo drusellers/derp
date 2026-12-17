@@ -1,8 +1,10 @@
 @page "/master-data/items"
 @model DERP.Web.Pages.MasterData.Items.IndexModel
 @{ ViewData["Title"] = "Items"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li>Shared masters</li><li aria-current="page">Items</li></ol></entity-breadcrumb>
+}
 <entity-screen template="List">
-<entity-breadcrumb><ol><li>Shared masters</li><li aria-current="page">Items</li></ol></entity-breadcrumb>
 <entity-identity title="Items" kind="Shared masters" description="Find an item, review its record, or create a new item." />
 <entity-actions label="Items actions"><a asp-page="./Edit" asp-route-id="">New item</a></entity-actions>
 <entity-section key="filters" title="Search and filters">

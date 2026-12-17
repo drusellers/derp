@@ -1,0 +1,6 @@
+@model DERP.Web.Pages.ScreenLayouts.EntityLayoutPageModel
+<entity-breadcrumb><ol>
+    <li><a asp-page="@Model.Screen.CollectionPage">@Model.Screen.Plural</a></li>
+    <li><a asp-route="@Model.Screen.RouteName" asp-route-id="@Model.EditorValues["id"]">@Model.RecordNumber</a></li>
+    <li aria-current="page">Layout</li>
+</ol></entity-breadcrumb>

@@ -1,20 +1,42 @@
 @page "/ui/screens"
 @model DERP.Web.Pages.ScreenManagement.IndexModel
 @{ ViewData["Title"] = "Screen Management"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Screens</li></ol></entity-breadcrumb>
+}
 <entity-screen template="Editor">
-<p><a asp-page="/ScreenManagement/Capabilities">Explore UI capabilities, fields, actions and addressing</a></p>
-<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li aria-current="page">Screens</li></ol></entity-breadcrumb>
 <entity-identity title="Screen Management" kind="All-screen registry" description="Browse every routed Razor page and MVC screen. Open a screen to inspect its routes, presentation, and any configurable layouts. Registration never grants permissions." />
+<p><a asp-page="/ScreenManagement/Capabilities">Explore UI capabilities, fields, actions and addressing</a></p>
 <p><a asp-page="/WidgetManagement/Index">Widget registry</a> · <a asp-page="./Templates">Screen templates</a> explains List, Master, Editor, and Transaction patterns. Saved layouts configure individual screens, not these structural patterns.</p>
 <entity-section key="all-screens" title="All screens" kind="RelatedCollection">
     <p>@Model.TotalScreens screens discovered from Razor Page and MVC action routes. Aliases share one entry. APIs, health probes, partials, and non-routed views are not screens.</p>
     <p>Static pages still display live business data. Configurable means role layout support, not permission to edit. Fixed tabs remain code-defined. A template marked Not declared has not adopted a named template.</p>
     <form method="get" class="filters" autocomplete="off">
         <label>Find a screen <input asp-for="Search" type="search" maxlength="200" /></label>
+        <label>View kind
+            <select asp-for="ViewKind">
+                <option value="">All view kinds</option>
+                <option value="Static">Static · Code-defined</option>
+                <option value="Configurable">Configurable · Role layout</option>
+            </select>
+        </label>
+        <label>Technology
+            <select asp-for="Technology">
+                <option value="">All technologies</option>
+                @foreach (var technology in Model.Technologies)
+                {
+                    <option value="@technology">@technology</option>
+                }
+            </select>
+        </label>
         <button type="submit">Find screens</button>
+        @if (Model.Search is not null || Model.ViewKind is not null || Model.Technology is not null)
+        {
+            <a asp-page="./Index">Clear filters</a>
+        }
     </form>
     <p>@Model.MatchingScreens matching screens · registry page @Model.RegistryPage.</p>
-    @if (Model.Screens.Count == 0) { <p>No screens found. Change the search or return to the first registry page.</p> }
+    @if (Model.Screens.Count == 0) { <p>No screens found. Change the search or filters, or return to the first registry page.</p> }
     <div class="table-scroll"><table class="screen-registry">
         <caption>All routed screens</caption>
         <thead><tr><th>Screen</th><th>View kind</th><th>Template</th><th>Technology</th><th>Routes and aliases</th><th>Layout inspection</th></tr></thead>
@@ -22,7 +44,22 @@
         {
             <tr data-registry-id="@screen.Id">
                 <td><a asp-page="./Details" asp-route-ScreenKey="@screen.Key">@screen.Name</a><br /><code>@screen.Id</code></td>
-                <td>@(screen.Configurable ? "Configurable · Role layout" : "Static · Code-defined")</td>
+                <td>
+                    @{
+                        var viewKind = screen.Configurable ? "Configurable · Role layout" : "Static · Code-defined";
+                    }
+                    <svg role="img" aria-label="@viewKind" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <title>@viewKind</title>
+                        @if (screen.Configurable)
+                        {
+                            <path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M13 3v6M7 9v6m8 0v6" />
+                        }
+                        else
+                        {
+                            <path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16" />
+                        }
+                    </svg>
+                </td>
                 <td>@screen.Template</td><td>@screen.Technology</td>
                 <td><ul>@foreach (var route in screen.Routes) { <li><code>@route</code></li> }</ul></td>
                 <td>@if (screen.Configurable) {
@@ -33,8 +70,8 @@
         }</tbody>
     </table></div>
     <nav class="pagination" aria-label="Screen registry pages">
-        @if (Model.RegistryPage > 1) { <a asp-route-Search="@Model.Search" asp-route-RegistryPage="@(Model.RegistryPage - 1)">Previous screens</a> }
-        @if (Model.MoreScreens) { <a asp-route-Search="@Model.Search" asp-route-RegistryPage="@(Model.RegistryPage + 1)">Next screens</a> }
+        @if (Model.RegistryPage > 1) { <a asp-route-Search="@Model.Search" asp-route-ViewKind="@Model.ViewKind" asp-route-Technology="@Model.Technology" asp-route-RegistryPage="@(Model.RegistryPage - 1)">Previous screens</a> }
+        @if (Model.MoreScreens) { <a asp-route-Search="@Model.Search" asp-route-ViewKind="@Model.ViewKind" asp-route-Technology="@Model.Technology" asp-route-RegistryPage="@(Model.RegistryPage + 1)">Next screens</a> }
     </nav>
 </entity-section>
 

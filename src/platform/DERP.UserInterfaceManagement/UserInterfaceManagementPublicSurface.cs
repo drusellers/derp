@@ -63,7 +63,10 @@ public static class UserInterfaceManagementPublicSurface
             [typeof(global::System.Nullable<global::System.Guid>), typeof(global::DERP.UserInterfaceManagement.WorkspaceDocument), typeof(global::System.Threading.CancellationToken)]),
         ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore), "user-interface-management.workspace-navigation-store.save-workspace", "Save Workspace",
             "Save Workspace through DERP.UserInterfaceManagement.WorkspaceNavigationStore. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore.SaveWorkspace),
-            [typeof(global::System.Nullable<global::System.Guid>), typeof(global::DERP.UserInterfaceManagement.WorkspaceDefinition), typeof(global::System.Int32), typeof(global::System.Boolean), typeof(global::System.Threading.CancellationToken)]),
+            [typeof(global::System.Nullable<global::System.Guid>), typeof(global::DERP.UserInterfaceManagement.WorkspaceDefinition), typeof(global::System.Boolean), typeof(global::System.Threading.CancellationToken)]),
+        ModuleOperation.ForMethod(typeof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore), "user-interface-management.workspace-navigation-store.reorder-workspaces", "Reorder Workspaces",
+            "Save the order of existing workspaces without editing their navigation or role bindings.", ModuleOperationKind.Command, nameof(global::DERP.UserInterfaceManagement.WorkspaceNavigationStore.ReorderWorkspaces),
+            [typeof(global::System.Nullable<global::System.Guid>), typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Guid>), typeof(global::System.Threading.CancellationToken)]),
     ]);
     public static IReadOnlyList<ModulePermissionDefinition> Permissions { get; } = Array.AsReadOnly<ModulePermissionDefinition>(
     [

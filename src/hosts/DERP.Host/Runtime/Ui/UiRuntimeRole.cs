@@ -38,7 +38,7 @@ using Serilog;
 
 namespace DERP.Host.Runtime.Ui;
 
-public sealed class UiRuntimeRole : IHttpRuntimeRole
+public sealed class UiRuntimeRole(bool razorRuntimeCompilationEnabled = false) : IHttpRuntimeRole
 {
     public string Key => "ui";
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
@@ -74,7 +74,7 @@ services.AddControllersWithViews(options =>
     options.Filters.Add<ScreenCompositionFilter>();
     options.Conventions.Add(new TraceEndpointConvention());
 });
-services.AddRazorPages(options =>
+var razorPages = services.AddRazorPages(options =>
 {
     options.Conventions.AddFolderApplicationModelConvention("/", model =>
     {
@@ -166,6 +166,14 @@ services.AddRazorPages(options =>
             }
         });
 });
+
+        if (razorRuntimeCompilationEnabled)
+        {
+            // Opt into refresh-on-edit for local Razor work; non-Development hosts use compiled views.
+#pragma warning disable ASPDEPR003
+            razorPages.AddRazorRuntimeCompilation();
+#pragma warning restore ASPDEPR003
+        }
 
         services.AddScoped<DERP.Web.Pages.Setup.IDatabaseSchemaQuery, DERP.Web.Pages.Setup.DatabaseSchemaQuery>();
         services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, ModuleUiSurfaceProvider>();

@@ -1,2 +1,5 @@
 @model DERP.EdiIntegration.EdiWorkspaceMetrics
-<article><h3>Unresolved location exceptions</h3><strong>@Model.UnresolvedLocations</strong><p>Transactions whose latest retained blocker is an unresolved location or conflicting postal instruction.</p></article>
+<dl class="edi-metric">
+    <dt>Unresolved locations</dt>
+    <dd>@Model.UnresolvedLocations.ToString("N0")</dd>
+</dl>

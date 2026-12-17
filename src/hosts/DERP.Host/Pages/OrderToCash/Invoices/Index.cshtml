@@ -1,6 +1,12 @@
 @page "/order-to-cash/invoices"
 @model DERP.Web.Pages.OrderToCash.Invoices.IndexModel
 @{ ViewData["Title"] = "Customer invoices"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Order to cash</li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <p>Prepare invoices from their <a asp-page="/OrderToCash/Orders/Index">source orders</a>.</p>
 <div asp-validation-summary="All" role="alert"></div>

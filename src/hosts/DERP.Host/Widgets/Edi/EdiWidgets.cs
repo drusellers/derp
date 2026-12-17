@@ -30,32 +30,34 @@ public static class EdiScreens
 }
 public static class EdiUiRegistration
 {
-    private static WidgetDefinition Metric(string key, string title, string partial) =>
+    private static WidgetDefinition Metric(string key, string title, string partial, params string[] regions) =>
         WidgetDefinition.Create<IEdiWorkspaceContext, EdiWorkspaceMetrics, EdiMetricsWidget>("edi." + key, title, "DERP.EdiIntegration",
-            "/Views/Edi/Widgets/_" + partial + ".cshtml", "ReadEdiDashboard", ["summary", "main", "aside"], _ => Guid.Empty,
+            "/Views/Edi/Widgets/_" + partial + ".cshtml", "ReadEdiDashboard", regions, _ => Guid.Empty,
             "edi-operations", usage: WidgetUsageDefinition.Display);
-    public static IReadOnlyList<WidgetDefinition> Widgets { get; } = Array.AsReadOnly<WidgetDefinition>(
+
+    private static readonly (string Region, WidgetDefinition Widget)[] Layout =
     [
-        Metric("documents-today", "Documents received today (UTC)", "DocumentsToday"),
-        Metric("processed", "Successfully processed transactions", "Processed"),
-        Metric("attention", "Transactions requiring attention", "Attention"),
-        Metric("failed", "Failed transactions", "Failed"),
-        Metric("unprocessed", "Unprocessed transactions", "Unprocessed"),
-        Metric("volume", "Transaction volume by type", "Volume"),
-        Metric("unresolved-items", "Unresolved item exceptions", "UnresolvedItems"),
-        Metric("unresolved-locations", "Unresolved location exceptions", "UnresolvedLocations"),
-        WidgetDefinition.Create<IEdiWorkspaceContext, EdiRecentModel, EdiRecentWidget>("edi.recent", "Recent processing activity", "DERP.EdiIntegration",
+        ("summary", Metric("attention", "Transactions requiring attention", "Attention", "summary", "main", "aside")),
+        ("summary", Metric("unprocessed", "Unprocessed transactions", "Unprocessed", "summary", "main", "aside")),
+        ("summary", Metric("processed", "Successfully processed transactions", "Processed", "summary", "main", "aside")),
+        ("summary", Metric("failed", "Failed transactions", "Failed", "summary", "main", "aside")),
+        ("summary", Metric("documents-today", "Documents received today (UTC)", "DocumentsToday", "summary", "main", "aside")),
+        ("exceptions", Metric("unresolved-items", "Unresolved item exceptions", "UnresolvedItems", "summary", "main", "aside", "exceptions")),
+        ("exceptions", Metric("unresolved-locations", "Unresolved location exceptions", "UnresolvedLocations", "summary", "main", "aside", "exceptions")),
+        ("main", WidgetDefinition.Create<IEdiWorkspaceContext, EdiRecentModel, EdiRecentWidget>("edi.recent", "Recent processing activity", "DERP.EdiIntegration",
             "/Views/Edi/Widgets/_Recent.cshtml", "ReadEdiRecentActivity", ["main", "aside"], _ => Guid.Empty,
-            "edi-operations", usage: WidgetUsageDefinition.Display)
-    ]);
-    public static IReadOnlyList<DefaultWidgetPlacement> Placements { get; } = Widgets.Select((w, index) =>
-        new DefaultWidgetPlacement(EdiScreens.Workspace, index < 5 ? "summary" : "main", w.Key, index)).ToArray();
+            "edi-operations", usage: WidgetUsageDefinition.Display)),
+        ("aside", Metric("volume", "Transaction volume by type", "Volume", "summary", "main", "aside"))
+    ];
+    public static IReadOnlyList<WidgetDefinition> Widgets { get; } = Array.AsReadOnly(Layout.Select(x => x.Widget).ToArray());
+    public static IReadOnlyList<DefaultWidgetPlacement> Placements { get; } = Layout.Select((x, index) =>
+        new DefaultWidgetPlacement(EdiScreens.Workspace, x.Region, x.Widget.Key, index)).ToArray();
 
     public static IServiceCollection AddEdiWidgets(this IServiceCollection services)
     {
         services.AddScoped<EdiMetricsWidget>(); services.AddScoped<EdiRecentWidget>();
         services.AddSingleton(new UiFeature("edi-operations", true));
-        services.AddSingleton(new ScreenDefinition(EdiScreens.Workspace, ["summary", "main", "aside"]));
+        services.AddSingleton(new ScreenDefinition(EdiScreens.Workspace, ["summary", "exceptions", "main", "aside"]));
         foreach (var definition in Widgets) services.AddSingleton(definition);
         foreach (var placement in Placements) services.AddSingleton(placement);
         services.AddSingleton(new ScreenAddressDefinition(EdiScreens.Workspace, "page:/Pages/Edi/Index.cshtml", "EDI Management", "DERP.EdiIntegration",

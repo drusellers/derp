@@ -1,8 +1,10 @@
 @page "/ui/templates"
 @model DERP.Web.Pages.ScreenManagement.TemplatesModel
 @{ ViewData["Title"] = "Screen templates"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Screen Management</a></li><li aria-current="page">Screen templates</li></ol></entity-breadcrumb>
+}
 <entity-screen template="Editor">
-<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Screen Management</a></li><li aria-current="page">Screen templates</li></ol></entity-breadcrumb>
 <entity-identity title="Screen templates" kind="Presentation patterns" description="Compare the code-defined structures used by DERP pages. These anatomy previews contain no business data and cannot be edited." />
 <dl>
     <dt>Screen template</dt><dd>A structural pattern: List, Master, Editor, or Transaction.</dd>

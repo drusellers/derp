@@ -1,2 +1,5 @@
 @model DERP.EdiIntegration.EdiWorkspaceMetrics
-<article><h3>Failed transactions</h3><strong>@Model.Failed</strong><p>Failed processing state, not every historical failed attempt.</p></article>
+<dl class="edi-metric">
+    <dt>Failed</dt>
+    <dd>@Model.Failed.ToString("N0")</dd>
+</dl>

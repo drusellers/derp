@@ -1,6 +1,5 @@
 @model OrderDocument
 <entity-screen template="Transaction">
-    <entity-breadcrumb><ol><li>Sales</li><li><a asp-page="./Index">Orders</a></li><li aria-current="page">@Model.Number</li></ol></entity-breadcrumb>
     <entity-identity title="@("Sales order " + Model.Number)" identifier="@Model.Number" kind="Sales order" status="@Model.LifecycleLabel" />
     <entity-actions>
         @if (Model.Status == "Draft") { <a asp-page="./Edit" asp-route-id="@Model.Id">Edit draft header and lines</a> }

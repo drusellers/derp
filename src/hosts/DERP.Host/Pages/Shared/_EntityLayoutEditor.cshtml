@@ -1,10 +1,5 @@
 @model DERP.Web.Pages.ScreenLayouts.EntityLayoutPageModel
 <entity-screen template="Editor">
-<entity-breadcrumb><ol>
-    <li><a asp-page="@Model.Screen.CollectionPage">@Model.Screen.Plural</a></li>
-    <li><a asp-route="@Model.Screen.RouteName" asp-route-id="@Model.EditorValues["id"]">@Model.RecordNumber</a></li>
-    <li aria-current="page">Layout</li>
-</ol></entity-breadcrumb>
 <entity-identity title="@Model.EditorTitle" identifier="@Model.RecordNumber" kind="@Model.RecordName" status="Work as @Model.RoleName"
     description="Choose the Overview layout for this presentation role. This changes neither permissions nor business records." />
 <entity-actions><a asp-route="@Model.Screen.RouteName" asp-route-id="@Model.EditorValues["id"]">Cancel and return to @Model.Screen.Name.ToLowerInvariant()</a><a asp-page="@Model.Screen.EditorPage" asp-all-route-data="@Model.EditorValues">Reload editor</a></entity-actions>

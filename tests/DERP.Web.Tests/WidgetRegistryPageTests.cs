@@ -60,7 +60,7 @@ public sealed class WidgetRegistryPageTests
         Assert.That(html, Does.Contain("href=\"/ui\"").And.Not.Contain("href=\"/ui/widgets\""), "Settings links to the UI hub; child tools are not duplicated.");
         html = await client.GetStringAsync("/ui");
         Assert.That(html, Does.Contain("Open screens").And.Contain("Open widgets").And.Contain("Open screen templates")
-            .And.Not.Contain("Open workspace navigation"));
+            .And.Not.Contain("data-section-key=\"workspace-navigation\"").And.Not.Contain("Open workspace navigation"));
         using var missing = await client.GetAsync("/ui/widgets/not-registered");
         Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         foreach (var query in new[] { "PageNumber=0", "PageNumber=invalid", "Search=" + new string('x', 201) })

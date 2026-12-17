@@ -1,8 +1,10 @@
 @page "/ui/widgets/{widgetKey}"
 @model DERP.Web.Pages.WidgetManagement.DetailsModel
 @{ ViewData["Title"] = Model.Widget.DisplayName; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Widget registry</a></li><li aria-current="page">@Model.Widget.DisplayName</li></ol></entity-breadcrumb>
+}
 <entity-screen template="Editor">
-<entity-breadcrumb><ol><li><a asp-page="/Ui/Index">User interface</a></li><li><a asp-page="./Index">Widget registry</a></li><li aria-current="page">@Model.Widget.DisplayName</li></ol></entity-breadcrumb>
 <entity-identity title="@Model.Widget.DisplayName" identifier="@Model.Widget.Key" kind="Widget definition" description="Code-owned presentation metadata, not a live widget preview. This page does not load business records or saved layouts." />
 @if (Model.Capability is { } capability) { <partial name="_UiCapabilitySummary" model="capability" /> }
 <entity-section key="widget-definition" title="Widget registration">

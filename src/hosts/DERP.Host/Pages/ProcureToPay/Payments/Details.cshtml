@@ -5,6 +5,13 @@
     <partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("procure-to-pay", orderId))' />
 }
 @{ ViewData["Title"] = "Vendor payment " + Model.Document.Number; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li><a asp-page="./Index">Vendor payments</a></li>
+        <li aria-current="page">@Model.Document.Number</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <dl aria-label="Related records">
     <dt>Vendor</dt>

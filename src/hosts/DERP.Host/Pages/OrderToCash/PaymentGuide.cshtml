@@ -1,5 +1,11 @@
 @page "/order-to-cash/learn/customer-payments"
 @{ ViewData["Title"] = "Customer receipts, funding and settlement"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Order to cash</li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <article class="gl-guide">
     <p class="eyebrow">Order to cash · Learn why</p>
     <h1>Customer receipts, funding and settlement</h1>

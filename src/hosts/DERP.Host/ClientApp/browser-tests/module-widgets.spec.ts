@@ -42,11 +42,16 @@ for (const theme of ['light', 'dark']) {
           await page.getByRole('link', { name: 'User interface', exact: true }).click();
           await expect(page).toHaveURL(/\/ui$/);
           await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
-          for (const name of ['Open screens', 'Open widgets', 'Open screen templates', 'Open workspace navigation']) {
-            await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+          const composition = page.getByRole('region', { name: 'Screen composition', exact: true });
+          for (const [name, path] of [['Open screens', '/ui/screens'], ['Open screen templates', '/ui/templates'], ['Open widgets', '/ui/widgets']]) {
+            await expect(composition.getByRole('link', { name, exact: true })).toHaveAttribute('href', path);
           }
+          await expect(page.getByRole('region', { name: 'Workspace navigation', exact: true })
+            .getByRole('link', { name: 'Open workspace navigation', exact: true })).toHaveAttribute('href', '/settings/workspaces');
+          await expect(page.getByRole('region', { name: 'UI capability explorer', exact: true })
+            .getByRole('link', { name: 'Open UI capability explorer', exact: true })).toHaveAttribute('href', '/ui/capabilities');
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-          await page.getByRole('link', { name: 'Open widgets', exact: true }).click();
+          await composition.getByRole('link', { name: 'Open widgets', exact: true }).click();
           await expect(page).toHaveURL(/\/ui\/widgets$/);
         } finally { await context.close(); }
       });

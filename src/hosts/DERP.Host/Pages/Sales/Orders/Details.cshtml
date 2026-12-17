@@ -1,6 +1,9 @@
 @page "/sales/orders/{id:guid}"
 @model DERP.Web.Pages.Sales.Orders.DetailsModel
-<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Document.Id))' />
 @{ ViewData["Title"] = "Sales order " + Model.Document.Number; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li>Sales</li><li><a asp-page="./Index">Orders</a></li><li aria-current="page">@Model.Document.Number</li></ol></entity-breadcrumb>
+}
+<partial name="/Pages/Shared/_GuidedProcessLink.cshtml" model='@(new DERP.Web.Processes.GuidedProcessLink("order-to-cash", Model.Document.Id))' />
 <partial name="_OrderDocumentValidation" model="Model" />
 <partial name="_SalesEntityDocument" model="Model.Document" />

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using DERP.IAM;
 using DERP.Migrations;
 using Microsoft.AspNetCore.Builder;
@@ -92,7 +93,17 @@ public sealed partial class WebWriteTests
             Assert.That((await db.Customers.SingleAsync(c => c.Number == "AUTH-C")).CreatedBy, Is.EqualTo((await iam.Users.SingleAsync()).Id.ToString("D")));
         using (var noCsrf = await browser.PostAsJsonAsync("/api/system/logs", new { source = "DERP", level = "Information" }))
             await AssertAuthProblem(noCsrf, HttpStatusCode.BadRequest, "antiforgery_required");
-        using (var logout = await AuthenticationPost(browser, "/authentication/logout", new())) await AssertRedirect(logout);
+        var shell = await browser.GetStringAsync("/");
+        var logoutForms = Regex.Matches(shell, """(?s)<div class="sidebar-bottom">\s*(<form class="sidebar-account"[^>]*>.*?</form>)\s*<div class="sidebar-footer">""");
+        Assert.That(logoutForms, Has.Count.EqualTo(2), "Desktop and mobile sidebars both include account controls.");
+        Assert.That(Regex.Match(shell, """(?s)<header class="app-header">.*?</header>""").Value, Does.Not.Contain("Sign out"));
+        foreach (Match sidebar in logoutForms)
+            Assert.That(sidebar.Groups[1].Value, Does.Contain("method=\"post\"").And.Contain("action=\"/authentication/logout\"")
+                .And.Contain("<span>sa</span>").And.Contain("aria-label=\"Sign out\" title=\"Sign out\"")
+                .And.Contain("m16 17 5-5-5-5").And.Contain("__RequestVerificationToken"));
+        var token = Hidden(logoutForms[0].Groups[1].Value, "__RequestVerificationToken");
+        using (var logout = await browser.PostAsync("/authentication/logout", new FormUrlEncodedContent(new Dictionary<string, string>
+        { ["__RequestVerificationToken"] = token }))) await AssertRedirect(logout);
         using var replay = AnonymousClient(app);
         replay.DefaultRequestHeaders.Add("Cookie", copiedCookie);
         using (var rejected = await replay.GetAsync("/api/status")) await AssertAuthProblem(rejected, HttpStatusCode.Unauthorized, "login_required");

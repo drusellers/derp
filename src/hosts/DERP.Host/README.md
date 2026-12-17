@@ -89,6 +89,8 @@ Report results are complete for the selected period (not paginated); narrow ledg
 Posting amounts/balances are displayed to two decimals; agreed unit prices/costs and standard prices retain four decimals. Sales-order documents show the USD symbol for totals, charges and agreed prices, matching the current USD-only financial model and independent of server locale. Other screens retain their existing number formatting.
 
 This is a **local dev/test workbench** with local browser authentication. Apply IAM deployment migrations, initialize the application `sa` account once at `/authentication/setup` on an actual loopback connection, then use `/authentication/login`. Sessions expire after 30 minutes idle or 8 hours absolute; POST logout revokes the session. Browser writes use verified user UUIDs, not `web-dev`. Authenticated business access remains permissive: this is not production resource authorization. Keep it off public networks. See [authentication](../../../docs/authentication.md) for TLS/locality, Data Protection, lifecycle/error behavior and worker/MCP/CLI boundaries.
+In the Development UI host, save an existing `.cshtml` file and refresh the browser to recompile it without restarting. C# changes still require a rebuild. Set `Runtime__RazorRuntimeCompilation__Enabled=false` to use compiled views instead (for example, with Hot Reload). Runtime compilation is off outside Development.
+
 Forms retain antiforgery, input/domain validation, stale-version feedback and posted-document protections.
 Business edit and inquiry forms and their editable fields explicitly use `autocomplete="off"`: customer/vendor contacts are other
 people's records, not the operator's saved browser profile. Contact email/phone inputs retain `email`/`tel`

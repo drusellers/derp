@@ -1,2 +1,5 @@
 @model DERP.EdiIntegration.EdiWorkspaceMetrics
-<article><h3>Documents received today (UTC)</h3><strong>@Model.DocumentsToday</strong><p>Inbound physical receipts, including malformed payloads and retransmissions.</p></article>
+<dl class="edi-metric">
+    <dt>Documents received today (UTC)</dt>
+    <dd>@Model.DocumentsToday.ToString("N0")</dd>
+</dl>

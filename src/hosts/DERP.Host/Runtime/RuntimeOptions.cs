@@ -33,6 +33,7 @@ public sealed record RuntimeOptions
         new[] { "ui", "api", "scheduler", "events" }.ToFrozenSet(StringComparer.Ordinal);
     public required IReadOnlySet<string> Roles { get; init; }
     public bool OperationalHttpEnabled { get; init; }
+    public bool RazorRuntimeCompilationEnabled { get; init; }
     public bool RequiresHttp => Roles.Contains("ui") || Roles.Contains("api") || OperationalHttpEnabled;
 
     public static RuntimeOptions Read(IConfiguration configuration, string environment, string? cliRoles = null)
@@ -57,7 +58,9 @@ public sealed record RuntimeOptions
         return new()
         {
             Roles = entries.ToFrozenSet(StringComparer.Ordinal),
-            OperationalHttpEnabled = configuration.GetValue<bool>("Runtime:OperationalHttp:Enabled")
+            OperationalHttpEnabled = configuration.GetValue<bool>("Runtime:OperationalHttp:Enabled"),
+            RazorRuntimeCompilationEnabled = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase)
+                && configuration.GetValue("Runtime:RazorRuntimeCompilation:Enabled", true)
         };
     }
 

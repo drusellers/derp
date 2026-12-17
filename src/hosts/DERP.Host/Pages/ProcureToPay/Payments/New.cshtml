@@ -1,6 +1,13 @@
 @page "/procure-to-pay/payments/new"
 @model DERP.Web.Pages.ProcureToPay.Payments.NewModel
 @{ ViewData["Title"] = "Record vendor payment"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li>Procure to pay</li>
+        <li><a asp-page="./Index">Vendor payments</a></li>
+        <li aria-current="page">@ViewData["Title"]</li>
+    </ol></entity-breadcrumb>
+}
 <h1>@ViewData["Title"]</h1>
 <div asp-validation-summary="All" role="alert"></div>
 <section class="decision-action" aria-labelledby="create-operation-title">

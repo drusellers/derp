@@ -1,9 +1,26 @@
 @model DERP.Web.Widgets.Edi.EdiRecentModel
-<h3>Recent processing activity</h3>
-@if (Model.Rows.Count == 0) { <p>No retained processing activity.</p> }
+<h2>Recent processing activity</h2>
+@if (Model.Rows.Count == 0)
+{
+    <p class="edi-workspace__note">No retained processing activity.</p>
+}
 else
 {
-<table><caption>Latest 20 actual inspection, review, resolution and processing attempts</caption><thead><tr><th>Transaction</th><th>Outcome</th><th>Actor</th><th>Started (UTC)</th></tr></thead><tbody>
-@foreach (var row in Model.Rows) { <tr><td><a asp-page="/Edi/Transaction" asp-route-id="@row.TransactionId">Attempt @row.AttemptNumber · @row.ProcessorKey</a></td><td>@row.Outcome</td><td>@row.Actor</td><td>@row.StartedAt.ToString("u")</td></tr> }
-</tbody></table>
+    <div class="table-scroll" role="region" aria-label="Recent processing attempts" tabindex="0">
+        <table>
+            <caption>Latest 20 inspection, review, resolution and processing attempts</caption>
+            <thead><tr><th scope="col">Transaction</th><th scope="col">Outcome</th><th scope="col">Actor</th><th scope="col">Started (UTC)</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td><a asp-page="/Edi/Transaction" asp-route-id="@row.TransactionId">Attempt @row.AttemptNumber · @row.ProcessorKey</a></td>
+                    <td>@row.Outcome</td>
+                    <td>@row.Actor</td>
+                    <td><time datetime="@row.StartedAt.ToString("O")">@row.StartedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss")</time></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 }

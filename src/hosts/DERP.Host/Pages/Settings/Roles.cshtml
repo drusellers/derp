@@ -1,0 +1,29 @@
+@page "/settings/roles"
+@model DERP.Web.Pages.Settings.RolesModel
+@{ ViewData["Title"] = "Work as roles"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li><a asp-page="/Settings/Index">Settings</a></li><li aria-current="page">Work as roles</li></ol></entity-breadcrumb>
+}
+<h1>Work as roles</h1>
+<p>Work as selects a workspace, work queues, and role-specific screen layouts. It does not grant permissions. Roles are defined in code; change their workspace bindings in <a asp-page="/Settings/Workspaces">Workspace navigation</a>.</p>
+@if (Model.Diagnostic is { } diagnostic) { <p role="alert">@diagnostic</p> }
+<div class="table-scroll">
+    <table aria-label="Work as roles">
+        <thead>
+            <tr><th scope="col">Role</th><th scope="col">Responsibility</th><th scope="col">Effective workspace</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr>
+                <th scope="row">@row.Role.Name</th>
+                <td>@row.Role.Responsibility</td>
+                <td>
+                    <a asp-page="/Settings/WorkspaceDetail" asp-route-id="@row.Workspace.Id">@row.Workspace.Name</a>
+                    @if (row.UsesFallback) { <span>(fallback)</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

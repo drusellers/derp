@@ -37,12 +37,18 @@ test('renders real branches, fits, zooms, pans, and cannot edit definitions', as
 
 test('version navigation and narrow-screen dark mode retain the viewer', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(path + '/sales/SubmitOrder?version=1');
   await expect(page.locator('.react-flow__node')).not.toHaveCount(0);
   await expect(page.getByText('Definition version 1 · Start: permitted')).toBeVisible();
   const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflows).toBe(false);
-  await page.getByRole('button', { name: 'Dark mode' }).click();
+  const theme = page.getByRole('button', { name: 'Dark mode', exact: true });
+  await expect(theme.locator('.theme-toggle__moon')).toBeVisible();
+  await theme.click();
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(theme.locator('.theme-toggle__sun')).toBeVisible();
+  await expect(theme.locator('.theme-toggle__moon')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const colors = await page.locator('.decision-node').first().evaluate((node) => ({
     foreground: getComputedStyle(node).color, background: getComputedStyle(node).backgroundColor,

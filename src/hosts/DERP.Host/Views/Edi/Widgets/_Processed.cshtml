@@ -1,2 +1,5 @@
 @model DERP.EdiIntegration.EdiWorkspaceMetrics
-<article><h3>Successfully processed transactions</h3><strong>@Model.Processed</strong><p>Includes reviewed associations with an existing order; not new order count or approval.</p></article>
+<dl class="edi-metric">
+    <dt>Processed</dt>
+    <dd>@Model.Processed.ToString("N0")</dd>
+</dl>
