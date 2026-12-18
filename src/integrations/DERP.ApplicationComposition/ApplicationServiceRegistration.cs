@@ -1,6 +1,7 @@
 using DERP.Configuration;
 using DERP.Customers;
 using DERP.Data;
+using DERP.DatabaseAdministration;
 using DERP.GL;
 using DERP.Inventory;
 using DERP.Payables;
@@ -21,6 +22,7 @@ public static class ApplicationServiceRegistration
     public static IServiceCollection AddDerpApplicationServices(this IServiceCollection services)
     {
         services.AddDerpDataCore();
+        services.AddDatabaseAdministration();
         var modules = DerpModules.CreateRegistry();
         services.TryAddSingleton(modules);
         DERP.Scheduling.JobServiceRegistration.AddDerpScheduling(services, new DERP.Scheduling.JobRegistry(modules.All));

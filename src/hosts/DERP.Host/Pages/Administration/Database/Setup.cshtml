@@ -1,0 +1,36 @@
+@page "/administration/database/setup"
+@model DERP.Web.Pages.Administration.Database.SetupModel
+@inject DERP.Abstractions.ICurrentUser CurrentUser
+@{
+    ViewData["Title"] = "Database Administration setup";
+}
+<header>
+    <p>System Administration · Database Administration</p>
+    <h1>Database Administration setup</h1>
+    <p>This guide is available to signed-in users without a database diagnostics grant or a working monitor connection. It does not show live database data or make configuration changes.</p>
+</header>
+<ol>
+    <li>
+        <strong>Provision a PostgreSQL monitoring login.</strong>
+        <p>Run these commands in <code>psql</code> as a deployment administrator connected to the <em>target DERP database</em>. Create the login once per PostgreSQL server. The password command prompts so you don't have to put a password in SQL or shell history.</p>
+        <pre><code>\set ON_ERROR_STOP on
+CREATE ROLE derp_monitor LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+\password derp_monitor</code></pre>
+        <p><strong>For Query Performance:</strong> add <code>pg_stat_statements</code> to <code>shared_preload_libraries</code> without removing <code>pg_search</code> or any other existing entries. Restart PostgreSQL, then run this in the target database:</p>
+        <pre><code>@Model.ExtensionSql</code></pre>
+        <p><strong>After DERP migrations:</strong> use the grants below. They let the login connect, inspect PostgreSQL statistics, and read EF migration history; they do not grant access to ERP business tables. Keep the login free of ownership and writer roles, and check inherited and <code>PUBLIC</code> privileges. The PostgreSQL statistics grant can reveal activity across databases, so protect the login credentials.</p>
+        <pre><code>\set ON_ERROR_STOP on
+\set monitor_role derp_monitor
+@Model.GrantsSql</code></pre>
+    </li>
+    <li><strong>Configure the monitor connection.</strong> Set <code>ConnectionStrings__DerpMonitoring</code> through startup secrets. Do not reuse the ERP runtime connection or paste credentials into the browser.</li>
+    <li>
+        <strong>Grant the DERP permissions you need.</strong> In startup configuration, add the operator's IAM user ID under <code>DatabaseAdministration:Grants</code>. Start with <code>database.read-health</code> for the overview. Grant activity, query statistics, and catalog access separately as needed. Localhost does not bypass these grants.
+        @if (CurrentUser.UserId is { } userId)
+        {
+            <p>Your signed-in IAM user ID: <code>@userId</code></p>
+        }
+    </li>
+    <li><strong>Restart the affected DERP hosts.</strong> Reopen <a asp-page="/Administration/Database/Index">Database Overview</a> to verify access.</li>
+</ol>
+<p><a href="https://github.com/drusellers/derp/blob/main/docs/database-administration.md">Full operator setup guide</a> (PostgreSQL scripts and configuration examples)</p>

@@ -1,0 +1,4 @@
+@page "/administration/database/storage/tables/{tableKey}"
+@model DERP.Web.Pages.Administration.Database.TableModel
+@{ ViewData["Title"] = Model.Definition.Title; }
+<partial name="_Workspace" model="Model" />

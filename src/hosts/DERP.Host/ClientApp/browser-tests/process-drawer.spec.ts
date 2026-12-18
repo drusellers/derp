@@ -11,11 +11,11 @@ for (const root of ['/order-to-cash', '/procure-to-pay']) {
         const drawer = page.locator('.process-drawer');
         const summary = drawer.locator('summary');
         await expect(drawer).not.toHaveAttribute('open');
-        const bannerBounds = await page.locator('.dev-banner').boundingBox();
+        const workspaceBar = await page.locator('.workspace-bar').boundingBox();
         const drawerBounds = await drawer.boundingBox();
-        expect(Math.abs(drawerBounds!.x - bannerBounds!.x)).toBeLessThan(1);
-        expect(Math.abs(drawerBounds!.width - bannerBounds!.width)).toBeLessThan(1);
-        expect(Math.abs(drawerBounds!.y - bannerBounds!.y - bannerBounds!.height)).toBeLessThan(1);
+        expect(Math.abs(drawerBounds!.x - workspaceBar!.x)).toBeLessThan(1);
+        expect(Math.abs(drawerBounds!.width - workspaceBar!.width)).toBeLessThan(1);
+        expect(Math.abs(drawerBounds!.y - workspaceBar!.y - workspaceBar!.height)).toBeLessThan(1);
         expect(await drawer.evaluate(node => getComputedStyle(node).boxShadow)).toContain('inset');
         await summary.focus();
         await page.keyboard.press('Enter');

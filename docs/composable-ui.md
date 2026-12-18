@@ -204,7 +204,7 @@ The inspector and reserved root show WorkspaceRole and LayoutSource (`role`, `gl
 
 ## Phase 5: customer role layout editor
 
-From customer detail choose the upper-right **Edit role layout** gear opposite the breadcrumbs, or open `/master-data/customers/{id}/layout`. The editor targets the current **Work as** role and clearly states that it affects everyone using that presentation role, across customer-detail screens. It does not edit customer records or grant business permissions.
+From customer detail choose the **Edit role layout** gear beside the configurable view label in the footer, or open `/master-data/customers/{id}/layout`. The editor targets the current **Work as** role and clearly states that it affects everyone using that presentation role, across customer-detail screens. It does not edit customer records or grant business permissions.
 
 Native Razor forms support:
 - Add/remove repeated widget occurrences; show/hide each placement.
@@ -268,7 +268,7 @@ DERP_UI_DIAGNOSTICS=true mise run web
 
 Open the saved customer editor, follow **View customer details**, then append `?debug` to its URL. A native **Screen inspector** disclosure retrieves the completed request after page load. Reload without the query key to stop collecting/rendering diagnostics for that request, even if the cookie remains.
 
-When the local diagnostic gate is open, the shared top bar shows compact **Trace** and **Grid** toggles. They are independent native GET forms, with active/pressed state taken from the actual request features. Each reload preserves the current path/base, other query flags, repeated filter values and the browser fragment; no JavaScript, preference cookie or new endpoint is required. They are disabled with an explanation on conventional pages without Screen metadata. Rendering the buttons alone does not activate a mode or create a diagnostic session.
+When the local diagnostic gate is open, the shared header shows a **Trace** toggle and the footer shows a **Grid** toggle. They are independent native GET forms, with active/pressed state taken from the actual request features. Each reload preserves the current path/base, other query flags, repeated filter values and the browser fragment; no JavaScript, preference cookie or new endpoint is required. They are disabled with an explanation on conventional pages without Screen metadata. Rendering the buttons alone does not activate a mode or create a diagnostic session.
 
 Access requires **all** of:
 

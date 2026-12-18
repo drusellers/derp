@@ -38,8 +38,8 @@ public sealed class WorkspaceLayoutTests
             Assert.That(html, Does.Contain("href=\"#main\"").And.Contain("id=\"main\" tabindex=\"-1\""));
             Assert.That(html, Does.Contain("/css/tokens.css?v=").And.Contain("/js/theme.js?v="));
             Assert.That(html.IndexOf("/js/theme.js?v=", StringComparison.Ordinal), Is.LessThan(html.IndexOf("/css/tokens.css?v=", StringComparison.Ordinal)));
-            Assert.That(html, Does.Contain("id=\"theme-toggle\"").And.Contain("Dev/test mode").And.Contain("no login")
-                .And.Not.Contain("Dev/test workspace"));
+            Assert.That(html, Does.Contain("id=\"theme-toggle\"").And.Not.Contain("writes audited as web-dev"));
+            Assert.That(html, Does.Contain("""<p class="session-context">Signed in as <strong>test-user</strong></p>"""));
         });
         foreach (Match navigation in navigations)
         {

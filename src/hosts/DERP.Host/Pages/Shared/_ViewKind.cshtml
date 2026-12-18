@@ -3,8 +3,9 @@
 @{
     var composed = Context.Features.Get<DERP.UserInterfaceManagement.ComposedScreen>();
     var selected = Context.Features.Get<DERP.UserInterfaceManagement.SelectedScreenTabs>();
-    var configurable = composed is not null && (RecordScreens.Find(composed.ScreenKey) is not null || CollectionScreens.Find(composed.ScreenKey) is not null)
-        && selected?.Active.UsesRoleLayout != false;
+    var record = RecordScreens.Find(composed?.ScreenKey);
+    var collection = CollectionScreens.Find(composed?.ScreenKey);
+    var configurable = (record is not null || collection is not null) && selected?.Active.UsesRoleLayout != false;
 }
 <small class="view-kind" data-view-kind="@(configurable ? "configurable" : "static")">
     @if (configurable)
@@ -20,3 +21,12 @@
         <span>Static view · Razor</span>
     }
 </small>
+@if (configurable)
+{
+    var editorUrl = collection is not null
+        ? Url.Page("/ScreenLayouts/Collection", new { screenKey = collection.Key })
+        : record is not null && Guid.TryParse(ViewContext.RouteData.Values["id"]?.ToString(), out var id)
+            ? Url.Page(record.EditorPage, record.EditorValues(id))
+            : null;
+    <partial name="/Pages/Shared/_EntityLayoutSettings.cshtml" model='@(editorUrl ?? "")' />
+}

@@ -14,6 +14,22 @@ namespace DERP.Migrations.Tests;
 public sealed class MigrationModelTests
 {
     [Test]
+    public void Checked_in_diagnostic_manifest_matches_EF_migration_inventory()
+    {
+        var contexts = ModuleContexts.CreateAll(ModuleContexts.DesignTimeConnection);
+        try
+        {
+            var checkedIn = File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, "migration-manifest.json"));
+            Assert.That(checkedIn.ReplaceLineEndings("\n"), Is.EqualTo(MigrationManifest.Export(contexts)),
+                "Regenerate with the DERP.Migrations manifest command.");
+        }
+        finally
+        {
+            foreach (var context in contexts) context.Dispose();
+        }
+    }
+
+    [Test]
     public void Every_module_has_a_migration_and_an_up_to_date_snapshot()
     {
         var contexts = ModuleContexts.CreateAll(ModuleContexts.DesignTimeConnection);

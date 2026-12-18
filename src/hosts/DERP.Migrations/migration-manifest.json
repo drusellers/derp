@@ -1,0 +1,245 @@
+[
+  {
+    "schema": "IAM",
+    "context": "IamDbContext",
+    "module": "DERP.IAM",
+    "expected": [
+      "20261019124014_InitialIAM",
+      "20261210190611_LocalAuthentication"
+    ]
+  },
+  {
+    "schema": "configuration",
+    "context": "ConfigurationDbContext",
+    "module": "DERP.Configuration",
+    "expected": [
+      "20261019124012_InitialConfiguration"
+    ]
+  },
+  {
+    "schema": "customers",
+    "context": "CustomersDbContext",
+    "module": "DERP.Customers",
+    "expected": [
+      "20261019124016_InitialCustomers",
+      "20261020095315_CustomerSearch",
+      "20261020135609_CustomerAddresses"
+    ]
+  },
+  {
+    "schema": "edi",
+    "context": "EdiDbContext",
+    "module": "DERP.EdiIntegration",
+    "expected": [
+      "20261116024408_EdiVendorPartners",
+      "20261116064441_CustomerEdiEnrollment",
+      "20261211183029_DurableEdiDocuments",
+      "20261211190157_ReviewedInboundProcessing",
+      "20261211195530_PartnerCrossReferences"
+    ]
+  },
+  {
+    "schema": "events",
+    "context": "EventDbContext",
+    "module": "DERP.EventManagement",
+    "expected": [
+      "20261209045809_EventFoundation"
+    ]
+  },
+  {
+    "schema": "functional_design",
+    "context": "FunctionalDesignDbContext",
+    "module": "DERP.FunctionalDesign",
+    "expected": [
+      "20261020143408_FunctionalDesign"
+    ]
+  },
+  {
+    "schema": "gl",
+    "context": "GlDbContext",
+    "module": "DERP.GL",
+    "expected": [
+      "20261019124020_InitialGL",
+      "20261116033420_AccountingPeriods",
+      "20261209124232_LedgerFoundation",
+      "20261209125005_LedgerOwnership",
+      "20261209125250_PostingOwnershipFixup",
+      "20261209134655_FinancialIdentityFence",
+      "20261209151751_GovernedJournals",
+      "20261209171220_LedgerPeriodControls",
+      "20261209195141_FinancialDimensions",
+      "20261209200038_LedgerBalanceProjection",
+      "20261209203956_BalanceEvidenceModel"
+    ]
+  },
+  {
+    "schema": "inventory",
+    "context": "InventoryDbContext",
+    "module": "DERP.Inventory",
+    "expected": [
+      "20261019124018_InitialInventory",
+      "20261020042936_StockingUnit",
+      "20261020051009_ItemMeasurementProfiles"
+    ]
+  },
+  {
+    "schema": "llm",
+    "context": "LlmDbContext",
+    "module": "DERP.Llm",
+    "expected": [
+      "20261022030648_LlmManagement"
+    ]
+  },
+  {
+    "schema": "onboarding",
+    "context": "OnboardingDbContext",
+    "module": "DERP.Onboarding",
+    "expected": [
+      "20261116034508_InitialOnboarding",
+      "20261209134150_FinancialCompanyBinding"
+    ]
+  },
+  {
+    "schema": "payables",
+    "context": "PayablesDbContext",
+    "module": "DERP.Payables",
+    "expected": [
+      "20261020044155_InitialPayables",
+      "20261020191721_PayablesTermsAndCredit",
+      "20261022135105_CashOrderOrigin",
+      "20261106010942_VendorInvoiceCharges",
+      "20261115231249_StandaloneExpenseBills",
+      "20261209125015_LedgerFinancialSettings"
+    ]
+  },
+  {
+    "schema": "payment_terms",
+    "context": "PaymentTermsDbContext",
+    "module": "DERP.PaymentTerms",
+    "expected": [
+      "20261020191716_SharedPaymentTerms"
+    ]
+  },
+  {
+    "schema": "planning",
+    "context": "PlanningDbContext",
+    "module": "DERP.Planning",
+    "expected": [
+      "20261020130315_PurchaseProposals",
+      "20261209061842_StockActivityNotices"
+    ]
+  },
+  {
+    "schema": "purchasing",
+    "context": "PurchasingDbContext",
+    "module": "DERP.Purchasing",
+    "expected": [
+      "20261020035638_InitialPurchasing",
+      "20261020044154_PurchaseReceiving",
+      "20261020051710_PurchasingSchedules",
+      "20261022024230_SupplierItemPrices",
+      "20261127141826_SplitBinReceiving",
+      "20261129032805_OrderApprovals"
+    ]
+  },
+  {
+    "schema": "receivables",
+    "context": "ReceivablesDbContext",
+    "module": "DERP.Receivables",
+    "expected": [
+      "20261020040428_InitialReceivables",
+      "20261020041631_InvoiceCancellation",
+      "20261020140836_InvoiceTaxAndShipping",
+      "20261020191718_ReceivablesTermsAndCredit",
+      "20261022135102_CashOrderOrigin",
+      "20261209125012_LedgerFinancialSettings"
+    ]
+  },
+  {
+    "schema": "runtime",
+    "context": "RuntimeDbContext",
+    "module": "DERP.RuntimeManagement",
+    "expected": [
+      "20261210034900_InitialRuntime"
+    ]
+  },
+  {
+    "schema": "sales",
+    "context": "SalesDbContext",
+    "module": "DERP.Sales",
+    "expected": [
+      "20261020035031_InitialSales",
+      "20261020042050_OrderLifecycle",
+      "20261020051708_SalesFulfillment",
+      "20261020140834_SalesOrderTaxAndShipping",
+      "20261020183503_SalesOrderCustomerPurchaseOrderNumber",
+      "20261022034656_ShipmentFreightProvider",
+      "20261023140412_SalesOrderFreight",
+      "20261102142035_ConfigurableFreightCarriers",
+      "20261125145849_WarehouseAllocationLinks",
+      "20261129032803_OrderApprovals"
+    ]
+  },
+  {
+    "schema": "scheduling",
+    "context": "SchedulingDbContext",
+    "module": "DERP.Scheduling",
+    "expected": [
+      "20261210034945_InitialScheduling"
+    ]
+  },
+  {
+    "schema": "stock",
+    "context": "StockDbContext",
+    "module": "DERP.Stock",
+    "expected": [
+      "20261020042938_InitialStock",
+      "20261125145847_AllocatedWithdrawals"
+    ]
+  },
+  {
+    "schema": "system",
+    "context": "SystemDbContext",
+    "module": null,
+    "expected": [
+      "20261020095313_BootstrapExtensions"
+    ]
+  },
+  {
+    "schema": "ui",
+    "context": "UiDbContext",
+    "module": "DERP.UserInterfaceManagement",
+    "expected": [
+      "20261202175742_ScreenLayouts",
+      "20261202221247_RoleLayoutOverrides",
+      "20261203044900_WorkspaceNavigation"
+    ]
+  },
+  {
+    "schema": "vendors",
+    "context": "VendorsDbContext",
+    "module": "DERP.Vendors",
+    "expected": [
+      "20261020035431_InitialVendors"
+    ]
+  },
+  {
+    "schema": "warehouse",
+    "context": "WarehouseDbContext",
+    "module": "DERP.Warehouse",
+    "expected": [
+      "20261020042337_InitialWarehouses",
+      "20261023140103_WarehousePostalAddress",
+      "20261125145844_BinAllocations",
+      "20261204175821_WarehouseExecutionReservations"
+    ]
+  },
+  {
+    "schema": "wms",
+    "context": "WarehouseManagementDbContext",
+    "module": "DERP.WarehouseManagement",
+    "expected": [
+      "20261204183412_OutboundWarehouseExecution"
+    ]
+  }
+]

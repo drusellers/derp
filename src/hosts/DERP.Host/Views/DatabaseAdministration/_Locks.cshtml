@@ -1,0 +1,21 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.LockSnapshot
+<section><h2>Blocked sessions</h2>
+<p>Deadlocks: @Model.Deadlocks (cumulative). Statistics reset: @DatabasePresentation.Time(Model.StatisticsReset).</p>
+@if (Model.Waiting.Rows.Count == 0) { <p>No blocked sessions on this page.</p> }
+else
+{
+    <p>Direct blocking edges, up to 32 per waiting session; activity may change during the sample.</p>
+    <table><thead><tr><th scope="col">Waiting PID</th><th scope="col">Transaction age</th><th scope="col">Lock wait age</th><th scope="col">Wait event</th><th scope="col">Blockers</th></tr></thead>
+    <tbody>@foreach (var row in Model.Waiting.Rows)
+    {
+        <tr><td><a asp-page="./Session" asp-route-sessionKey="@row.Session.Key">@row.Session.Pid</a></td>
+        <td>@DatabasePresentation.Age(Model.Waiting.Sample, row.Session.TransactionStartedAt)</td>
+        <td>@DatabasePresentation.Age(Model.Waiting.Sample, row.WaitingSince)</td><td>@DatabasePresentation.Wait(row.Session)</td><td><partial name="/Views/DatabaseAdministration/_Blockers.cshtml" model="@row.Blockers" /></td></tr>
+    }</tbody></table>
+}
+<h3>Lock types</h3>
+<table><thead><tr><th scope="col">Type</th><th scope="col">Granted</th><th scope="col">Waiting</th></tr></thead>
+<tbody>@foreach (var row in Model.LockTypes)
+{ <tr><td>@row.Type</td><td>@row.Granted</td><td>@row.Waiting</td></tr> }</tbody></table>
+</section>

@@ -1,0 +1,3 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.DatabaseStatus
+<section><h2>Database size</h2><p><strong>@DatabasePresentation.Bytes(Model.Server.SizeBytes)</strong></p></section>

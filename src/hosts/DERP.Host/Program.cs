@@ -41,7 +41,13 @@ Log.Logger = new LoggerConfiguration()
 
 var arguments = DERP.Host.Runtime.RuntimeArguments.Parse(args);
 var builder = WebApplication.CreateBuilder(arguments.ConfigurationArgs);
-var configurationFiles = DERP.Host.Runtime.RuntimeConfiguration.Configure(builder.Configuration, builder.Environment, arguments.ConfigurationArgs);
+var configurationFiles = DERP.Host.Runtime.RuntimeConfiguration.Configure(builder.Configuration, builder.Environment, arguments.ConfigurationArgs,
+    arguments.Roles, startup =>
+    {
+        builder.Services.AddSingleton(DERP.Web.Authentication.DatabaseOperatorGrants.Read(startup));
+        builder.Services.AddSingleton(new DERP.DatabaseAdministration.DatabaseMonitoringOptions(
+            startup.GetConnectionString("DerpMonitoring"), startup.GetValue<bool>("DatabaseAdministration:EnableQueryText")));
+    });
 var runtime = DERP.Host.Runtime.RuntimeOptions.Read(builder.Configuration, builder.Environment.EnvironmentName, arguments.Roles);
 
 // Only the Generic Host is built for background-only deployments: no web server or public listener.

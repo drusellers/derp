@@ -21,6 +21,7 @@ services:
   postgres:
     build: ./docker/postgres
     image: derp-postgres:18-pg-search-0.26.2
+    command: [postgres, -c, "shared_preload_libraries=pg_search,pg_stat_statements"]
     environment:
       POSTGRES_DB: derp_runtime
       POSTGRES_USER: derp

@@ -1,0 +1,12 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.SessionDetails
+<section><h2>Session @Model.Session.Pid</h2><dl>
+<dt>Host role</dt><dd>@Model.Session.HostRole</dd>
+<dt>Database role</dt><dd>@(Model.Session.DatabaseRole ?? "Unavailable")</dd>
+<dt>State</dt><dd>@(Model.Session.State ?? "Unavailable")</dd>
+<dt>Started</dt><dd>@DatabasePresentation.Time(Model.Session.StartedAt)</dd>
+<dt>Transaction age</dt><dd>@DatabasePresentation.Age(Model.Sample, Model.Session.TransactionStartedAt)</dd>
+<dt>Wait</dt><dd>@DatabasePresentation.Wait(Model.Session)</dd>
+</dl>
+<h3>Blocking sessions</h3><partial name="/Views/DatabaseAdministration/_Blockers.cshtml" model="@Model.Blockers" />
+</section>

@@ -1,8 +1,6 @@
 /* Native entity anatomy: controlled identity, composable content, no global form overrides. */
 .entity-screen { display: grid; gap: var(--space-6); min-width: 0; }
 .entity-screen > * { min-width: 0; }
-.entity-screen-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
-.entity-screen-toolbar > .entity-breadcrumb { flex: 1; min-width: 0; }
 .entity-layout-settings { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: max(2.75rem, var(--control-min-block)); height: max(2.75rem, var(--control-min-block)); color: var(--text-secondary); background: var(--surface-1); border: 1px solid var(--border-default); border-radius: var(--radius-control); text-decoration: none; }
 .entity-layout-settings:hover { color: var(--action-link-fg); background: var(--surface-2); }
 .entity-layout-settings:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

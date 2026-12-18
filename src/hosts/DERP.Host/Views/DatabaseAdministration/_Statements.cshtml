@@ -1,0 +1,17 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.StatementSnapshot
+<section><h2>Ranked query statistics</h2>
+<p>Cumulative for this database, subject to reset and eviction. Reset: @DatabasePresentation.Time(Model.StatisticsReset).</p>
+@if (Model.Statements.Rows.Count == 0) { <p>No statements on this page.</p> }
+else
+{
+    <table><thead><tr><th scope="col">Query ID</th><th scope="col">Total time</th><th scope="col">Mean time</th><th scope="col">Maximum time</th>
+    <th scope="col">Calls</th><th scope="col">Rows</th><th scope="col">Shared reads</th><th scope="col">Temp writes</th><th scope="col">WAL bytes</th></tr></thead>
+    <tbody>@foreach (var r in Model.Statements.Rows)
+    {
+        <tr><td><a asp-page="./Statement" asp-route-statementKey="@r.Key">@r.QueryId</a></td>
+        <td>@DatabasePresentation.Ms(r.TotalExecutionMs)</td><td>@DatabasePresentation.Ms(r.MeanExecutionMs)</td><td>@DatabasePresentation.Ms(r.MaximumExecutionMs)</td>
+        <td>@r.Calls</td><td>@r.Rows</td><td>@r.SharedBlocksRead</td><td>@r.TemporaryBlocksWritten</td><td>@r.WalBytes</td></tr>
+    }</tbody></table>
+}
+</section>

@@ -34,7 +34,9 @@ public sealed partial class WebWriteTests
     public async Task Customer_list_places_breadcrumbs_in_the_workspace_bar()
     {
         var html = await Get("/master-data/customers");
-        Assert.That(html, Does.Match("""(?s)<div class="workspace-bar">\s*<div class="entity-screen-toolbar">\s*<nav[^>]*class="entity-breadcrumb".*?Shared masters.*?Customers.*?</nav>.*?</div>\s*<p class="dev-banner">.*?</p>\s*</div>"""));
+        Assert.That(html, Does.Match("""(?s)<div class="workspace-bar">\s*<nav[^>]*class="entity-breadcrumb".*?Shared masters.*?Customers.*?</nav>\s*<p class="session-context">.*?</p>\s*</div>"""));
+        Assert.That(html, Does.Match("""(?s)<footer class="app-footer">(?:(?!</footer>).)*Configurable view · Role layout.*?<a href="/ui/screens/customers.list/layout"[^>]*aria-label="Edit role layout"[^>]*>.*?</footer>"""));
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "aria-label=\"Edit role layout\"").Count, Is.EqualTo(1));
         Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "aria-label=\"Breadcrumb\"").Count, Is.EqualTo(1));
     }
 
@@ -54,7 +56,7 @@ public sealed partial class WebWriteTests
     public async Task Sales_list_templates_preserve_filters_and_distinguish_invalid_results(string path)
     {
         var html = await Get(path + "?Search=TemplateSearch&Status=0&From=2026-01-01&To=2026-01-31&PageNumber=2");
-        Assert.That(html, Does.Match("""(?s)<div class="workspace-bar">\s*<nav[^>]*class="entity-breadcrumb".*?</nav>\s*<p class="dev-banner">.*?</p>\s*</div>"""));
+        Assert.That(html, Does.Match("""(?s)<div class="workspace-bar">\s*<nav[^>]*class="entity-breadcrumb".*?</nav>\s*<p class="session-context">.*?</p>\s*</div>"""));
         Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "aria-label=\"Breadcrumb\"").Count, Is.EqualTo(1));
         Assert.That(html, Does.Contain("Search=TemplateSearch").And.Contain("Status=Draft")
             .And.Contain("From=2026-01-01").And.Contain("To=2026-01-31").And.Contain("PageNumber=1"));

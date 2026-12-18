@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Authorized PostgreSQL database monitoring and catalog inspection.</Description>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../DERP.Abstractions/DERP.Abstractions.csproj" />
+    <ProjectReference Include="../DERP.Data/DERP.Data.csproj" />
+    <EmbeddedResource Include="../../hosts/DERP.Migrations/migration-manifest.json" LogicalName="DERP.DatabaseAdministration.migration-manifest.json" />
+  </ItemGroup>
+</Project>

@@ -19,6 +19,7 @@ public static class DerpModules
         new AbstractionsModule(),
         new ConfigurationModule(),
         new DataModule(),
+        new DatabaseAdministrationModule(),
         new EmailModule(),
         new IAMModule(),
         new LlmModule(),

@@ -49,6 +49,7 @@ drop_database() {
 }
 migrate_database() {
     create_database
+    compose exec -T postgres psql -X -U derp -d "$DB" -v ON_ERROR_STOP=1 < "$ROOT/scripts/database-monitor-extension.sql"
     dotnet run --project "$ROOT/src/hosts/DERP.Migrations" -- update
 }
 initialize_company() {
@@ -69,7 +70,7 @@ run_tests() {
         else
             variable="DERP_$(printf '%s' "$module" | tr '[:lower:]' '[:upper:]')_TEST_POSTGRES_CONNECTION_STRING"
         fi
-        export "$variable=$(connection "${prefix}_${module}")"
+        export "$variable=$(connection "${prefix}_${module}");Application Name=derp/tests"
         case "$module" in
             stock|web|migrations) ;; # These fixtures generate and clean their own names.
             *) databases+=("${prefix}_${module}") ;;

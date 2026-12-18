@@ -76,7 +76,7 @@ public sealed partial class WebWriteTests
     private static string AssertWorkspaceBreadcrumb(string html, string path)
     {
         var breadcrumb = Regex.Match(html, """
-            (?s)<div class="workspace-bar">\s*(?:<div class="entity-screen-toolbar">\s*)?<nav[^>]*aria-label="Breadcrumb"[^>]*>.*?</nav>
+            (?s)<div class="workspace-bar">\s*<nav[^>]*aria-label="Breadcrumb"[^>]*>.*?</nav>
             """);
         Assert.That(breadcrumb.Success, Is.True, path);
         Assert.That(breadcrumb.Value, Does.Contain("aria-current=\"page\""), path);

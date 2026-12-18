@@ -2667,6 +2667,176 @@
       ]
     },
     {
+      "Path": "database activity",
+      "Description": "List current sessions or inspect a session identity.",
+      "Parameters": [
+        {
+          "Name": "session-key",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "String",
+          "Required": false
+        },
+        {
+          "Name": "--limit",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        },
+        {
+          "Name": "--offset",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "database extensions",
+      "Description": "Inspect PostgreSQL extensions and capabilities.",
+      "Parameters": []
+    },
+    {
+      "Path": "database locks",
+      "Description": "Inspect blocking and lock statistics.",
+      "Parameters": [
+        {
+          "Name": "--limit",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        },
+        {
+          "Name": "--offset",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "database migrations",
+      "Description": "Compare applied and expected schema migrations.",
+      "Parameters": []
+    },
+    {
+      "Path": "database queries",
+      "Description": "Rank statements or inspect one statement identity.",
+      "Parameters": [
+        {
+          "Name": "statement-key",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "String",
+          "Required": false
+        },
+        {
+          "Name": "--sort",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "String",
+          "Required": false
+        },
+        {
+          "Name": "--include-text",
+          "Kind": "Option",
+          "Description": "Request protected representative text for one statement.",
+          "Type": "Boolean",
+          "Required": false
+        },
+        {
+          "Name": "--limit",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        },
+        {
+          "Name": "--offset",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "database status",
+      "Description": "Inspect database health.",
+      "Parameters": []
+    },
+    {
+      "Path": "database storage",
+      "Description": "Inspect database size and relation storage.",
+      "Parameters": [
+        {
+          "Name": "--schema",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "String",
+          "Required": false
+        },
+        {
+          "Name": "--limit",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        },
+        {
+          "Name": "--offset",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "database table",
+      "Description": "Inspect one current relation identity.",
+      "Parameters": [
+        {
+          "Name": "table-key",
+          "Kind": "Argument",
+          "Description": null,
+          "Type": "String",
+          "Required": true
+        }
+      ]
+    },
+    {
+      "Path": "database tables",
+      "Description": "List physical table statistics.",
+      "Parameters": [
+        {
+          "Name": "--schema",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "String",
+          "Required": false
+        },
+        {
+          "Name": "--limit",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        },
+        {
+          "Name": "--offset",
+          "Kind": "Option",
+          "Description": null,
+          "Type": "Int32",
+          "Required": false
+        }
+      ]
+    },
+    {
       "Path": "edi attention list",
       "Description": "List up to 100 transactions needing attention with latest retained diagnostics.",
       "Parameters": []

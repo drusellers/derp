@@ -10,7 +10,7 @@ public sealed class ModulePageTests
     public void Csharp_catalog_contains_owner_descriptions_and_declared_dependencies_including_supporting_modules()
     {
         var modules = ModuleCatalog.Current;
-        Assert.That(modules, Has.Count.EqualTo(37)); // Unified Host plus Scheduling and Runtime Management.
+        Assert.That(modules, Has.Count.EqualTo(38)); // Includes Database Administration.
         Assert.That(modules.Select(module => module.Name), Is.Unique);
         Assert.That(modules.Select(module => module.Key), Is.Unique);
         Assert.That(modules.All(module => !string.IsNullOrWhiteSpace(module.Key)), Is.True);

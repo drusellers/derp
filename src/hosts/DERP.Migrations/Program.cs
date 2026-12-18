@@ -4,10 +4,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
-if (args.Length == 0 || args[0] is not ("script" or "update") || args.Length > (args[0] == "script" ? 2 : 1))
+if (args.Length == 0 || args[0] is not ("script" or "update" or "manifest") || args.Length > (args[0] == "update" ? 1 : 2))
 {
     Console.WriteLine("Usage: dotnet run --project src/hosts/DERP.Migrations -- script [output-directory]");
     Console.WriteLine("       dotnet run --project src/hosts/DERP.Migrations -- update");
+    Console.WriteLine("       dotnet run --project src/hosts/DERP.Migrations -- manifest [output-file]");
     Console.WriteLine("update requires ConnectionStrings__Derp; script does not connect to PostgreSQL.");
     return args.Length == 0 ? 0 : 1;
 }
@@ -22,7 +23,13 @@ if (args[0] == "update" && string.IsNullOrWhiteSpace(connectionString))
 var contexts = ModuleContexts.CreateAll(connectionString);
 try
 {
-    if (args[0] == "script")
+    if (args[0] == "manifest")
+    {
+        var manifest = MigrationManifest.Export(contexts);
+        if (args.Length == 2) await File.WriteAllTextAsync(args[1], manifest);
+        else Console.Write(manifest);
+    }
+    else if (args[0] == "script")
     {
         var directory = Path.GetFullPath(args.Length == 2 ? args[1] : "artifacts/migrations");
         Directory.CreateDirectory(directory);

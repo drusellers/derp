@@ -1,0 +1,3 @@
+@model DERP.DatabaseAdministration.DatabaseStatus
+<section><h2>Buffer hit ratio</h2><p><strong>@(Model.Server.BufferHitRatio?.ToString("P1") ?? "No observations")</strong></p>
+<p>PostgreSQL shared buffer hits, not operating-system cache activity.</p></section>

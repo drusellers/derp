@@ -1,0 +1,3 @@
+@model DERP.DatabaseAdministration.DatabaseStatus
+<section><h2>Connected</h2><p>PostgreSQL @Model.Server.Version</p>
+<p>Uptime: @((Model.Sample.CollectedAt - Model.Server.StartedAt).ToString("d' days 'hh' hours 'mm' minutes'"))</p></section>

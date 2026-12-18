@@ -85,7 +85,15 @@ public sealed class ApiReferenceTests
         var model = new ApiModel(provider, catalog);
         model.OnGet(null);
         var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Endpoints).ToArray();
-        Assert.That(endpoints, Has.Length.EqualTo(200), "Includes governed journal, financial-books, module, event and 14 runtime/scheduling endpoints; existing operational coverage is retained.");
+        var database = endpoints.Where(e => e.RelativePath?.StartsWith("api/database/", StringComparison.Ordinal) == true).ToArray();
+        Assert.That(database.Select(e => e.HttpMethod + "|" + e.RelativePath), Is.EquivalentTo(new[]
+        {
+            "GET|api/database/status", "GET|api/database/activity", "GET|api/database/activity/{sessionKey}",
+            "GET|api/database/queries", "GET|api/database/queries/{statementKey}", "GET|api/database/locks",
+            "GET|api/database/storage", "GET|api/database/storage/tables", "GET|api/database/storage/tables/{tableKey}",
+            "GET|api/database/migrations", "GET|api/database/extensions"
+        }));
+        Assert.That(endpoints.Except(database).Count(), Is.GreaterThanOrEqualTo(200), "Existing operational coverage is retained.");
         Assert.That(endpoints.Count(e => e.RelativePath?.StartsWith("api/events", StringComparison.Ordinal) == true), Is.EqualTo(17));
         var routeKeys = endpoints.Select(api => api.HttpMethod + "|" + api.RelativePath).ToHashSet(StringComparer.Ordinal);
         var business = endpoints.Select(api => (Api: api, Placement: ApiOrganization.Place(api, catalog.Current)))

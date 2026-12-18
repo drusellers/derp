@@ -1,0 +1,6 @@
+@model DERP.DatabaseAdministration.DatabaseStatus
+<section><h2>Server connections</h2>
+@if (Model.Server.ServerClientConnections is { } connections)
+{ <p><strong>@connections / @Model.Server.MaxConnections</strong> client connections</p> }
+else { <p>Connection count unavailable; configured maximum: @Model.Server.MaxConnections.</p> }
+<p>Across databases; not a measure of free Npgsql pool slots.</p></section>

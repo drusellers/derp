@@ -23,9 +23,13 @@ public sealed class ScreenAddressResolver(ScreenRegistry screens, ScreenContextR
         foreach (var p in definition.Parameters)
         {
             var value = arguments.GetProperty(p.Name);
-            if (value.ValueKind != JsonValueKind.String || !Guid.TryParseExact(value.GetString(), "D", out var id) || id == Guid.Empty)
-                throw new ArgumentException("Context identifiers must be nonempty UUIDs.");
-            values.Add(p.RouteName, id);
+            var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+            if (p.ValueKind == "uuid" && Guid.TryParseExact(text, "D", out var id) && id != Guid.Empty)
+                values.Add(p.RouteName, id);
+            else if (p.ValueKind == "opaque-key" && text is { Length: > 0 and <= 64 } &&
+                text.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+                values.Add(p.RouteName, text);
+            else throw new ArgumentException("Invalid context identifier for the declared route parameter kind.");
         }
         var contextDefinition = contexts.Get(definition.ContextKey);
         var matches = adapters.Where(a => a.Key == definition.ContextKey).ToArray();

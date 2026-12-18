@@ -65,6 +65,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Reference/cli.json" />
     <EmbeddedResource Include="../../../docs/glossary.md" LogicalName="DERP.Web.glossary.md" />
+    <EmbeddedResource Include="../../../scripts/database-monitor-extension.sql" LogicalName="DERP.Web.database-monitor-extension.sql" />
+    <EmbeddedResource Include="../../../scripts/database-monitor-grants.sql" LogicalName="DERP.Web.database-monitor-grants.sql" />
   </ItemGroup>
 
   <ItemGroup>

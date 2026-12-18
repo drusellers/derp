@@ -38,7 +38,7 @@ public sealed class ScreenRegistry
             foreach (var p in d.Parameters)
             {
                 WidgetRegistry.RequireKey(p.Name); WidgetRegistry.RequireKey(p.RouteName);
-                if (p.ValueKind != "uuid") throw new ArgumentException("Only explicitly typed UUID route parameters are supported.");
+                if (p.ValueKind is not ("uuid" or "opaque-key")) throw new ArgumentException("Unsupported route parameter kind.");
             }
         }
         if (all.Select(d => d.Key).Distinct().Count() != all.Length || all.Select(d => d.InventoryId).Distinct().Count() != all.Length)

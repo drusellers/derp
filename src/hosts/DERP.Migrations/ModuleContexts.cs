@@ -32,7 +32,8 @@ public static class ModuleContexts
 
     public static DbContextOptions<T> Options<T>(string schema, string? connectionString = null) where T : DbContext =>
         new DbContextOptionsBuilder<T>()
-            .UseNpgsql(connectionString ?? Environment.GetEnvironmentVariable("ConnectionStrings__Derp") ?? DesignTimeConnection,
+            .UseNpgsql(DERP.Data.PostgresApplicationName.Apply(
+                connectionString ?? Environment.GetEnvironmentVariable("ConnectionStrings__Derp") ?? DesignTimeConnection, "derp/migrations"),
                 pg => pg.UseParadeDb().MigrationsAssembly(typeof(ModuleContexts).Assembly.FullName)
                     .MigrationsHistoryTable("__EFMigrationsHistory", schema))
             .Options;

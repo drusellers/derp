@@ -1,0 +1,15 @@
+@model DERP.DatabaseAdministration.MigrationSnapshot
+<section><h2>Schema migration history</h2>
+<p>Compares this build’s expected migration IDs with the target database. An absent or unreadable history is not up to date.</p>
+@foreach (var context in Model.Contexts)
+{
+    <details>
+        <summary>@(context.Module ?? context.Context) · <code>@context.Schema</code> · @context.Status</summary>
+        <dl>
+        <dt>Applied (@context.Applied.Count)</dt><dd>@(context.Applied.Count == 0 ? "—" : string.Join(", ", context.Applied))</dd>
+        <dt>Pending (@context.Pending.Count)</dt><dd>@(context.Pending.Count == 0 ? "—" : string.Join(", ", context.Pending))</dd>
+        <dt>Unknown (@context.Unknown.Count)</dt><dd>@(context.Unknown.Count == 0 ? "—" : string.Join(", ", context.Unknown))</dd>
+        </dl>
+    </details>
+}
+</section>

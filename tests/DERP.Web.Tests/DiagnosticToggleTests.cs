@@ -36,24 +36,21 @@ public sealed class DiagnosticToggleTests
         if (trace) http.Features.Set(new DiagnosticCapture(new string('a', 32)));
         if (grid) http.Features.Set(new CompositionGrid(CustomerScreens.Detail));
         var action = new ActionContext(http, new RouteData(), new ActionDescriptor());
-        var view = services.GetRequiredService<IRazorViewEngine>().GetView(null, "/Pages/Shared/_DiagnosticToggles.cshtml", false);
+        var view = services.GetRequiredService<IRazorViewEngine>().GetView(null, "/Pages/Shared/_DiagnosticToggle.cshtml", false);
         Assert.That(view.Success, Is.True);
-        using var writer = new StringWriter();
-        var context = new ViewContext(action, view.View!,
-            new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
-            new TempDataDictionary(http, services.GetRequiredService<ITempDataProvider>()), writer, new HtmlHelperOptions());
-        await view.View!.RenderAsync(context);
-        var html = writer.ToString();
-        var forms = Regex.Matches(html, "<form[\\s\\S]*?</form>").Select(m => m.Value).ToArray();
-        Assert.That(forms, Has.Length.EqualTo(2));
-        for (var i = 0; i < forms.Length; i++)
+        foreach (var (mode, active) in new[] { ("debug", trace), ("grid", grid) })
         {
-            var form = forms[i];
-            var mode = i == 0 ? "debug" : "grid";
-            var active = i == 0 ? trace : grid;
+            using var writer = new StringWriter();
+            var context = new ViewContext(action, view.View!,
+                new ViewDataDictionary<string>(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = mode },
+                new TempDataDictionary(http, services.GetRequiredService<ITempDataProvider>()), writer, new HtmlHelperOptions());
+            await view.View!.RenderAsync(context);
+            var form = writer.ToString();
             Assert.That(form, Does.Contain("method=\"get\"").And.Contain("autocomplete=\"off\"")
                 .And.Contain("name=\"q\" value=\"&lt;script&gt;\"").And.Contain("name=\"tag\" value=\"a\"").And.Contain("name=\"tag\" value=\"b\""));
-            Assert.That(form, Does.Not.Contain("<script>").And.Not.Contain("type=\"hidden\" name=\"" + mode.ToUpperInvariant() + "\""));
+            var other = mode == "debug" ? "GRID" : "DEBUG";
+            Assert.That(form, Does.Not.Contain("<script>").And.Not.Contain("type=\"hidden\" name=\"" + mode.ToUpperInvariant() + "\"")
+                .And.Contain("type=\"hidden\" name=\"" + other + "\""));
             // Omitting action preserves the browser's current path/base and fragment on GET submission.
             Assert.That(form, Does.Not.Contain("action="));
             var button = Regex.Match(form, "<button[\\s\\S]*?</button>").Value;

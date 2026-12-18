@@ -49,6 +49,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(reference);
         root.Subcommands.Add(Events());
         root.Subcommands.Add(Runtime());
+        root.Subcommands.Add(Database());
         root.Subcommands.Add(Jobs());
         root.Subcommands.Add(Customers());
         root.Subcommands.Add(Vendors());
@@ -124,7 +125,8 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
                 var actorId = parse.GetValue(actor) ?? Environment.GetEnvironmentVariable("DERP_ACTOR");
                 if (writes && (string.IsNullOrWhiteSpace(actorId) || actorId.Length > 200))
                     throw new ArgumentException("Writes require --actor or DERP_ACTOR (1–200 characters).");
-                var result = await action(connectionString, actorId ?? "cli-read-only", parse, ct);
+                var tagged = PostgresApplicationName.Apply(connectionString, "derp/cli", preserveTestLabel: true);
+                var result = await action(tagged, actorId ?? "cli-read-only", parse, ct);
                 if (!JsonOutput(parse) && renderHuman is not null) renderHuman(result, parse);
                 else new CliOutput(output).Write(result.Value, JsonOutput(parse));
                 return result.ExitCode;

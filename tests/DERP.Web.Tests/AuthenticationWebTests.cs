@@ -94,6 +94,8 @@ public sealed partial class WebWriteTests
         using (var noCsrf = await browser.PostAsJsonAsync("/api/system/logs", new { source = "DERP", level = "Information" }))
             await AssertAuthProblem(noCsrf, HttpStatusCode.BadRequest, "antiforgery_required");
         var shell = await browser.GetStringAsync("/");
+        Assert.That(Regex.Match(shell, """(?s)<div class="workspace-bar">.*?</div>""").Value,
+            Does.Contain("""<p class="session-context">Signed in as <strong>sa</strong></p>""").And.Not.Contain("no login"));
         var logoutForms = Regex.Matches(shell, """(?s)<div class="sidebar-bottom">\s*(<form class="sidebar-account"[^>]*>.*?</form>)\s*<div class="sidebar-footer">""");
         Assert.That(logoutForms, Has.Count.EqualTo(2), "Desktop and mobile sidebars both include account controls.");
         Assert.That(Regex.Match(shell, """(?s)<header class="app-header">.*?</header>""").Value, Does.Not.Contain("Sign out"));
@@ -104,6 +106,7 @@ public sealed partial class WebWriteTests
         var token = Hidden(logoutForms[0].Groups[1].Value, "__RequestVerificationToken");
         using (var logout = await browser.PostAsync("/authentication/logout", new FormUrlEncodedContent(new Dictionary<string, string>
         { ["__RequestVerificationToken"] = token }))) await AssertRedirect(logout);
+        Assert.That(await browser.GetStringAsync("/authentication/login"), Does.Not.Contain("session-context"));
         using var replay = AnonymousClient(app);
         replay.DefaultRequestHeaders.Add("Cookie", copiedCookie);
         using (var rejected = await replay.GetAsync("/api/status")) await AssertAuthProblem(rejected, HttpStatusCode.Unauthorized, "login_required");

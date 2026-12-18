@@ -28,6 +28,7 @@ public sealed class CollectionModel(CollectionScreenRegistry screens, WidgetRegi
             || !await authorizer.IsAllowed("ManageScreenLayouts", Guid.Empty, ct)) return StatusCode(403);
         var screen = screens.Find(screenKey);
         if (screen is null) return NotFound();
+        if (!await authorizer.IsAllowed(screen.ReadPermission, Guid.Empty, ct)) return StatusCode(403);
         Screen = screen;
         RoleKey = WorkspaceRole.Resolve(Request).Id;
         Widgets = widgets.Regions(screen.Key).SelectMany(r => widgets.ForContext(screen.ContextType, r))

@@ -35,8 +35,9 @@ public sealed class ConfigurationParsingTests
 [NonParallelizable]
 public sealed class ConfigurationCommandPostgresTests
 {
-    private static string ConnectionString => Environment.GetEnvironmentVariable("DERP_CLI_TEST_POSTGRES_CONNECTION_STRING")
-        ?? "Host=localhost;Port=54329;Database=derp_cli_test;Username=derp;Password=derp";
+    private static string ConnectionString => DERP.Data.PostgresApplicationName.Apply(
+        Environment.GetEnvironmentVariable("DERP_CLI_TEST_POSTGRES_CONNECTION_STRING")
+            ?? "Host=localhost;Port=54329;Database=derp_cli_test;Username=derp;Password=derp", "derp/tests");
     private ServiceProvider services = null!;
 
     [SetUp]

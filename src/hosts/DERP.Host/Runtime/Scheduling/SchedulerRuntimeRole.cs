@@ -3,7 +3,7 @@ using Quartz;
 
 namespace DERP.Host.Runtime.Scheduling;
 
-public sealed class SchedulerRuntimeRole : IRuntimeRole
+public sealed class SchedulerRuntimeRole(string applicationName) : IRuntimeRole
 {
     public string Key => "scheduler";
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
@@ -28,8 +28,7 @@ public sealed class SchedulerRuntimeRole : IRuntimeRole
                 store.PerformSchemaValidation = true;
                 store.UsePostgres(postgres =>
                 {
-                    postgres.ConnectionString = configuration.GetConnectionString("Derp")
-                        ?? throw new InvalidOperationException("ConnectionStrings:Derp is required.");
+                    postgres.ConnectionString = DERP.Data.PostgresApplicationName.Apply(configuration.GetConnectionString("Derp"), applicationName);
                     postgres.TablePrefix = "quartz.qrtz_";
                 });
                 store.UseSystemTextJsonSerializer();

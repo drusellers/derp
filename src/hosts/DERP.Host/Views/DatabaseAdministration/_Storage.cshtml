@@ -1,0 +1,25 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.StorageSnapshot
+<section><h2>@DatabasePresentation.Bytes(Model.DatabaseBytes) database size</h2>
+<p>Physical table and materialized-view storage by schema. Totals exclude system objects; partition parents are not counted twice.</p>
+@if (Model.RelationScanTruncated)
+{ <p role="status">The relation scan reached its budget. These totals are partial; filter by schema to narrow the scan.</p> }
+<table><thead><tr><th scope="col">Schema</th><th scope="col">Module</th><th scope="col">Heap and auxiliary forks</th><th scope="col">Indexes</th><th scope="col">TOAST</th><th scope="col">Total</th></tr></thead>
+<tbody>@foreach (var row in Model.Schemas)
+{
+    <tr><td>@row.Schema</td><td>@(row.Module ?? "Unmapped")</td><td>@DatabasePresentation.Bytes(row.Size.HeapBytes)</td>
+    <td>@DatabasePresentation.Bytes(row.Size.IndexBytes)</td><td>@DatabasePresentation.Bytes(row.Size.ToastBytes)</td><td>@DatabasePresentation.Bytes(row.Size.TotalBytes)</td></tr>
+}</tbody></table>
+<h3>Largest physical relations</h3>
+@if (Model.Tables.Rows.Count == 0) { <p>No matching relations on this page.</p> }
+else
+{
+    <table><thead><tr><th scope="col">Relation</th><th scope="col">Total</th><th scope="col">Live rows (est.)</th><th scope="col">Dead rows (est.)</th><th scope="col">Last vacuum</th></tr></thead>
+    <tbody>@foreach (var row in Model.Tables.Rows)
+    {
+        <tr><td><a asp-page="./Table" asp-route-tableKey="@row.Key">@(row.Schema + "." + row.Name)</a></td>
+        <td>@DatabasePresentation.Bytes(row.Size.TotalBytes)</td><td>@row.EstimatedLiveRows</td><td>@row.EstimatedDeadRows</td>
+        <td>@DatabasePresentation.Time(row.LastVacuum)</td></tr>
+    }</tbody></table>
+}
+</section>

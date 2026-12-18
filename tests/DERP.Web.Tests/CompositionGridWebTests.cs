@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using DERP.Abstractions;
 using DERP.Web.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
@@ -25,8 +26,12 @@ public sealed partial class WebWriteTests
             using var response = await browser.GetAsync(editor + "/detail" + query);
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
-            Assert.That(html, Does.Contain("Grid customer").And.Contain("AR terms and credit").And.Contain("Edit customer")
-                .And.Contain("class=\"diagnostic-toggles\""));
+            Assert.That(html, Does.Contain("Grid customer").And.Contain("AR terms and credit").And.Contain("Edit customer"));
+            var header = Regex.Match(html, @"(?s)<header class=""app-header"">.*?</header>").Value;
+            var footer = Regex.Match(html, @"(?s)<footer class=""app-footer"">.*?</footer>").Value;
+            Assert.That(header, Does.Match(@">\s*Trace\s*</button>").And.Not.Match(@">\s*Grid\s*</button>"));
+            Assert.That(footer, Does.Contain("Configurable view · Role layout").And.Contain("Edit role layout")
+                .And.Match(@">\s*Grid\s*</button>").And.Not.Match(@">\s*Trace\s*</button>"));
             if (query.Contains("grid", StringComparison.Ordinal))
             {
                 Assert.That(html, Does.Contain("data-screen-grid=\"sales.customers.detail\"")
@@ -41,10 +46,10 @@ public sealed partial class WebWriteTests
         }
         // The default client has no loopback peer and must fail closed even when it requests grid.
         var disabled = await Get(editor + "/detail?grid");
-        Assert.That(disabled, Does.Not.Contain("data-screen-grid=").And.Not.Contain("composition-grid-label").And.Not.Contain("diagnostic-toggles"));
+        Assert.That(disabled, Does.Not.Contain("data-screen-grid=").And.Not.Contain("composition-grid-label").And.Not.Contain("diagnostic-toggle-form"));
         // The customer list now has Screen metadata. Use a genuinely conventional page for the disabled-toggle assertion.
         var plain = await browser.GetStringAsync("/learn/glossary");
-        Assert.That(plain, Does.Contain("diagnostic-toggles").And.Contain("Available on screens with Screen metadata"));
+        Assert.That(plain, Does.Contain("diagnostic-toggle-form").And.Contain("Available on screens with Screen metadata"));
     }
 
     [Test]

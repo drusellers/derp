@@ -41,9 +41,18 @@ namespace DERP.Host.Runtime;
 
 public static class SharedApplicationServices
 {
+    private sealed class NoDatabaseAdministration(IOperationAuthorizer inner) : IOperationAuthorizer
+    {
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken ct = default) =>
+            operation.StartsWith("database.", StringComparison.Ordinal)
+                ? Task.FromResult(false) : inner.IsAllowed(operation, resourceId, ct);
+    }
+
     public static void Add(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment, RuntimeOptions runtime)
     {
         services.AddRuntimeTelemetry(configuration);
+        var applicationName = PostgresApplicationName.ForRoles(runtime.Roles);
+        static string Connection(IConfiguration config, string name) => PostgresApplicationName.Apply(config.GetConnectionString("Derp"), name);
         var hasRequestRole = runtime.Roles.Contains("ui") || runtime.Roles.Contains("api");
         services.AddSingleton(runtime);
         services.AddSingleton<IRuntimeContext, RuntimeContext>();
@@ -59,7 +68,7 @@ public static class SharedApplicationServices
 services.AddOptions<DerpDataOptions>()
     .Configure<IConfiguration>((options, configuration) =>
     {
-        options.ConnectionString = configuration.GetConnectionString("Derp") ?? string.Empty;
+        options.ConnectionString = Connection(configuration, applicationName);
     })
     .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString), "ConnectionStrings:Derp must be configured.")
     .ValidateOnStart();
@@ -119,18 +128,24 @@ services.AddSingleton<DERP.Host.Runtime.Scheduling.JobExecutionScopes>();
 services.AddScoped<ICurrentActor>(sp => sp.GetRequiredService<DERP.Scheduling.JobExecutionIdentity>().Principal
     is { } jobPrincipal ? jobPrincipal : sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal
     is { } principal ? principal : hasRequestRole ? sp.GetRequiredService<DERP.Web.Authentication.RequestIdentity>() : sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
-services.AddScoped<IOperationAuthorizer>(sp => sp.GetRequiredService<DERP.Scheduling.JobExecutionIdentity>().Principal
-    is { } jobPrincipal ? jobPrincipal : sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal
-    is { } principal ? principal : hasRequestRole ? sp.GetRequiredService<DERP.Web.Authentication.AuthenticatedWorkbenchAuthorizer>() : sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
+services.AddScoped<IOperationAuthorizer>(sp =>
+{
+    IOperationAuthorizer? execution = sp.GetRequiredService<DERP.Scheduling.JobExecutionIdentity>().Principal;
+    execution ??= sp.GetRequiredService<DERP.EventManagement.EventExecutionIdentity>().Principal;
+    if (execution is not null) return new NoDatabaseAdministration(execution);
+    return hasRequestRole
+        ? sp.GetRequiredService<DERP.Web.Authentication.AuthenticatedWorkbenchAuthorizer>()
+        : new NoDatabaseAdministration(sp.GetRequiredService<DERP.EventManagement.EventWorkerPrincipal>());
+});
 var eventWorkerOptions = runtime.Roles.Contains("events")
     ? DERP.ApplicationComposition.EventHostConfiguration.WorkerOptions(configuration) : new DERP.EventManagement.EventWorkerOptions();
 services.AddSingleton(eventWorkerOptions);
 services.AddSingleton(sp => NpgsqlDataSource.Create(
-    sp.GetRequiredService<IConfiguration>().GetConnectionString("Derp") ?? string.Empty));
+    Connection(sp.GetRequiredService<IConfiguration>(), applicationName)));
 services.AddScoped<WebBusinessOperations>();
 DERP.ApplicationComposition.ApplicationServiceRegistration.AddDerpBusinessData(services, options =>
 {
-    options.ConnectionString = configuration.GetConnectionString("Derp") ?? string.Empty;
+    options.ConnectionString = Connection(configuration, applicationName);
     if (!hasRequestRole) options.EnableRetryOnFailure = false; // Background operation/lease transactions own retries.
 });
 services.AddHealthChecks()

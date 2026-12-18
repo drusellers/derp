@@ -1,0 +1,15 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.TableDetails
+<section><h2>@(Model.Table.Schema + "." + Model.Table.Name)</h2>
+<p>Module: @(Model.Table.Module ?? "Unmapped") · Catalog OID: @Model.Table.Key</p>
+<dl>
+<dt>Total</dt><dd>@DatabasePresentation.Bytes(Model.Table.Size.TotalBytes)</dd>
+<dt>Heap and auxiliary forks</dt><dd>@DatabasePresentation.Bytes(Model.Table.Size.HeapBytes)</dd>
+<dt>Indexes</dt><dd>@DatabasePresentation.Bytes(Model.Table.Size.IndexBytes)</dd>
+<dt>TOAST</dt><dd>@DatabasePresentation.Bytes(Model.Table.Size.ToastBytes)</dd>
+<dt>Live / dead rows (estimates)</dt><dd>@Model.Table.EstimatedLiveRows / @Model.Table.EstimatedDeadRows</dd>
+<dt>Sequential / index scans</dt><dd>@Model.Table.SequentialScans / @Model.Table.IndexScans</dd>
+<dt>Last vacuum</dt><dd>@DatabasePresentation.Time(Model.Table.LastVacuum)</dd>
+<dt>Last analyze</dt><dd>@DatabasePresentation.Time(Model.Table.LastAnalyze)</dd>
+<dt>Transaction ID age</dt><dd>@Model.Table.TransactionIdAge</dd>
+</dl></section>

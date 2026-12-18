@@ -24,7 +24,7 @@ public sealed partial class WebWriteTests
         Assert.That(overview.Trace.Decisions.Select(d => d.WidgetKey), Does.Not.Contain("sales.customer-open-orders"));
         // Selecting Sales' tab composes only its contribution; no AR or saved-layout probe is performed.
         var orders = await RoleTrace(browser, path, "&tab=orders&filter=a&filter=b");
-        Assert.That(orders.Html, Does.Contain("data-view-kind=\"static\"").And.Contain("Code-defined layout"));
+        Assert.That(orders.Html, Does.Contain("data-view-kind=\"static\"").And.Contain("Code-defined layout").And.Not.Contain("Edit role layout"));
         Assert.That(orders.Trace.TabKey, Is.EqualTo("orders")); Assert.That(orders.Trace.LayoutKey, Is.EqualTo("code.tab.orders"));
         Assert.That(orders.Trace.Sql!.CommandCount, Is.EqualTo(3));
         Assert.That(orders.Trace.Decisions.Select(d => d.WidgetKey), Is.EqualTo(new[] { "sales.customer-open-orders" }));

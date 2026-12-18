@@ -25,7 +25,7 @@ TMS (Transportation Management System) is a capability label, **not an extracted
 | [processes](processes/) | DERP.Processes owns optional code-defined learning metadata and evaluation contracts, never business execution |
 | [integrations](integrations/) | DERP.ApplicationComposition explicitly shares host registration; DERP.EDI, DERP.EdiIntegration, DERP.DataLoader: generic X12, reviewed ERP adapters and explicit atomic setup loading |
 | [business-configuration](business-configuration/README.md) | DERP.FunctionalDesign and DERP.Onboarding: reviewed decisions/application evidence, discovery/progress and explicit verification; setup stays with the domain owner |
-| [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UserInterfaceManagement, DERP.ModuleManagement, DERP.EventManagement, DERP.Scheduling and DERP.RuntimeManagement: shared contracts, infrastructure and technical services |
+| [platform](platform/) | DERP.Abstractions, DERP.Configuration, DERP.Data, DERP.DatabaseAdministration, DERP.Email, DERP.IAM, DERP.Llm, DERP.Tax, DERP.UserInterfaceManagement, DERP.ModuleManagement, DERP.EventManagement, DERP.Scheduling and DERP.RuntimeManagement: shared contracts, infrastructure and technical services |
 | [hosts](hosts/) | DERP.Host (role-selectable runtime), DERP.CLI and DERP.Migrations: composition and explicit entry points |
 
 Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name covers both operation coordinators and WMS integration. Routes such as `/order-to-cash`, `/procure-to-pay` and `/master-data` remain unchanged; they are not filesystem aliases.
@@ -33,6 +33,10 @@ Tests remain flat under `../tests`; the historical DERP.Accounting.Tests name co
 ## Event Management
 
 `platform/DERP.EventManagement` owns native PostgreSQL transactional publication, durable leased delivery, bounded authorized inspection and retained operator receipts. `hosts/DERP.Host --roles events` provides continuous hosting; finite CLI drain uses the same engine. The separate Worker executable has been retired. Stock owns its four immutable movement contracts; Planning retains deduplicated advisory notices without automatic refresh, buying or accounting. See [architecture](../docs/event-management.md) and [operations](../docs/event-operations.md). Scope is local single-database only; no production tenancy/RLS claim.
+
+## Database Administration
+
+`platform/DERP.DatabaseAdministration` owns the shared read-only PostgreSQL diagnostics and permission contracts. Browser dashboards, HTTP and CLI adapters use a dedicated monitor role and independent authorization rather than business DbContexts. See [operator provisioning](../docs/database-administration.md).
 
 ## User Interface Management
 

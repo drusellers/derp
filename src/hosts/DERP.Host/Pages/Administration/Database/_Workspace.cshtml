@@ -1,0 +1,100 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.Web.Pages.Administration.Database.DatabasePageModel
+<header>
+    <p>System Administration · Database Administration</p>
+    <h1>@Model.Definition.Title</h1>
+    @if (Model.Sample is { } sample)
+    {
+        <p><code>@sample.Database</code> · Sampled <time datetime="@sample.CollectedAt.ToString("O")">@sample.CollectedAt.ToString("u")</time></p>
+    }
+</header>
+@if (Model.Navigation.Count > 0)
+{
+    <nav aria-label="Database Administration">
+        <ul>
+        @foreach (var destination in Model.Navigation)
+        {
+            <li><a asp-page="@destination.Page" aria-current="@(destination.Key == Model.Definition.Key ? "page" : null)">@destination.Title</a></li>
+        }
+        </ul>
+    </nav>
+}
+@if (Model.Definition.Parent is { } parent && Model.Navigation.Any(page => page.Key == parent))
+{
+    var list = DatabaseScreens.For(parent);
+    <p><a asp-page="@list.Page">Back to @list.Title</a> · Diagnostic identities can expire.</p>
+}
+@if (Model.CanEditLayout)
+{
+    <p><a asp-page="/ScreenLayouts/Collection" asp-route-screenKey="@DatabaseScreens.Overview">Customize overview</a></p>
+}
+@if (Model.MissingPermission is { } permission)
+{
+    <section aria-labelledby="database-access-heading">
+        @if (Model.StatementTextDenied)
+        {
+            <h2 id="database-access-heading">Statement text is restricted</h2>
+            <p>Statement text is off by default. It must be enabled at deployment and your account must have <code>@permission</code>.</p>
+            <p><a asp-page="@Model.Definition.Page" asp-route-statementKey="@Model.PanelArguments.Identity">View query statistics without SQL text</a></p>
+        }
+        else
+        {
+            <h2 id="database-access-heading">Database Administration access required</h2>
+            <p>This page requires the <code>@permission</code> permission. Signing in from localhost does not grant database diagnostics access.</p>
+            <p>To use this workspace, an operator must configure a dedicated, read-only PostgreSQL monitoring connection and explicitly grant access to your DERP account.</p>
+        }
+        <p><a asp-page="/Administration/Database/Setup">Operator setup guide</a></p>
+    </section>
+}
+else if (Model.Unavailable is { } code)
+{
+    <p role="status">@DatabasePresentation.Unavailable(code) <code>@code</code></p>
+    <p><a asp-page="/Administration/Database/Setup">Operator setup guide</a></p>
+}
+else
+{
+    @if (Model.Definition.Paged)
+    {
+        <form method="get" aria-label="Diagnostic filters">
+            @if (Model.Definition.Key == DatabaseScreens.Queries)
+            {
+                <label>Rank by <select asp-for="Sort">
+                    <option value="total-time">Total execution time</option><option value="mean-time">Mean time</option>
+                    <option value="max-time">Maximum time</option><option value="calls">Calls</option>
+                    <option value="rows">Rows</option><option value="shared-reads">Shared blocks read</option>
+                    <option value="temp-writes">Temporary blocks written</option><option value="wal-bytes">WAL bytes</option>
+                </select></label>
+            }
+            @if (Model.Definition.Key == DatabaseScreens.Storage) { <label>Schema <input asp-for="Schema" maxlength="63" /></label> }
+            <label>Page size <input asp-for="Limit" type="number" min="1" max="100" /></label>
+            <button type="submit">Apply filters</button>
+        </form>
+    }
+    @if (Model.CanShowText)
+    {
+        @if (Model.IncludeText)
+        {
+            <p><a asp-page="@Model.Definition.Page" asp-route-statementKey="@Model.PanelArguments.Identity">Hide representative SQL</a></p>
+        }
+        else
+        {
+            <p><a asp-page="@Model.Definition.Page" asp-route-statementKey="@Model.PanelArguments.Identity" asp-route-includeText="true">Show protected representative SQL</a> · PostgreSQL normalization is not redaction.</p>
+        }
+    }
+    <screen-region name="summary" aria-label="Database summary" />
+    <screen-region name="main" aria-label="Database diagnostics" />
+    <screen-region name="aside" aria-label="Supporting metrics" />
+    @if (Model.Definition.Paged && (Model.Offset > 0 || Model.HasMore))
+    {
+        <nav aria-label="Diagnostic results pages">
+        @if (Model.Offset > 0)
+        {
+            <a asp-page="@Model.Definition.Page" asp-route-limit="@Model.Limit" asp-route-offset="@Math.Max(0, Model.Offset - Model.Limit)" asp-route-sort="@Model.Sort" asp-route-schema="@Model.Schema">Previous</a>
+        }
+        @if (Model.HasMore && Model.Offset + Model.Limit <= 10000)
+        {
+            <a asp-page="@Model.Definition.Page" asp-route-limit="@Model.Limit" asp-route-offset="@(Model.Offset + Model.Limit)" asp-route-sort="@Model.Sort" asp-route-schema="@Model.Schema">Next</a>
+        }
+        </nav>
+    }
+}

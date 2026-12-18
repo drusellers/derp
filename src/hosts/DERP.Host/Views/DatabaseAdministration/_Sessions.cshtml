@@ -1,0 +1,24 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.ActivitySnapshot
+<p>@Model.Totals.Active active · @Model.Totals.Idle idle · @Model.Totals.IdleInTransaction idle in transaction · @Model.Totals.Other other</p>
+<section><h2>Connections by host role</h2>
+<p>Physical PostgreSQL connections in this database. A combined host label identifies its shared pool.</p>
+@if (Model.Hosts.Count == 0) { <p>No client connections observed.</p> }
+else
+{
+    <dl>@foreach (var host in Model.Hosts) { <dt><code>@host.HostRole</code></dt><dd>@host.Count</dd> }</dl>
+}
+</section>
+<section><h2>Sessions</h2>
+@if (Model.Sessions.Rows.Count == 0) { <p>No sessions on this page.</p> }
+else
+{
+    <table><thead><tr><th scope="col">PID</th><th scope="col">Host role</th><th scope="col">State</th><th scope="col">Transaction age</th><th scope="col">Wait</th></tr></thead>
+    <tbody>@foreach (var row in Model.Sessions.Rows)
+    {
+        <tr><td><a asp-page="./Session" asp-route-sessionKey="@row.Key">@row.Pid</a></td><td>@row.HostRole</td>
+        <td>@row.State</td><td>@DatabasePresentation.Age(Model.Sessions.Sample, row.TransactionStartedAt)</td>
+        <td>@DatabasePresentation.Wait(row)</td></tr>
+    }</tbody></table>
+}
+</section>

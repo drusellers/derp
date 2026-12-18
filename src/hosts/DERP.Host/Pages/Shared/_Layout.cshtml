@@ -1,5 +1,6 @@
 @inject DERP.Web.Diagnostics.DiagnosticAccess DiagnosticAccess
 @inject DERP.Processes.ProcessPresentation ProcessPresentation
+@{ var diagnosticsAllowed = DiagnosticAccess.Allowed(Context); }
 <!DOCTYPE html>
 <html lang="en" data-density="compact">
 <head>
@@ -44,9 +45,9 @@
             <button type="submit" data-role-apply>Apply role</button>
             <span id="workspace-role-help" class="sr-only">Selecting a role changes navigation, work queues and role screen layouts, not permissions. Reloads this screen; unsaved edits may be lost.</span>
         </form>
-        @if (DiagnosticAccess.Allowed(Context))
+        @if (diagnosticsAllowed)
         {
-            <partial name="/Pages/Shared/_DiagnosticToggles.cshtml" />
+            <partial name="/Pages/Shared/_DiagnosticToggle.cshtml" model='@("debug")' />
         }
         <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode" hidden>
             <svg class="theme-toggle__moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -70,7 +71,10 @@
     <div class="workspace">
         <div class="workspace-bar">
             @await RenderSectionAsync("Breadcrumb", required: false)
-            <p class="dev-banner"><strong>Dev/test mode</strong> · writes audited as web-dev · no login</p>
+            @if (User.Identity is { IsAuthenticated: true, Name: { Length: > 0 } userName })
+            {
+                <p class="session-context">Signed in as <strong>@userName</strong></p>
+            }
         </div>
         <main id="main" tabindex="-1">
             @if (ProcessPresentation.Visible && DERP.Web.Pages.ProcessMap.Resolve(ViewContext.RouteData.Values["page"]?.ToString(), Model) is { } process)
@@ -100,7 +104,16 @@
                 </details>
             }
         </main>
-        <footer class="app-footer"><span>DERP · Learning ERP · Posted documents retain their history.</span><partial name="/Pages/Shared/_ViewKind.cshtml" /></footer>
+        <footer class="app-footer">
+            <span>DERP · Learning ERP · Posted documents retain their history.</span>
+            <div class="view-tools">
+                <partial name="/Pages/Shared/_ViewKind.cshtml" />
+                @if (diagnosticsAllowed)
+                {
+                    <partial name="/Pages/Shared/_DiagnosticToggle.cshtml" model='@("grid")' />
+                }
+            </div>
+        </footer>
     </div>
 </div>
 <script src="~/js/workspace-role.js" asp-append-version="true" defer></script>

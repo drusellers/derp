@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/platform/DERP.Data/DERP.Data.csproj" />
+    <ProjectReference Include="../../src/platform/DERP.DatabaseAdministration/DERP.DatabaseAdministration.csproj" />
   </ItemGroup>
 
 </Project>

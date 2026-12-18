@@ -1,0 +1,13 @@
+@model IReadOnlyList<DERP.DatabaseAdministration.Blocker>
+@if (Model.Count == 0) { <span>None observed</span> }
+else
+{
+    <ul>@foreach (var blocker in Model)
+    {
+        <li>
+        @if (blocker.SessionKey is { } key)
+        { <a asp-page="./Session" asp-route-sessionKey="@key">PID @blocker.Pid</a> }
+        else { @blocker.Kind }
+        </li>
+    }</ul>
+}

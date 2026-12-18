@@ -16,8 +16,14 @@ public sealed class RequestIdentity(IHttpContextAccessor accessor) : ICurrentUse
 }
 
 /// <summary>NOT resource authorization. Authenticated people retain the local workbench permissions.</summary>
-public sealed class AuthenticatedWorkbenchAuthorizer(IHttpContextAccessor accessor) : IOperationAuthorizer
+public sealed class AuthenticatedWorkbenchAuthorizer(IHttpContextAccessor accessor, DatabaseOperatorGrants databaseGrants) : IOperationAuthorizer
 {
-    public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken ct = default) =>
-        Task.FromResult(accessor.HttpContext?.User.Identity?.IsAuthenticated == true);
+    public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken ct = default)
+    {
+        var user = accessor.HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true) return Task.FromResult(false);
+        if (!operation.StartsWith("database.", StringComparison.Ordinal)) return Task.FromResult(true);
+        return Task.FromResult(Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            && databaseGrants.Allows(id, operation));
+    }
 }

@@ -21,6 +21,7 @@
     <ProjectReference Include="../../platform/DERP.RuntimeManagement/DERP.RuntimeManagement.csproj" />
     <ProjectReference Include="../../platform/DERP.Configuration/DERP.Configuration.csproj" />
     <ProjectReference Include="../../platform/DERP.Data/DERP.Data.csproj" />
+    <ProjectReference Include="../../platform/DERP.DatabaseAdministration/DERP.DatabaseAdministration.csproj" />
     <ProjectReference Include="../../platform/DERP.Email/DERP.Email.csproj" />
     <ProjectReference Include="../../platform/DERP.IAM/DERP.IAM.csproj" />
     <ProjectReference Include="../../platform/DERP.Llm/DERP.Llm.csproj" />

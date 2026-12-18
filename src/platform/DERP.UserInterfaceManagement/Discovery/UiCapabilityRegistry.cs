@@ -24,8 +24,9 @@ public sealed class UiCapabilityRegistry(ScreenRegistry screens, WidgetRegistry 
             var context = Contexts.Get(d.ContextKey);
             var properties = UiJson.Options.GetTypeInfo(context.ArgumentType).Properties;
             if (!properties.Select(p => p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(d.Parameters.Select(p => p.Name))
-                || d.Parameters.Any(p => properties.Single(property => property.Name == p.Name).PropertyType != typeof(Guid)))
-                throw new ArgumentException("Route parameters must match typed UUID context arguments.");
+                || d.Parameters.Any(p => properties.Single(property => property.Name == p.Name).PropertyType !=
+                    (p.ValueKind == "uuid" ? typeof(Guid) : typeof(string))))
+                throw new ArgumentException("Route parameters must match their declared context argument types.");
             var record = all.Single(s => s.Id == d.InventoryId);
             if (record.CompositionKey is { } key && key != d.Key) throw new ArgumentException("Composed screens retain their existing semantic keys.");
         }

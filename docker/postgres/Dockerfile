@@ -17,4 +17,4 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* /tmp/pg_search.deb
 # Stock PostgreSQL has no preloaded libraries. Additional custom preload settings
 # must retain pg_search in their comma-separated list.
-RUN printf "\nshared_preload_libraries = 'pg_search'\n" >> /usr/share/postgresql/postgresql.conf.sample
+RUN printf "\nshared_preload_libraries = 'pg_search,pg_stat_statements'\n" >> /usr/share/postgresql/postgresql.conf.sample

@@ -1,0 +1,21 @@
+@using DERP.Web.Widgets.DatabaseAdministration
+@model DERP.DatabaseAdministration.StatementDetails
+<section><h2>Query @Model.Statement.QueryId</h2>
+<p>Database role OID @Model.Statement.UserOid · @(Model.Statement.TopLevel ? "Top-level" : "Nested") · Statistics reset: @DatabasePresentation.Time(Model.StatisticsReset)</p>
+<dl>
+<dt>Total time</dt><dd>@DatabasePresentation.Ms(Model.Statement.TotalExecutionMs)</dd>
+<dt>Mean time</dt><dd>@DatabasePresentation.Ms(Model.Statement.MeanExecutionMs)</dd>
+<dt>Maximum time</dt><dd>@DatabasePresentation.Ms(Model.Statement.MaximumExecutionMs)</dd>
+<dt>Calls</dt><dd>@Model.Statement.Calls</dd>
+<dt>Rows</dt><dd>@Model.Statement.Rows</dd>
+<dt>Shared blocks read</dt><dd>@Model.Statement.SharedBlocksRead</dd>
+<dt>Temporary blocks written</dt><dd>@Model.Statement.TemporaryBlocksWritten</dd>
+<dt>WAL bytes</dt><dd>@Model.Statement.WalBytes</dd>
+</dl>
+@if (Model.StatementText is { } sql)
+{
+    <h3>Representative SQL</h3>
+    <p>May contain sensitive data. Display capped at 8,192 characters.</p>
+    <pre><code>@sql</code></pre>
+}
+</section>

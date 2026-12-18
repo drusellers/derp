@@ -1,5 +1,7 @@
 # PostgreSQL migrations
 
+For read-only migration inspection and monitoring role setup, see [Database Administration](database-administration.md).
+
 ## Event Management
 
 `EventDbContext` owns schema `events` and its separate migration history; it runs immediately after System bootstrap. `EventFoundation` creates immutable CloudEvents/reference history, code-owned subscription identities, leased deliveries, retained attempts/operator receipts and a monotonic registry manifest fence. Partial queue/expired-lease indexes support native PostgreSQL dispatch. SQL triggers protect identities, completed deliveries and closed attempts; Down refuses to discard retained events or operator history. No business facts or subscriptions are seeded by migrations, and runtime hosts never create tables.

@@ -6,7 +6,8 @@ namespace DERP.Host.Runtime;
 /// <summary>Identical bootstrap precedence for every runtime role. No schema creation.</summary>
 public static class RuntimeConfiguration
 {
-    public static IFileProvider Configure(ConfigurationManager configuration, IHostEnvironment environment, string[] args)
+    public static IFileProvider Configure(ConfigurationManager configuration, IHostEnvironment environment, string[] args,
+        string? cliRoles = null, Action<IConfiguration>? captureStartup = null)
     {
         if (!File.Exists(Path.Combine(environment.ContentRootPath, "appsettings.yaml")))
         {
@@ -22,7 +23,12 @@ public static class RuntimeConfiguration
         var bootstrap = new ConfigurationBuilder().AddConfiguration(configuration)
             .AddEnvironmentVariables().AddCommandLine(args).Build();
         using var bootstrapLifetime = bootstrap as IDisposable;
-        var connection = bootstrap.GetConnectionString("Derp");
+        captureStartup?.Invoke(bootstrap);
+        // The configuration provider connects before database-backed runtime options are known.
+        var label = "derp/bootstrap";
+        try { label = DERP.Data.PostgresApplicationName.ForRoles(RuntimeOptions.Read(bootstrap, environment.EnvironmentName, cliRoles).Roles); }
+        catch (ArgumentException) { /* Final runtime option validation still runs after configuration loads. */ }
+        var connection = DERP.Data.PostgresApplicationName.Apply(bootstrap.GetConnectionString("Derp"), label);
         configuration.AddDerpDatabaseConfiguration(o =>
         {
             o.ConnectionString = connection;

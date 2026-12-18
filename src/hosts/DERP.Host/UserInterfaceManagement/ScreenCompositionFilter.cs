@@ -14,7 +14,8 @@ public sealed class ScreenCompositionFilter(WidgetRegistry registry, ScreenCompo
         var executed = await next();
         var screen = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ScreenAttribute>();
         if (executed.Exception is not null || screen is null || collections?.Find(screen.Key) is null || executed.Result is not PageResult
-            || context.HttpContext.Response.StatusCode >= 400 || !registry.HasScreen(screen.Key)) return;
+            || context.HttpContext.Response.StatusCode >= 400 || !registry.HasScreen(screen.Key)
+            || context.HttpContext.Features.Get<ComposedScreen>() is not null) return;
         context.HttpContext.Features.Set(await composer.ComposeAsync(screen.Key, context.HandlerInstance, context.HttpContext.RequestAborted));
     }
 
