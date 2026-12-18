@@ -1,7 +1,79 @@
 @page "/administration/runtime/instances/{id}"
+@using DERP.Abstractions.Runtime
+@using DERP.Web.Pages.Administration.Runtime
 @model DERP.Web.Pages.Administration.Runtime.Instances.DetailsModel
-@{ ViewData["Title"] = "Runtime instance"; }
-<h1>@Model.Instance.HostName</h1>
-<p>@Model.Instance.InstanceId</p><p>@string.Join(" · ",Model.Instance.ActiveRoles) · Version @Model.Instance.ApplicationVersion</p>
-<p>Started @Model.Instance.StartedAt · Last heartbeat @Model.Instance.LastHeartbeatAt · @(Model.Instance.Available ? "Available" : "Unavailable")</p>
-<a asp-page="../Index">Runtime Administration</a>
+@{
+    var instance = Model.Instance;
+    ViewData["Title"] = $"{instance.HostName} · Runtime instance";
+    var startedAt = instance.StartedAt.ToUniversalTime();
+    var lastHeartbeatAt = instance.LastHeartbeatAt.ToUniversalTime();
+}
+@section Breadcrumb {
+    <partial name="/Pages/Administration/Runtime/_RuntimeBreadcrumb.cshtml" model="@(new RuntimeBreadcrumb(instance.HostName))" />
+}
+<link rel="stylesheet" href="~/css/runtime-instance.css" asp-append-version="true" />
+
+<div class="runtime-instance">
+    <header class="runtime-instance__header">
+        <span class="runtime-instance__icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="3" y="3" width="18" height="7" rx="1.5" />
+                <rect x="3" y="14" width="18" height="7" rx="1.5" />
+                <path d="M7 6.5h.01m-.01 11h.01m4-11h6m-6 11h6" />
+            </svg>
+        </span>
+        <div>
+            <p class="runtime-instance__eyebrow">Runtime instance</p>
+            <h1>@instance.HostName</h1>
+        </div>
+    </header>
+
+    <div class="runtime-instance__panels">
+        <section class="runtime-instance__panel" aria-labelledby="heartbeat-heading">
+            <div class="runtime-instance__panel-heading">
+                <h2 id="heartbeat-heading">Heartbeat</h2>
+                <span class="runtime-instance__badge @(instance.Available ? "is-available" : "is-unavailable")">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        @if (instance.Available)
+                        {
+                            <path d="m5 12 4 4L19 6" />
+                        }
+                        else
+                        {
+                            <path d="M12 7v6m0 4h.01" />
+                            <circle cx="12" cy="12" r="10" />
+                        }
+                    </svg>
+                    @(instance.Available ? "Available" : "Unavailable")
+                </span>
+            </div>
+            <dl class="runtime-instance__timeline">
+                <div>
+                    <dt>Started</dt>
+                    <dd><time datetime="@startedAt.ToString("O")">@startedAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</time></dd>
+                </div>
+                <div>
+                    <dt>Last heartbeat</dt>
+                    <dd><time datetime="@lastHeartbeatAt.ToString("O")">@lastHeartbeatAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</time></dd>
+                </div>
+            </dl>
+            <p class="runtime-instance__note">Availability reflects heartbeat recency, not application readiness or job execution ownership.</p>
+        </section>
+
+        <section class="runtime-instance__panel" aria-labelledby="details-heading">
+            <h2 id="details-heading">Instance details</h2>
+            <dl class="runtime-instance__facts">
+                <div><dt>Instance ID</dt><dd><code>@instance.InstanceId</code></dd></div>
+                <div><dt>Application version</dt><dd>@instance.ApplicationVersion</dd></div>
+            </dl>
+            <h3>Active roles</h3>
+            <ul class="runtime-instance__roles">
+                @foreach (var key in instance.ActiveRoles)
+                {
+                    var role = RuntimeRoles.All.FirstOrDefault(role => role.Key == key);
+                    <li><span>@(role?.Name ?? key)</span>@if (role is not null) { <code>@key</code> }</li>
+                }
+            </ul>
+        </section>
+    </div>
+</div>

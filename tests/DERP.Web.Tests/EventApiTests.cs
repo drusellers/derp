@@ -125,20 +125,50 @@ public sealed class EventApiTests
     {
         using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton(registry)));
         using var client = host.CreateClient();
-        foreach (var route in new[] { "/events", "/events/catalog", "/events/modules", "/events/topology", "/events/explorer", "/events/subscriptions", "/events/deliveries", "/events/dead-letters" })
+        foreach (var route in new[] { "/administration/events", "/administration/events/catalog", "/administration/events/modules", "/administration/events/topology", "/administration/events/explorer", "/administration/events/subscriptions", "/administration/events/deliveries", "/administration/events/dead-letters" })
         {
             using var response = await client.GetAsync(route);
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), route + ": " + await response.Content.ReadAsStringAsync());
-            var html = await response.Content.ReadAsStringAsync(); Assert.That(html, Does.Contain("Event views").And.Not.Contain("Protected CloudEvent envelope"));
+            Assert.That(response.RequestMessage!.RequestUri!.AbsolutePath, Is.EqualTo(route));
+            var html = await response.Content.ReadAsStringAsync();
+            Assert.That(html, Does.Contain("class=\"entity-tabs event-tabs\" aria-label=\"Event views\"").And.Not.Contain("Protected CloudEvent envelope"));
+            if (route == "/administration/events")
+                Assert.That(html, Does.Contain("data-event-health=\"idle\"").And.Contain("does not have its run grant"));
+            else Assert.That(html, Does.Not.Contain("data-event-health"));
         }
-        var detail = await client.GetStringAsync("/events/explorer/" + eventId);
+        var detail = await client.GetStringAsync("/administration/events/explorer/" + eventId);
         Assert.That(detail, Does.Contain("derp.tests.fact-recorded.v1").And.Contain("Payload not requested"));
-        var trace = await client.GetStringAsync("/events/explorer/" + eventId + "/trace");
+        var breadcrumb = System.Text.RegularExpressions.Regex.Match(detail, """<nav[^>]*aria-label="Breadcrumb"[^>]*>.*?</nav>""",
+            System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        Assert.That(breadcrumb, Does.Contain("System Administration").And.Contain("href=\"/administration/events\">Events</a>")
+            .And.Contain("href=\"/administration/events/explorer\">Explorer</a>").And.Contain("aria-current=\"page\">Event detail"));
+        Assert.That(detail, Does.Contain("aria-current=\"location\" href=\"/administration/events/explorer\""));
+        var trace = await client.GetStringAsync("/administration/events/explorer/" + eventId + "/trace");
         Assert.That(trace, Does.Contain("Actual causal trace"));
         await using var readScope = host.Services.CreateAsyncScope();
         var entity = (await readScope.ServiceProvider.GetRequiredService<EventQueries>().GetEvent(eventId)).Entities.Single();
-        var history = await client.GetStringAsync("/events/entities?EntityType=" + entity.EntityType + "&EntityId=" + entity.EntityId);
+        var history = await client.GetStringAsync("/administration/events/entities?EntityType=" + entity.EntityType + "&EntityId=" + entity.EntityId);
         Assert.That(history, Does.Contain("1 authorized matches").And.Contain("derp.tests.fact-recorded.v1"));
+    }
+
+    [Test]
+    public async Task Split_events_host_heartbeat_is_not_reported_as_delivery_readiness()
+    {
+        await using (var runtime = new DERP.RuntimeManagement.RuntimeDbContext(
+            ModuleContexts.Options<DERP.RuntimeManagement.RuntimeDbContext>("runtime", connection)))
+            await runtime.Database.MigrateAsync();
+        await using var split = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?>
+            { ["ConnectionStrings:Derp"] = connection, ["Runtime:Roles"] = "ui" })
+            .WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton(registry)));
+        using var client = split.CreateClient();
+        var before = await client.GetStringAsync("/administration/events");
+        Assert.That(before, Does.Contain("data-event-health=\"offline\"").And.Contain("No current worker heartbeat"));
+        await using var source = NpgsqlDataSource.Create(connection);
+        await new DERP.RuntimeManagement.RuntimeHeartbeat(source)
+            .Record("event-health-test-worker", "worker", "1", new HashSet<string>(["events"]), default);
+        var after = await client.GetStringAsync("/administration/events");
+        Assert.That(after, Does.Contain("data-event-health=\"observed\"").And.Contain("Worker host seen")
+            .And.Contain("does not verify that its delivery loop is polling").And.Not.Contain("data-event-health=\"running\""));
     }
 
     [Test]
@@ -146,22 +176,36 @@ public sealed class EventApiTests
     {
         using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton(registry)));
         using var client = host.CreateClient();
-        var catalog = await client.GetStringAsync("/events/catalog?Search=fact&Module=event-test&Classification=Integration&ContractStatus=Active");
+        var catalog = await client.GetStringAsync("/administration/events/catalog?Search=fact&Module=event-test&Classification=Integration&ContractStatus=Active");
         Assert.That(catalog, Does.Contain("1 registered matches").And.Contain("name=\"Search\"").And.Contain("name=\"Module\""));
         foreach (var irrelevant in new[] { "From", "To", "Type", "CorrelationId", "EntityType", "EntityId", "Status", "DeliveryId", "IncludePayload", "tab" })
             Assert.That(catalog, Does.Not.Contain("name=\"" + irrelevant + "\""), irrelevant);
-        Assert.That(catalog, Does.Contain("href=\"/events/topology\"").And.Not.Contain("href=\"/events?tab="));
-        Assert.That(await client.GetStringAsync("/events/catalog?Search=does-not-exist"), Does.Contain("0 registered matches"));
-        Assert.That(await client.GetStringAsync("/events/catalog?Module=event-consumer"), Does.Contain("0 registered matches"));
-        var explorer = await client.GetStringAsync("/events/explorer");
+        Assert.That(catalog, Does.Contain("href=\"/administration/events/topology\"").And.Not.Contain("href=\"/administration/events?tab="));
+        Assert.That(await client.GetStringAsync("/administration/events/catalog?Search=does-not-exist"), Does.Contain("0 registered matches"));
+        Assert.That(await client.GetStringAsync("/administration/events/catalog?Module=event-consumer"), Does.Contain("0 registered matches"));
+        var explorer = await client.GetStringAsync("/administration/events/explorer");
         Assert.That(explorer, Does.Contain("name=\"From\"").And.Contain("name=\"Type\"").And.Not.Contain("name=\"Status\""));
-        var deliveries = await client.GetStringAsync("/events/deliveries"); Assert.That(deliveries, Does.Contain("name=\"Status\""));
-        var subscriptions = await client.GetStringAsync("/events/subscriptions?Search=not-a-subscriber");
+        var deliveries = await client.GetStringAsync("/administration/events/deliveries"); Assert.That(deliveries, Does.Contain("name=\"Status\""));
+        var subscriptions = await client.GetStringAsync("/administration/events/subscriptions?Search=not-a-subscriber");
         Assert.That(subscriptions, Does.Contain("0 matches").And.Not.Contain("name=\"From\"").And.Not.Contain("name=\"IncludePayload\""));
-        var modules = await client.GetStringAsync("/events/modules"); Assert.That(modules, Does.Not.Contain("Apply filters"));
+        var modules = await client.GetStringAsync("/administration/events/modules"); Assert.That(modules, Does.Not.Contain("Apply filters"));
         using var legacy = await client.GetAsync("/events?tab=catalog&Search=fact&Status=processing");
-        Assert.That(legacy.RequestMessage!.RequestUri!.AbsolutePath, Is.EqualTo("/events/catalog"));
+        Assert.That(legacy.RequestMessage!.RequestUri!.AbsolutePath, Is.EqualTo("/administration/events/catalog"));
         Assert.That(legacy.RequestMessage.RequestUri.Query, Does.Contain("Search=fact").And.Not.Contain("Status").And.Not.Contain("tab="));
+    }
+
+    [Test]
+    public async Task Legacy_event_bookmarks_redirect_but_mutations_do_not_and_unknown_details_are_not_found()
+    {
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var legacy = await client.GetAsync("/events/explorer/" + eventId + "?Limit=5");
+        Assert.That(legacy.StatusCode, Is.EqualTo(HttpStatusCode.MovedPermanently));
+        Assert.That(legacy.Headers.Location?.ToString(), Is.EqualTo("/administration/events/explorer/" + eventId + "?Limit=5"));
+        using var missing = await client.GetAsync("/administration/events/explorer/" + Guid.NewGuid());
+        Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        using var oldPost = await client.PostAsync("/events/control", new FormUrlEncodedContent([]));
+        Assert.That(oldPost.StatusCode, Is.EqualTo(HttpStatusCode.MethodNotAllowed));
+        Assert.That(oldPost.Headers.Location, Is.Null);
     }
 
     [Test]
@@ -169,16 +213,16 @@ public sealed class EventApiTests
     {
         using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => { s.AddSingleton(registry); s.AddSingleton<IOperationAuthorizer>(new Deny("events.history.read", "events.subscriptions.manage")); }));
         using var client = host.CreateClient();
-        Assert.That((await client.GetAsync("/events/explorer")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        var html = await client.GetStringAsync("/events/subscriptions");
+        Assert.That((await client.GetAsync("/administration/events/explorer")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        var html = await client.GetStringAsync("/administration/events/subscriptions");
         Assert.That(html, Does.Not.Contain("name=\"commandId\"").And.Not.Contain("Audit reason"));
         using (var tokens = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", tokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         using var scope = host.Services.CreateScope(); var subscription = await scope.ServiceProvider.GetRequiredService<EventQueries>().GetSubscription("tests.fact-reader");
         var fields = new Dictionary<string, string> { ["operation"] = "disable", ["commandId"] = Guid.NewGuid().ToString(), ["targetId"] = subscription.Id.ToString(), ["expectedRevision"] = subscription.Revision.ToString(), ["reason"] = "Test", ["confirm"] = "false" };
-        Assert.That((await client.PostAsync("/events/control", new FormUrlEncodedContent(fields))).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That((await client.PostAsync("/administration/events/control", new FormUrlEncodedContent(fields))).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         fields["confirm"] = "true";
-        Assert.That((await client.PostAsync("/events/control", new FormUrlEncodedContent(fields))).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That((await client.PostAsync("/administration/events/control", new FormUrlEncodedContent(fields))).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     [Test]

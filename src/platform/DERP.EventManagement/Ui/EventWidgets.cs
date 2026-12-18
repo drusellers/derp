@@ -73,7 +73,7 @@ public static class EventWidgets
             permission, ["main", "aside", "summary"], _ => Guid.Empty, "events", applicable: needsId ? c => c.EventId != Guid.Empty : null,
             usage: key is "subscriptions" or "deliveries" or "dead-letters"
                 ? new WidgetUsageDefinition(WidgetInteraction.Composite, true, false, "Typed authorized reads; controls require the Events host handler, explicit confirmation and independent command permission.",
-                    new("events.control", "POST /events/control", "Each row owns an independent host form; never nested.", true,
+                    new("events.control", "POST /administration/events/control", "Each row owns an independent host form; never nested.", true,
                         "Stable command UUID and expected revision.", "Conflicts require reload; no silent merge or fabricated success.", "POST/redirect/GET to the appropriate event view."))
                 : WidgetUsageDefinition.Display);
     public static IReadOnlyList<WidgetDefinition> All { get; } = Array.AsReadOnly<WidgetDefinition>(

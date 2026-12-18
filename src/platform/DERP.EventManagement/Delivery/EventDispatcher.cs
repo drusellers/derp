@@ -6,7 +6,13 @@ public sealed record EventDrainResult(int Claimed, int Completed, int Failed, in
 /// <summary>One bounded cycle shared by the CLI and continuous Worker/Web hosting. No FIFO or exactly-once promise.</summary>
 public sealed class EventDispatcher(EventRegistry registry, EventDeliveryQueue queue, EventConsumerExecutor executor, EventWorkerOptions options)
 {
-    public async Task<EventDrainResult> Drain(EventDrainRequest request, CancellationToken ct = default)
+    public Task<EventDrainResult> Drain(EventDrainRequest request, CancellationToken ct = default) =>
+        DrainCore(request, null, ct);
+
+    internal Task<EventDrainResult> DrainHosted(EventDrainRequest request, EventWorkerHealth? health, CancellationToken ct) =>
+        DrainCore(request, health, ct);
+
+    private async Task<EventDrainResult> DrainCore(EventDrainRequest request, EventWorkerHealth? health, CancellationToken ct)
     {
         if (request.MaxDeliveries is < 1 or > 10000 || request.MaxSeconds is < 1 or > 1800) throw new ArgumentException("Drain bounds: 1–10000 deliveries and 1–1800 seconds.");
         await executor.RequireWorker(ct);
@@ -20,6 +26,7 @@ public sealed class EventDispatcher(EventRegistry registry, EventDeliveryQueue q
             {
                 recovered += await queue.RecoverExpired(100, deadline.Token);
                 var leases = await queue.Claim(workerId, keys, Math.Min(options.Concurrency, request.MaxDeliveries - claimed), deadline.Token);
+                health?.Polled();
                 if (leases.Count == 0) { reason = "empty"; break; }
                 claimed += leases.Count;
                 foreach (var outcome in await Task.WhenAll(leases.Select(l => executor.Execute(l, deadline.Token))))

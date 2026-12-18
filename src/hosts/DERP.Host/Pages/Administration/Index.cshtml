@@ -1,0 +1,44 @@
+@page "/administration/"
+@model DERP.Web.Pages.Administration.IndexModel
+@{
+    ViewData["Title"] = "System Administration";
+}
+@section Breadcrumb {
+    <entity-breadcrumb><ol><li aria-current="page">System Administration</li></ol></entity-breadcrumb>
+}
+<link rel="stylesheet" href="~/css/administration-overview.css" asp-append-version="true" />
+<header>
+    <h1>System Administration</h1>
+    <p>Monitor the database, event delivery, scheduled jobs, and runtime instances.</p>
+</header>
+<div class="cards administration-overview">
+    @foreach (var area in Model.Areas)
+    {
+        <section class="administration-overview__card">
+            <h2>@area.Title</h2>
+            <p>@area.Description</p>
+            @if (area.Snapshot is { } summary)
+            {
+                @if (summary.Metrics.Count > 0)
+                {
+                    <dl class="administration-overview__metrics">
+                        @foreach (var metric in summary.Metrics)
+                        {
+                            <div><dt>@metric.Label</dt><dd>@metric.Value</dd></div>
+                        }
+                    </dl>
+                }
+                @if (summary.Note is { } note)
+                {
+                    <p class="muted">@note</p>
+                }
+            }
+            <ul class="administration-overview__links">
+                @foreach (var destination in area.Destinations)
+                {
+                    <li><a asp-page="@destination.Page">@destination.Label</a></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

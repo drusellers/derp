@@ -69,6 +69,25 @@ public sealed class WorkspaceLayoutTests
         var ids = Regex.Matches(html, "\\bid=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
         Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Length));
     }
+    [TestCase("/documentation", "Documentation", false)]
+    [TestCase("/documentation/api?q=GET", "API reference", true)]
+    [TestCase("/documentation/cli", "CLI reference", true)]
+    [TestCase("/documentation/database", "Database reference", true)]
+    [TestCase("/documentation/modules?includeHosts=true", "Modules", true)]
+    public async Task Documentation_breadcrumbs_show_the_page_hierarchy_in_the_workspace_bar(
+        string path, string title, bool hasParent)
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var html = await client.GetStringAsync(path);
+        var breadcrumb = Regex.Match(html, """(?s)<div class="workspace-bar">\s*<nav[^>]*aria-label="Breadcrumb"[^>]*>(.*?)</nav>""");
+        var ancestry = hasParent ? """<li><a href="/documentation">Documentation</a></li>""" : "";
+        Assert.That(Regex.Replace(breadcrumb.Groups[1].Value.Trim(), @">\s+<", "><"),
+            Is.EqualTo($"""<ol>{ancestry}<li aria-current="page">{title}</li></ol>"""));
+        Assert.That(Regex.Matches(html, "aria-label=\"Breadcrumb\"").Count, Is.EqualTo(1));
+        Assert.That(html, Does.Not.Contain("""<p><a href="/documentation">Documentation</a> /"""));
+    }
+
     [Test]
     public async Task Learning_landing_links_to_existing_reference_pages_without_a_flyout()
     {

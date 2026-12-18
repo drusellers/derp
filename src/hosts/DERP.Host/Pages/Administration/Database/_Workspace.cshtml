@@ -1,7 +1,6 @@
 @using DERP.Web.Widgets.DatabaseAdministration
 @model DERP.Web.Pages.Administration.Database.DatabasePageModel
 <header>
-    <p>System Administration · Database Administration</p>
     <h1>@Model.Definition.Title</h1>
     @if (Model.Sample is { } sample)
     {
@@ -10,23 +9,17 @@
 </header>
 @if (Model.Navigation.Count > 0)
 {
-    <nav aria-label="Database Administration">
-        <ul>
+    <nav class="entity-tabs" aria-label="Database Administration">
         @foreach (var destination in Model.Navigation)
         {
-            <li><a asp-page="@destination.Page" aria-current="@(destination.Key == Model.Definition.Key ? "page" : null)">@destination.Title</a></li>
+            var current = destination.Key == Model.Definition.Key ? "page" : destination.Key == Model.Definition.Parent ? "location" : null;
+            <a asp-page="@destination.Page" aria-current="@current">@(destination.Key == DatabaseScreens.Overview ? "Overview" : destination.Title)</a>
         }
-        </ul>
     </nav>
 }
-@if (Model.Definition.Parent is { } parent && Model.Navigation.Any(page => page.Key == parent))
+@if (Model.Definition.Parent is not null && Model.MissingPermission is null)
 {
-    var list = DatabaseScreens.For(parent);
-    <p><a asp-page="@list.Page">Back to @list.Title</a> · Diagnostic identities can expire.</p>
-}
-@if (Model.CanEditLayout)
-{
-    <p><a asp-page="/ScreenLayouts/Collection" asp-route-screenKey="@DatabaseScreens.Overview">Customize overview</a></p>
+    <p>Diagnostic identities can expire.</p>
 }
 @if (Model.MissingPermission is { } permission)
 {
@@ -81,9 +74,10 @@ else
             <p><a asp-page="@Model.Definition.Page" asp-route-statementKey="@Model.PanelArguments.Identity" asp-route-includeText="true">Show protected representative SQL</a> · PostgreSQL normalization is not redaction.</p>
         }
     }
-    <screen-region name="summary" aria-label="Database summary" />
-    <screen-region name="main" aria-label="Database diagnostics" />
-    <screen-region name="aside" aria-label="Supporting metrics" />
+    var metricsClass = Model.Definition.Key == DatabaseScreens.Overview ? "database-metrics" : null;
+    <screen-region name="summary" class="@metricsClass" aria-label="Database summary" />
+    <screen-region name="main" class="@metricsClass" aria-label="Database diagnostics" />
+    <screen-region name="aside" class="@metricsClass" aria-label="Supporting metrics" />
     @if (Model.Definition.Paged && (Model.Offset > 0 || Model.HasMore))
     {
         <nav aria-label="Diagnostic results pages">

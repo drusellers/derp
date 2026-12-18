@@ -1,6 +1,6 @@
 namespace DERP.Web.Widgets.Events;
 
-public sealed record EventPageDefinition(string Page, string Screen, string Title, string Permission, string[] Widgets, string[] Filters, bool Navigation = true);
+public sealed record EventPageDefinition(string Page, string Screen, string Title, string Permission, string[] Widgets, string[] Filters, bool Navigation = true, string? Parent = null);
 
 public static class EventScreens
 {
@@ -23,15 +23,15 @@ public static class EventScreens
     [
         new("/Events/Index", Workspace, "Events", "events.diagnostics.read", ["summary", "throughput", "recent"], ["From", "To"]),
         new("/Events/Catalog", Catalog, "Catalog", "events.catalog.read", ["catalog"], ["Search", "Module", "Classification", "ContractStatus", "Limit", "Offset"]),
-        new("/Events/Contract", Contract, "Event contract", "events.catalog.read", ["catalog"], [], false),
+        new("/Events/Contract", Contract, "Event contract", "events.catalog.read", ["catalog"], [], false, Catalog),
         new("/Events/Modules", Modules, "Modules", "events.catalog.read", ["modules"], []),
         new("/Events/Topology", Topology, "Topology", "events.topology.read", ["topology"], []),
         new("/Events/Explorer", Explorer, "Explorer", "events.history.read", ["recent"], HistoryFilters),
-        new("/Events/Detail", Detail, "Event detail", "events.history.read", ["detail"], ["IncludePayload"], false),
-        new("/Events/Trace", Trace, "Causal trace", "events.history.read", ["trace"], [], false),
+        new("/Events/Detail", Detail, "Event detail", "events.history.read", ["detail"], ["IncludePayload"], false, Explorer),
+        new("/Events/Trace", Trace, "Causal trace", "events.history.read", ["trace"], [], false, Explorer),
         new("/Events/Subscriptions", Subscriptions, "Subscriptions", "events.subscriptions.read", ["subscriptions"], ["Search", "Limit", "Offset"]),
         new("/Events/Deliveries", Deliveries, "Deliveries", "events.deliveries.read", ["deliveries"], [.. HistoryFilters, "Status"]),
-        new("/Events/Delivery", Delivery, "Delivery attempts", "events.deliveries.read", ["deliveries"], [], false),
+        new("/Events/Delivery", Delivery, "Delivery attempts", "events.deliveries.read", ["deliveries"], [], false, Deliveries),
         new("/Events/DeadLetters", DeadLetters, "Dead letters", "events.deliveries.read", ["dead-letters"], HistoryFilters),
         new("/Events/Entities", Entities, "Entity history", "events.history.read", ["entity-history"], ["EntityType", "EntityId", "From", "To", "Limit", "Offset"])
     ]);

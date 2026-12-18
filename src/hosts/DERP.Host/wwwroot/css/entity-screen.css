@@ -25,7 +25,7 @@
 .entity-summary dd { margin: var(--space-2) 0 0; font-size: var(--text-lg); font-weight: 650; overflow-wrap: anywhere; }
 .entity-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-block-end: 1px solid var(--border-default); }
 .entity-tabs a { padding: var(--space-3) var(--space-4); text-decoration: none; border-block-end: 3px solid transparent; }
-.entity-tabs a[aria-current="page"] { color: var(--text-primary); border-color: var(--action-link-fg); font-weight: 650; }
+.entity-tabs a:is([aria-current="page"], [aria-current="location"]) { color: var(--text-primary); border-color: var(--action-link-fg); font-weight: 650; }
 .entity-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, .4fr); gap: var(--space-6); align-items: start; min-width: 0; }
 .entity-view > [data-region-key] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 .entity-view > :only-child { grid-column: 1 / -1; }

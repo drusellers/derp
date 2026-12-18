@@ -180,12 +180,17 @@ public sealed partial class EventPostgresTests
     public async Task Continuous_host_uses_the_same_dispatcher_and_stops_cleanly()
     {
         await using var runtime = await Runtime(); await Publish(Publication());
+        var health = new EventWorkerHealth();
         using var hosted = new EventWorkerHostedService(runtime.GetRequiredService<IServiceScopeFactory>(), runtime.GetRequiredService<EventWorkerOptions>(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<EventWorkerHostedService>.Instance);
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<EventWorkerHostedService>.Instance, health);
+        Assert.That(health.Snapshot.State, Is.EqualTo(EventWorkerState.NotStarted));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await hosted.StartAsync(timeout.Token);
         while (!await db.Deliveries.AsNoTracking().AnyAsync(d => d.Status == "completed", timeout.Token)) await Task.Delay(20, timeout.Token);
+        Assert.That(health.Snapshot.State, Is.EqualTo(EventWorkerState.Running));
+        Assert.That(health.Snapshot.LastSuccessfulPoll, Is.Not.Null);
         await hosted.StopAsync(timeout.Token);
+        Assert.That(health.Snapshot.State, Is.EqualTo(EventWorkerState.Stopped));
         Assert.That(await Scalar("SELECT count(*) FROM public.consumer_effect"), Is.EqualTo(1));
         Assert.That(await db.Attempts.CountAsync(a => a.Outcome == "completed"), Is.EqualTo(1));
     }

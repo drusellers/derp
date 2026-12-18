@@ -1,0 +1,31 @@
+@using DERP.Web.Widgets.Events
+@model DERP.Web.Pages.Events.EventPageModel
+<entity-breadcrumb>
+    <ol>
+        <li><a asp-page="/Administration/Index">System Administration</a></li>
+        @if (Model.Definition.Screen != EventScreens.Workspace)
+        {
+            if (Model.Navigation.Any(page => page.Screen == EventScreens.Workspace))
+            {
+                <li><a asp-page="/Events/Index">Events</a></li>
+            }
+            else
+            {
+                <li>Events</li>
+            }
+            if (Model.Definition.Parent is { } parent)
+            {
+                var parentPage = EventScreens.Get(parent);
+                if (Model.Navigation.Any(page => page.Screen == parent))
+                {
+                    <li><a asp-page="@parentPage.Page">@parentPage.Title</a></li>
+                }
+                else
+                {
+                    <li>@parentPage.Title</li>
+                }
+            }
+        }
+        <li aria-current="page">@Model.Definition.Title</li>
+    </ol>
+</entity-breadcrumb>

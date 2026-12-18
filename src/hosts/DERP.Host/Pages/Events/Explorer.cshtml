@@ -1,4 +1,7 @@
-@page "/events/explorer"
+@page "/administration/events/explorer"
 @model DERP.Web.Pages.Events.ExplorerModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_EventsBreadcrumb" model="Model" />
+}
 <partial name="_Workspace" model="Model" />

@@ -6,8 +6,8 @@ Processes:
   LearningMode: Assisted
 
 ConnectionStrings:
-  Derp: "Host=localhost;Port=54329;Database=derp_test;Username=derp;Password=derp;Include Error Detail=true"
-  DerpMonitoring: "Host=localhost;Port=54329;Database=derp_test;Username=derp;Password=derp;Include Error Detail=true"
+  Derp: "Host=localhost;Port=54329;Database=derp_derp_0788af4c4a;Username=derp;Password=derp;Include Error Detail=true;Application Name=derpOltp"
+  DerpMonitoring: "Host=localhost;Port=54329;Database=derp_derp_0788af4c4a;Username=derp_monitor;Password=abc;Include Error Detail=true;Application Name=derpMonitor"
 
 Serilog:
   MinimumLevel:

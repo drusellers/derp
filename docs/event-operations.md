@@ -21,7 +21,7 @@ Subscription max attempts and lease durations are code-owned definitions, not in
 - `derp events catalog list --format json`, `modules list`, `topology`: code metadata; no business connection required.
 - `events list`, `show <event-uuid>`, `trace <event-uuid>`: authorized bounded history. Default window 7 days, max 31 days. A correlation ID groups work but does not prove causation.
 - `subscriptions list|show`, `deliveries list|show|attempts`, `metrics`: operational state. Metadata excludes payloads, lease tokens and raw exception/SQL text. Payload inspection is an independent permission, even for an operator.
-- `/events` has the same authorized views; proposal/item history uses typed UUID references, not display-number guesses or JSON payload scans.
+- `/administration/events` has the same authorized views; proposal/item history uses typed UUID references, not display-number guesses or JSON payload scans. Its basic health indicator distinguishes a local worker that has successfully polled, an idle worker missing its run grant, a retrying or stopped loop, and a separate host observed through runtime heartbeats. A separate host's heartbeat is evidence of process presence, not proof of delivery readiness.
 
 The generic module catalog, UI layout visibility and Work as navigation never grant execution. Source actor labels are provenance only. Scope predicates and all-related-resource visibility precede counts/pages/metrics/causal hops. Production identity/tenancy/RLS remains deferred; replacing development authorization requires replacing its trusted resource boundary too.
 

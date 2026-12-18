@@ -1,5 +1,10 @@
 @page "/documentation"
 @{ ViewData["Title"] = "Documentation"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li aria-current="page">Documentation</li>
+    </ol></entity-breadcrumb>
+}
 <h1>Documentation</h1>
 <p>Explore DERP's architecture, data model, HTTP interfaces and command-line tools. These references describe the system; opening them does not execute business operations.</p>
 <section class="task-section">

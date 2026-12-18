@@ -1,6 +1,12 @@
 @page "/documentation/api"
 @model DERP.Web.Pages.Setup.ApiModel
 @{ ViewData["Title"] = "API reference"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li aria-current="page">API reference</li>
+    </ol></entity-breadcrumb>
+}
 <link rel="stylesheet" href="~/css/api-reference.css" asp-append-version="true" />
 <h1>API reference</h1>
 <p>Browse the JSON endpoints exposed by this host. This reference comes from ASP.NET API Explorer and endpoint metadata, not a separate list of routes.</p>

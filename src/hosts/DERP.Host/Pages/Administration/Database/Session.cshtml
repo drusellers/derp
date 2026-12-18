@@ -1,4 +1,7 @@
 @page "/administration/database/activity/{sessionKey}"
 @model DERP.Web.Pages.Administration.Database.SessionModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_DatabaseBreadcrumb" model="Model" />
+}
 <partial name="_Workspace" model="Model" />

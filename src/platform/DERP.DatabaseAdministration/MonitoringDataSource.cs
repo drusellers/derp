@@ -11,6 +11,8 @@ public static class DatabaseAdministrationServices
     {
         services.TryAddSingleton(new DatabaseMonitoringOptions());
         services.TryAddSingleton<MonitoringDataSource>();
+        services.TryAddSingleton(sp => new DatabaseSetupProbe(sp.GetRequiredService<MonitoringDataSource>(),
+            sp.GetRequiredService<DatabaseMonitoringOptions>()));
         services.TryAddScoped<IDatabaseDiagnostics, PostgresDiagnostics>();
         return services;
     }

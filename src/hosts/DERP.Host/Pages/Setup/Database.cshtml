@@ -1,8 +1,13 @@
 @page "/documentation/database"
 @model DERP.Web.Pages.Setup.DatabaseModel
 @{ ViewData["Title"] = "Database reference"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li aria-current="page">Database reference</li>
+    </ol></entity-breadcrumb>
+}
 <link rel="stylesheet" href="~/css/database-reference.css" asp-append-version="true" />
-<p><a asp-page="/Setup/Documentation">Documentation</a> / Database reference</p>
 <h1>Database reference</h1>
 <p>DERP is a PostgreSQL-native modular ERP. PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider.</p>
 <nav class="database-reference-links" aria-label="Database reference">

@@ -39,6 +39,7 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
         "payables" => [new("/ProcureToPay/Payments/New", "Record vendor payment")],
         "accounting" => [new("/Finance/Journals/New", "Create journal"), new("/Finance/TrialBalance", "Review trial balance and reconcile")],
         "setup" => [new("/FunctionalDesign/Index", "Start or review setup"), new("/Setup/Roles", "Review ERP responsibilities")],
+        ErpRoles.AdministratorId => [new("/Administration/Index", "Open System Administration")],
         _ => throw new ArgumentException("Unknown workspace role.")
     };
 
@@ -166,6 +167,7 @@ public sealed class OpenWorkQuery(NpgsqlDataSource source, IOperationAuthorizer 
             FROM gl.journal_entries WHERE status IN ('Draft', 'Validated') AND source_module IS NULL
             """, "/Finance/Journals/Details", "ReadJournal")],
         "setup" => [new("interviews", "Complete draft setup interviews")],
+        ErpRoles.AdministratorId => [],
         _ => throw new ArgumentException("Unknown workspace role.")
     };
 

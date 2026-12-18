@@ -5,7 +5,7 @@
 <p>One person can wear several hats. These are not login accounts or security permissions; naming a contact does not grant access.</p>
 <p><a asp-page="/FunctionalDesign/Index">Open Functional design</a> and start <strong>ERP roles and contacts</strong> to record a primary name and email for each role. Contacts remain in that interview and its retained history; they are not a live employee directory or notification routing list.</p>
 <div class="erp-role-grid">
-@foreach (var role in DERP.Abstractions.ErpRoles.All)
+@foreach (var role in DERP.Abstractions.ErpRoles.BusinessOwners)
 {
     <section class="erp-role-card" id="@role.Id" style="--role-color: @role.Color">
         <header class="role-action-header">

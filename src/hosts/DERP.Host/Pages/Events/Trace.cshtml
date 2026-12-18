@@ -1,4 +1,7 @@
-@page "/events/explorer/{id:guid}/trace"
+@page "/administration/events/explorer/{id:guid}/trace"
 @model DERP.Web.Pages.Events.TraceModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_EventsBreadcrumb" model="Model" />
+}
 <partial name="_Workspace" model="Model" />

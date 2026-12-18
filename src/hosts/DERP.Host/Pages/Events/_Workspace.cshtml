@@ -2,12 +2,24 @@
 <h1>@Model.Definition.Title</h1>
 <p>Inspect integration facts and retained delivery outcomes. Configured topology is distinct from actual causal history.</p>
 @if (Model.Notice is not null) { <p role="status">@Model.Notice</p> }
-<nav aria-label="Event views">
+<nav class="entity-tabs event-tabs" aria-label="Event views">
     @foreach (var destination in Model.Navigation)
     {
-        <a asp-page="@destination.Page" aria-current="@(destination.Screen == Model.Definition.Screen ? "page" : null)">@destination.Title</a><text> · </text>
+        var current = destination.Screen == Model.Definition.Screen ? "page" : destination.Screen == Model.Definition.Parent ? "location" : null;
+        <a asp-page="@destination.Page" aria-current="@current">@destination.Title</a>
     }
 </nav>
+@if (Model is DERP.Web.Pages.Events.IndexModel { EngineHealth: { } health })
+{
+    <section class="event-engine-health" data-event-health="@health.State" aria-labelledby="event-engine-health-title">
+        <h2 id="event-engine-health-title">Event engine: <span>@health.Label</span></h2>
+        <p>@health.Description</p>
+        @if (health.LastSeenAt is { } lastSeen)
+        {
+            <p>@health.LastSeenLabel: <time datetime="@lastSeen.ToString("O")">@lastSeen.ToString("u")</time></p>
+        }
+    </section>
+}
 @if (Model.Definition.Filters.Length > 0)
 {
     <section aria-label="Filters">

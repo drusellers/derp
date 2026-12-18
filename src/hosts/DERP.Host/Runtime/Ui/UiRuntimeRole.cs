@@ -64,6 +64,7 @@ DERP.Web.UserInterfaceManagement.WorkspaceNavigationServices.AddWorkspaceNavigat
 services.AddCustomerScreenWidgets();
 services.AddMasterRecordWidgets();
 DERP.Web.Widgets.Events.EventUiRegistration.AddEventWidgets(services);
+services.AddScoped<DERP.Web.Widgets.Events.EventEngineStatusReader>();
 DERP.Web.Widgets.DatabaseAdministration.DatabaseUiRegistration.AddDatabaseWorkspace(services);
 DERP.Web.Widgets.Edi.EdiUiRegistration.AddEdiWidgets(services);
 DERP.Web.Widgets.Finance.AccountingUiRegistration.AddAccountingWidgets(services);
@@ -194,6 +195,11 @@ foreach (var widget in endpoints.ServiceProvider.GetServices<WidgetDefinition>()
         throw new InvalidOperationException($"Instructional widget '{widget.Key}' references an unknown process.");
 
 
+        // Preserve browser bookmarks without forwarding legacy POSTs or generating legacy links.
+        endpoints.MapMethods("/events/{**legacyPath}", [HttpMethods.Get, HttpMethods.Head], (HttpContext context) =>
+            Results.Redirect(context.Request.PathBase.Add("/administration").Add(context.Request.Path).ToUriComponent()
+                + context.Request.QueryString.ToUriComponent(), permanent: true))
+            .WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint()).ExcludeFromDescription();
         endpoints.MapRazorPages().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());
         endpoints.MapControllers().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());
         endpoints.MapScreenLayoutApi();

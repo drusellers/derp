@@ -1,0 +1,10 @@
+@model DERP.Web.Widgets.DatabaseAdministration.DatabaseMetricCard
+<div class="database-metric-card">
+    <h2 class="database-metric-card__label">@Model.Label</h2>
+    <p class="database-metric-card__value">@Model.Value</p>
+    <p class="database-metric-card__detail">@Model.Detail</p>
+    @if (Model.Note is { } note)
+    {
+        <p class="database-metric-card__detail">@note</p>
+    }
+</div>

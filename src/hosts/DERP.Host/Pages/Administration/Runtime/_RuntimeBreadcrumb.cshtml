@@ -1,0 +1,38 @@
+@model DERP.Web.Pages.Administration.Runtime.RuntimeBreadcrumb
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
+<entity-breadcrumb>
+    <ol>
+        <li><a asp-page="/Administration/Index">System Administration</a></li>
+        @if (Model.Current is null)
+        {
+            <li aria-current="page">Runtime Administration</li>
+        }
+        else
+        {
+            <li>
+                @if (await Authorizer.IsAllowed("runtime.instances.read", Guid.Empty, Context.RequestAborted))
+                {
+                    <a asp-page="/Administration/Runtime/Index">Runtime Administration</a>
+                }
+                else
+                {
+                    @:Runtime Administration
+                }
+            </li>
+            @if (Model.ParentPage is { } parentPage)
+            {
+                <li>
+                    @if (Model.ParentPermission is { } permission && await Authorizer.IsAllowed(permission, Guid.Empty, Context.RequestAborted))
+                    {
+                        <a asp-page="@parentPage">@Model.ParentLabel</a>
+                    }
+                    else
+                    {
+                        @Model.ParentLabel
+                    }
+                </li>
+            }
+            <li aria-current="page">@Model.Current</li>
+        }
+    </ol>
+</entity-breadcrumb>

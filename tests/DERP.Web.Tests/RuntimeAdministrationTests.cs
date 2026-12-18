@@ -42,14 +42,25 @@ public sealed class RuntimeAdministrationTests
             Assert.That((await client.PutAsJsonAsync($"/api/jobs/schedules/{id}",updated)).StatusCode,Is.EqualTo(HttpStatusCode.Conflict));
 
             await using var ui=Factory(connection,"ui"); using var browser=ui.CreateClient();
-            foreach (var path in new[] { "/administration/runtime","/administration/runtime/jobs/schedules","/administration/runtime/jobs/executions",
-                $"/administration/runtime/jobs/schedules/{id}",$"/administration/runtime/jobs/executions/{receipt.ExecutionId}",
+            foreach (var path in new[] { "/administration/runtime","/administration/runtime/diagnostics",
+                "/administration/runtime/jobs/schedules","/administration/runtime/jobs/executions",
+                $"/administration/runtime/jobs/schedules/{id}",$"/administration/runtime/jobs/schedules/{id}/edit",
+                $"/administration/runtime/jobs/executions/{receipt.ExecutionId}",
                 "/administration/runtime/jobs/definitions","/administration/runtime/jobs/definitions/scheduling.diagnostic",
-                "/administration/runtime/jobs/schedules/new","/documentation/modules/scheduling/scheduled-jobs" })
+                "/administration/runtime/jobs/schedules/new" })
             {
                 using var page=await browser.GetAsync(path);
-                Assert.That(page.StatusCode,Is.EqualTo(HttpStatusCode.OK),path+" "+await page.Content.ReadAsStringAsync());
+                var body=await page.Content.ReadAsStringAsync();
+                Assert.That(page.StatusCode,Is.EqualTo(HttpStatusCode.OK),path+" "+body);
+                var breadcrumb=body.Split("class=\"entity-breadcrumb\"",2)[1].Split("</nav>",2)[0];
+                Assert.That(breadcrumb,Does.Contain("href=\"/administration\"").And.Contain("aria-current=\"page\""),path);
+                if (path != "/administration/runtime")
+                    Assert.That(breadcrumb,Does.Contain("href=\"/administration/runtime\""),path);
+                if (path.StartsWith("/administration/runtime/jobs/schedules/"))
+                    Assert.That(breadcrumb,Does.Contain("href=\"/administration/runtime/jobs/schedules\""),path);
             }
+            using var lesson=await browser.GetAsync("/documentation/modules/scheduling/scheduled-jobs");
+            Assert.That(lesson.StatusCode,Is.EqualTo(HttpStatusCode.OK));
             using (var uiTokens=await browser.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
                 browser.DefaultRequestHeaders.Add("X-CSRF-TOKEN",uiTokens!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
             using var apiSchedule=JsonDocument.Parse(await client.GetStringAsync($"/api/jobs/schedules/{id}"));
@@ -76,6 +87,39 @@ public sealed class RuntimeAdministrationTests
             Assert.That(await heartbeat.Content.ReadAsStringAsync(),Does.Contain("available"));
         });
     }
+    [Test]
+    public async Task Runtime_instance_direct_load_shows_heartbeat_state_and_details()
+    {
+        await InDatabase(async connection =>
+        {
+            await using var db = new NpgsqlConnection(connection);
+            await db.OpenAsync();
+            await using var seed = new NpgsqlCommand("""
+                INSERT INTO runtime.instances(instance_id, host_name, application_version, active_roles, started_at, last_heartbeat_at)
+                VALUES ('fresh-instance', 'runtime-host', '1.2.3', ARRAY['ui','api'], now() - interval '1 day', now()),
+                       ('stale-instance', 'runtime-host', '1.2.3', ARRAY['scheduler'], '2026-01-01 00:00:00Z', '2026-01-01 00:15:00Z')
+                """, db);
+            await seed.ExecuteNonQueryAsync();
+
+            await using var ui = Factory(connection, "ui");
+            using var browser = ui.CreateClient();
+            var fresh = await browser.GetStringAsync("/administration/runtime/instances/fresh-instance");
+            var stale = await browser.GetStringAsync("/administration/runtime/instances/stale-instance");
+            Assert.Multiple(() =>
+            {
+                Assert.That(fresh, Does.Contain("is-available").And.Contain("Instance details").And.Contain("fresh-instance"));
+                Assert.That(fresh, Does.Contain("runtime-instance.css").And.Contain("User interface").And.Contain("1.2.3"));
+                Assert.That(stale, Does.Contain("is-unavailable").And.Contain("Last heartbeat").And.Contain("2026-01-01 00:15:00 UTC"));
+                Assert.That(stale, Does.Contain("<time datetime=\"2026-01-01T00:15:00").And.Contain("not application readiness"));
+                var breadcrumb = stale.Split("class=\"entity-breadcrumb\"", 2)[1].Split("</nav>", 2)[0];
+                Assert.That(breadcrumb, Does.Contain("href=\"/administration/runtime\"")
+                    .And.Contain("aria-current=\"page\">runtime-host"));
+            });
+            using var missing = await browser.GetAsync("/administration/runtime/instances/missing-instance");
+            Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        });
+    }
+
     [Test]
     public async Task Administrative_reads_and_writes_are_denied_before_database_access_without_grants()
     {

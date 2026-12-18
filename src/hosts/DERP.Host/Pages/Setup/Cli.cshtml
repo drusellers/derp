@@ -1,8 +1,13 @@
 @page "/documentation/cli"
 @model DERP.Web.Pages.Setup.CliModel
 @{ ViewData["Title"] = "CLI reference"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li aria-current="page">CLI reference</li>
+    </ol></entity-breadcrumb>
+}
 <link rel="stylesheet" href="~/css/api-reference.css" asp-append-version="true" />
-<p><a asp-page="/Setup/Documentation">Documentation</a></p>
 <h1>CLI reference</h1>
 <p>Browse DERP's command-line interface. This read-only reference is generated from registered CLI commands; opening it does not run commands or connect to a database.</p>
 <section class="task-section">

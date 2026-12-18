@@ -1,0 +1,47 @@
+.database-metrics:has([data-widget-key]) {
+    margin-block: var(--space-4);
+}
+
+/* Apply the responsive default only when no saved layout supplies widget geometry. */
+.database-metrics:has(> [data-widget-key]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 30%)), 1fr));
+    gap: var(--space-3);
+}
+
+.database-metrics > [data-widget-key] {
+    min-inline-size: 0;
+}
+
+.database-metric-card {
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: var(--space-4);
+    border: 1px solid var(--border-default);
+    background: var(--surface-1);
+    overflow-wrap: anywhere;
+}
+
+.database-metric-card__label {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+
+.database-metric-card__value {
+    margin-block: var(--space-2);
+    font-size: clamp(1.35rem, 1rem + 1.3vw, 2rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.database-metric-card__detail {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+}
+
+.database-metric-card__detail + .database-metric-card__detail {
+    margin-block-start: var(--space-1);
+}

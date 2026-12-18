@@ -76,6 +76,11 @@ alias = "db:update"
 description = "Create if missing and apply migrations to the selected local database [name]."
 run = "bash scripts/local-db.sh migrate"
 
+[tasks."db:monitor"]
+description = "Install pg_stat_statements and provision the local derp_monitor login [name]; prompts for a new login's password."
+raw = true
+run = "bash scripts/local-db.sh monitor"
+
 [tasks."db:drop"]
 description = "Drop one local database [name]; requires --yes."
 run = "bash scripts/local-db.sh drop"

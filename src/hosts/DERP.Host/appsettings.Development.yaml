@@ -2,3 +2,11 @@ Serilog:
   MinimumLevel:
     Override:
       DERP: Debug
+
+DatabaseAdministration:
+  Grants:
+    5d705382-6d17-445e-8897-be21613973ec:
+      - database.read-health
+      - database.read-activity
+      - database.read-queries
+      - database.read-catalog

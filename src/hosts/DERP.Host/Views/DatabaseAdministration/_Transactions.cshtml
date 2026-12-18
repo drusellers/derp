@@ -1,7 +1,5 @@
 @using DERP.Web.Widgets.DatabaseAdministration
 @model DERP.DatabaseAdministration.DatabaseStatus
-<section><h2>Transaction counters</h2><dl>
-<dt>Committed</dt><dd>@Model.Server.Committed.ToString("N0")</dd>
-<dt>Rolled back</dt><dd>@Model.Server.RolledBack.ToString("N0")</dd>
-<dt>Statistics reset</dt><dd>@DatabasePresentation.Time(Model.Server.StatisticsReset)</dd>
-</dl><p>Cumulative database counters, not transactions per second.</p></section>
+<partial name="/Views/DatabaseAdministration/_MetricCard.cshtml" model='@(new DatabaseMetricCard("Committed transactions",
+    Model.Server.Committed.ToString("N0"), $"{Model.Server.RolledBack:N0} rolled back",
+    $"Cumulative since reset: {DatabasePresentation.Time(Model.Server.StatisticsReset)}"))' />

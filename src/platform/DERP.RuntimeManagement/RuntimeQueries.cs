@@ -6,6 +6,7 @@ using Npgsql;
 namespace DERP.RuntimeManagement;
 
 public sealed record RuntimePage(IReadOnlyList<RuntimeInstanceSummary> Rows, int Limit, int Offset);
+public sealed record RuntimeRoleHeartbeat(DateTimeOffset LastHeartbeatAt, bool Available);
 public sealed record RuntimeInstanceSummary(string InstanceId, string HostName, string ApplicationVersion,
     IReadOnlyList<string> ActiveRoles, DateTimeOffset StartedAt, DateTimeOffset LastHeartbeatAt, bool Available);
 public sealed record RuntimeHeartbeatOptions
@@ -33,6 +34,17 @@ public sealed class RuntimeQueries(RuntimeDbContext db, IOperationAuthorizer aut
         var row = await db.Instances.AsNoTracking().SingleOrDefaultAsync(i => i.InstanceId == id, ct) ?? throw new KeyNotFoundException("Instance was not found.");
         return Snapshot(row, await Clock(ct));
     }
+    public async Task<RuntimeRoleHeartbeat?> LatestRoleHeartbeat(string role, string? exceptInstance = null, CancellationToken ct = default)
+    {
+        await Require(ct);
+        if (!RuntimeRoles.All.Any(known => known.Key == role)) throw new ArgumentException("Unknown runtime role.");
+        var now = await Clock(ct);
+        var last = await db.Instances.AsNoTracking()
+            .Where(i => i.ActiveRoles.Contains(role) && (exceptInstance == null || i.InstanceId != exceptInstance))
+            .OrderByDescending(i => i.LastHeartbeatAt).Select(i => (DateTimeOffset?)i.LastHeartbeatAt).FirstOrDefaultAsync(ct);
+        return last is { } at ? new(at, at >= now - options.UnavailableAfter) : null;
+    }
+
     private Task<DateTimeOffset> Clock(CancellationToken ct) =>
         db.Database.SqlQuery<DateTimeOffset>($"SELECT clock_timestamp() AS \"Value\"").SingleAsync(ct);
     private RuntimeInstanceSummary Snapshot(RuntimeInstance row, DateTimeOffset now) => new(row.InstanceId,row.HostName,row.ApplicationVersion,

@@ -54,7 +54,12 @@ public sealed partial class WebWriteTests
                 .And.Contain("Your signed-in IAM user ID").And.Contain("docs/database-administration.md")
                 .And.Contain("CREATE ROLE derp_monitor LOGIN NOSUPERUSER")
                 .And.Contain(@"\password derp_monitor").And.Contain("CREATE EXTENSION IF NOT EXISTS pg_stat_statements;")
-                .And.Contain("GRANT pg_read_all_stats").And.Contain("__EFMigrationsHistory"));
+                .And.Contain("GRANT pg_read_all_stats").And.Contain("__EFMigrationsHistory")
+                .And.Contain("Setup checklist").And.Contain("mise run db:monitor"));
+        var guideHtml = await guide.Content.ReadAsStringAsync();
+        Assert.That(Regex.Matches(guideHtml, "<p data-setup-status=").Count, Is.EqualTo(6));
+        Assert.That(guideHtml, Does.Contain("missing database.read-health").And.Not.Contain("data-setup-step="));
+        Assert.That(DatabaseBreadcrumb(guideHtml), Does.Contain("System Administration").And.Contain("""aria-current="page">Setup"""));
     }
 
     [Test]
@@ -78,10 +83,59 @@ public sealed partial class WebWriteTests
         var html = await overview.Content.ReadAsStringAsync();
         Assert.That(html, Does.Contain("No dedicated monitor connection").And.Contain("href=\"/administration/database/setup\"")
             .And.Not.Contain("href=\"/administration/database/activity\""));
+        var localGuide = await partial.GetStringAsync(DatabaseUiRoot + "/setup");
+        Assert.That(localGuide, Does.Contain("No monitoring connection is configured on this host")
+            .And.Contain("your current account can open Database Overview"));
+        Assert.That(localGuide, Does.Contain("database-setup.css").And.Contain("using the runtime connection"));
+        Assert.That(localGuide, Does.Match("""<details[^>]*data-setup-card="connection"[^>]*data-state="needed"[^>]*\sopen(?:=|\s|>)"""));
+        var done = Regex.Match(localGuide, """<details[^>]*data-setup-card="derp-grants"[^>]*>""").Value;
+        Assert.That(done, Does.Contain("data-state=\"done\"").And.Not.Contain(" open"));
+        using var remote = combined.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://erp.example") });
+        var remoteGuide = await remote.GetStringAsync(DatabaseUiRoot + "/setup");
+        Assert.That(remoteGuide, Does.Contain("Database checks are shown only for signed-in localhost requests.")
+            .And.Not.Contain("no monitoring connection is configured on this host").And.Not.Contain("using the runtime connection"));
         await LayoutToken(partial);
         using var resolve = await partial.PostAsJsonAsync("/api/ui/capabilities/resolve",
             new { screen = DatabaseScreens.Session, context = new { identity = "123-456" } });
         Assert.That(resolve.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+    }
+
+    [Test]
+    public async Task Administration_hub_links_to_authorized_platform_workspaces()
+    {
+        await using (var runtimeSource = NpgsqlDataSource.Create(connectionString))
+            await new DERP.RuntimeManagement.RuntimeHeartbeat(runtimeSource).Record("hub-test-runtime", "test-host", "1", new HashSet<string>(["events"]), default);
+        await using var allowed = DatabaseFactory("ui,api", null, false, DatabasePermissions.Health);
+        using var client = AnonymousClient(allowed);
+        using var response = await client.GetAsync("/administration/");
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
+        Assert.That(html, Does.Contain("System Administration").And.Contain("Event Management").And.Contain("Scheduler")
+            .And.Contain("No dedicated monitor connection").And.Contain("Published events").And.Contain("recent results")
+            .And.Contain("href=\"/administration/database\"").And.Contain("href=\"/administration/events\"")
+            .And.Contain("href=\"/administration/runtime/jobs/schedules\""));
+        var runtime = Regex.Match(html, """<section class="administration-overview__card">\s*<h2>Runtime</h2>.*?</section>""", RegexOptions.Singleline).Value;
+        Assert.That(runtime, Does.Contain("Latest instance heartbeat").And.Contain("process presence, not readiness")
+            .And.Contain("href=\"/administration/runtime\"").And.Contain("href=\"/administration/runtime/diagnostics\"")
+            .And.Not.Contain("Scheduled jobs"));
+
+        await using var restricted = allowed.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddScoped<IOperationAuthorizer, PlatformDeniedAuthorizer>()));
+        using var restrictedClient = AnonymousClient(restricted);
+        restrictedClient.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=administrator");
+        var visible = await restrictedClient.GetStringAsync("/administration/");
+        Assert.That(visible, Does.Contain("Database setup guide").And.Not.Contain("Published events")
+            .And.Not.Contain("Latest visible execution").And.Not.Contain(">Database overview</a>")
+            .And.Not.Contain("<h2>Runtime</h2>").And.Not.Contain("Latest instance heartbeat"));
+        using var diagnostics = await restrictedClient.GetAsync(DatabaseApiRoot + "/status");
+        await AssertAuthProblem(diagnostics, HttpStatusCode.Forbidden, "database_access_denied");
+    }
+
+    private sealed class PlatformDeniedAuthorizer : IOperationAuthorizer
+    {
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken ct = default) =>
+            Task.FromResult(!new[] { "database.", "events.", "runtime.", "scheduling." }.Any(prefix => operation.StartsWith(prefix, StringComparison.Ordinal)));
     }
 
     [Test]
@@ -102,6 +156,13 @@ public sealed partial class WebWriteTests
 
         await using var web = DatabaseFactory("ui,api", connectionString, true, DatabasePermissions.All.ToArray());
         using var browser = AnonymousClient(web);
+        var hub = await browser.GetStringAsync("/administration/");
+        Assert.That(hub, Does.Contain("Connected").And.Contain("Database size"));
+        var setup = await browser.GetStringAsync(DatabaseUiRoot + "/setup");
+        Assert.That(setup, Does.Contain("The configured monitor connected").And.Contain("pg_stat_statements is operational")
+            .And.Contain($"<code>{target.Database}</code></strong> using the monitoring connection"));
+        var optionalDone = Regex.Match(setup, """<details[^>]*data-setup-card="statements"[^>]*>""").Value;
+        Assert.That(optionalDone, Does.Contain("data-state=\"done\"").And.Not.Contain(" open"));
         var paths = new[] { "", "/activity", "/queries", "/locks", "/storage", "/migrations", "/extensions" };
         foreach (var path in paths)
         {
@@ -109,7 +170,20 @@ public sealed partial class WebWriteTests
             var html = await response.Content.ReadAsStringAsync();
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), DatabaseUiRoot + path + " " + html[..Math.Min(250, html.Length)]);
             Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
-            Assert.That(html, Does.Contain("aria-label=\"Database Administration\"").And.Contain("data-widget-key=\"database."));
+            var tabs = DatabaseTabs(html);
+            Assert.That(tabs, Does.Contain("class=\"entity-tabs\"").And.Not.Contain("<ul"));
+            Assert.That(Regex.Matches(tabs, "aria-current=\"page\"").Count, Is.EqualTo(1));
+            Assert.That(tabs, Does.Match($"""<a(?=[^>]*aria-current="page")(?=[^>]*href="{DatabaseUiRoot}{Regex.Escape(path)}")[^>]*>"""));
+            var breadcrumb = DatabaseBreadcrumb(html);
+            Assert.That(breadcrumb, Does.Contain("System Administration").And.Contain("Database Administration"));
+            if (path == "/extensions") Assert.That(breadcrumb, Does.Contain("""aria-current="page">Extensions"""));
+            if (path == "")
+            {
+                Assert.That(html, Does.Contain("database-overview.css").And.Contain("Sessions waiting on locks").And.Contain("Server uptime"));
+                Assert.That(html, Does.Contain("/ui/screens/database.overview/layout").And.Not.Contain("Customize overview"));
+                Assert.That(Regex.Matches(html, "class=\"database-metric-card__value\"").Count, Is.EqualTo(6));
+            }
+            Assert.That(html, Does.Contain("data-widget-key=\"database."));
             Assert.That(html, Does.Not.Contain("<dba_web_marker>").And.Not.Contain("&lt;dba_web_marker&gt;"));
         }
 
@@ -120,6 +194,9 @@ public sealed partial class WebWriteTests
         Assert.That(activity, Does.Contain($"href=\"{DatabaseUiRoot}/activity/{session.Key}\""));
         var sessionHtml = await browser.GetStringAsync(DatabaseUiRoot + "/activity/" + session.Key);
         Assert.That(sessionHtml, Does.Contain("Blocking sessions").And.Contain(target.ProcessID.ToString()));
+        Assert.That(DatabaseBreadcrumb(sessionHtml), Does.Contain($"href=\"{DatabaseUiRoot}/activity\">Activity</a>")
+            .And.Contain("""aria-current="page">Session Detail"""));
+        Assert.That(DatabaseTabs(sessionHtml), Does.Match($"""<a(?=[^>]*aria-current="location")(?=[^>]*href="{DatabaseUiRoot}/activity")[^>]*>"""));
 
         await using var identity = new NpgsqlCommand("""
             SELECT userid::text || '_' || queryid::text || '_' || toplevel::int::text
@@ -162,6 +239,7 @@ public sealed partial class WebWriteTests
         Assert.That(customized.IndexOf("data-widget-key=\"database.transaction-counters\"", StringComparison.Ordinal),
             Is.GreaterThanOrEqualTo(0).And.LessThan(customized.IndexOf("data-widget-key=\"database.connection-status\"", StringComparison.Ordinal)));
         Assert.That(customized, Does.Not.Contain("data-widget-key=\"database.cache-hit-ratio\""));
+        Assert.That(Regex.Matches(customized, "class=\"database-metric-card__value\"").Count, Is.EqualTo(2));
 
         var api = await DatabaseApi<DatabaseStatus>(browser, "/status");
         var original = Environment.GetEnvironmentVariable("ConnectionStrings__DerpMonitoring");
@@ -185,6 +263,12 @@ public sealed partial class WebWriteTests
         Assert.That(noApi.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That(Regex.Matches(customized, "data-widget-key=\"database\\.").Count, Is.EqualTo(2));
     }
+
+    private static string DatabaseBreadcrumb(string html) =>
+        Regex.Match(html, """<nav[^>]*aria-label="Breadcrumb"[^>]*>.*?</nav>""", RegexOptions.Singleline).Value;
+
+    private static string DatabaseTabs(string html) =>
+        Regex.Match(html, """<nav[^>]*aria-label="Database Administration"[^>]*>.*?</nav>""", RegexOptions.Singleline).Value;
 
     private async Task<T> DatabaseApi<T>(HttpClient browser, string path)
     {

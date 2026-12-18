@@ -145,7 +145,7 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .auth-note { border-block-start: 1px solid var(--border-default); padding-block-start: var(--space-4); color: var(--text-secondary); font-size: var(--text-sm); }
 .app-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-4) var(--page-gutter); border-top: 1px solid var(--border-default); color: var(--text-secondary); font-size: var(--text-sm); }
 .view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.view-tools .diagnostic-toggle-form button { min-block-size: max(2.75rem, var(--control-min-block)); }
+.view-tools .diagnostic-toggle-form button { min-block-size: 2rem; padding-block: 0; }
 .open-work-shortcuts, .open-work-pages { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: 0; list-style: none; }
 .open-work-sections { margin-block: var(--space-section); border-block-end: 1px solid var(--border-default); }
 .open-work-section { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); gap: var(--space-4) var(--space-6); min-inline-size: 0; border-block-start: 1px solid var(--border-default); padding-block: var(--space-4); overflow-wrap: anywhere; }
@@ -177,6 +177,12 @@ main { padding: var(--page-gutter); min-inline-size: 0; flex: 1; }
 .task-list { margin: var(--space-6) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); }
 .task-list a { font-weight: 650; }
 .task-list p { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+.event-tabs { margin-block-end: var(--space-6); }
+.event-engine-health { padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default); margin-block-end: var(--space-4); }
+.event-engine-health h2 { margin: 0 0 var(--space-1); font-size: var(--text-md); }
+.event-engine-health p { margin: 0; }
+.event-engine-health[data-event-health="running"] h2 span { color: var(--feedback-success-fg); }
+
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-6); margin-block: var(--space-section); }
 .card { display: block; padding-block: var(--space-6); border-block-start: 1px solid var(--border-default); text-decoration: none; }
 .card h2 { margin-block: 0 var(--space-2); }

@@ -27,7 +27,7 @@ Enable/disable/redrive receipts are immutable and include actor/reason/request i
 
 ## Workspace and widgets
 
-Event screens have distinct Razor routes: `/events` (summary), `/events/catalog[/{type}]`, `/events/modules`, `/events/topology`, `/events/explorer[/{id}[/trace]]`, `/events/subscriptions`, `/events/deliveries[/{deliveryId}]`, `/events/dead-letters`, and `/events/entities`. No query-string page switch controls rendering; old `?tab=` bookmarks redirect to canonical routes. Navigation starts the target screen without carrying unrelated filters.
+Event screens have distinct Razor routes: `/administration/events` (summary), `/administration/events/catalog[/{type}]`, `/administration/events/modules`, `/administration/events/topology`, `/administration/events/explorer[/{id}[/trace]]`, `/administration/events/subscriptions`, `/administration/events/deliveries[/{deliveryId}]`, `/administration/events/dead-letters`, and `/administration/events/entities`. No query-string page switch controls rendering; old `/events` and `?tab=` bookmarks redirect to canonical routes. Navigation starts the target screen without carrying unrelated filters.
 
 Catalog supports search/module/classification/contract-status/paging; history supports UTC/type/correlation/entity/paging; subscriptions support search/paging; deliveries add delivery status; detail alone offers protected payload opt-in. Modules/topology/trace do not show a filter form. Applicable filters call the same authorized services; unsupported/unready storage reports an error, never specimen counts.
 

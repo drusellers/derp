@@ -1,6 +1,5 @@
+@using DERP.Web.Widgets.DatabaseAdministration
 @model DERP.DatabaseAdministration.DatabaseStatus
-<section><h2>Server connections</h2>
-@if (Model.Server.ServerClientConnections is { } connections)
-{ <p><strong>@connections / @Model.Server.MaxConnections</strong> client connections</p> }
-else { <p>Connection count unavailable; configured maximum: @Model.Server.MaxConnections.</p> }
-<p>Across databases; not a measure of free Npgsql pool slots.</p></section>
+<partial name="/Views/DatabaseAdministration/_MetricCard.cshtml" model='@(new DatabaseMetricCard("Server connections",
+    Model.Server.ServerClientConnections is { } connections ? $"{connections:N0} / {Model.Server.MaxConnections:N0}" : "Unavailable",
+    "Client connections across all databases, not Npgsql pool slots."))' />

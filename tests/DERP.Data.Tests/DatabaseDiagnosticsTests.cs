@@ -98,6 +98,14 @@ public sealed class DatabaseDiagnosticsTests
             Assert.That(migrations.Single(m => m.Schema == "IAM").Status, Is.EqualTo("insufficient privilege"));
             Assert.That(migrations.Single(m => m.Schema == "stock").Status, Is.EqualTo("history absent"));
 
+            await using var runtime = NpgsqlDataSource.Create(settings.ConnectionString);
+            var setup = provider.GetRequiredService<DatabaseSetupProbe>();
+            var before = await setup.Check(runtime);
+            Assert.That(before, Is.EqualTo(new DatabaseSetupSnapshot(true, true, new(true, false, true, true), true, database)));
+            await Execute(target, $"GRANT USAGE ON SCHEMA \"IAM\" TO {login}; GRANT SELECT ON \"IAM\".\"__EFMigrationsHistory\" TO {login}");
+            var after = await setup.Check(runtime);
+            Assert.That(after, Is.EqualTo(new DatabaseSetupSnapshot(true, true, new(true, true, true, true), true, database)));
+
             await using var restricted = new NpgsqlConnection(monitor.ConnectionString);
             await restricted.OpenAsync();
             Assert.ThrowsAsync<PostgresException>(async () => await Execute(restricted, "UPDATE public.monitor_fixture SET quantity = 0"));

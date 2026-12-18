@@ -1,8 +1,14 @@
 # Database Administration
 
-Read-only PostgreSQL diagnostics for database-wide operators. The database monitor connection is not the ERP runtime connection. Nothing in the workspace installs extensions, applies migrations, executes plans, or controls sessions. Signed-in users can open the in-app setup checklist at `/administration/database/setup` without a diagnostics grant.
+Read-only PostgreSQL diagnostics for database-wide operators. The database monitor connection is not the ERP runtime connection. Nothing in the workspace installs extensions, applies migrations, executes plans, or controls sessions. Signed-in users can open the in-app setup checklist at `/administration/database/setup` without a diagnostics grant. On localhost, it checks the active monitor connection, role, grants and extension on each load. Before monitor credentials are configured, it checks only the standard `derp_monitor` role and setup metadata in the runtime database. The page never changes configuration or unlocks diagnostic access.
 
-## Provision PostgreSQL 18
+## Local Docker shortcut
+
+Run `mise run init`, then `mise run db:monitor` from an interactive terminal. The task uses the current worktree database or `DERP_DB`; you can also pass a local database name. It installs and verifies `pg_stat_statements`, prompts twice for the new `derp_monitor` password without echoing it, and applies the monitoring grants. It does not migrate or reset the target database, store the password for DERP, or grant IAM access. Rerunning reuses the task-managed login without changing its password; it won't take over a manually created login of that name.
+
+Use the connection template printed by the task to set `ConnectionStrings__DerpMonitoring` in startup secrets, then configure the DERP grants below.
+
+## Provision PostgreSQL 18 manually
 
 1. Add `pg_stat_statements` to `shared_preload_libraries` without removing existing entries such as `pg_search`, and restart PostgreSQL. The local Compose presets set both libraries explicitly (including for existing data volumes); recreate the service to pick up changed command settings.
 2. As a deployment administrator, run `psql -X -v ON_ERROR_STOP=1 -d <target> -f scripts/database-monitor-extension.sql` in each target database. The local database migration wrapper does this explicitly for its selected database. On a managed service use its approved preload and extension procedures.
@@ -27,7 +33,7 @@ DatabaseAdministration:
 
 For environment-based configuration, use keys such as `DatabaseAdministration__Grants__aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee__0` via your service manager, Compose environment, or `env 'key=value' command` (POSIX shell `export` does not accept hyphens in variable names).
 
-Replace the example UUID with the actual IAM user ID. Restart affected HTML/API processes after changing startup configuration. Navigate to **System Administration → Database Administration** (or `/administration/database`). Open **Customize overview** to edit widget placements for the current presentation role; changing a layout or workspace does not grant access. The seven pages have separate URLs, and session, query and table links address current PostgreSQL diagnostic identities. These identities can expire.
+Replace the example UUID with the actual IAM user ID. Restart affected HTML/API processes after changing startup configuration. Navigate to **System Administration → Database Administration** (or `/administration/database`). Use the layout settings button in the overview footer to edit widget placements for the current presentation role; changing a layout or workspace does not grant access. The seven pages have separate URLs, and session, query and table links address current PostgreSQL diagnostic identities. These identities can expire.
 
 Run `derp database status --json`, `derp database activity`, `derp database queries --sort total-time`, and `derp database extensions` with the monitor secret in the CLI environment. For an authenticated API session, GET `/api/database/status` and the corresponding resource paths. Initialize DERP first: APIs distinguish setup required (503), login required (401), capability denied (403), and an unavailable monitor (503). A missing extension, an unavailable monitor and genuinely empty statistics are not reported as the same condition.
 

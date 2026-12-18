@@ -30,7 +30,9 @@ Add/Remove/Move controls change only the posted group/link draft. Save is explic
 | Purchasing, Accounts payable | Purchasing & Payables |
 | Planning, Warehouse | Inventory & Warehouse |
 | Accounting | Finance |
-| Implementation lead | Administration |
+| Implementation lead, Administrator | Administration |
+
+Administrator is a **Work as** preference for reaching System Administration, not an IAM role. It does not grant access to database, event, or scheduler diagnostics, and it does not add a business owner contact or work queue.
 
 An active explicit binding wins. Otherwise use the role's active starter workspace, then the first active workspace in configured order if its starter is unavailable. An intentionally empty workspace stays empty; All pages remains available.
 

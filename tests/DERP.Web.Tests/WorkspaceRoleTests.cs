@@ -35,6 +35,7 @@ public sealed class WorkspaceRoleTests
     [TestCase("payables")]
     [TestCase("accounting")]
     [TestCase("setup")]
+    [TestCase("administrator")]
     public async Task Header_has_all_roles_and_native_antiforgery_form_and_post_redirects(string selectedRole)
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();

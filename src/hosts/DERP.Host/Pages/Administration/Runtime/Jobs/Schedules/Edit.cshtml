@@ -1,6 +1,9 @@
 @page "/administration/runtime/jobs/schedules/{id:guid}/edit"
 @model DERP.Web.Pages.Administration.Runtime.Jobs.Schedules.EditModel
 @{ ViewData["Title"] = "Maintain schedule"; }
+@section Breadcrumb {
+    <partial name="/Pages/Administration/Runtime/_RuntimeBreadcrumb.cshtml" model="@(new DERP.Web.Pages.Administration.Runtime.RuntimeBreadcrumb(Model.Revision is null ? "Create schedule" : "Edit schedule", "/Administration/Runtime/Jobs/Schedules/Index", "Scheduled jobs", "scheduling.schedules.read"))" />
+}
 <h1>Maintain schedule</h1><p>Save administrative intent. This process does not execute the job. Parameters must match the code-owned job definition; never include credentials.</p>
 <form method="post">
 <input asp-for="ScheduleId" type="hidden" /><input asp-for="Revision" type="hidden" />

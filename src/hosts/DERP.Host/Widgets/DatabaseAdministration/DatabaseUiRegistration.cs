@@ -61,7 +61,7 @@ public static class DatabaseUiRegistration
                 services.AddSingleton(WidgetDefinition.Create<IDatabasePanel<T>, T, DatabaseWidgetLoader<T>>(widgetKey,
                     widget.Label, DatabaseScreens.Owner, "/Views/DatabaseAdministration/" + widget.Partial + ".cshtml",
                     page.Permission, regions, _ => Guid.Empty));
-                services.AddSingleton(new DefaultWidgetPlacement(key, key == DatabaseScreens.Overview && i < 2 ? "summary" : "main", widgetKey, i));
+                services.AddSingleton(new DefaultWidgetPlacement(key, key == DatabaseScreens.Overview ? "summary" : "main", widgetKey, i));
             }
         }
     }

@@ -14,6 +14,7 @@ public static class EventServiceRegistration
         services.TryAddSingleton<EventRegistryReconciler>();
         services.TryAddSingleton(new EventWorkerOptions());
         services.TryAddSingleton<EventWorkerPrincipal>();
+        services.TryAddSingleton<EventWorkerHealth>();
         services.TryAddScoped<EventExecutionIdentity>();
         services.TryAddScoped<EventDeliveryQueue>();
         services.TryAddScoped<EventConsumerExecutor>();

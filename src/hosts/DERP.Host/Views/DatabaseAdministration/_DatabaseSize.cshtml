@@ -1,3 +1,4 @@
 @using DERP.Web.Widgets.DatabaseAdministration
 @model DERP.DatabaseAdministration.DatabaseStatus
-<section><h2>Database size</h2><p><strong>@DatabasePresentation.Bytes(Model.Server.SizeBytes)</strong></p></section>
+<partial name="/Views/DatabaseAdministration/_MetricCard.cshtml" model='@(new DatabaseMetricCard("Database size",
+    DatabasePresentation.Bytes(Model.Server.SizeBytes), "Total size of the monitored database."))' />

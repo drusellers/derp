@@ -147,10 +147,10 @@ public static class DesignBindings
                         var configuration = new ConfigurationBuilder().AddInMemoryCollection(EventWorkerConfiguration.Keys.Select(key => new KeyValuePair<string, string?>(key, Effective(key)?.Value)).Where(pair => pair.Value is not null)).Build();
                         using var lifetime = configuration as IDisposable;
                         var check = EventWorkerConfiguration.Check(q.Binding, answer.Value, EventWorkerConfiguration.Read(configuration));
-                        items.Add(new(q.Id, check.Matches ? "completed" : "blocked", check.Explanation, check.Target, "/events"));
+                        items.Add(new(q.Id, check.Matches ? "completed" : "blocked", check.Explanation, check.Target, "/administration/events"));
                     }
                     catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or JsonException or OverflowException)
-                    { items.Add(new(q.Id, "blocked", "Use the exact owner-validated deployment settings and one complete bounded policy object. No configuration or privilege change is inferred.", "Events:Worker", "/events")); }
+                    { items.Add(new(q.Id, "blocked", "Use the exact owner-validated deployment settings and one complete bounded policy object. No configuration or privilege change is inferred.", "Events:Worker", "/administration/events")); }
                     break;
                 case "warehouse-facility":
                     var facility = facts.References.SingleOrDefault(r => r.Kind == "warehouse" && r.Number == answer.Value.GetString());

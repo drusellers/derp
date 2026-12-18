@@ -1,4 +1,7 @@
 @page "/administration/database/extensions"
 @model DERP.Web.Pages.Administration.Database.ExtensionsModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_DatabaseBreadcrumb" model="Model" />
+}
 <partial name="_Workspace" model="Model" />

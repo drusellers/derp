@@ -40,6 +40,10 @@ else
     <li><partial name="_WorkLink" model="link" /></li>
 }
 </ul>
+@if (Model.Role.Id == DERP.Abstractions.ErpRoles.AdministratorId)
+{
+    <p>Platform monitoring is in System Administration. This role has no business work queues.</p>
+}
 <div class="open-work-sections">
 @foreach (var queue in Model.Sections)
 {

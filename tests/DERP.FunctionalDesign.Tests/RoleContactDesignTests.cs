@@ -9,7 +9,7 @@ public sealed class RoleContactDesignTests
     private static DesignSession Interview()
     {
         var session = new DesignSession(Guid.NewGuid(), "Business owners", Definition, "");
-        session.ReplaceAnswers(ErpRoles.All.SelectMany(r => new[] {
+        session.ReplaceAnswers(ErpRoles.BusinessOwners.SelectMany(r => new[] {
             Answer(r.Id + "-name", "Alex Owner"),
             Answer(r.Id + "-email", "alex@example.com")
         }).Select(a => DesignDocuments.Normalize(Definition, a)).ToArray());
@@ -21,7 +21,7 @@ public sealed class RoleContactDesignTests
     [Test]
     public void Every_role_has_a_name_email_color_and_duotone_icon()
     {
-        Assert.That(Definition.Questions.Count, Is.EqualTo(ErpRoles.All.Count * 2));
+        Assert.That(Definition.Questions.Count, Is.EqualTo(ErpRoles.BusinessOwners.Count * 2));
         Assert.That(ErpRoles.All.Select(r => r.Id).Distinct().Count(), Is.EqualTo(ErpRoles.All.Count));
         Assert.That(ErpRoles.All.Select(r => r.Color).Distinct().Count(), Is.EqualTo(ErpRoles.All.Count));
         Assert.That(ErpRoles.All.All(r => r.Icon.StartsWith("fa-")), Is.True);

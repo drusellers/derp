@@ -3,34 +3,119 @@
 @inject DERP.Abstractions.ICurrentUser CurrentUser
 @{
     ViewData["Title"] = "Database Administration setup";
+    var login = Model.LoginStatus;
+    var extension = Model.ExtensionStatus;
+    var grants = Model.GrantsStatus;
+    var connection = Model.ConnectionStatus;
 }
+@section Breadcrumb {
+    <entity-breadcrumb>
+        <ol>
+            <li><a asp-page="/Administration/Index">System Administration</a></li>
+            @if (Model.CanOpenOverview)
+            {
+                <li><a asp-page="/Administration/Database/Index">Database Administration</a></li>
+            }
+            else
+            {
+                <li>Database Administration</li>
+            }
+            <li aria-current="page">Setup</li>
+        </ol>
+    </entity-breadcrumb>
+}
+<link rel="stylesheet" href="~/css/database-setup.css" asp-append-version="true" />
 <header>
-    <p>System Administration · Database Administration</p>
     <h1>Database Administration setup</h1>
-    <p>This guide is available to signed-in users without a database diagnostics grant or a working monitor connection. It does not show live database data or make configuration changes.</p>
+    <p>Setup checks are read-only and run each time this page loads. They do not show query text, credentials, or business data.</p>
 </header>
-<ol>
+<section aria-labelledby="database-setup-checklist">
+<h2 id="database-setup-checklist">Setup checklist</h2>
+@if (Model.Snapshot is null)
+{
+    <p>Database checks are shown only for signed-in localhost requests.</p>
+}
+else if (!Model.Snapshot.MonitorConfigured)
+{
+    <p>Until a monitor connection is configured, the role, extension and grant checks inspect the current DERP database for the standard <code>derp_monitor</code> setup.</p>
+}
+@if (Model.Snapshot is { CheckedDatabase: { } database } snapshot)
+{
+    <p>Checking <strong><code>@database</code></strong> using the @(snapshot.MonitorConfigured ? "monitoring" : "runtime") connection. PostgreSQL extensions are installed per database.</p>
+}
+<p><a asp-page="/Administration/Database/Setup">Refresh setup checks</a>
+@if (Model.ReadyForOverview)
+{
+    <text> · </text><a asp-page="/Administration/Database/Index">Open Database Overview</a>
+}
+</p>
+<p><strong>Local Docker setup:</strong> after <code>mise run init</code>, run <code>mise run db:monitor</code> in a terminal. It covers the first three steps and prompts for the new monitoring login's password. Continue at “Configure the monitor connection.”</p>
+<ol class="database-setup-cards" role="list">
     <li>
-        <strong>Provision a PostgreSQL monitoring login.</strong>
-        <p>Run these commands in <code>psql</code> as a deployment administrator connected to the <em>target DERP database</em>. Create the login once per PostgreSQL server. The password command prompts so you don't have to put a password in SQL or shell history.</p>
-        <pre><code>\set ON_ERROR_STOP on
+        <details class="database-setup-card" data-setup-card="login" data-state="@(login.Done ? "done" : "needed")" open="@(!login.Done)">
+            <partial name="_SetupStepSummary" model='@("Provision a PostgreSQL monitoring login", login.Done)' />
+            <div class="database-setup-card__body">
+                <p data-setup-status="login">@login.Message</p>
+                <p>Run these commands in <code>psql</code> as a deployment administrator connected to the <em>target DERP database</em>. Create the login once per PostgreSQL server. The password command prompts so you don't have to put a password in SQL or shell history.</p>
+                <pre><code>\set ON_ERROR_STOP on
 CREATE ROLE derp_monitor LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 \password derp_monitor</code></pre>
-        <p><strong>For Query Performance:</strong> add <code>pg_stat_statements</code> to <code>shared_preload_libraries</code> without removing <code>pg_search</code> or any other existing entries. Restart PostgreSQL, then run this in the target database:</p>
-        <pre><code>@Model.ExtensionSql</code></pre>
-        <p><strong>After DERP migrations:</strong> use the grants below. They let the login connect, inspect PostgreSQL statistics, and read EF migration history; they do not grant access to ERP business tables. Keep the login free of ownership and writer roles, and check inherited and <code>PUBLIC</code> privileges. The PostgreSQL statistics grant can reveal activity across databases, so protect the login credentials.</p>
-        <pre><code>\set ON_ERROR_STOP on
+            </div>
+        </details>
+    </li>
+    <li>
+        <details class="database-setup-card" data-setup-card="statements" data-state="@(extension.Done ? "done" : "needed")" open="@(!extension.Done)">
+            <partial name="_SetupStepSummary" model='@("Enable Query Performance (optional)", extension.Done)' />
+            <div class="database-setup-card__body">
+                <p data-setup-status="statements">@extension.Message</p>
+                <p>Add <code>pg_stat_statements</code> to <code>shared_preload_libraries</code> without removing <code>pg_search</code> or any other existing entries. Restart PostgreSQL, then run this in the target database:</p>
+                <pre><code>@Model.ExtensionSql</code></pre>
+            </div>
+        </details>
+    </li>
+    <li>
+        <details class="database-setup-card" data-setup-card="monitor-grants" data-state="@(grants.Done ? "done" : "needed")" open="@(!grants.Done)">
+            <partial name="_SetupStepSummary" model='@("Apply monitoring grants", grants.Done)' />
+            <div class="database-setup-card__body">
+                <p data-setup-status="monitor-grants">@grants.Message</p>
+                <p>After DERP migrations, use the grants below. They let the login connect, inspect PostgreSQL statistics, and read EF migration history; they do not grant access to ERP business tables. Keep the login free of ownership and writer roles, and check inherited and <code>PUBLIC</code> privileges. The PostgreSQL statistics grant can reveal activity across databases, so protect the login credentials.</p>
+                <pre><code>\set ON_ERROR_STOP on
 \set monitor_role derp_monitor
 @Model.GrantsSql</code></pre>
+            </div>
+        </details>
     </li>
-    <li><strong>Configure the monitor connection.</strong> Set <code>ConnectionStrings__DerpMonitoring</code> through startup secrets. Do not reuse the ERP runtime connection or paste credentials into the browser.</li>
     <li>
-        <strong>Grant the DERP permissions you need.</strong> In startup configuration, add the operator's IAM user ID under <code>DatabaseAdministration:Grants</code>. Start with <code>database.read-health</code> for the overview. Grant activity, query statistics, and catalog access separately as needed. Localhost does not bypass these grants.
-        @if (CurrentUser.UserId is { } userId)
-        {
-            <p>Your signed-in IAM user ID: <code>@userId</code></p>
-        }
+        <details class="database-setup-card" data-setup-card="connection" data-state="@(connection.Done ? "done" : "needed")" open="@(!connection.Done)">
+            <partial name="_SetupStepSummary" model='@("Configure the monitor connection", connection.Done)' />
+            <div class="database-setup-card__body">
+                <p data-setup-status="connection">@connection.Message</p>
+                <p>Set <code>ConnectionStrings__DerpMonitoring</code> through startup secrets. Do not reuse the ERP runtime connection or paste credentials into the browser. Restart the affected hosts after changing startup configuration.</p>
+            </div>
+        </details>
     </li>
-    <li><strong>Restart the affected DERP hosts.</strong> Reopen <a asp-page="/Administration/Database/Index">Database Overview</a> to verify access.</li>
+    <li>
+        <details class="database-setup-card" data-setup-card="derp-grants" data-state="@(Model.CanOpenOverview ? "done" : "needed")" open="@(!Model.CanOpenOverview)">
+            <partial name="_SetupStepSummary" model='@("Grant the DERP permissions you need", Model.CanOpenOverview)' />
+            <div class="database-setup-card__body">
+                <p data-setup-status="derp-grants">@(Model.CanOpenOverview ? "Complete — your current account can open Database Overview." : "Action needed — your current account is missing database.read-health.")</p>
+                <p>In startup configuration, add the operator's IAM user ID under <code>DatabaseAdministration:Grants</code>. Start with <code>database.read-health</code> for the overview. Grant activity, query statistics, and catalog access separately as needed. Localhost does not bypass these grants.</p>
+                @if (CurrentUser.UserId is { } userId)
+                {
+                    <p>Your signed-in IAM user ID: <code>@userId</code></p>
+                }
+            </div>
+        </details>
+    </li>
+    <li>
+        <details class="database-setup-card" data-setup-card="verify" data-state="@(Model.ReadyForOverview ? "done" : "needed")" open="@(!Model.ReadyForOverview)">
+            <partial name="_SetupStepSummary" model='@("Open Database Overview", Model.ReadyForOverview)' />
+            <div class="database-setup-card__body">
+                <p data-setup-status="verify">@(Model.ReadyForOverview ? "Ready — the required setup checks passed on this host." : Model.Snapshot is null ? "Not checked — overview readiness is only checked on localhost." : "Not ready — review the required setup checks above.")</p>
+                <p>Open <a asp-page="/Administration/Database/Index">Database Overview</a> and look for <strong>Connected</strong> with a current sample. If you enabled Query Performance, check that it can load statistics too.</p>
+            </div>
+        </details>
+    </li>
 </ol>
+</section>
 <p><a href="https://github.com/drusellers/derp/blob/main/docs/database-administration.md">Full operator setup guide</a> (PostgreSQL scripts and configuration examples)</p>

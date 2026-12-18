@@ -1,4 +1,7 @@
-@page "/events/dead-letters"
+@page "/administration/events/dead-letters"
 @model DERP.Web.Pages.Events.DeadLettersModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_EventsBreadcrumb" model="Model" />
+}
 <partial name="_Workspace" model="Model" />

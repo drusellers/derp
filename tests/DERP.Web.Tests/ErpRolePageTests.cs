@@ -13,7 +13,7 @@ public sealed class ErpRolePageTests
         var html = await client.GetStringAsync("/setup/roles");
         Assert.That(html, Does.Contain("ERP roles and contacts").And.Contain("not login accounts"));
         Assert.That(html, Does.Contain("https://kit.fontawesome.com/68fe9709d9.js"));
-        foreach (var role in ErpRoles.All)
+        foreach (var role in ErpRoles.BusinessOwners)
         {
             Assert.That(html, Does.Contain(role.Name).And.Contain(role.Icon).And.Contain(role.Color));
             Assert.That(html, Does.Contain($"id=\"{role.Id}\""));

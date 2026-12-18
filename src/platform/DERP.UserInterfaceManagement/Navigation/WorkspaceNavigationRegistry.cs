@@ -9,7 +9,7 @@ public sealed class WorkspaceNavigationRegistry(NavigationRegistry catalog) : IW
         "purchasing" or "payables" => "22222222-2222-4222-8222-222222222222",
         "planning" or "warehouse" => "33333333-3333-4333-8333-333333333333",
         "accounting" => "44444444-4444-4444-8444-444444444444",
-        "setup" => "55555555-5555-4555-8555-555555555555",
+        "setup" or DERP.Abstractions.ErpRoles.AdministratorId => "55555555-5555-4555-8555-555555555555",
         _ => "11111111-1111-4111-8111-111111111111"
     });
     public bool Contains(string destinationId) => destinationId is not ("overview" or "open-work" or "all-pages" or "settings" or "documentation" or "processes") && catalog.Find(destinationId) is not null;

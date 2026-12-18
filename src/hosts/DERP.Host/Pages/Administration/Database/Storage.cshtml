@@ -1,4 +1,7 @@
 @page "/administration/database/storage"
 @model DERP.Web.Pages.Administration.Database.StorageModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_DatabaseBreadcrumb" model="Model" />
+}
 <partial name="_Workspace" model="Model" />

@@ -1,0 +1,5 @@
+@model (string Title, bool Done)
+<summary>
+    <strong>@Model.Title</strong>
+    <span class="database-setup-card__badge">@(Model.Done ? "Done" : "Needs doing")</span>
+</summary>

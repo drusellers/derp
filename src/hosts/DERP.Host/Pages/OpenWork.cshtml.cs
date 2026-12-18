@@ -27,7 +27,7 @@ public sealed class OpenWorkModel(OpenWorkQuery work) : PageModel
             {
                 var departments = new List<DepartmentWork>();
                 // Scoped owner services share contexts; do not run these reads concurrently.
-                foreach (var role in ErpRoles.All)
+                foreach (var role in ErpRoles.BusinessOwners)
                     departments.Add(new(role, await work.Load(role.Id, new QueryCollection(), ct)));
                 Departments = departments;
             }

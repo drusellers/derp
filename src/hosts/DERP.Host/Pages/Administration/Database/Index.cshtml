@@ -1,4 +1,8 @@
 @page "/administration/database"
 @model DERP.Web.Pages.Administration.Database.IndexModel
 @{ ViewData["Title"] = Model.Definition.Title; }
+@section Breadcrumb {
+    <partial name="_DatabaseBreadcrumb" model="Model" />
+}
+<link rel="stylesheet" href="~/css/database-overview.css" asp-append-version="true" />
 <partial name="_Workspace" model="Model" />

@@ -1,0 +1,163 @@
+.runtime-instance {
+    max-inline-size: 72rem;
+    overflow-wrap: anywhere;
+}
+
+.runtime-instance__header,
+.runtime-instance__panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+}
+
+.runtime-instance__header {
+    margin-block-end: var(--space-6);
+}
+
+.runtime-instance__header > div {
+    min-inline-size: 0;
+}
+
+.runtime-instance__header h1,
+.runtime-instance__panel h2,
+.runtime-instance__panel h3 {
+    margin: 0;
+}
+
+.runtime-instance__icon {
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border: 1px solid var(--feedback-info-border);
+    border-radius: var(--radius-panel);
+    background: var(--feedback-info-soft-bg);
+    color: var(--feedback-info-accent);
+}
+
+.runtime-instance__eyebrow,
+.runtime-instance dt,
+.runtime-instance__note {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+}
+
+.runtime-instance__eyebrow {
+    margin: 0;
+}
+
+.runtime-instance__panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-4);
+}
+
+.runtime-instance__panel {
+    min-inline-size: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+    color: var(--text-on-surface-1);
+}
+
+.runtime-instance__panel-heading {
+    justify-content: space-between;
+}
+
+.runtime-instance__badge,
+.runtime-instance__roles li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: var(--text-sm);
+}
+
+.runtime-instance__badge {
+    font-weight: 700;
+}
+
+.runtime-instance__badge.is-available {
+    color: var(--feedback-success-fg);
+}
+
+.runtime-instance__badge.is-unavailable {
+    color: var(--feedback-error-fg);
+}
+
+.runtime-instance__timeline,
+.runtime-instance__facts {
+    display: grid;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+}
+
+.runtime-instance__timeline {
+    position: relative;
+    gap: var(--space-4);
+}
+
+.runtime-instance__timeline > div {
+    position: relative;
+    padding-inline-start: var(--space-6);
+}
+
+.runtime-instance__timeline > div:first-child::after {
+    content: "";
+    position: absolute;
+    inset-block-start: .65rem;
+    inset-inline-start: .3125rem;
+    block-size: calc(100% + var(--space-4));
+    border-inline-start: 1px solid var(--border-strong);
+}
+
+.runtime-instance__timeline > div::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-block-start: .325rem;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    inline-size: .6875rem;
+    block-size: .6875rem;
+    border: 2px solid var(--feedback-info-accent);
+    border-radius: 50%;
+    background: var(--surface-1);
+}
+
+.runtime-instance__timeline > div:last-child::before {
+    background: var(--feedback-info-accent);
+}
+
+.runtime-instance dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.runtime-instance time {
+    font-variant-numeric: tabular-nums;
+}
+
+.runtime-instance__note {
+    margin: 0;
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--border-default);
+}
+
+.runtime-instance__roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.runtime-instance__roles code {
+    color: var(--text-secondary);
+}

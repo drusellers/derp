@@ -1,0 +1,58 @@
+.database-setup-cards {
+    display: grid;
+    gap: var(--space-3);
+    list-style: none;
+    padding: 0;
+}
+
+.database-setup-card {
+    --setup-accent: var(--action-link-fg);
+    border: 1px solid var(--border-default);
+    border-inline-start: 3px solid var(--setup-accent);
+    margin: 0;
+    background: var(--surface-1);
+}
+
+.database-setup-card[data-state="done"] {
+    --setup-accent: var(--feedback-success-fg);
+}
+
+.database-setup-card summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    list-style: none;
+    cursor: pointer;
+}
+
+.database-setup-card summary::-webkit-details-marker {
+    display: none;
+}
+
+.database-setup-card summary::before {
+    content: "";
+    border-block: 0.28em solid transparent;
+    border-inline-start: 0.36em solid currentColor;
+}
+
+.database-setup-card[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.database-setup-card__badge {
+    justify-self: end;
+    padding-inline: var(--space-2);
+    border: 1px solid currentColor;
+    color: var(--setup-accent);
+    font-size: var(--text-sm);
+}
+
+.database-setup-card__body {
+    padding: 0 var(--space-4) var(--space-3);
+}
+
+.database-setup-card pre {
+    overflow-x: auto;
+}

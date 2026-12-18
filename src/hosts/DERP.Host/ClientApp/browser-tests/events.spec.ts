@@ -4,12 +4,12 @@ import { expect, test } from '@playwright/test';
 test.skip(process.env.DERP_EVENT_BROWSER_ISOLATED !== '1', 'Run event workflows only against an explicitly isolated migrated browser-test database.');
 
 test('event workspace uses real authorized counts, route navigation and registered schemas', async ({ page }) => {
-  await page.goto('/events');
+  await page.goto('/administration/events');
   await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible();
   await expect(page.getByText('Published 0', { exact: false })).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Event views' });
   await navigation.getByRole('link', { name: 'Catalog', exact: true }).click();
-  await expect(page).toHaveURL(/\/events\/catalog$/);
+  await expect(page).toHaveURL(/\/administration\/events\/catalog$/);
   await expect(page.getByRole('textbox', { name: 'Search', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'From (UTC ISO 8601)', exact: true })).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Delivery status', exact: true })).toHaveCount(0);
@@ -17,7 +17,7 @@ test('event workspace uses real authorized counts, route navigation and register
   await page.getByRole('button', { name: 'Apply filters', exact: true }).click();
   await expect(page.getByText('0 registered matches', { exact: false })).toBeVisible();
   await navigation.getByRole('link', { name: 'Catalog', exact: true }).click();
-  await expect(page).toHaveURL(/\/events\/catalog$/);
+  await expect(page).toHaveURL(/\/administration\/events\/catalog$/);
   await page.getByRole('link', { name: 'derp.wms.stock.received.v1', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Registered JSON Schema' })).toBeVisible();
   await navigation.getByRole('link', { name: 'Explorer', exact: true }).click();
@@ -27,7 +27,7 @@ test('event workspace uses real authorized counts, route navigation and register
 });
 
 test('pause and resume require native reason and confirmation and show actual retained state', async ({ page }) => {
-  await page.goto('/events/subscriptions');
+  await page.goto('/administration/events/subscriptions');
   const subscription = page.getByRole('heading', { name: 'ims.planning.stock-received.v1', exact: true }).locator('..');
   const reason = subscription.getByRole('textbox', { name: 'Audit reason' });
   await reason.fill('Isolated browser pause verification');
@@ -46,10 +46,10 @@ test('catalog and topology work without JavaScript and never imply runtime activ
   const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false, baseURL });
   try {
     const page = await context.newPage();
-    await page.goto('/events/topology');
+    await page.goto('/administration/events/topology');
     await expect(page.getByText('Registration relationships only.', { exact: false })).toBeVisible();
     await page.getByRole('navigation', { name: 'Event views' }).getByRole('link', { name: 'Catalog', exact: true }).click();
     await expect(page.getByRole('link', { name: 'derp.wms.stock.received.v1', exact: true })).toBeVisible();
-    expect(await page.locator('form[action*="/events/control"]').count()).toBe(0);
+    expect(await page.locator('form[action*="/administration/events/control"]').count()).toBe(0);
   } finally { await context.close(); }
 });

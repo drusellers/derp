@@ -14,7 +14,7 @@ public sealed partial class WebWriteTests
         var query = scope.ServiceProvider.GetRequiredService<OpenWorkQuery>();
         var html = await Get("/open-work");
         Assert.That(html, Does.Contain("Department overview").And.Contain("not unique documents"));
-        foreach (var role in ErpRoles.All)
+        foreach (var role in ErpRoles.BusinessOwners)
         {
             var card = new DepartmentWork(role, await query.Load(role.Id, new QueryCollection(), CancellationToken.None));
             Assert.That(html, Does.Contain("href=\"/open-work?role=" + role.Id + "\""));
@@ -29,14 +29,14 @@ public sealed partial class WebWriteTests
     {
         using var scope = factory.Services.CreateScope();
         var query = scope.ServiceProvider.GetRequiredService<OpenWorkQuery>();
-        foreach (var role in ErpRoles.All)
+        foreach (var role in ErpRoles.BusinessOwners)
         {
             var sections = await query.Load(role.Id, new QueryCollection(), CancellationToken.None);
             Assert.That(sections, Is.Not.Empty, role.Id);
             var html = await Get("/open-work?role=" + role.Id);
             Assert.That(html, Does.Contain("Company-wide work").And.Contain("not your login or permissions"));
             Assert.That(html, Does.Not.Contain("Work unavailable."));
-            Assert.That(html, Does.Contain("Open Work</a>"));
+            Assert.That(html, Does.Contain("""href="/open-work">All departments</a>"""));
             foreach (var link in OpenWorkQuery.Shortcuts(role.Id))
                 Assert.That(html, Does.Contain(link.Label));
             foreach (var section in sections)
@@ -46,6 +46,14 @@ public sealed partial class WebWriteTests
                 Assert.That(section.Rows.Count, Is.LessThanOrEqualTo(20));
             }
         }
+    }
+
+    [Test]
+    public async Task Administrator_work_view_links_to_the_hub_without_business_queues()
+    {
+        var html = await Get("/open-work?role=administrator");
+        Assert.That(html, Does.Contain("Administrator").And.Contain("Open System Administration")
+            .And.Contain("This role has no business work queues.").And.Not.Contain("Work unavailable."));
     }
 
     [Test]

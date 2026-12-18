@@ -2,8 +2,18 @@ using DERP.DatabaseAdministration;
 
 namespace DERP.Web.Widgets.DatabaseAdministration;
 
+public sealed record DatabaseMetricCard(string Label, string Value, string Detail, string? Note = null);
+
 public static class DatabasePresentation
 {
+    public static string Uptime(TimeSpan elapsed) => elapsed switch
+    {
+        { Days: > 0 } => $"{elapsed.Days:N0}d {elapsed.Hours}h",
+        { Hours: > 0 } => $"{elapsed.Hours}h {elapsed.Minutes}m",
+        { Minutes: > 0 } => $"{elapsed.Minutes}m",
+        _ => "< 1m"
+    };
+
     public static string Time(DateTimeOffset? value) => value?.ToString("u") ?? "Not recorded";
     public static string Ms(double value) => $"{value:N2} ms";
     public static string Wait(SessionSummary row) => row.WaitType is null ? "None observed" : $"{row.WaitType}: {row.WaitEvent}";

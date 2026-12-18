@@ -17,7 +17,6 @@ public abstract class DatabasePageModel(DatabaseWorkspaceServices services, Data
     public bool StatementTextDenied { get; private set; }
     public bool HasMore { get; private set; }
     public bool CanShowText { get; private set; }
-    public bool CanEditLayout { get; private set; }
     [BindProperty(SupportsGet = true)] public int Limit { get; set; } = 50;
     [BindProperty(SupportsGet = true)] public int Offset { get; set; }
     [BindProperty(SupportsGet = true)] public string? Sort { get; set; }
@@ -41,9 +40,6 @@ public abstract class DatabasePageModel(DatabaseWorkspaceServices services, Data
         Navigation = navigation.AsReadOnly();
         CanShowText = definition.Key == DatabaseScreens.Statement && services.QueryTextEnabled &&
             await services.Authorizer.IsAllowed(DatabasePermissions.QueryText, Guid.Empty, ct);
-        CanEditLayout = definition.Key == DatabaseScreens.Overview &&
-            await services.Authorizer.IsAllowed("ManageScreenLayouts", Guid.Empty, ct) &&
-            await services.Authorizer.IsAllowed("ReadScreenLayouts", Guid.Empty, ct);
 
         if (!ModelState.IsValid) return BadRequest();
         try
