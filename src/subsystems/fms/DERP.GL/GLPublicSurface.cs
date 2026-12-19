@@ -5,6 +5,9 @@ namespace DERP.ModuleDeclarations;
 /// <summary>Explicit code-owned application methods and legacy authorization mappings. Never invokes or discovers handlers.</summary>
 public static class GLPublicSurface
 {
+    internal static BusinessCapabilityDefinition TrialBalance { get; } = new(
+        new("fms.general-ledger.gl-reports.trial-balance"), "Run a trial balance", "Review general ledger debits, credits, and account balances as of a date.");
+
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
         ModuleOperation.ForMethod(typeof(global::DERP.GL.DimensionOperations), "fms.general-ledger.dimensions.list", "List",
@@ -111,7 +114,8 @@ public static class GLPublicSurface
             [typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
         ModuleOperation.ForMethod(typeof(global::DERP.GL.GlReports), "fms.general-ledger.gl-reports.trial-balance", "Trial Balance",
             "Trial Balance through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.GL.GlReports.TrialBalanceAsync),
-            [typeof(global::System.DateOnly), typeof(global::System.Threading.CancellationToken), typeof(global::System.Guid?)]),
+            [typeof(global::System.DateOnly), typeof(global::System.Threading.CancellationToken), typeof(global::System.Guid?)])
+            with { BusinessCapabilityId = TrialBalance.Id },
         ModuleOperation.ForMethod(typeof(global::DERP.GL.GlReports), "fms.general-ledger.gl-reports.balance", "Balance",
             "Balance through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.GL.GlReports.BalanceAsync),
             [typeof(global::System.String), typeof(global::System.DateOnly), typeof(global::System.Threading.CancellationToken)]),

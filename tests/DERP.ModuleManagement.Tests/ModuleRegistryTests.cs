@@ -49,6 +49,86 @@ public sealed class ModuleRegistryTests
     }
 
     [Test]
+    public void Capability_projection_rejects_duplicate_ids_within_or_across_modules()
+    {
+        var capability = Capability("a.list");
+        var first = Definition() with
+        {
+            BusinessCapabilities = [capability],
+            Operations = [Operation("a.list", []) with { BusinessCapabilityId = capability.Id }]
+        };
+        var second = new ModuleDefinition("b", "DERP.B", "B", "B module", "platform")
+        {
+            BusinessCapabilities = [capability],
+            Operations = [Operation("b.list", []) with { BusinessCapabilityId = capability.Id }]
+        };
+
+        Assert.That(Assert.Throws<ArgumentException>(() => new ModuleRegistry([
+            new TestModule(first with { BusinessCapabilities = [capability, capability] })
+        ]))!.Message, Does.Contain("duplicate business capability ID"));
+        Assert.That(Assert.Throws<ArgumentException>(() => new ModuleRegistry([
+            new TestModule(first), new TestModule(second)
+        ]))!.Message, Does.Contain("duplicate business capability ID"));
+    }
+
+    [TestCase("missing")]
+    [TestCase("another-module")]
+    [TestCase("infrastructure")]
+    [TestCase("no-operation")]
+    [TestCase("invalid-id")]
+    public void Capability_projection_rejects_invalid_relationships(string scenario)
+    {
+        var capability = Capability(scenario == "invalid-id" ? "a.Bad_ID" : "a.list");
+        var operation = Operation("a.list", []) with { BusinessCapabilityId = capability.Id };
+        var module = new TestModule(Definition() with
+        {
+            BusinessCapabilities = scenario is "missing" or "another-module" ? [] : [capability],
+            Operations = [scenario switch
+            {
+                "infrastructure" => operation with { IsInfrastructure = true },
+                // Equal text does not implicitly link the operation.
+                "no-operation" => operation with { BusinessCapabilityId = null },
+                _ => operation
+            }]
+        });
+        var otherModule = new TestModule(new("b", "DERP.B", "B", "B module", "platform")
+        {
+            BusinessCapabilities = [capability],
+            Operations = [Operation("b.list", []) with { BusinessCapabilityId = capability.Id }]
+        });
+        IModule[] modules = scenario == "another-module" ? [module, otherModule] : [module];
+
+        Assert.Throws<ArgumentException>(() => new ModuleRegistry(modules));
+    }
+
+    [Test]
+    public void Capability_projection_preserves_published_identity_and_freezes_contributions()
+    {
+        var capability = Capability("former-owner.list");
+        var capabilities = new List<BusinessCapabilityDefinition> { capability };
+        var operations = new List<ModuleOperationDefinition>
+        {
+            Operation("a.second", []) with { BusinessCapabilityId = new("former-owner.list") },
+            Operation("a.first", []) with { BusinessCapabilityId = capability.Id }
+        };
+        var registry = new ModuleRegistry([new TestModule(Definition() with
+        {
+            BusinessCapabilities = capabilities,
+            Operations = operations
+        })]);
+
+        capabilities.Clear();
+        operations.Clear();
+        var projected = registry.GetBusinessCapability(new("former-owner.list"));
+
+        Assert.That(projected, Is.SameAs(registry.BusinessCapabilities.Single()));
+        Assert.That(projected.ModuleKey, Is.EqualTo("a"));
+        Assert.That(projected.Operations.Select(o => o.Id), Is.EqualTo(new[] { "a.first", "a.second" }));
+        Assert.That(registry.Get("a").BusinessCapabilities, Is.EqualTo(new[] { capability }));
+        Assert.Throws<KeyNotFoundException>(() => registry.GetBusinessCapability(new("a.list")));
+    }
+
+    [Test]
     public void Adapter_registration_does_not_create_execution_or_change_module_operations()
     {
         var module = new TestModule(Definition() with { Operations = [Operation("a.list", [])] });
@@ -134,6 +214,7 @@ public sealed class ModuleRegistryTests
         Assert.That(DerpModules.CreateRegistry().All.All(m => m.PublicSurfaceReviewed), Is.True);
     }
 
+    private static BusinessCapabilityDefinition Capability(string id) => new(new(id), "List", "List business records.");
     private static ModuleDefinition Definition() => new("a", "DERP.A", "A", "A module", "platform");
     private static ModuleOperationDefinition Operation(string id, IReadOnlyList<string> permissions) =>
         new(id, "List", "Inspect definitions", ModuleOperationKind.Query, typeof(string), typeof(string[]), permissions);

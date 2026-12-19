@@ -12,13 +12,13 @@ public sealed class ModuleManagementModule : IModule
         Operations =
         [
             new("modules.list", "List modules", "Inspect bounded module definitions.", ModuleOperationKind.Query,
-                typeof(global::DERP.ModuleManagement.ModuleQuery), typeof(global::DERP.ModuleManagement.ModulePage), ["modules.catalog.read"]),
+                typeof(global::DERP.ModuleManagement.ModuleQuery), typeof(global::DERP.ModuleManagement.ModulePage), ["modules.catalog.read"]) { IsInfrastructure = true },
             new("modules.get", "Get module", "Inspect one owner-contributed definition.", ModuleOperationKind.Query,
-                typeof(string), typeof(ModuleDefinition), ["modules.catalog.read"]),
+                typeof(string), typeof(ModuleDefinition), ["modules.catalog.read"]) { IsInfrastructure = true },
             new("modules.surface", "Get module surface", "Inspect registered host adapters without executing them.", ModuleOperationKind.Query,
-                typeof(string), typeof(ModuleSurfaceSnapshot), ["modules.catalog.read"]),
+                typeof(string), typeof(ModuleSurfaceSnapshot), ["modules.catalog.read"]) { IsInfrastructure = true },
             new("modules.schemas", "Get operation schemas", "Inspect only registered request/result contracts; shape is not execution permission.", ModuleOperationKind.Query,
-                typeof(global::DERP.ModuleManagement.ModuleOperationAddress), typeof(global::DERP.ModuleManagement.ModuleOperationSchemas), ["modules.catalog.read"])
+                typeof(global::DERP.ModuleManagement.ModuleOperationAddress), typeof(global::DERP.ModuleManagement.ModuleOperationSchemas), ["modules.catalog.read"]) { IsInfrastructure = true }
         ],
         CliRoots = ["modules"],
         Dependencies = ["DERP.Abstractions"]

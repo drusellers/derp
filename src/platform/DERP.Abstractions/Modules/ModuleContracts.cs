@@ -17,6 +17,7 @@ public sealed record ModuleDefinition(string Key, string AssemblyName, string Na
     public IReadOnlyList<string> Dependencies { get; init; } = [];
     public IReadOnlyList<string> CliRoots { get; init; } = [];
     public IReadOnlyList<ModuleOperationDefinition> Operations { get; init; } = [];
+    public IReadOnlyList<BusinessCapabilityDefinition> BusinessCapabilities { get; init; } = [];
     public IReadOnlyList<ModulePermissionDefinition> Permissions { get; init; } = [];
     public IReadOnlyList<ModuleSettingDefinition> Settings { get; init; } = [];
     public IReadOnlyList<ModuleEventDefinition> Events { get; init; } = [];
@@ -36,6 +37,15 @@ public sealed record ModuleSettingDefinition(string Key, string Name, string Typ
     public bool Sensitive { get; init; }
 }
 
+/// <summary>Stable identity in the business-capability namespace, distinct from any operation or resource ID.</summary>
+public sealed record BusinessCapabilityId(string Value)
+{
+    public override string ToString() => Value;
+}
+
+/// <summary>Business intent declared by the owning module; not a dispatch or authorization contract.</summary>
+public sealed record BusinessCapabilityDefinition(BusinessCapabilityId Id, string Name, string Description);
+
 public enum ModuleOperationKind { Command, Query }
 
 /// <summary>Application-service contract identity; never an executable delegate or permission grant.</summary>
@@ -47,6 +57,10 @@ public sealed record ModuleOperationDefinition(string Id, string Name, string De
     public string RequestContract => ServiceMethod ?? RequestType.FullName ?? RequestType.Name;
     public string ResultContract => ResultType.FullName ?? ResultType.Name;
     public string? ServiceMethod { get; init; }
+    /// <summary>An explicit reference to a capability declared by this operation's module.</summary>
+    public BusinessCapabilityId? BusinessCapabilityId { get; init; }
+    /// <summary>Deliberately outside business capabilities. False with no capability ID means unadopted.</summary>
+    public bool IsInfrastructure { get; init; }
     public IReadOnlyList<ModuleParameterDefinition> Parameters { get; init; } = [];
     public string AuthorizationNotes { get; init; } = "Execution requires the declared host/service trust context and applicable resource authorization. Empty static prerequisites never grant permission or prove host availability.";
 }

@@ -14,7 +14,7 @@ For authentication bootstrap, operational APIs return **503** with `engine_setup
 
 ## Business capabilities
 
-Use the [capability vocabulary and identity contract](docs/capability-architecture.md) for new application operations. Declare operations in the owning module with `ModuleOperation`; explicitly identify the business capability or document that the operation is infrastructure. As modules adopt typed capability declarations, add the relationship alongside the operation. Keep existing IDs stable and bind actual adapters explicitly; don't infer business capabilities from routes, UI keys or SQL. Discovery never grants execution authority or proves readiness.
+Use the [capability vocabulary and identity contract](docs/capability-architecture.md) for new application operations. Declare operations in the owning module with `ModuleOperation`; link the operation to an owner-declared `BusinessCapabilityId`, or mark technical operations `IsInfrastructure`. Existing unadopted operations remain visible. Keep existing IDs stable and bind actual adapters explicitly; don't infer business capabilities from routes, UI keys or SQL. Discovery never grants execution authority or proves readiness.
 
 ## PostgreSQL-native architecture
 

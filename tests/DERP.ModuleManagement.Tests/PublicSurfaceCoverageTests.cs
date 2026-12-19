@@ -66,14 +66,62 @@ public sealed class PublicSurfaceCoverageTests
         Assert.That(operations.Single(o => o.ServiceMethod == "DERP.Customers.CustomerMasterOperations.Create").Kind, Is.EqualTo(ModuleOperationKind.Command));
     }
 
-    [Test]
-    public void Explicit_method_registration_does_not_execute_application_code()
+    [TestCase("sales-operations", "sales-operations.submit-sales-order",
+        "sales-operations.sales-accounting.submit-order", "sales-operations.sales-accounting.submit-order-2")]
+    [TestCase("wms.warehouse-execution", "wms.warehouse-execution.confirm-pick",
+        "wms.warehouse-execution.warehouse-execution-operations.confirm-pick")]
+    [TestCase("fms.general-ledger", "fms.general-ledger.gl-reports.trial-balance",
+        "fms.general-ledger.gl-reports.trial-balance")]
+    public void Capabilities_project_real_operations_from_their_owner(string owner, string id, params string[] operationIds)
     {
-        var declaration = ModuleOperation.ForMethod(typeof(ExplosiveService), "test.inspect", "Inspect", "Metadata only",
-            ModuleOperationKind.Query, nameof(ExplosiveService.Inspect), [typeof(string), typeof(CancellationToken)]);
-        Assert.That(declaration.ResultType, Is.EqualTo(typeof(string)));
-        Assert.That(declaration.Parameters.Single().Name, Is.EqualTo("key"));
+        var registry = DerpModules.CreateRegistry();
+        var capability = registry.GetBusinessCapability(new(id));
+        var module = registry.Get(owner);
+
+        Assert.That(capability.ModuleKey, Is.EqualTo(module.QualifiedKey));
+        Assert.That(capability.Capability, Is.SameAs(module.BusinessCapabilities.Single(c => c.Id.Value == id)));
+        Assert.That(capability.Operations.Select(o => o.Id), Is.EqualTo(operationIds));
+        foreach (var operation in capability.Operations)
+        {
+            Assert.That(operation, Is.SameAs(module.Operations.Single(o => o.Id == operation.Id)));
+            Assert.That(operation.BusinessCapabilityId, Is.EqualTo(capability.Capability.Id));
+        }
     }
+
+    [Test]
+    public void Existing_inventory_distinguishes_infrastructure_and_unadopted_operations()
+    {
+        var registry = DerpModules.CreateRegistry();
+        var infrastructure = registry.Get("module-management").Operations.Single(o => o.Id == "modules.list");
+        var unadopted = registry.Get("wms.warehouse-execution").Operations
+            .Single(o => o.ServiceMethod == "DERP.WarehouseManagement.WarehouseExecutionOperations.Ready");
+
+        Assert.That(infrastructure.IsInfrastructure, Is.True);
+        Assert.That(infrastructure.BusinessCapabilityId, Is.Null);
+        Assert.That(unadopted.IsInfrastructure, Is.False);
+        Assert.That(unadopted.BusinessCapabilityId, Is.Null);
+        Assert.That(registry.BusinessCapabilities.SelectMany(c => c.Operations), Does.Not.Contain(infrastructure).And.Not.Contain(unadopted));
+    }
+
+    [Test]
+    public void Explicit_method_registration_and_capability_projection_do_not_execute_application_code()
+    {
+        var id = new BusinessCapabilityId("test.inspect");
+        var operation = ModuleOperation.ForMethod(typeof(ExplosiveService), "test.inspect", "Inspect", "Metadata only",
+            ModuleOperationKind.Query, nameof(ExplosiveService.Inspect), [typeof(string), typeof(CancellationToken)])
+            with { BusinessCapabilityId = id };
+        var registry = new ModuleRegistry([new TestModule(new("test", "DERP.Test", "Test", "Test module", "platform")
+        {
+            Operations = [operation],
+            BusinessCapabilities = [new(id, "Inspect", "Inspect a record.")]
+        })]);
+        var projected = registry.GetBusinessCapability(id).Operations.Single();
+
+        Assert.That(projected.ResultType, Is.EqualTo(typeof(string)));
+        Assert.That(projected.Parameters.Single().Name, Is.EqualTo("key"));
+    }
+
+    private sealed record TestModule(ModuleDefinition Definition) : IModule;
     public sealed class ExplosiveService
     {
         public Task<string> Inspect(string key, CancellationToken ct) => throw new InvalidOperationException("Must never execute during discovery.");

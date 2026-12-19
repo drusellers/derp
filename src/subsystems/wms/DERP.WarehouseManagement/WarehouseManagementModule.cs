@@ -11,6 +11,7 @@ public sealed class WarehouseManagementModule : IModule
         Resources = WarehouseManagementResources.All,
         Settings = WarehouseManagementSettings.All,
         PublicSurfaceReviewed = true,
+        BusinessCapabilities = [WarehouseManagementPublicSurface.ConfirmPick],
         Operations = WarehouseManagementPublicSurface.Operations,
         Permissions = WarehouseManagementPublicSurface.Permissions,
         CliRoots = ["warehouse-work"],

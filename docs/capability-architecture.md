@@ -2,7 +2,7 @@
 
 A **business capability** names what DERP enables a business to do. A registered **operation** is a specific application command or query with its own contract and execution rules. A **business process** such as Order to Cash sequences work across capabilities and owners; it does not own their identities or replace their transaction boundaries. See the [glossary](glossary.md#capability).
 
-This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) already inventories application operations and host surfaces. The examples below propose capability declarations over those existing operations; they do not assert that capability lookup, parity reporting or runtime attribution already exists.
+This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) inventories application operations and host surfaces. It now projects business capability declarations for the examples below. Interface parity reporting and runtime attribution remain separate work.
 
 ## Identity and ownership
 
@@ -20,6 +20,12 @@ This document defines the identity contract for incremental adoption ([#8](https
 | FMS — run a trial balance | `fms.general-ledger` | `fms.general-ledger.gl-reports.trial-balance` | `fms.general-ledger.gl-reports.trial-balance` (reuse of a suitable existing key) |
 
 OMS describes the business area in the first example, not the declaring module's subsystem membership: the operation boundary belongs to SalesOperations, not the Sales record module. Confirming a pick is not dispatching the shipment. Running a trial balance is a query, not posting a journal.
+
+## Registry projection
+
+Declare `BusinessCapabilityDefinition` in the owner's `ModuleDefinition.BusinessCapabilities` and set `ModuleOperationDefinition.BusinessCapabilityId` on each participating operation. The existing `ModuleRegistry` rejects duplicate capability IDs, links outside the declaring module, definitions without a linked operation, and infrastructure operations with a capability link. Ownership comes from the declaration, not the ID prefix.
+
+`ModuleRegistry.BusinessCapabilities` and `GetBusinessCapability` return read-only registrations with the owner key and the same operation definitions exposed by module discovery. The module operation inventory remains complete: `IsInfrastructure` marks deliberately technical operations; an operation with no capability link and no infrastructure flag is unadopted. No adapter or execution status is inferred from either state.
 
 ## Discovery and evidence
 

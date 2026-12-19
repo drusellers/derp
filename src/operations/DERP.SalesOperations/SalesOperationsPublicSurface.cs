@@ -5,6 +5,9 @@ namespace DERP.ModuleDeclarations;
 /// <summary>Explicit code-owned application methods and legacy authorization mappings. Never invokes or discovers handlers.</summary>
 public static class SalesOperationsPublicSurface
 {
+    internal static BusinessCapabilityDefinition SubmitSalesOrder { get; } = new(
+        new("sales-operations.submit-sales-order"), "Submit sales order", "Submit a draft sales order into its order workflow.");
+
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.operation-graph", "Operation Graph",
@@ -66,10 +69,12 @@ public static class SalesOperationsPublicSurface
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order", "Submit Order",
             "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
-            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
+            with { BusinessCapabilityId = SubmitSalesOrder.Id },
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order-2", "Submit Order",
             "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
-            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
+            with { BusinessCapabilityId = SubmitSalesOrder.Id },
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.revise-order", "Revise Order",
             "Revise Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.ReviseOrder),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),

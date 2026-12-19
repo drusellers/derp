@@ -4,13 +4,19 @@ using DERP.Abstractions.Modules;
 
 namespace DERP.ModuleManagement;
 
+/// <summary>Read-only view of an owning module and its registered operations for one business intent.</summary>
+public sealed record BusinessCapabilityRegistration(string ModuleKey, BusinessCapabilityDefinition Capability,
+    IReadOnlyList<ModuleOperationDefinition> Operations);
+
 /// <summary>Immutable semantic inventory. Never reads business data or executes an operation.</summary>
 public sealed class ModuleRegistry
 {
     private readonly FrozenDictionary<string, ModuleDefinition> byKey;
     private readonly FrozenDictionary<string, ModuleDefinition> byAssembly;
     private readonly IReadOnlyList<ModuleSurfaceContribution> surfaces;
+    private readonly FrozenDictionary<BusinessCapabilityId, BusinessCapabilityRegistration> byCapabilityId;
     public IReadOnlyList<ModuleDefinition> All { get; }
+    public IReadOnlyList<BusinessCapabilityRegistration> BusinessCapabilities { get; }
 
     public ModuleRegistry(IEnumerable<IModule> modules, IEnumerable<ModuleSurfaceContribution>? contributions = null)
     {
@@ -97,6 +103,11 @@ public sealed class ModuleRegistry
         }
         surfaces = Copy(rows.OrderBy(c => c.Id, StringComparer.Ordinal));
         All = Copy(definitions);
+        BusinessCapabilities = Copy(definitions.SelectMany(ProjectBusinessCapabilities)
+            .OrderBy(c => c.Capability.Id.Value, StringComparer.Ordinal));
+        Unique(BusinessCapabilities.Select(c => c.Capability.Id.Value), "business capability ID");
+        byCapabilityId = BusinessCapabilities.ToFrozenDictionary(c => c.Capability.Id);
+
         void ValidatePermissions(IEnumerable<string> permissions)
         {
             Unique(permissions, "required permission");
@@ -106,6 +117,9 @@ public sealed class ModuleRegistry
 
     public ModuleDefinition Get(string key) => byKey.GetValueOrDefault(key) ?? byAssembly.GetValueOrDefault(key)
         ?? All.SingleOrDefault(m => m.Key == key) ?? throw new KeyNotFoundException("Module not found.");
+
+    public BusinessCapabilityRegistration GetBusinessCapability(BusinessCapabilityId id) =>
+        byCapabilityId.GetValueOrDefault(id) ?? throw new KeyNotFoundException("Business capability not found.");
 
     public ModuleSurfaceSnapshot Surface(string key)
     {
@@ -120,8 +134,33 @@ public sealed class ModuleRegistry
             surface.RequestContracts.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal))
     };
 
+    private static IEnumerable<BusinessCapabilityRegistration> ProjectBusinessCapabilities(ModuleDefinition module)
+    {
+        var localIds = module.BusinessCapabilities.Select(c => c.Id).ToHashSet();
+        var linked = module.Operations.Where(o => o.BusinessCapabilityId is not null).ToLookup(o => o.BusinessCapabilityId!);
+        foreach (var group in linked)
+        foreach (var operation in group)
+        {
+            if (operation.IsInfrastructure)
+                throw new ArgumentException($"Infrastructure operation {operation.Id} cannot reference a business capability.");
+            if (!localIds.Contains(group.Key))
+                throw new ArgumentException($"Operation {operation.Id} references a business capability not declared by {module.QualifiedKey}: {group.Key}.");
+        }
+        foreach (var capability in module.BusinessCapabilities)
+        {
+            // The prefix is a minting convention, not an ownership lookup: a published ID survives ownership moves.
+            if (capability.Id?.Value is not { } value || !Regex.IsMatch(value, @"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)+\z"))
+                throw new ArgumentException($"Invalid business capability ID on {module.QualifiedKey}.");
+            Required(capability.Name); Required(capability.Description);
+            if (!linked.Contains(capability.Id))
+                throw new ArgumentException($"Business capability {capability.Id} must reference at least one operation in {module.QualifiedKey}.");
+            yield return new(module.QualifiedKey, capability, Copy(linked[capability.Id].OrderBy(o => o.Id, StringComparer.Ordinal)));
+        }
+    }
+
     private static ModuleDefinition Freeze(ModuleDefinition module) => module with
     {
+        BusinessCapabilities = Copy(module.BusinessCapabilities),
         Settings = Copy(module.Settings),
         ScheduledJobs = Copy(module.ScheduledJobs.Select(job => job with
         {

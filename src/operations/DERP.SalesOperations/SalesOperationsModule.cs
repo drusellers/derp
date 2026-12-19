@@ -10,6 +10,7 @@ public sealed class SalesOperationsModule : IModule
         Resources = SalesOperationsResources.All,
         Settings = SalesOperationsSettings.All,
         PublicSurfaceReviewed = true,
+        BusinessCapabilities = [SalesOperationsPublicSurface.SubmitSalesOrder],
         Operations = SalesOperationsPublicSurface.Operations,
         Permissions = SalesOperationsPublicSurface.Permissions,
         CliRoots = ["sales", "ar"],
