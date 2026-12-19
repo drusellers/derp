@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Abstractions.Events;
+using DERP.Abstractions.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -44,6 +45,7 @@ public sealed class EventConsumerExecutor(NpgsqlDataSource source, EventRegistry
 {
     public async Task<EventExecutionOutcome> Execute(DeliveryLease lease, CancellationToken stopping)
     {
+        using var origin = OperationExecution.BeginOrigin(OperationInterface.Event, OperationExecution.Current.Host);
         await RequireWorker(stopping);
         using var execution = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         execution.CancelAfter(options.HandlerTimeout);

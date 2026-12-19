@@ -1,3 +1,4 @@
+using DERP.Abstractions.Runtime;
 using DERP.EventManagement;
 
 namespace DERP.Host.Runtime.Events;
@@ -21,6 +22,7 @@ public sealed class AuthorizedEventRuntime(IServiceProvider provider, EventWorke
             Serilog.Log.Warning("Events role is idle: the explicit events.workers.run service grant is missing.");
             return;
         }
+        using var origin = OperationExecution.BeginOrigin(OperationInterface.Event, OperationHost.Server);
         // Reuse the existing fenced engine and its graceful shutdown behavior.
         using var engine = ActivatorUtilities.CreateInstance<EventWorkerHostedService>(provider);
         await engine.StartAsync(stoppingToken);

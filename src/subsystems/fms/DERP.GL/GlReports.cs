@@ -1,4 +1,6 @@
 using System.Data;
+using DERP.Abstractions.Runtime;
+using DERP.ModuleDeclarations;
 using Microsoft.EntityFrameworkCore;
 
 namespace DERP.GL;
@@ -23,7 +25,13 @@ public sealed class GlReports(GlDbContext db)
             .Select(a => new GlSetupReference(a.Id, a.Number, a.Name, a.IsActive, a.Version)).SingleOrDefaultAsync(ct)
         ?? throw new KeyNotFoundException("GL account was not found.");
 
-    public Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, CancellationToken cancellationToken = default, Guid? dimensionSetId = null) =>
+    public async Task<TrialBalance> TrialBalanceAsync(DateOnly asOf, CancellationToken cancellationToken = default, Guid? dimensionSetId = null)
+    {
+        using var execution = OperationExecution.BeginOperation(GLModule.QualifiedKey, GLPublicSurface.TrialBalanceOperation);
+        return await TrialBalanceSnapshot(asOf, dimensionSetId, cancellationToken);
+    }
+
+    private Task<TrialBalance> TrialBalanceSnapshot(DateOnly asOf, Guid? dimensionSetId, CancellationToken cancellationToken) =>
         db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
     {
         // One snapshot for account labels and all movements; no mutable balance cache.

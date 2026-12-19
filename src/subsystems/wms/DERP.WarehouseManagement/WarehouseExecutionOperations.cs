@@ -1,5 +1,7 @@
 using System.Text.Json;
 using DERP.Abstractions;
+using DERP.Abstractions.Runtime;
+using DERP.ModuleDeclarations;
 using DERP.Data;
 using DERP.OrderToCash;
 using DERP.Sales;
@@ -132,36 +134,42 @@ public sealed class WarehouseExecutionOperations(NpgsqlDataSource source, ICurre
         AllocationPolicy.RequireQuantity(quantity);
         if (!Enum.IsDefined(kind)) throw new ArgumentException("Unknown confirmation kind.");
         reason = Reason(reason);
-        return Mutate(commandId, id, version, "ConfirmPick", new { lineId, grantId, kind, Quantity = Canonical(quantity), date, reason },
-            async (s, db, shipment) =>
-            {
-                shipment.RequireEditable();
-                var ticket = await Ticket(db, id, ct) ?? throw new InvalidOperationException("This shipment does not require picking.");
-                if (ticket.Status != PickWorkStatus.InProgress || ticket.AssignedTo != Actor())
-                    throw new InvalidOperationException("Start your assigned pick ticket before confirming work.");
-                var line = shipment.Lines.Single(l => l.Id == lineId);
-                if (date == default || date < (await s.Sales.SalesOrders.SingleAsync(o => o.Id == shipment.OrderId, ct)).OrderDate)
-                    throw new ArgumentException("Confirmation date must be on or after the order date.");
-                line.Confirm(kind, quantity);
-                if (shipment.Packed(lineId) > line.Picked) throw new InvalidOperationException("Unpack the stock before unpicking it.");
-                await StockAvailability.LockItems(s.Inventory, [line.ItemId], ct);
-                var grant = await s.Warehouses.AllocationGrants.SingleAsync(g => g.Id == grantId, ct);
-                var from = kind == PickConfirmationKind.Unpick ? shipment.StagingBinId!.Value : line.SourceBinId;
-                if (grant.WorkId != id || grant.OrderLineId != line.OrderLineId || grant.ItemId != line.ItemId || grant.BinId != from)
-                    throw new InvalidOperationException("Choose a matching work-owned reservation.");
-                Guid? movementId = null; Guid? relocatedId = null;
-                if (kind == PickConfirmationKind.Short)
-                    await ReturnReservation(s, commandId, grant, quantity, reason, ct);
-                else
+        return Execute();
+
+        async Task<OutboundShipment> Execute()
+        {
+            using var execution = OperationExecution.BeginOperation(WarehouseManagementModule.QualifiedKey, WarehouseManagementPublicSurface.ConfirmPickOperation);
+            return await Mutate(commandId, id, version, "ConfirmPick", new { lineId, grantId, kind, Quantity = Canonical(quantity), date, reason },
+                async (s, db, shipment) =>
                 {
-                    var to = kind == PickConfirmationKind.Unpick ? line.SourceBinId : shipment.StagingBinId!.Value;
-                    var stock = new StockOperations(source, actor, time, authorizer, eventPublishers);
-                    var result = await stock.MoveAllocatedInTransaction(new StockRequest(commandId, StockMovementKind.Transfer,
-                        line.ItemId, from, to, quantity, date, reason), id, grantId, s.Inventory, s.Warehouses, s.Stock, ct);
-                    movementId = result.Movement.Id; relocatedId = result.Grant.Id;
-                }
-                db.Add(new PickConfirmation(commandId, ticket.Id, lineId, kind, quantity, date, reason, movementId, relocatedId));
-            }, ct);
+                    shipment.RequireEditable();
+                    var ticket = await Ticket(db, id, ct) ?? throw new InvalidOperationException("This shipment does not require picking.");
+                    if (ticket.Status != PickWorkStatus.InProgress || ticket.AssignedTo != Actor())
+                        throw new InvalidOperationException("Start your assigned pick ticket before confirming work.");
+                    var line = shipment.Lines.Single(l => l.Id == lineId);
+                    if (date == default || date < (await s.Sales.SalesOrders.SingleAsync(o => o.Id == shipment.OrderId, ct)).OrderDate)
+                        throw new ArgumentException("Confirmation date must be on or after the order date.");
+                    line.Confirm(kind, quantity);
+                    if (shipment.Packed(lineId) > line.Picked) throw new InvalidOperationException("Unpack the stock before unpicking it.");
+                    await StockAvailability.LockItems(s.Inventory, [line.ItemId], ct);
+                    var grant = await s.Warehouses.AllocationGrants.SingleAsync(g => g.Id == grantId, ct);
+                    var from = kind == PickConfirmationKind.Unpick ? shipment.StagingBinId!.Value : line.SourceBinId;
+                    if (grant.WorkId != id || grant.OrderLineId != line.OrderLineId || grant.ItemId != line.ItemId || grant.BinId != from)
+                        throw new InvalidOperationException("Choose a matching work-owned reservation.");
+                    Guid? movementId = null; Guid? relocatedId = null;
+                    if (kind == PickConfirmationKind.Short)
+                        await ReturnReservation(s, commandId, grant, quantity, reason, ct);
+                    else
+                    {
+                        var to = kind == PickConfirmationKind.Unpick ? line.SourceBinId : shipment.StagingBinId!.Value;
+                        var stock = new StockOperations(source, actor, time, authorizer, eventPublishers);
+                        var result = await stock.MoveAllocatedInTransaction(new StockRequest(commandId, StockMovementKind.Transfer,
+                            line.ItemId, from, to, quantity, date, reason), id, grantId, s.Inventory, s.Warehouses, s.Stock, ct);
+                        movementId = result.Movement.Id; relocatedId = result.Grant.Id;
+                    }
+                    db.Add(new PickConfirmation(commandId, ticket.Id, lineId, kind, quantity, date, reason, movementId, relocatedId));
+                }, ct);
+        }
     }
 
     public Task<OutboundShipment> AddCarton(Guid commandId, Guid id, Guid version, Guid cartonId, string label, CancellationToken ct = default) =>

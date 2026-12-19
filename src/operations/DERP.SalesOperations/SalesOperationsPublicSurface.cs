@@ -8,6 +8,18 @@ public static class SalesOperationsPublicSurface
     internal static BusinessCapabilityDefinition SubmitSalesOrder { get; } = new(
         new("sales-operations.submit-sales-order"), "Submit sales order", "Submit a draft sales order into its order workflow.");
 
+    internal static ModuleOperationDefinition SubmitOrder { get; } =
+        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order", "Submit Order",
+            "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
+            with { BusinessCapabilityId = SubmitSalesOrder.Id };
+
+    internal static ModuleOperationDefinition SubmitOrderWithVersion { get; } =
+        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order-2", "Submit Order",
+            "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
+            with { BusinessCapabilityId = SubmitSalesOrder.Id };
+
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.operation-graph", "Operation Graph",
@@ -67,14 +79,8 @@ public static class SalesOperationsPublicSurface
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.remove-order-line", "Remove Order Line",
             "Remove Order Line through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.RemoveOrderLine),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
-        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order", "Submit Order",
-            "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
-            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
-            with { BusinessCapabilityId = SubmitSalesOrder.Id },
-        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order-2", "Submit Order",
-            "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
-            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
-            with { BusinessCapabilityId = SubmitSalesOrder.Id },
+        SubmitOrder,
+        SubmitOrderWithVersion,
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.revise-order", "Revise Order",
             "Revise Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.ReviseOrder),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),

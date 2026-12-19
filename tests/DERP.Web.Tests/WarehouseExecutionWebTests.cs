@@ -1,7 +1,11 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DERP.Abstractions;
+using DERP.Abstractions.Runtime;
+using DERP.ApplicationComposition;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -92,7 +96,36 @@ public sealed partial class WebWriteTests
                 using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 return document.RootElement.GetProperty("data").Clone();
             }
-            var picked = await Command("/confirm-pick", new { commandId = Guid.NewGuid(), expectedVersion = version, lineId, grantId, kind = 0, quantity = 3, date = "2026-01-15", reason = "Pick confirmation" });
+            var registration = DerpModules.CreateRegistry().GetBusinessCapability(new("wms.warehouse-execution.confirm-pick"));
+            var operationId = registration.Operations.Single().Id;
+            var observed = new ConcurrentQueue<(string? Capability, string? Interface, string? Host)>();
+            using var listener = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == OperationExecution.SourceName,
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                ActivityStopped = activity =>
+                {
+                    if (Equals(activity.GetTagItem("derp.operation.id"), operationId))
+                        observed.Enqueue((activity.GetTagItem("derp.capability.id") as string, activity.GetTagItem("derp.interface") as string,
+                            activity.GetTagItem("derp.host") as string));
+                }
+            };
+            ActivitySource.AddActivityListener(listener);
+            var pickCommand = Guid.NewGuid();
+            const string reason = "Pick confirmation";
+            var picked = await Command("/confirm-pick", new { commandId = pickCommand, expectedVersion = version, lineId, grantId, kind = 0, quantity = 3, date = "2026-01-15", reason });
+            // Replay the exact same command through the Razor form: no second movement or version change.
+            using (var replay = await Post(path, new()
+            {
+                ["Input.Action"] = "Confirm", ["Input.CommandId"] = pickCommand.ToString(), ["Input.ExpectedVersion"] = version.ToString(),
+                ["Input.LineId"] = lineId.ToString(), ["Input.GrantId"] = grantId.ToString(), ["Input.Kind"] = "0",
+                ["Input.Quantity"] = "3", ["Input.Date"] = "2026-01-15", ["Input.Reason"] = reason
+            })) await AssertRedirect(replay);
+            Assert.That(observed.ToArray(), Is.EqualTo(new[]
+            {
+                (registration.Capability.Id.Value, "http", "server"),
+                (registration.Capability.Id.Value, "browser", "server")
+            }));
             var cartonId = Guid.NewGuid();
             var carton = await Command("/cartons", new { commandId = Guid.NewGuid(), expectedVersion = picked.GetProperty("version"), cartonId, label = "WEB-CARTON" });
             var packed = await Command("/pack", new { commandId = Guid.NewGuid(), expectedVersion = carton.GetProperty("version"), cartonId, lineId, quantity = 3 });

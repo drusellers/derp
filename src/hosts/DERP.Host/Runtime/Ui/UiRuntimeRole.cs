@@ -200,8 +200,9 @@ foreach (var widget in endpoints.ServiceProvider.GetServices<WidgetDefinition>()
             Results.Redirect(context.Request.PathBase.Add("/documentation/edi/x12-document-support").ToUriComponent()
                 + context.Request.QueryString.ToUriComponent(), permanent: true))
             .WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint()).ExcludeFromDescription();
-        endpoints.MapRazorPages().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());
-        endpoints.MapControllers().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());
+        var browser = new DERP.Host.Runtime.Api.RequestOperationOrigin(DERP.Abstractions.Runtime.OperationInterface.Browser);
+        endpoints.MapRazorPages().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint(), browser);
+        endpoints.MapControllers().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint(), browser);
         endpoints.MapScreenLayoutApi();
         endpoints.MapUiCapabilityApi();
     }

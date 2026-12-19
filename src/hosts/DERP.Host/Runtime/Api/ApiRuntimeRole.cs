@@ -1,3 +1,4 @@
+using DERP.Abstractions.Runtime;
 using DERP.Web.Api;
 using DERP.Web.Operations;
 
@@ -42,9 +43,12 @@ public sealed class ApiRuntimeRole : IHttpRuntimeRole
         endpoints.MapDerpSystemEndpoints();
         endpoints.MapOpenApi();
         if (endpoints.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment())
-            endpoints.MapMcp("/mcp");
+            endpoints.MapMcp("/mcp").WithMetadata(new RequestOperationOrigin(OperationInterface.Mcp));
     }
 }
 
 /// <summary>Marks browser-only adapters so API documentation does not publish them.</summary>
 public sealed class UiRuntimeEndpoint;
+
+/// <summary>Classifies an explicitly registered web adapter, not its URL or its operation identity.</summary>
+internal sealed record RequestOperationOrigin(OperationInterface Interface);

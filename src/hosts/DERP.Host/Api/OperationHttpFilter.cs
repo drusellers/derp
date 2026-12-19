@@ -1,5 +1,6 @@
 using DERP.Web.Operations;
 using DERP.Abstractions;
+using DERP.Abstractions.Runtime;
 using DERP.Planning;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Antiforgery;
@@ -18,6 +19,7 @@ public sealed class OperationHttpFilter(IAntiforgery antiforgery) : IEndpointFil
         {
             if (!HttpMethods.IsGet(context.HttpContext.Request.Method))
                 await antiforgery.ValidateRequestAsync(context.HttpContext);
+            using var execution = OperationExecution.BeginOrigin(OperationInterface.Http, OperationHost.Server);
             return await next(context);
         }
         catch (AntiforgeryValidationException) { return Results.Problem(statusCode: 400, title: "A valid antiforgery token is required."); }

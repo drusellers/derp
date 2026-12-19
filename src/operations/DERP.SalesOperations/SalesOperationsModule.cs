@@ -4,7 +4,10 @@ namespace DERP.ModuleDeclarations;
 
 public sealed class SalesOperationsModule : IModule
 {
-    public ModuleDefinition Definition { get; } = new("sales-operations", "DERP.SalesOperations", "SalesOperations",
+    internal const string Key = "sales-operations";
+    internal const string QualifiedKey = Key;
+
+    public ModuleDefinition Definition { get; } = new(Key, "DERP.SalesOperations", "SalesOperations",
         "Coordinates sales lifecycle, shipping, billing and settlement with Stock and the General Ledger.", "operations")
     {
         Resources = SalesOperationsResources.All,

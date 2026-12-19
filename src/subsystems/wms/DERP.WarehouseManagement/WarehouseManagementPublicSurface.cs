@@ -8,6 +8,12 @@ public static class WarehouseManagementPublicSurface
     internal static BusinessCapabilityDefinition ConfirmPick { get; } = new(
         new("wms.warehouse-execution.confirm-pick"), "Confirm a pick", "Record the outcome and quantity of a pick against outbound warehouse work.");
 
+    internal static ModuleOperationDefinition ConfirmPickOperation { get; } =
+        ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), "wms.warehouse-execution.warehouse-execution-operations.confirm-pick", "Confirm Pick",
+            "Confirm Pick through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.WarehouseManagement.WarehouseExecutionOperations.ConfirmPick),
+            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.WarehouseManagement.PickConfirmationKind), typeof(global::System.Decimal), typeof(global::System.DateOnly), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)])
+            with { BusinessCapabilityId = ConfirmPick.Id };
+
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
         ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), "wms.warehouse-execution.warehouse-execution-operations.create", "Create",
@@ -25,10 +31,7 @@ public static class WarehouseManagementPublicSurface
         ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), "wms.warehouse-execution.warehouse-execution-operations.start", "Start",
             "Start through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.WarehouseManagement.WarehouseExecutionOperations.Start),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)]),
-        ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), "wms.warehouse-execution.warehouse-execution-operations.confirm-pick", "Confirm Pick",
-            "Confirm Pick through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.WarehouseManagement.WarehouseExecutionOperations.ConfirmPick),
-            [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.WarehouseManagement.PickConfirmationKind), typeof(global::System.Decimal), typeof(global::System.DateOnly), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)])
-            with { BusinessCapabilityId = ConfirmPick.Id },
+        ConfirmPickOperation,
         ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), "wms.warehouse-execution.warehouse-execution-operations.add-carton", "Add Carton",
             "Add Carton through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.WarehouseManagement.WarehouseExecutionOperations.AddCarton),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),

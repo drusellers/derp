@@ -2,7 +2,7 @@
 
 A **business capability** names what DERP enables a business to do. A registered **operation** is a specific application command or query with its own contract and execution rules. A **business process** such as Order to Cash sequences work across capabilities and owners; it does not own their identities or replace their transaction boundaries. See the [glossary](glossary.md#capability).
 
-This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) inventories application operations and host surfaces. It now projects business capability declarations for the examples below. Interface parity reporting and runtime attribution remain separate work.
+This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) inventories application operations and host surfaces. It now projects business capability declarations for the examples below. Runtime attribution is implemented for the operations in those slices. Interface parity reporting and database correlation remain separate work.
 
 ## Identity and ownership
 
@@ -35,3 +35,15 @@ Declare `BusinessCapabilityDefinition` in the owner's `ModuleDefinition.Business
 - Build projections from `ModuleOperation`, `DerpModules`, the module registry and actual surface providers. [UI discovery](ui-capabilities.md) still owns UI capabilities and context requirements. [ResourceCatalog](data-classification.md) still describes resources, projections and their resource capabilities. Link these definitions explicitly where useful; don't reinterpret their keys as business-capability IDs or create a competing operation inventory.
 
 Discovery does not execute operations, generate adapters, grant authority, check record-level eligibility or prove readiness. Authorization, validation, concurrency, audit and transactions remain in the existing execution boundaries. The foundation is code-owned and requires no new database tables.
+
+## Runtime attribution
+
+The instrumented application entry point wraps its awaited work in `OperationExecution.BeginOperation`, passing the same `ModuleOperationDefinition` the owner contributes to the registry. Adapters don't assign operation IDs. For example, confirming a pick through the browser and HTTP produces the same operation and capability IDs. The two sales-order submission overloads have distinct registered operation IDs but share one capability ID.
+
+`OperationExecution.Current` is an immutable snapshot of the current attribution. It works even when no activity listener samples the operation. `DERP.Operations` publishes `operation.execute` spans through the host's existing ActivitySource/OpenTelemetry pipeline, using `derp.module.key`, `derp.operation.id`, `derp.capability.id`, `derp.interface`, and `derp.host`. Dimensions are code-owned keys or bounded labels (`http`, `browser`, `cli`, `mcp`, `scheduled-job`, `event`, `unknown`; host `server`, `cli`, or `unknown`). The tags contain no business arguments, entity IDs, SQL, host instance IDs, or credentials. No new metrics are emitted.
+
+Registered web adapters set browser/MCP origin through endpoint metadata; the HTTP operation filter and CLI invocation set their own origins. Quartz and event consumption reset the operation identity; they never inherit the business operation of a submitter or publisher. Only an instrumented application call within those scopes claims a registered operation. Nested instrumented calls replace the operation/capability in the current async flow and restore the outer attribution on exit. Work in uninstrumented methods has no separate attribution; within an instrumented call it remains part of that enclosing operation. A programmatic call without an explicit origin has an unknown interface and host. Missing identity is `null` in the snapshot, `unknown` on spans; do not guess it from a trace parent.
+
+### Handoff to PostgreSQL correlation (#3)
+
+At command **start**, capture `OperationExecution.Current` in `DerpCommandInterceptor`/`DERP.Data` for EF and at the Npgsql command execution boundary for direct or EF-backed commands. Retain that snapshot for completion so a retry, nested operation or closed scope cannot change which operation initiated the command. When both layers see the same execution, do not double count. Use the existing Activity hierarchy for trace linkage, not as the source of operation identity: unsampled activity and background work still have an explicit snapshot. Keep screen/widget and trace evidence separate from metric dimensions. Runtime attribution does not change fingerprints, establish `pg_stat_statements.queryid` correlation, collect SQL arguments, or implement any DBA view.

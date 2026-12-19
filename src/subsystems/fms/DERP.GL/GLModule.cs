@@ -4,8 +4,12 @@ namespace DERP.ModuleDeclarations;
 
 public sealed class GLModule : IModule
 {
-    public ModuleDefinition Definition { get; } = new("general-ledger", "DERP.GL", "GL",
-        "General Ledger accounts, journals, postings and trial balances.", "subsystems", new("fms", "Financial Management System"))
+    internal const string Key = "general-ledger";
+    private const string Subsystem = "fms";
+    internal const string QualifiedKey = Subsystem + "." + Key;
+
+    public ModuleDefinition Definition { get; } = new(Key, "DERP.GL", "GL",
+        "General Ledger accounts, journals, postings and trial balances.", "subsystems", new(Subsystem, "Financial Management System"))
     {
         Events = global::DERP.GL.JournalEvents.Definitions,
         Projections = GLProjections.All,

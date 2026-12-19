@@ -1,5 +1,7 @@
 using System.Text.Json;
 using DERP.Abstractions;
+using DERP.Abstractions.Runtime;
+using DERP.ModuleDeclarations;
 using DERP.Sales;
 using DERP.Receivables;
 using DERP.Warehouse;
@@ -93,10 +95,17 @@ public sealed partial class SalesAccounting
         return await Record(session, commandId, orderId, operation, request, order.Status, order.Status, evaluation, ct);
     }, ct);
 
-    public Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
-        OrderCommand(commandId, orderId, "SubmitOrder", "", ct);
-    public Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default) =>
-        OrderCommand(commandId, orderId, "SubmitOrder", JsonSerializer.Serialize(new { expectedVersion }), ct, expectedVersion);
+    public async Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, CancellationToken ct = default)
+    {
+        using var execution = OperationExecution.BeginOperation(SalesOperationsModule.QualifiedKey, SalesOperationsPublicSurface.SubmitOrder);
+        return await OrderCommand(commandId, orderId, "SubmitOrder", "", ct);
+    }
+
+    public async Task<OrderOperation> SubmitOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default)
+    {
+        using var execution = OperationExecution.BeginOperation(SalesOperationsModule.QualifiedKey, SalesOperationsPublicSurface.SubmitOrderWithVersion);
+        return await OrderCommand(commandId, orderId, "SubmitOrder", JsonSerializer.Serialize(new { expectedVersion }), ct, expectedVersion);
+    }
     public Task<OrderOperation> ReviseOrder(Guid commandId, Guid orderId, CancellationToken ct = default) =>
         OrderCommand(commandId, orderId, "ReviseOrder", "", ct);
     public Task<OrderOperation> ReviseOrder(Guid commandId, Guid orderId, Guid expectedVersion, CancellationToken ct = default) =>

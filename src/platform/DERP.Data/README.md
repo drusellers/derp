@@ -9,6 +9,8 @@ Scopes track sync/async reader, scalar and nonquery execution attempts, executio
 Bounds are 256 active records/fingerprints and 65,536 SQL characters for hashing; exhaustion marks details truncated, not business failure. Dispose scopes lexically; inherited async work cannot keep writing to a disposed capture. Connection/transaction operations, raw Npgsql and reader streaming are outside this interceptor's coverage. Hosts own access control and request association; the Web host enables observation only for its authorized local debug captures.
 
 
+Business operation attribution is separate from this capture. See the [PostgreSQL correlation handoff](../../../docs/capability-architecture.md#handoff-to-postgresql-correlation-3) before adding EF or direct Npgsql attribution.
+
 Common EF Core data foundation for DERP modules.
 
 ## Purpose

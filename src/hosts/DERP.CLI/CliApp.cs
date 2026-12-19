@@ -3,6 +3,7 @@ using System.CommandLine.Parsing;
 using System.Globalization;
 using System.Text.Json;
 using DERP.Abstractions;
+using DERP.Abstractions.Runtime;
 using DERP.GL;
 using DERP.Data;
 using Microsoft.EntityFrameworkCore;
@@ -26,10 +27,11 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         Description = "Audit actor for writes; otherwise DERP_ACTOR. This is not authentication.", Recursive = true
     };
 
-    public Task<int> RunAsync(string[] args, CancellationToken cancellationToken = default)
+    public async Task<int> RunAsync(string[] args, CancellationToken cancellationToken = default)
     {
+        using var execution = OperationExecution.BeginOrigin(OperationInterface.Cli, OperationHost.Cli);
         var root = CreateRoot();
-        return root.Parse(args).InvokeAsync(new InvocationConfiguration
+        return await root.Parse(args).InvokeAsync(new InvocationConfiguration
         {
             Output = output, Error = error, EnableDefaultExceptionHandler = false
         }, cancellationToken);

@@ -1,5 +1,6 @@
 using DERP.Abstractions;
 using DERP.Abstractions.Events;
+using DERP.Abstractions.Runtime;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -74,9 +75,20 @@ public sealed partial class EventPostgresTests
     [Test]
     public async Task Consumer_effect_child_event_causation_attempt_and_completion_commit_as_one_transaction()
     {
-        await using var runtime = await Runtime(); var original = await Publish(Publication());
+        OperationAttribution? observed = null;
+        await using var runtime = await Runtime(new()
+        {
+            AfterWrite = (_, _, _) => { observed = OperationExecution.Current; return Task.CompletedTask; }
+        });
+        var original = await Publish(Publication());
+        var module = new DERP.ModuleDeclarations.EventManagementModule().Definition;
+        using var origin = OperationExecution.BeginOrigin(OperationInterface.Cli, OperationHost.Cli);
+        using var drain = OperationExecution.BeginOperation(module.QualifiedKey, module.Operations.Single(o => o.Id == "events.drain"));
+
         var result = await Drain(runtime);
         Assert.That(result.Completed, Is.EqualTo(1));
+        Assert.That(observed, Is.EqualTo(new OperationAttribution(null, null, null, OperationInterface.Event, OperationHost.Cli)));
+        Assert.That(OperationExecution.Current.OperationId, Is.EqualTo("events.drain"));
         Assert.That(await Scalar("SELECT count(*) FROM public.consumer_effect"), Is.EqualTo(1));
         var child = await db.Events.AsNoTracking().SingleAsync(e => e.Type == EffectType);
         var parent = await db.Events.AsNoTracking().SingleAsync(e => e.Id == original);

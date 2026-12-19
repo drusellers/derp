@@ -1,3 +1,4 @@
+using DERP.Abstractions.Runtime;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
@@ -7,7 +8,7 @@ public static class RuntimeTelemetry
     public static void AddRuntimeTelemetry(this IServiceCollection services,IConfiguration configuration)
     {
         var telemetry=services.AddOpenTelemetry()
-            .WithTracing(traces=>traces.AddSource("DERP.Scheduling"))
+            .WithTracing(traces=>traces.AddSource("DERP.Scheduling", OperationExecution.SourceName))
             .WithMetrics(metrics=>metrics.AddMeter("DERP.Scheduling"));
         if (configuration["OTEL_EXPORTER_OTLP_ENDPOINT"] is { Length: > 0 } endpoint)
         {

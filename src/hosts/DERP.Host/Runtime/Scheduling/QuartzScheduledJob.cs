@@ -22,6 +22,7 @@ public sealed class QuartzScheduledJob(IServiceScopeFactory scopes, JobRegistry 
     {
         if (!Guid.TryParse(quartz.JobDetail.Key.Name, out var scheduleId) || quartz.JobDetail.Key.Group != ScheduleReconciler.Group)
             throw new InvalidOperationException("Quartz job is not owned by DERP.");
+        using var origin = OperationExecution.BeginOrigin(OperationInterface.ScheduledJob, OperationHost.Server);
         using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(quartz.CancellationToken, lifetime.ApplicationStopping);
         await using var administration = scopes.CreateAsyncScope();
         var store = administration.ServiceProvider.GetRequiredService<SchedulingExecutionStore>();
@@ -41,6 +42,7 @@ public sealed class QuartzScheduledJob(IServiceScopeFactory scopes, JobRegistry 
         if (execution is null || execution.ScheduleId != scheduleId || execution.Status != JobExecutionStatus.Pending) return;
         using var activity = Activities.StartActivity("scheduled-job", ActivityKind.Internal)
             ?? new Activity("scheduled-job").Start();
+        OperationExecution.Current.ApplyTags(activity);
         activity.SetTag("derp.execution.id", execution.Id).SetTag("derp.schedule.id", scheduleId)
             .SetTag("derp.job.key", execution.JobKey).SetTag("derp.runtime.instance", runtime.InstanceId);
         using var parameters = JsonDocument.Parse(execution.Parameters);

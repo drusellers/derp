@@ -4,8 +4,12 @@ namespace DERP.ModuleDeclarations;
 
 public sealed class WarehouseManagementModule : IModule
 {
-    public ModuleDefinition Definition { get; } = new("warehouse-execution", "DERP.WarehouseManagement", "WarehouseManagement",
-        "Warehouse execution: outbound shipments, pick tickets, protected staging, cartons and work queues.", "subsystems", new("wms", "Warehouse Management System"))
+    internal const string Key = "warehouse-execution";
+    private const string Subsystem = "wms";
+    internal const string QualifiedKey = Subsystem + "." + Key;
+
+    public ModuleDefinition Definition { get; } = new(Key, "DERP.WarehouseManagement", "WarehouseManagement",
+        "Warehouse execution: outbound shipments, pick tickets, protected staging, cartons and work queues.", "subsystems", new(Subsystem, "Warehouse Management System"))
     {
         Projections = WarehouseManagementProjections.All,
         Resources = WarehouseManagementResources.All,

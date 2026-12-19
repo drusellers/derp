@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using DERP.Configuration;
 using DERP.Email;
 using DERP.Abstractions;
+using DERP.Abstractions.Runtime;
+using DERP.Host.Runtime.Api;
 using DERP.Web.Development;
 using DERP.Web.Diagnostics;
 using DERP.Web.UserInterfaceManagement;
@@ -147,6 +149,12 @@ if (runtime.Roles.Contains("ui") || runtime.Roles.Contains("api"))
     app.UseAuthentication();
     app.UseMiddleware<DERP.Web.Authentication.AuthRequestGate>();
 }
+app.Use(async (context, next) =>
+{
+    var origin = context.GetEndpoint()?.Metadata.GetMetadata<RequestOperationOrigin>();
+    using var execution = OperationExecution.BeginOrigin(origin?.Interface ?? OperationInterface.Unknown, OperationHost.Server);
+    await next(context);
+});
 if (runtime.Roles.Contains("ui"))
     app.UseMiddleware<DERP.Web.UserInterfaceManagement.ScreenExecutionMiddleware>();
 composer.MapEndpoints(app);
