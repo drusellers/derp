@@ -17,7 +17,12 @@ public sealed class GlossaryPageTests
         foreach (var term in glossary.Terms) Assert.That(ids, Does.Contain(term.Anchor));
         foreach (Match link in Regex.Matches(glossary.Html, "href=\"#([^\"]+)\""))
             Assert.That(ids, Does.Contain(link.Groups[1].Value));
-        foreach (var anchor in new[] { "accounts-payable-ap", "accounts-receivable-ar", "cost-of-goods-sold-cogs", "profit-and-loss-pl", "screen", "widget", "posting" })
+        foreach (var anchor in new[]
+        {
+            "accounts-payable-ap", "accounts-receivable-ar", "cost-of-goods-sold-cogs", "profit-and-loss-pl",
+            "screen", "widget", "posting", "capability", "capability-id", "operation", "business-process",
+            "interface-surface", "exposure", "coverage", "parity", "attribution", "traceability"
+        })
             Assert.That(ids, Does.Contain(anchor));
         Assert.That(glossary.Html, Does.Contain("<table>").And.Contain("<strong>").And.Contain("https://github.com/drusellers/derp/blob/main/docs/"));
     }

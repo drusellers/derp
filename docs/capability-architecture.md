@@ -1,0 +1,31 @@
+# Business capability architecture
+
+A **business capability** names what DERP enables a business to do. A registered **operation** is a specific application command or query with its own contract and execution rules. A **business process** such as Order to Cash sequences work across capabilities and owners; it does not own their identities or replace their transaction boundaries. See the [glossary](glossary.md#capability).
+
+This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) already inventories application operations and host surfaces. The examples below propose capability declarations over those existing operations; they do not assert that capability lookup, parity reporting or runtime attribution already exists.
+
+## Identity and ownership
+
+- Declare a capability in code alongside the operations of the module that owns the business intent and application boundary. Use the module's canonical `ModuleDefinition.QualifiedKey` at minting time, followed by a dot and a stable business name (for example `wms.warehouse-execution.confirm-pick`). The full ID is globally unique in the business-capability namespace. New IDs use lowercase ASCII dot-separated segments, with hyphens within segments; avoid display labels, host names, paths, database identifiers and generated CLR names.
+- Reuse an existing operation key as the capability ID when it already names the same business intent and is a good stable identity. Equal strings do not make capability and operation the same kind of identity: the relationship is declared explicitly, not inferred from names or prefixes. Keep existing operation keys and their module addresses unchanged.
+- A capability can group multiple registered operations when they serve the same intent. For primary attribution, a participating operation names one capability owned by the same module. Cross-module workflows call each module's operations under their own identities; shared resources, events and process steps do not imply a capability assignment. Distinguish deliberately infrastructure-only operations from operations that have not yet adopted capability metadata. Neither gets a fabricated business capability.
+- Treat published IDs as compatibility contracts. Copy changes, new adapters, compatible operation changes and internal refactors do not rename a capability. If responsibility moves, preserve the published ID and explicitly migrate its ownership; do not regenerate it from the new location. For a split, merge or materially different intent, give new meanings new IDs, document replacement relationships and retire old IDs without reusing them. Historical evidence keeps the identity recorded at execution time. This is lifecycle guidance, not an implemented alias or retirement mechanism.
+
+## Representative slices
+
+| Area | Owner key | Example capability ID | Existing registered operations |
+| --- | --- | --- | --- |
+| OMS — submit a sales order | `sales-operations` | `sales-operations.submit-sales-order` | `sales-operations.sales-accounting.submit-order` and `sales-operations.sales-accounting.submit-order-2` (two application signatures for the same business intent) |
+| WMS — confirm a pick | `wms.warehouse-execution` | `wms.warehouse-execution.confirm-pick` | `wms.warehouse-execution.warehouse-execution-operations.confirm-pick` |
+| FMS — run a trial balance | `fms.general-ledger` | `fms.general-ledger.gl-reports.trial-balance` | `fms.general-ledger.gl-reports.trial-balance` (reuse of a suitable existing key) |
+
+OMS describes the business area in the first example, not the declaring module's subsystem membership: the operation boundary belongs to SalesOperations, not the Sales record module. Confirming a pick is not dispatching the shipment. Running a trial balance is a query, not posting a journal.
+
+## Discovery and evidence
+
+- **Interface surface** is a concrete entry point on a channel such as a Razor action, HTTP endpoint, CLI command or MCP tool. **Exposure** is the relationship between an entry point and a registered operation, with the kind of access it provides. Declared relationships and verified adapter bindings are distinct. A browseable screen, a generated schema and a navigation link are not evidence of a command adapter.
+- **Coverage** compares verified exposure with the operation/interface pairs explicitly expected for the assessed scope. Unassessed is not missing, and excluded or not-applicable interfaces do not count as missing. **Parity** compares equivalent business behavior and safeguards where multiple interfaces are intended to support the same operation, not transport syntax or universal availability on every channel.
+- **Attribution** links an observed execution to its registered operation, capability (if adopted) and origin. Record attribution at the application boundary; never infer it from a route, table, SQL fingerprint or method name. Unknown attribution stays unknown. **Traceability** is the ability to follow those explicit links from business intent through operations, adapters and documentation to retained runtime evidence, and back.
+- Build projections from `ModuleOperation`, `DerpModules`, the module registry and actual surface providers. [UI discovery](ui-capabilities.md) still owns UI capabilities and context requirements. [ResourceCatalog](data-classification.md) still describes resources, projections and their resource capabilities. Link these definitions explicitly where useful; don't reinterpret their keys as business-capability IDs or create a competing operation inventory.
+
+Discovery does not execute operations, generate adapters, grant authority, check record-level eligibility or prove readiness. Authorization, validation, concurrency, audit and transactions remain in the existing execution boundaries. The foundation is code-owned and requires no new database tables.

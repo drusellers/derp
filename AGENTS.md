@@ -12,6 +12,10 @@ Use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) for 
 
 For authentication bootstrap, operational APIs return **503** with `engine_setup_required` until initialization completes, then **401** with `login_required` when authentication is missing or invalid. Do not use 425 for initialization; it addresses TLS early-data replay. Keep liveness separate from setup readiness, and distinguish database unavailability from an uninitialized engine. These are requirements for changes, not a claim that every existing endpoint already complies.
 
+## Business capabilities
+
+Use the [capability vocabulary and identity contract](docs/capability-architecture.md) for new application operations. Declare operations in the owning module with `ModuleOperation`; explicitly identify the business capability or document that the operation is infrastructure. As modules adopt typed capability declarations, add the relationship alongside the operation. Keep existing IDs stable and bind actual adapters explicitly; don't infer business capabilities from routes, UI keys or SQL. Discovery never grants execution authority or proves readiness.
+
 ## PostgreSQL-native architecture
 
 DERP is a PostgreSQL-native modular ERP. PostgreSQL is a strategic platform dependency, not an interchangeable persistence provider. DERP actively leverages PostgreSQL capabilities for transactional integrity, concurrency, search, messaging, operational reporting and data lifecycle management.

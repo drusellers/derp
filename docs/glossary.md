@@ -482,7 +482,11 @@ A module owner's declared relationship to another module. This differs from an e
 
 ## Capability
 
-A business ability, such as Picking, implemented through one or more module operations. Capability is domain vocabulary here, not an automatically configured feature flag or a new project.
+A business ability, such as confirming a warehouse pick, supported by one or more application operations. A **business capability** is not a resource capability, UI capability, context capability or feature flag. See the [capability architecture](capability-architecture.md).
+
+## Capability ID
+
+A stable, globally unique business-capability key minted by its owning module. It identifies business intent, not an executable operation, route or permission. A capability may reuse an existing operation key as its ID when the meaning fits, but the relationship must still be explicit.
 
 ## Guided process
 
@@ -514,7 +518,35 @@ An optional journey or navigation bookmark, not an authoritative business docume
 
 ## Operation
 
-A specific action within a capability, such as Confirm pick. Its own validation, authorization, concurrency and transaction rules govern execution; subsystem or module discovery does not execute it.
+A specific application command or query, such as Confirm pick, with a registered contract and its own validation, authorization, concurrency and transaction rules. A business operation can implement part or all of a capability; an infrastructure operation need not implement one. Discovery does not execute either.
+
+## Business process
+
+A sequence of business activities toward an outcome, such as Order to Cash. It can span capabilities, modules and people without replacing their ownership or execution boundaries.
+
+## Interface surface
+
+A concrete entry point on a channel, such as an HTTP endpoint, CLI command, UI action or MCP tool. A UI navigation entry point is not a command binding.
+
+## Exposure
+
+The binding from an interface surface to a registered operation and the kind of access it offers. A declaration proposes a binding; verification checks the real adapter. Neither grants permission or proves readiness.
+
+## Coverage
+
+Verified exposures compared with the explicitly expected operation/interface pairs for an assessed scope. Unknown expectations are not missing exposures.
+
+## Parity
+
+Equivalent business behavior and safeguards across interfaces intended to support the same operation, not identical syntax or universal exposure.
+
+## Attribution
+
+The recorded association between an observed execution and its registered operation, capability if adopted, and originating interface or host. Unknown attribution is not guessed from the route or SQL.
+
+## Traceability
+
+The ability to follow explicit links between business intent, registered operations, interfaces, documentation and runtime evidence. A definition on its own is not runtime evidence.
 
 ## Integration event
 

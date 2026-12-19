@@ -11,6 +11,8 @@
 - All 59 existing business-resource definitions have moved into 22 owning modules. Existing business resource discovery projects these definitions and retains its resource validation, actual-route discovery, classifications and error conventions.
 - Module definitions retain typed operation contracts but never hold executable delegates. Adapters are associated with existing application services; metadata cannot bypass those services.
 
+For stable business intent and its relationship to registered operations and host adapters, see the [business capability identity contract](capability-architecture.md).
+
 ## Discovery
 
 ```sh

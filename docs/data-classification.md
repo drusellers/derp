@@ -16,6 +16,8 @@ authorization, retention policy, update frequency or an estimate of data size.
 
 ## Classify meaning, then describe capabilities
 
+A resource capability describes an action or interface for a resource or projection. A [business capability](capability-architecture.md) identifies business intent and may involve several operations and resources. Resource and action IDs are not business capability IDs.
+
 - A GL account is **master** data even if loaded from a setup file.
 - A payment-term definition is **configuration**: within this three-class convention it is policy/reference vocabulary, not a counterparty identity. Definitions are immutable; use a new code to change a rule.
 - A supplier-item relationship is **master** data, including its flat price, preference and lead time.

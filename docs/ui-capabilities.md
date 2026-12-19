@@ -2,6 +2,8 @@
 
 DERP.UserInterfaceManagement owns the code-defined UI registry graph, navigation metadata, discovery contracts and existing audited layout/workspace storage. The Web host contributes route discovery, link generation, entity context adapters, widgets/compiled views, Tag Helpers, HTTP and MCP transport. The module does not reference DERP.Web or business screen models.
 
+UI capabilities and context capabilities are distinct from [business capabilities](capability-architecture.md). A UI action can explicitly reference an application operation, but a screen or context key is not a business capability ID.
+
 This is **definition inspection**, not an agent, form generator, command dispatcher, permissions system or readiness verifier. Conventional screens remain valid. Most are inventory-only; missing adoption is explicit rather than inferred from a URL.
 
 ## Screen key ownership
