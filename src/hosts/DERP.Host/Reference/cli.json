@@ -2837,6 +2837,11 @@
       ]
     },
     {
+      "Path": "dev info",
+      "Description": "Show this worktree\u0027s database, port preference and live HTTP listeners without opening a database.",
+      "Parameters": []
+    },
+    {
       "Path": "edi attention list",
       "Description": "List up to 100 transactions needing attention with latest retained diagnostics.",
       "Parameters": []

@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/src/hosts/">
     <Project Path="src/hosts/DERP.CLI/DERP.CLI.csproj" />
+    <Project Path="src/hosts/DERP.Development/DERP.Development.csproj" />
     <Project Path="src/hosts/DERP.Migrations/DERP.Migrations.csproj" />
     <Project Path="src/hosts/DERP.Host/DERP.Host.csproj" />
   </Folder>

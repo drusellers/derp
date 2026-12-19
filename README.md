@@ -306,8 +306,8 @@ To initialize this workspace and see the UI (Docker must be running):
 
 ```bash
 mise run init                      # start/wait for PostgreSQL, create DB if missing, apply migrations
-mise run web                       # open http://localhost:5263
-mise run web:stop                  # stop DERP.Web on port 5263 if the port is already in use
+mise run web                       # open the listening URL printed at startup
+mise run cli -- dev info            # show this worktree's database and live listeners
 ```
 
 To load the example company explicitly after init:
@@ -351,7 +351,19 @@ DERP_DB=derp_review mise run cli -- customer --help
 mise run test -- tests/DERP.Configuration.Tests
 ```
 
-For commands that accept `[name]`, an explicit name overrides `DERP_DB`, which overrides the worktree default. Names must start with `derp_`, contain only lowercase ASCII letters/digits/underscores, and fit PostgreSQL's 63-byte limit. Legacy test database names are reserved. Drop/reset can disconnect clients of the selected database and require `--yes` after the task name; mise's runner-level `--yes` does not confirm a database operation. Web/CLI do not migrate implicitly; migrate first. Web still uses port 5263, so simultaneous hosts need custom direct-dotnet startup options.
+For commands that accept `[name]`, an explicit name overrides `DERP_DB`, which overrides the worktree default. Names must start with `derp_`, contain only lowercase ASCII letters/digits/underscores, and fit PostgreSQL's 63-byte limit. Legacy test database names are reserved. Drop/reset can disconnect clients of the selected database and require `--yes` after the task name; mise's runner-level `--yes` does not confirm a database operation. Web/CLI do not migrate implicitly; migrate first.
+
+### Parallel development hosts
+
+Run `mise run init` and `mise run web` separately in each worktree. Open the URL printed at startup, or run `mise run cli -- dev info --json` to find it from another terminal. The default HTTP launch profile uses `127.0.0.1`: Kestrel tries the worktree's last assigned port, then a stable path-derived port, then the rest of the range. The main checkout prefers its historical port `5263` with the default range (`10000–19999`). Ports are claimed at bind time; there is no shared registry. Ignored `.derp-dev/` state lives at the worktree root; a saved port is not evidence that the host is running.
+
+- `Development__Port=5270 mise run web` requests exactly that port and fails if it is in use. `Development__PortMin` and `Development__PortMax` change the automatic range (inclusive).
+- Standard ASP.NET Core `--urls` / `ASPNETCORE_URLS`, `HTTP_PORTS` / `HTTPS_PORTS`, named Kestrel endpoints, and the explicit `https` launch profile bypass automatic selection. Operational-only HTTP and non-Development hosting retain their existing bindings. Stop each host from its own terminal; `web:stop` is a legacy port-5263 helper, not a worktree stop command.
+- Database names still use the physical checkout path, not the branch. Renames, detached HEAD and even checking out the same branch in two worktrees do not share databases. Moving a checkout changes its default name; explicitly select the old name with `DERP_DB` if you intend to keep using it. Setting the same `DERP_DB` or connection string in two worktrees deliberately shares data.
+- Direct Development host launches inside a checkout now default to the same local database as mise, not the fixed connection in the checked-in base settings. To keep using a database previously selected by that base file, configure it explicitly; no data is copied or renamed. Override with `DERP_DB`, `appsettings.Development.yaml`, `ConnectionStrings__Derp`, or normal startup arguments. Set a matching `ConnectionStrings__DerpMonitoring` explicitly if using monitoring. Non-diagnostic direct CLI commands still require an explicit connection. `dev info` distinguishes the database configured for this invocation from a live host's database when host startup arguments differ.
+- Browser cookies are scoped by hostname, not port; use separate browser profiles if you need simultaneous signed-in sessions across worktrees.
+
+### Local wrapper and test safety
 
 These wrappers are local-only: unset a conflicting `ConnectionStrings__Derp`; use `DERP_DB` instead. The CLI wrapper rejects `--connection` overrides. Direct `dotnet` commands retain arbitrary connection support. CLI offline commands do not require Docker. For clean connection-string capture use `mise run --quiet db:connection`.
 

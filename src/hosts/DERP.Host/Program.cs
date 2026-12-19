@@ -13,6 +13,7 @@ using DERP.Web.Widgets.MasterRecords;
 using DERP.Web.Widgets.Receivables;
 using DERP.Web.Widgets.Sales;
 using DERP.Data;
+using DERP.Development;
 using DERP.GL;
 using DERP.Onboarding;
 using DERP.Abstractions.Onboarding;
@@ -43,13 +44,16 @@ Log.Logger = new LoggerConfiguration()
 
 var arguments = DERP.Host.Runtime.RuntimeArguments.Parse(args);
 var builder = WebApplication.CreateBuilder(arguments.ConfigurationArgs);
+var worktree = builder.Environment.IsDevelopment()
+    ? DevelopmentWorktree.Discover(builder.Environment.ContentRootPath) ?? DevelopmentWorktree.Discover(AppContext.BaseDirectory)
+    : null;
 var configurationFiles = DERP.Host.Runtime.RuntimeConfiguration.Configure(builder.Configuration, builder.Environment, arguments.ConfigurationArgs,
     arguments.Roles, startup =>
     {
         builder.Services.AddSingleton(DERP.Web.Authentication.DatabaseOperatorGrants.Read(startup));
         builder.Services.AddSingleton(new DERP.DatabaseAdministration.DatabaseMonitoringOptions(
             startup.GetConnectionString("DerpMonitoring"), startup.GetValue<bool>("DatabaseAdministration:EnableQueryText")));
-    });
+    }, worktree);
 var runtime = DERP.Host.Runtime.RuntimeOptions.Read(builder.Configuration, builder.Environment.EnvironmentName, arguments.Roles);
 
 // Only the Generic Host is built for background-only deployments: no web server or public listener.
@@ -77,8 +81,12 @@ if (!runtime.RequiresHttp)
 
 DERP.Host.Runtime.RuntimeConfiguration.AddFileProviderLifetime(builder.Services, configurationFiles);
 
-if (!runtime.Roles.Contains("ui") && !runtime.Roles.Contains("api"))
+var operationalOnly = !runtime.Roles.Contains("ui") && !runtime.Roles.Contains("api");
+if (operationalOnly)
     builder.WebHost.UseUrls(builder.Configuration["Runtime:OperationalHttp:Urls"] ?? "http://127.0.0.1:9090");
+var worktreeHttp = worktree is null ? null : new WorktreeHttp(worktree,
+    DevelopmentPorts.Resolve(worktree, builder.Configuration, operationalOnly));
+worktreeHttp?.Configure(builder.WebHost);
 
 /////////////////////////////////////
 // 
@@ -158,6 +166,7 @@ app.Use(async (context, next) =>
 if (runtime.Roles.Contains("ui"))
     app.UseMiddleware<DERP.Web.UserInterfaceManagement.ScreenExecutionMiddleware>();
 composer.MapEndpoints(app);
+worktreeHttp?.ReportWhenStarted(app);
 
 app.Run();
 Log.CloseAndFlush();

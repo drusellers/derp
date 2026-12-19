@@ -58,6 +58,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         root.Subcommands.Add(Events());
         root.Subcommands.Add(Runtime());
         root.Subcommands.Add(Database());
+        root.Subcommands.Add(Development());
         root.Subcommands.Add(Jobs());
         root.Subcommands.Add(Customers());
         root.Subcommands.Add(Vendors());

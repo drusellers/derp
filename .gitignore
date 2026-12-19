@@ -11,6 +11,9 @@ src/hosts/DERP.Web/ClientApp/playwright-report/
 # Server-local offline EDI enrollment data
 src/hosts/DERP.Web/App_Data/
 
+# Worktree-local development listeners and port preference
+/.derp-dev/
+
 # .NET build/test output
 bin/
 obj/

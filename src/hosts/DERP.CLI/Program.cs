@@ -1,3 +1,6 @@
-using DERP.CLI;
+namespace DERP.CLI;
 
-return await new CliApp(Console.In, Console.Out, Console.Error).RunAsync(args);
+internal static class Program
+{
+    private static Task<int> Main(string[] args) => new CliApp(Console.In, Console.Out, Console.Error).RunAsync(args);
+}

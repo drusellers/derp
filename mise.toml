@@ -19,11 +19,11 @@ run = 'exec bash scripts/local-db.sh migrate ${usage_name+"$usage_name"}'
 
 [tasks.web]
 env = { DERP_UI_DIAGNOSTICS = true }
-description = "Run DERP.Host (all roles) on http://localhost:5263 (run init first)."
+description = "Run DERP.Host (all roles) on this worktree's development URL (run init first)."
 run = "bash scripts/local-db.sh web"
 
 [tasks."web:stop"]
-description = "Stop the derp-host instance listening on port 5263."
+description = "Legacy: stop the derp-host instance listening on port 5263 (not worktree-aware)."
 run = "bash scripts/stop-web.sh"
 
 [tasks.cli]

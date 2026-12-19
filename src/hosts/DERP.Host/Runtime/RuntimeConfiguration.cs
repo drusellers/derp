@@ -1,4 +1,5 @@
 using DERP.Configuration;
+using DERP.Development;
 using Microsoft.Extensions.FileProviders;
 
 namespace DERP.Host.Runtime;
@@ -7,7 +8,7 @@ namespace DERP.Host.Runtime;
 public static class RuntimeConfiguration
 {
     public static IFileProvider Configure(ConfigurationManager configuration, IHostEnvironment environment, string[] args,
-        string? cliRoles = null, Action<IConfiguration>? captureStartup = null)
+        string? cliRoles = null, Action<IConfiguration>? captureStartup = null, DevelopmentWorktree? worktree = null)
     {
         if (!File.Exists(Path.Combine(environment.ContentRootPath, "appsettings.yaml")))
         {
@@ -17,11 +18,11 @@ public static class RuntimeConfiguration
         configuration.Sources.Clear();
         // SetBasePath allocates an unowned PhysicalFileProvider. Configuration providers dispose
         // their subscriptions, not that file provider; repeated hosts can exhaust native watchers.
-        configuration.SetFileProvider(environment.ContentRootFileProvider)
-            .AddYamlFile("appsettings.yaml", optional: false, reloadOnChange: true)
-            .AddYamlFile($"appsettings.{environment.EnvironmentName}.yaml", optional: true, reloadOnChange: true);
-        var bootstrap = new ConfigurationBuilder().AddConfiguration(configuration)
-            .AddEnvironmentVariables().AddCommandLine(args).Build();
+        configuration.SetFileProvider(environment.ContentRootFileProvider);
+        DevelopmentConfiguration.AddFiles(configuration, environment.EnvironmentName, worktree, reloadOnChange: true);
+        var bootstrapBuilder = new ConfigurationBuilder().AddConfiguration(configuration);
+        var bootstrap = (worktree is null ? bootstrapBuilder.AddEnvironmentVariables().AddCommandLine(args)
+            : bootstrapBuilder.AddStartupOverrides(args)).Build();
         using var bootstrapLifetime = bootstrap as IDisposable;
         captureStartup?.Invoke(bootstrap);
         // The configuration provider connects before database-backed runtime options are known.
@@ -35,8 +36,12 @@ public static class RuntimeConfiguration
             o.EnvironmentName = environment.EnvironmentName;
             o.Optional = true;
             o.ReloadOnChange = true;
-        }).AddEnvironmentVariables("DOTNET_").AddEnvironmentVariables("ASPNETCORE_")
-            .AddEnvironmentVariables().AddCommandLine(args);
+        }).AddStartupOverrides(args);
+        // In a local checkout the configuration database cannot redirect the runtime to a
+        // different database than the one configured at startup.
+        if (worktree is not null)
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                { ["ConnectionStrings:Derp"] = bootstrap.GetConnectionString("Derp") });
         return environment.ContentRootFileProvider;
     }
 

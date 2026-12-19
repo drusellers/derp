@@ -34,6 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../DERP.Development/DERP.Development.csproj" />
     <ProjectReference Include="../../platform/DERP.IAM/DERP.IAM.csproj" />
     <ProjectReference Include="../../integrations/DERP.ApplicationComposition/DERP.ApplicationComposition.csproj" />
     <ProjectReference Include="../../integrations/DERP.EDI/DERP.EDI.csproj" />

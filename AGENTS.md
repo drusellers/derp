@@ -1,5 +1,9 @@
 # Agent guidance
 
+## Parallel development
+
+Run `mise run init` and `mise run web` in the current worktree; each checkout has its own default database and listening port. Use the startup URL or `mise run cli -- dev info --json`, not a hardcoded port. A shared `DERP_DB` or explicit connection opts out of database isolation. See [parallel development hosts](README.md#parallel-development-hosts) for port overrides and diagnostics.
+
 ## Browser routing
 
 Give independently navigable pages, resources and lessons real path routes (for example `/documentation/processes/order-to-cash`). Do not use fragments or query-string selectors as substitutes for subpages. Generate links to canonical routes and test direct loads and unknown identities.
