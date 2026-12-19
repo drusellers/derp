@@ -161,16 +161,31 @@ main() {
             psql_admin -Atc "SELECT datname FROM pg_database WHERE left(datname, 5) = 'derp_' ORDER BY datname"
             return ;;
         web|cli)
+            if [[ "$action" == cli ]]; then
+                if [[ "${1-}" != dev ]]; then
+                    for arg in "$@"; do
+                        case "$arg" in --connection|--connection=*) fail 'Use DERP_DB for local CLI selection, or dotnet directly with --connection.' ;; esac
+                    done
+                fi
+                if [[ "${1-}" == dev || -f "$ROOT/.derp-dev/postgres-mode" ]]; then
+                    exec dotnet run --project "$ROOT/src/hosts/DERP.CLI" -- "$@"
+                fi
+            fi
+            if [[ "$action" == web && -f "$ROOT/.derp-dev/postgres-mode" ]]; then
+                [[ $# == 0 ]] || fail 'web takes no arguments; use dotnet directly for custom host options'
+                exec dotnet run --project "$ROOT/src/hosts/DERP.Host" --launch-profile http
+            fi
             select_database
             local_connection
             if [[ "$action" == web ]]; then
                 [[ $# == 0 ]] || fail 'web takes no arguments; use dotnet directly for custom host options'
-                start
+                if [[ "$(docker container ls --all --filter 'name=^/derp-dev-postgres$' --filter 'label=derp.managed=true' --filter 'label=derp.environment=development' --filter 'label=derp.instance=shared' --filter 'label=derp.role=postgres' --format '{{.Names}}')" == derp-dev-postgres ]]; then
+                    dotnet run --project "$ROOT/src/hosts/DERP.CLI" -- dev start --shared >&2
+                else
+                    start
+                fi
                 exec dotnet run --project "$ROOT/src/hosts/DERP.Host" --launch-profile http
             fi
-            for arg in "$@"; do
-                case "$arg" in --connection|--connection=*) fail 'Use DERP_DB for local CLI selection, or dotnet directly with --connection.' ;; esac
-            done
             exec dotnet run --project "$ROOT/src/hosts/DERP.CLI" -- "$@"
             ;;
         test) run_tests "$@"; return ;;
@@ -184,6 +199,7 @@ main() {
             ;;
     esac
     [[ $# -le 1 ]] || fail 'Supply at most one database name'
+    [[ ! -f "$ROOT/.derp-dev/postgres-mode" ]] || fail 'This task targets shared Compose PostgreSQL, but this worktree selects a dedicated database. Use derp dev init, or switch with derp dev start --shared.'
     select_database "$@"
     case "$action" in
         connection) connection "$DB"; return ;;

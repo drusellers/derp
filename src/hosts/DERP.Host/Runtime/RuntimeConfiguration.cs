@@ -29,7 +29,8 @@ public static class RuntimeConfiguration
         var label = "derp/bootstrap";
         try { label = DERP.Data.PostgresApplicationName.ForRoles(RuntimeOptions.Read(bootstrap, environment.EnvironmentName, cliRoles).Roles); }
         catch (ArgumentException) { /* Final runtime option validation still runs after configuration loads. */ }
-        var connection = DERP.Data.PostgresApplicationName.Apply(bootstrap.GetConnectionString("Derp"), label);
+        var startupConnection = DevelopmentConfiguration.ResolveConnection(bootstrap, worktree);
+        var connection = DERP.Data.PostgresApplicationName.Apply(startupConnection, label);
         configuration.AddDerpDatabaseConfiguration(o =>
         {
             o.ConnectionString = connection;
@@ -41,7 +42,7 @@ public static class RuntimeConfiguration
         // different database than the one configured at startup.
         if (worktree is not null)
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                { ["ConnectionStrings:Derp"] = bootstrap.GetConnectionString("Derp") });
+                { ["ConnectionStrings:Derp"] = startupConnection });
         return environment.ContentRootFileProvider;
     }
 

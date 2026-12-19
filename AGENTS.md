@@ -2,7 +2,7 @@
 
 ## Parallel development
 
-Run `mise run init` and `mise run web` in the current worktree; each checkout has its own default database and listening port. Use the startup URL or `mise run cli -- dev info --json`, not a hardcoded port. A shared `DERP_DB` or explicit connection opts out of database isolation. See [parallel development hosts](README.md#parallel-development-hosts) for port overrides and diagnostics.
+Run `mise run init` and `mise run web` in the current worktree; each checkout has its own default database and listening port. Use the startup URL or `mise run cli -- dev info --json`, not a hardcoded port. A shared `DERP_DB` or explicit connection opts out of database isolation. See [parallel development hosts](README.md#parallel-development-hosts) for port overrides and diagnostics. If Compose is unavailable, use `mise run cli -- dev init` and `mise run web`; use `dev init --dedicated` for a Docker dependency owned by this worktree. Never remove shared PostgreSQL resources as part of worktree cleanup.
 
 ## Browser routing
 

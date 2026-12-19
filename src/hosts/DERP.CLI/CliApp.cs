@@ -26,7 +26,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
     private readonly Option<bool> json = new("--json") { Description = "Write structured JSON results.", Recursive = true };
     private readonly Option<string?> connection = new("--connection")
     {
-        Description = "Explicit PostgreSQL connection string; otherwise ConnectionStrings__Derp. No database default.", Recursive = true
+        Description = "Explicit PostgreSQL connection string; otherwise ConnectionStrings__Derp or a selected dedicated development database.", Recursive = true
     };
     private readonly Option<string?> actor = new("--actor")
     {
@@ -130,6 +130,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
             try
             {
                 var connectionString = parse.GetValue(connection) ?? Environment.GetEnvironmentVariable("ConnectionStrings__Derp");
+                connectionString ??= SelectedDevelopmentConnection();
                 if (string.IsNullOrWhiteSpace(connectionString))
                     throw new ArgumentException("Set --connection or ConnectionStrings__Derp explicitly. The CLI never creates or migrates databases.");
                 var actorId = parse.GetValue(actor) ?? Environment.GetEnvironmentVariable("DERP_ACTOR");

@@ -24,7 +24,7 @@
     {
       "Name": "--connection",
       "Kind": "Option",
-      "Description": "Explicit PostgreSQL connection string; otherwise ConnectionStrings__Derp. No database default.",
+      "Description": "Explicit PostgreSQL connection string; otherwise ConnectionStrings__Derp or a selected dedicated development database.",
       "Type": "String",
       "Required": false
     },
@@ -2837,9 +2837,87 @@
       ]
     },
     {
+      "Path": "dev clean",
+      "Description": "Permanently remove this worktree\u0027s dedicated PostgreSQL container and volume.",
+      "Parameters": [
+        {
+          "Name": "--dedicated",
+          "Kind": "Option",
+          "Description": "Target this worktree\u0027s dedicated PostgreSQL container.",
+          "Type": "Boolean",
+          "Required": false
+        },
+        {
+          "Name": "--yes",
+          "Kind": "Option",
+          "Description": "Confirm permanent deletion of the dedicated volume and all databases in it.",
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
+    },
+    {
       "Path": "dev info",
-      "Description": "Show this worktree\u0027s database, port preference and live HTTP listeners without opening a database.",
+      "Description": "Show this worktree\u0027s database, PostgreSQL dependency, and live HTTP listeners without opening a database.",
       "Parameters": []
+    },
+    {
+      "Path": "dev init",
+      "Description": "Start PostgreSQL, create this worktree\u0027s database if missing, and apply migrations.",
+      "Parameters": [
+        {
+          "Name": "--dedicated",
+          "Kind": "Option",
+          "Description": "Target this worktree\u0027s dedicated PostgreSQL container.",
+          "Type": "Boolean",
+          "Required": false
+        },
+        {
+          "Name": "--shared",
+          "Kind": "Option",
+          "Description": "Select shared PostgreSQL (the default for new worktrees).",
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "dev list",
+      "Description": "List labeled development PostgreSQL resources and any existing shared Compose container.",
+      "Parameters": []
+    },
+    {
+      "Path": "dev start",
+      "Description": "Provision or start the selected PostgreSQL dependency without creating a database.",
+      "Parameters": [
+        {
+          "Name": "--dedicated",
+          "Kind": "Option",
+          "Description": "Target this worktree\u0027s dedicated PostgreSQL container.",
+          "Type": "Boolean",
+          "Required": false
+        },
+        {
+          "Name": "--shared",
+          "Kind": "Option",
+          "Description": "Select shared PostgreSQL (the default for new worktrees).",
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
+    },
+    {
+      "Path": "dev stop",
+      "Description": "Stop this worktree\u0027s dedicated PostgreSQL container without deleting data.",
+      "Parameters": [
+        {
+          "Name": "--dedicated",
+          "Kind": "Option",
+          "Description": "Target this worktree\u0027s dedicated PostgreSQL container.",
+          "Type": "Boolean",
+          "Required": false
+        }
+      ]
     },
     {
       "Path": "edi attention list",

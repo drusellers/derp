@@ -15,6 +15,7 @@ export LOG="$TMP/commands" PATH="$TMP/bin:$PATH"
 unset DERP_DB ConnectionStrings__Derp
 printf '%s\n' '#!/usr/bin/env bash' \
     'printf "docker" >> "$LOG"; printf " <%s>" "$@" >> "$LOG"; printf "\n" >> "$LOG"' \
+    'if [[ "${MOCK_MANAGED_SHARED:-}" == true && "${1-} ${2-}" == "container ls" ]]; then echo derp-dev-postgres; fi' \
     'exit "${DOCKER_STATUS:-0}"' > "$TMP/bin/docker"
 printf '%s\n' '#!/usr/bin/env bash' \
     'printf "dotnet" >> "$LOG"; printf " <%s>" "$@" >> "$LOG"; printf "\n" >> "$LOG"' \
@@ -210,5 +211,20 @@ if DERP_DB=derp_example FAIL_NODE_STEP=test-data/test-companies/v23/starter.mjs 
 fi
 [[ "$(starter_steps)" == "$(printf '%s\n' "$expected_starter_steps" | head -n 3)" ]] ||
     fail 'Starter task continued after a failing step'
+
+: > "$LOG"
+MOCK_MANAGED_SHARED=true run web
+contains '<dev> <start> <--shared>'
+if grep -q '<compose>' "$LOG"; then fail 'Managed shared web startup invoked Compose'; fi
+: > "$LOG"
+mkdir "$TMP/a/same/.derp-dev"
+touch "$TMP/a/same/.derp-dev/postgres-mode"
+run cli dev init --dedicated
+contains '<dev> <init> <--dedicated>'
+run web
+contains '/src/hosts/DERP.Host> <--launch-profile> <http>'
+if grep -Eq '^docker|^connection=.+' "$LOG"; then fail 'Dedicated web startup selected the Compose connection'; fi
+reject connection
+reject migrate derp_example
 
 printf 'Local database regression checks passed.\n'

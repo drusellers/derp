@@ -43,13 +43,15 @@ public sealed record DevelopmentWorktree(string Root, string Identity, string? B
 
     internal static byte[] PathDigest(string root) => SHA256.HashData(Encoding.UTF8.GetBytes(root));
 
-    public string LocalConnection(string? databaseOverride)
+    public string LocalConnection(string? databaseOverride, int? dedicatedPort = null)
     {
         var name = databaseOverride ?? DefaultDatabase;
         if (!name.StartsWith("derp_", StringComparison.Ordinal) || name.Length is < 6 or > 63 ||
             name.Any(c => c is not (>= 'a' and <= 'z' or >= '0' and <= '9' or '_')) || ReservedNames.Contains(name))
             throw new ArgumentException("Invalid DERP_DB: use a non-reserved derp_ database name with lowercase ASCII letters, digits or underscores (max 63 bytes).");
-        return $"Host=localhost;Port=54329;Database={name};Username=derp;Password=derp";
+        return dedicatedPort is { } port
+            ? $"Host=127.0.0.1;Port={port};Database={name};Username=derp;Password=derp"
+            : $"Host=localhost;Port={DevelopmentDocker.SharedPort};Database={name};Username=derp;Password=derp";
     }
 
     private static (int ExitCode, string Output) Git(string directory, params string[] args) => GitCore(directory, args, null);

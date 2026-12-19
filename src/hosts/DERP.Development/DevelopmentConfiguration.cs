@@ -16,7 +16,7 @@ public static class DevelopmentConfiguration
             // inherit either of them in a source checkout's Development environment.
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Derp"] = worktree.LocalConnection(Environment.GetEnvironmentVariable("DERP_DB")),
+                ["ConnectionStrings:Derp"] = null,
                 ["ConnectionStrings:DerpMonitoring"] = null
             });
         }
@@ -26,6 +26,20 @@ public static class DevelopmentConfiguration
     public static IConfigurationBuilder AddStartupOverrides(this IConfigurationBuilder configuration, string[] args) =>
         configuration.AddEnvironmentVariables("DOTNET_").AddEnvironmentVariables("ASPNETCORE_")
             .AddEnvironmentVariables().AddCommandLine(args);
+
+    public static string? ResolveConnection(IConfiguration startup, DevelopmentWorktree? worktree) =>
+        startup.GetConnectionString("Derp") ?? (worktree is null ? null : LocalConnection(worktree));
+
+    public static string LocalConnection(DevelopmentWorktree worktree, DevelopmentDocker? docker = null)
+    {
+        docker ??= DevelopmentDocker.Local(worktree);
+        var database = Environment.GetEnvironmentVariable("DERP_DB");
+        if (!docker.DedicatedSelected) return worktree.LocalConnection(database);
+        var dependency = docker.Status(dedicated: true);
+        if (dependency is not { Status: "ready", Port: { } port })
+            throw new InvalidOperationException("This worktree is configured for dedicated PostgreSQL, but it is not ready. Run derp dev start (or derp dev info for diagnostics).");
+        return worktree.LocalConnection(database, port);
+    }
 
     public static string? DatabaseName(string? connection)
     {

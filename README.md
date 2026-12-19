@@ -363,6 +363,10 @@ Run `mise run init` and `mise run web` separately in each worktree. Open the URL
 - Direct Development host launches inside a checkout now default to the same local database as mise, not the fixed connection in the checked-in base settings. To keep using a database previously selected by that base file, configure it explicitly; no data is copied or renamed. Override with `DERP_DB`, `appsettings.Development.yaml`, `ConnectionStrings__Derp`, or normal startup arguments. Set a matching `ConnectionStrings__DerpMonitoring` explicitly if using monitoring. Non-diagnostic direct CLI commands still require an explicit connection. `dev info` distinguishes the database configured for this invocation from a live host's database when host startup arguments differ.
 - Browser cookies are scoped by hostname, not port; use separate browser profiles if you need simultaneous signed-in sessions across worktrees.
 
+### PostgreSQL without Docker Compose
+
+Run `mise run cli -- dev init` in each worktree to provision or reuse shared PostgreSQL and migrate only that worktree's database. Then run `mise run web` or `dotnet watch --project src/hosts/DERP.Host run --launch-profile http`. The application runs natively; only PostgreSQL runs in Docker. `dev init --dedicated` opts into a separate container, volume and Docker-assigned loopback port. `dev info` reports the selected dependency and endpoint; `dev list` discovers shared and worktree-owned resources. See the [Docker lifecycle guide](docker/postgres/README.md#docker-cli-workflow) for stop, cleanup and plain Docker equivalents.
+
 ### Local wrapper and test safety
 
 These wrappers are local-only: unset a conflicting `ConnectionStrings__Derp`; use `DERP_DB` instead. The CLI wrapper rejects `--connection` overrides. Direct `dotnet` commands retain arbitrary connection support. CLI offline commands do not require Docker. For clean connection-string capture use `mise run --quiet db:connection`.
