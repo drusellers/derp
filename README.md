@@ -1,32 +1,32 @@
-# derp
+# DERP
 
-## Runtime host and durable scheduling
+DERP is a learning ERP for understanding how an order, a shipment, or a payment turns into inventory movement and accounting entries. Inspired by Microsoft Great Plains and IQMS, it puts those workflows in a codebase you can run locally, inspect, and change. It is not intended for production use or as a multi-tenant ERP.
+
+## Project goals
+
+- **Make ERP workflows understandable end to end.** Follow a business document from entry through fulfillment, settlement, and the general ledger. Make the rules and consequences of each action visible.
+- **Keep business rules in one place.** Give modules clear ownership of their data and decisions, and reuse the same business operations across the browser, API, CLI, and integrations.
+- **Build for PostgreSQL, not around it.** Keep business decisions and workflow orchestration in .NET; use PostgreSQL for durable state, integrity, concurrency, and efficient queries.
+- **Make it easy to experiment.** Run the application locally against an isolated worktree database, load an example company when needed, and explore extensions such as subscription billing, controlled scripting, and PostgREST-inspired APIs without treating them as shipped features.
+
+[Get started locally](#getting-started) · [Explore the source map](src/README.md) · [Read the database decision](#database-decision)
+
+## Current implementation
+
+### Runtime host and durable scheduling
 
 The executable is now `src/hosts/DERP.Host` (`derp-host`), with `ui`, `api`, `scheduler` and `events` roles. Background-only operation uses the Generic Host without a public listener. Database migrations remain a separate deployment command.
 
 PostgreSQL-backed scheduling, execution history, runtime heartbeats and shared UI/API/CLI administration are implemented, including opt-in diagnostic and read-only Planning jobs. One application image supports combined or split deployments with explicit migrations. See [runtime operation and security scope](docs/runtime-and-scheduling.md), [container deployment](docker/host/README.md) and the [verification record](docs/runtime-implementation-progress.md). This remains a local learning ERP, not production authentication or multi-tenancy.
 
-## Event Management
+### Event Management
 
 C# module discovery and [native PostgreSQL Event Management](docs/event-management.md) are shared across programmatic services, CLI, API, UI and read-only MCP. The unified host's `events` role and finite `events drain` use one fenced runtime; the separate Worker executable has been retired. Stock → Planning notices remain advisory: no automatic refresh, buying or accounting. See the [operator guide](docs/event-operations.md); consumers default to no service grants.
 
-## Company onboarding
+### Company onboarding
 
 `DERP.Onboarding` retains module-contributed setup tasks, discovery, decisions and explicit verification, separately from operational settings and FDD application. Run `mise run starter:company` after migrations (included in `starter:v23`), then open `/onboarding`. The starter preserves one database-owned company identity; no environment variable or company selector is required. This local binding is not multi-tenant authentication. See [onboarding](docs/onboarding.md).
 
-
-`derp` is a toy / learning ERP. The goal is to model lessons from systems like Microsoft Great Plains and IQMS in a small codebase that is easy to inspect, discuss, and evolve.
-
-This is not intended to become a production ERP. It is a learning project for exploring ERP concepts, modular business software, accounting foundations, and SaaS-oriented extensions.
-
-## Goals
-
-- Build a modular ERP-shaped application.
-- Implement APIs in .NET with a PostgREST / PGRest-inspired style.
-- Build a PostgreSQL-native ERP: treat PostgreSQL as a strategic platform dependency, not an interchangeable persistence provider.
-- Start with common platform capabilities before building business modules.
-- Embed a controlled JavaScript scripting engine using Jint.
-- Model traditional ERP ideas while also considering SaaS business models.
 
 ## Source Organization
 
@@ -309,6 +309,8 @@ mise run init                      # start/wait for PostgreSQL, create DB if mis
 mise run web                       # open the listening URL printed at startup
 mise run cli -- dev info            # show this worktree's database and live listeners
 ```
+
+**Using Docker without Compose?** Replace `mise run init` with `mise run cli -- dev init`, then run `mise run web` as above. By default, worktrees share one PostgreSQL container but get separate databases. For a container and persistent volume dedicated to this worktree, run `mise run cli -- dev init --dedicated` instead. See the [Docker lifecycle guide](docker/postgres/README.md#docker-cli-workflow) for status, restart, and cleanup commands.
 
 To load the example company explicitly after init:
 
