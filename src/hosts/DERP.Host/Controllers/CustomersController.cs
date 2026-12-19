@@ -8,7 +8,6 @@ namespace DERP.Web.Controllers;
 public sealed class CustomersController(CustomerContextAdapter contexts) : Controller
 {
     [HttpGet("/master-data/customers/{id:guid}", Name = "customer.detail")]
-    [HttpGet("/master-data/customers/{id:guid}/detail")]
     [Screen(CustomerScreens.Detail)]
     public async Task<IActionResult> Detail(Guid id, CancellationToken ct)
     {

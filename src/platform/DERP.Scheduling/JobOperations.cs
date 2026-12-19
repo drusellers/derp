@@ -165,8 +165,9 @@ public sealed class JobOperations(SchedulingDbContext db, JobRegistry registry, 
     { if (!await authorizer.IsAllowed(permission, id, ct)) throw new UnauthorizedAccessException(); }
     private void ValidateActor()
     { if (string.IsNullOrWhiteSpace(actor.ActorId) || actor.ActorId.Length > 200 || actor.ActorId.Any(char.IsControl)) throw new ArgumentException("A bounded audit actor is required."); }
+    internal const int MaxListOffset = 100000;
     internal static void Bounds(int limit, int offset)
-    { if (limit is < 1 or > 100 || offset is < 0 or > 100000) throw new ArgumentException("Limit 1–100; offset 0–100000."); }
+    { if (limit is < 1 or > 100 || offset is < 0 or > MaxListOffset) throw new ArgumentException("Limit 1–100; offset 0–100000."); }
     private static ScheduleSnapshot Snapshot(JobSchedule s) => new(s.Id,s.JobKey,s.Name,s.CronExpression,s.TimeZoneId,s.IsEnabled,s.CompanyId,
         JsonSerializer.Deserialize<JsonElement>(s.Parameters),s.MisfirePolicy,s.Revision,s.CreatedAt,s.UpdatedAt);
     private static ExecutionSnapshot Snapshot(JobExecution e) => new(e.Id,e.ScheduleId,e.JobKey,e.RuntimeInstanceId,e.TriggerType,e.RequestedBy,

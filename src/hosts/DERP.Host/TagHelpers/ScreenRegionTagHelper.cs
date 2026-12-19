@@ -1,5 +1,4 @@
 using DERP.Web.UserInterfaceManagement;
-using DERP.Web.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -25,9 +24,9 @@ public sealed class ScreenRegionTagHelper(IHtmlHelper html) : TagHelper
             output.TagMode = TagMode.StartTagAndEndTag;
             output.Attributes.RemoveAll("name");
             output.Attributes.SetAttribute("data-region-key", Name);
-            var grid = screen is not null && http.Features.Get<CompositionGrid>()?.ScreenKey == screen.Key;
+            var grid = CompositionGridLabel.IsEnabled(http, screen);
             output.Content.SetHtmlContent(await output.GetChildContentAsync());
-            if (grid) output.PreContent.AppendHtml(GridLabel("Region", Name));
+            if (grid) output.PreContent.AppendHtml(CompositionGridLabel.Create("Region", Name));
             var composed = http.Features.Get<ComposedScreen>();
             if (screen is null || composed?.ScreenKey != screen.Key
                 || !composed.Regions.TryGetValue(Name, out var widgets))
@@ -50,7 +49,7 @@ public sealed class ScreenRegionTagHelper(IHtmlHelper html) : TagHelper
                     if (widget.PlacementId is { } id) container.Attributes["data-placement-id"] = id.ToString();
                     if (widget.Geometry is { } g)
                         container.Attributes["style"] = $"grid-column: {(g.ColumnStart is { } c ? c.ToString(global::System.Globalization.CultureInfo.InvariantCulture) : "auto")} / span {g.ColumnSpan}; grid-row: {(g.RowStart is { } r ? r.ToString(global::System.Globalization.CultureInfo.InvariantCulture) : "auto")} / span {g.RowSpan};";
-                    if (grid) container.InnerHtml.AppendHtml(GridLabel("Widget", widget.Key));
+                    if (grid) container.InnerHtml.AppendHtml(CompositionGridLabel.Create("Widget", widget.Key));
                     var instance = widget.PlacementId?.ToString() ?? "code-" + widget.PlacementIndex;
                     container.Attributes["data-widget-instance"] = instance;
                     var child = new ViewDataDictionary(ViewContext.ViewData)
@@ -66,13 +65,5 @@ public sealed class ScreenRegionTagHelper(IHtmlHelper html) : TagHelper
             if (widgetGrid is not null) output.Content.AppendHtml(widgetGrid);
         }
         catch (Exception exception) { UiDiagnostics.Failed(region, exception); throw; }
-    }
-
-    private static TagBuilder GridLabel(string kind, string key)
-    {
-        var label = new TagBuilder("span");
-        label.AddCssClass("composition-grid-label");
-        label.InnerHtml.Append(kind + " · " + key);
-        return label;
     }
 }

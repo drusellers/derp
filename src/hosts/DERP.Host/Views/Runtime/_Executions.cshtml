@@ -1,7 +1,26 @@
-@model DERP.Scheduling.JobPage<DERP.Scheduling.ExecutionSnapshot>
-<table><caption>Execution history</caption><thead><tr><th>Execution</th><th>Job</th><th>Scheduled</th><th>Status</th></tr></thead><tbody>
-@foreach (var item in Model.Rows) {
-<tr><td><a asp-page="/Administration/Runtime/Jobs/Executions/Details" asp-route-id="@item.Id">@item.Id</a></td><td>@item.JobKey</td><td>@item.ScheduledAt</td><td>@item.Status</td></tr>
+@model DERP.Scheduling.JobListPage<DERP.Scheduling.ExecutionSnapshot>
+@if (Model.Rows.Count == 0)
+{
+    <div class="related-records-empty">
+        @if (Model.Pagination.Offset > 0)
+        {
+            <h2>No executions on this page</h2>
+            <p>Return to an earlier page to review available executions.</p>
+        }
+        else if (Model.Pagination.ScheduleId is not null)
+        {
+            <h2>No executions found for this schedule</h2>
+            <p><a asp-page="/Administration/Jobs/Executions/Index">View all job executions</a>.</p>
+        }
+        else
+        {
+            <h2>No job executions to show</h2>
+            <p>Scheduled and manually requested runs appear here once the scheduler records them.</p>
+        }
+    </div>
 }
-</tbody></table>
-@if (Model.Rows.Count==0) { <p>No executions recorded for this page.</p> }
+else
+{
+    <partial name="/Views/Runtime/_ExecutionHistory.cshtml" model="Model.Rows" />
+}
+<partial name="/Pages/Administration/Jobs/_JobPagination.cshtml" model="Model.Pagination" />

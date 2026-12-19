@@ -85,7 +85,7 @@ view-only delivery imports with newly different address meaning conservatively c
 UI: `/edi` composed **EDI Management** workspace; `/edi/receive`, `/edi/inbox`, `/edi/outbox`, `/edi/attention`,
 `/edi/documents/{id}`, `/edi/transactions/{id}` and partner-scoped item/location reference collection/detail routes.
 Nine display widgets use persisted counts/volume/latest blockers/activity, sharing authorized request reads.
-The existing `/edi/upload` remains a view-only generic inspector; `/edi/documents` remains the support guide.
+The existing `/edi/upload` remains a view-only generic inspector; the support guide is at `/documentation/edi/x12-document-support`.
 Customer/Inventory/Address links go to existing master screens. Authorized Sales records link back to EDI sources.
 
 CLI file utilities remain database independent. Operational commands include receive/inbox/document/transaction,

@@ -97,11 +97,30 @@ public sealed class EventQueries(EventDbContext db, IOperationAuthorizer authori
     {
         await Require("events.deliveries.read", ct); return await (await ReadableDeliveries(ct)).Where(d => d.Id == Id(id)).Select(DeliveryProjection).SingleOrDefaultAsync(ct) ?? throw new KeyNotFoundException("Delivery was not found.");
     }
-    public async Task<EventPage<AttemptSummary>> ListAttempts(Guid deliveryId, int limit = 50, int offset = 0, CancellationToken ct = default)
+    internal Task<Dictionary<Guid, string>> DeliveryEventLabels(Guid[] eventIds, CancellationToken ct) =>
+        ReadDeliveryLabels("events.history.read", eventIds, async () => await (await access.Readable(ct))
+            .Where(e => eventIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Type, ct), ct);
+
+    internal Task<Dictionary<Guid, string>> DeliverySubscriptionLabels(Guid[] subscriptionIds, CancellationToken ct) =>
+        ReadDeliveryLabels("events.subscriptions.read", subscriptionIds, () => db.Subscriptions
+            .Where(s => subscriptionIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.SubscriptionKey, ct), ct);
+
+    private async Task<Dictionary<Guid, string>> ReadDeliveryLabels(string permission, Guid[] ids,
+        Func<Task<Dictionary<Guid, string>>> read, CancellationToken ct)
+    {
+        access.RequireLocal();
+        return ids.Length > 0 && await authorizer.IsAllowed(permission, Guid.Empty, ct) ? await read() : [];
+    }
+
+    public Task<EventPage<AttemptSummary>> ListAttempts(Guid deliveryId, int limit = 50, int offset = 0, CancellationToken ct = default) =>
+        ListAttempts(deliveryId, limit, offset, newestFirst: false, ct);
+
+    internal async Task<EventPage<AttemptSummary>> ListAttempts(Guid deliveryId, int limit, int offset, bool newestFirst, CancellationToken ct)
     {
         await GetDelivery(deliveryId, ct); Page(limit, offset);
         var attempts = db.Attempts.Where(a => a.DeliveryId == deliveryId);
-        return new(await attempts.LongCountAsync(ct), limit, offset, await attempts.OrderBy(a => a.AttemptNumber).Skip(offset).Take(limit)
+        var ordered = newestFirst ? attempts.OrderByDescending(a => a.AttemptNumber) : attempts.OrderBy(a => a.AttemptNumber);
+        return new(await attempts.LongCountAsync(ct), limit, offset, await ordered.Skip(offset).Take(limit)
             .Select(a => new AttemptSummary(a.Id, a.DeliveryId, a.AttemptNumber, a.WorkerId, a.StartedAt, a.CompletedAt, a.Outcome,
                 a.ErrorType == null ? null : a.ErrorType == "UnauthorizedAccessException" ? EventFailureCategory.Authorization
                 : a.ErrorType == "JsonException" || a.ErrorType == "EventPermanentFailureException" ? EventFailureCategory.Contract

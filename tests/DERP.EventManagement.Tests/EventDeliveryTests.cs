@@ -2,6 +2,7 @@ using DERP.Abstractions;
 using DERP.Abstractions.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace DERP.EventManagement.Tests;
@@ -28,7 +29,20 @@ public sealed partial class EventPostgresTests
             await behavior.AfterWrite(context, data, ct);
         }
     }
-    private async Task<ServiceProvider> Runtime(Behavior? behavior = null, bool enabled = true, bool effectGrant = true, int maxAttempts = 2)
+    private sealed class DeliveryLogger : ILogger<EventConsumerExecutor>
+    {
+        public List<(string Message, Dictionary<string, object?> Fields)> Warnings { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel level) => level == LogLevel.Warning;
+        public void Log<TState>(LogLevel level, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(level) && state is IEnumerable<KeyValuePair<string, object?>> fields)
+                Warnings.Add((formatter(state, exception), fields.ToDictionary()));
+        }
+    }
+
+    private async Task<ServiceProvider> Runtime(Behavior? behavior = null, bool enabled = true, bool effectGrant = true, int maxAttempts = 2,
+        ILogger<EventConsumerExecutor>? logger = null)
     {
         await using (var create = source.CreateCommand("CREATE TABLE public.consumer_effect (event_id uuid PRIMARY KEY, actor text NOT NULL)")) await create.ExecuteNonQueryAsync();
         var consumer = new EventRegistryTests.Consumer();
@@ -46,6 +60,7 @@ public sealed partial class EventPostgresTests
         services.AddScoped<ICurrentActor>(p => (ICurrentActor?)p.GetRequiredService<EventExecutionIdentity>().Principal ?? new Actor("human-host-user"));
         services.AddScoped<IOperationAuthorizer>(p => p.GetRequiredService<EventExecutionIdentity>().Principal ?? p.GetRequiredService<EventWorkerPrincipal>());
         services.AddDerpEventManagement(registry);
+        if (logger is not null) services.AddSingleton(logger);
         return services.BuildServiceProvider(validateScopes: true);
     }
     private static async Task<EventDrainResult> Drain(ServiceProvider provider, int maximum = 1, CancellationToken ct = default)
@@ -90,10 +105,15 @@ public sealed partial class EventPostgresTests
     [Test]
     public async Task Missing_business_grant_is_permanent_even_when_the_worker_is_enabled()
     {
-        await using var runtime = await Runtime(effectGrant: false); await Publish(Publication());
+        var logger = new DeliveryLogger();
+        await using var runtime = await Runtime(effectGrant: false, logger: logger); await Publish(Publication());
         Assert.That((await Drain(runtime)).Failed, Is.EqualTo(1));
-        Assert.That((await db.Deliveries.AsNoTracking().SingleAsync()).Status, Is.EqualTo("dead-letter"));
+        var delivery = await db.Deliveries.AsNoTracking().SingleAsync();
+        Assert.That(delivery.Status, Is.EqualTo("dead-letter"));
         Assert.That(await Scalar("SELECT count(*) FROM public.consumer_effect"), Is.Zero);
+        var warning = logger.Warnings.Single();
+        Assert.That(warning.Fields["EventType"], Is.EqualTo(EventRegistryTests.FactType));
+        Assert.That(warning.Message, Is.EqualTo($"Delivery {delivery.Id} for {EventRegistryTests.FactType} attempt 1 did not complete (UnauthorizedAccessException)."));
     }
 
     [Test]

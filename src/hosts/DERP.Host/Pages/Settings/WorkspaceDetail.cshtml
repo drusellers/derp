@@ -132,6 +132,8 @@
         </div>
         <div class="workspace-editor-actions">
             <button type="submit" asp-page-handler="Draft" name="command" value="add-group">Add group to draft</button>
+        </div>
+        <div class="workspace-editor-actions workspace-editor-save-row">
             <button type="submit" asp-page-handler="Save">Save workspace</button>
             <a asp-page="/Settings/WorkspaceDetail" asp-route-id="@Model.RouteId">Discard draft / reload</a>
         </div>

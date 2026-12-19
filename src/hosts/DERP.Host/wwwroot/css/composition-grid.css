@@ -34,6 +34,8 @@
     overflow-wrap: anywhere;
     user-select: text;
 }
+[data-screen-grid] .entity-actions > .composition-grid-region-heading { flex-basis: 100%; }
+[data-screen-grid] .composition-grid-region-heading > .composition-grid-label { margin-block-end: 0; }
 /* Labels occupy their own space rather than covering headings, fields or action targets. */
 [data-screen-grid] [data-widget-key] > :last-child { margin-block-end: 0; }
 @media (max-width: 40rem) {

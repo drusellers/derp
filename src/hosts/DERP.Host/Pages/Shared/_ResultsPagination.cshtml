@@ -1,0 +1,62 @@
+@model DERP.Web.Models.ResultsPagination
+<div class="results-pagination">
+    <p>
+        @if (Model.RowCount == 0)
+        {
+            <text>No results on page @Model.PageNumber</text>
+        }
+        else if (Model.TotalCount is { } total)
+        {
+            <text>Showing @((Model.Offset + 1).ToString("N0")) to @((Model.Offset + Model.RowCount).ToString("N0")) of @total.ToString("N0") results</text>
+        }
+        else
+        {
+            <text>Showing @((Model.Offset + 1).ToString("N0")) to @((Model.Offset + Model.RowCount).ToString("N0"))</text>
+        }
+    </p>
+    @if (Model.PageNumber > 1 || Model.HasNext)
+    {
+        <nav class="results-pagination__pages" aria-label="@Model.ItemName pages">
+            @if (Model.PageNumber > 1)
+            {
+                <a class="results-pagination__arrow" asp-all-route-data="@Model.RouteValues(Model.PreviousPage)" rel="prev" aria-label="Previous page"></a>
+            }
+            else
+            {
+                <button type="button" class="results-pagination__arrow" disabled aria-label="Previous page"></button>
+            }
+            @if (Model.TotalCount.HasValue)
+            {
+                var last = 0;
+                foreach (var number in Model.PageLinks())
+                {
+                    if (number > last + 1)
+                    {
+                        <span aria-hidden="true">…</span>
+                    }
+                    if (number == Model.PageNumber)
+                    {
+                        <span aria-current="page"><span class="sr-only">Page </span>@number</span>
+                    }
+                    else
+                    {
+                        <a asp-all-route-data="@Model.RouteValues(number)" aria-label="Page @number">@number</a>
+                    }
+                    last = number;
+                }
+            }
+            else
+            {
+                <span aria-current="page">Page @Model.PageNumber</span>
+            }
+            @if (Model.HasNext)
+            {
+                <a class="results-pagination__arrow" asp-all-route-data="@Model.RouteValues(Model.PageNumber + 1)" rel="next" aria-label="Next page"></a>
+            }
+            else
+            {
+                <button type="button" class="results-pagination__arrow" disabled aria-label="Next page"></button>
+            }
+        </nav>
+    }
+</div>

@@ -47,7 +47,7 @@ public sealed partial class WebWriteTests
         var sharedId = Guid.NewGuid();
         var shared = await SaveLayout(sharedId, LayoutRequest("Shared", LayoutPlacement("sales.customer-details"), LayoutPlacement("receivables.customer-terms", 100)));
         await BindRole(sharedId, role: "sales"); await BindRole(sharedId);
-        var path = customer + "/detail/layout";
+        var path = customer + "/layout";
         var html = await client.GetStringAsync(path);
         Assert.That(html, Does.Contain("Edit customer layout").And.Contain("Work as Sales").And.Contain("Role override"));
         var form = EditorForm(html);
@@ -84,20 +84,20 @@ public sealed partial class WebWriteTests
         Assert.That(copy.Placements.Select(p => p.Id).Intersect(shared.Placements.Select(p => p.Id)), Is.Empty);
         Assert.That((await store.Get(sharedId, default)).Version, Is.EqualTo(shared.Version));
         Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "accounting", default)).LayoutId, Is.EqualTo(sharedId));
-        var detail = await client.GetStringAsync(customer + "/detail");
+        var detail = await client.GetStringAsync(customer);
         Assert.That(detail, Does.Contain("Edit role layout").And.Contain("data-section-key=\"open-orders\"").And.Not.Contain("AR terms and credit"));
         html = await client.GetStringAsync(path); form = EditorForm(html);
         using (var reset = await EditorPost(path, new() { ["Input.RoleKey"] = "sales", ["Input.AssignmentVersion"] = form["Input.AssignmentVersion"], ["__RequestVerificationToken"] = form["__RequestVerificationToken"] }, "Reset"))
             Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         Assert.That((await store.GetRoleOverride(CustomerScreens.Detail, "sales", default)).LayoutId, Is.Null);
-        Assert.That((await client.GetStringAsync(customer + "/detail")), Does.Contain("AR terms and credit").And.Not.Contain("data-section-key=\"open-orders\""));
+        Assert.That((await client.GetStringAsync(customer)), Does.Contain("AR terms and credit").And.Not.Contain("data-section-key=\"open-orders\""));
         Assert.That((await store.Get(copy.Id, default)).Id, Is.EqualTo(copy.Id), "Reset retains the saved alternative.");
     }
 
     [Test]
     public async Task Layout_editor_empty_save_remove_and_invalid_geometry_preserve_draft_and_do_not_save()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Layout validation")) + "/detail/layout";
+        var path = CustomerTabPath(await Master("customers", null, "Layout validation")) + "/layout";
         var form = EditorForm(await client.GetStringAsync(path));
         form["Input.Rows[0].ColumnSpan"] = "6"; form["Input.Rows[0].ColumnStart"] = "12";
         using (var invalid = await EditorPost(path, form))
@@ -124,7 +124,7 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Layout_editor_stale_source_assignment_and_changed_Work_as_are_rejected_without_new_profiles()
     {
-        var path = CustomerTabPath(await Master("customers", null, "Stale layout")) + "/detail/layout";
+        var path = CustomerTabPath(await Master("customers", null, "Stale layout")) + "/layout";
         var id = Guid.NewGuid(); var original = await SaveLayout(id, LayoutRequest("Inherited", LayoutPlacement("sales.customer-details")));
         var form = EditorForm(await client.GetStringAsync(path));
         await SaveLayout(id, LayoutRequest("Inherited changed", LayoutPlacement("sales.customer-details")) with { ExpectedVersion = original.Version });
@@ -170,7 +170,7 @@ public sealed partial class WebWriteTests
     [Test]
     public async Task Layout_editor_requires_antiforgery_management_and_source_read_and_shows_unsupported_configuration()
     {
-        var customer = CustomerTabPath(await Master("customers", null, "Editor access")); var path = customer + "/detail/layout";
+        var customer = CustomerTabPath(await Master("customers", null, "Editor access")); var path = customer + "/layout";
         using (var noToken = await client.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string>())))
             Assert.That(noToken.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         await using var deniedHost = factory.WithWebHostBuilder(b => b.ConfigureServices(s => { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyLayoutManagement>(); }));
@@ -184,7 +184,7 @@ public sealed partial class WebWriteTests
             using var noBusiness = noBusinessHost.CreateClient();
             Assert.That(await noBusiness.GetStringAsync(path), Does.Contain("Edit customer layout"), "The editor never authorizes or runs widget business reads.");
         }
-        Assert.That(await denied.GetStringAsync(customer + "/detail"), Does.Not.Contain("Edit role layout"));
+        Assert.That(await denied.GetStringAsync(customer), Does.Not.Contain("Edit role layout"));
         var id = Guid.NewGuid(); var p = LayoutPlacement("sales.customer-details");
         await SaveLayout(id, LayoutRequest("Unsupported", p));
         await LayoutSql("UPDATE ui.widget_placements SET configuration_version=2 WHERE id=@id", p.Id);

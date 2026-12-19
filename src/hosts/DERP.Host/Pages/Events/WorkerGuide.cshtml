@@ -1,0 +1,25 @@
+@page "/documentation/event-worker"
+@{ ViewData["Title"] = "Event worker setup"; }
+<article class="gl-guide">
+    <p class="eyebrow">Event Management · Operator guide</p>
+    <h1>Event worker setup</h1>
+    <p>The event worker checks the delivery queue and runs the handlers that act on published events. Selecting the <code>events</code> role tells a host where to run the worker; it does not grant the worker permission to start.</p>
+    <section id="missing-run-grant" aria-labelledby="missing-run-grant-title">
+        <h2 id="missing-run-grant-title">What to do when the event engine is idle</h2>
+        <p>If this host is not meant to process deliveries, no grant is needed. Otherwise, a deployment operator should make the following changes on the host that will process deliveries, not in the Events workspace.</p>
+        <ol>
+            <li>
+                Add <code>events.workers.run</code> to the <code>Events:Worker:AllowedOperations</code> list in <code>appsettings.yaml</code>, keeping any other grants the worker still needs:
+                <partial name="_WorkerGrantsExample" model='("Run grant only", (string?)null)' />
+                The run grant alone lets the worker poll; it does not authorize handlers.
+            </li>
+            <li>
+                Add only the business grants your handlers need to the same YAML list. For <strong>Stock → Planning</strong>, add <code>RecordProposalStockChange</code> alongside the run grant:
+                <partial name="_WorkerGrantsExample" model='("Stock → Planning", "RecordProposalStockChange")' />
+                If you configure grants through the environment instead, set <code>DERP_EVENTS_WORKER_OPERATIONS</code> to <code>events.workers.run,</code><wbr><code>RecordProposalStockChange</code> for this example. That variable replaces the YAML list, so include every grant the worker needs.
+            </li>
+            <li>Restart the event host so it picks up the grants. Return to <a asp-page="/Events/Index">Events Administration</a>. On the same host, <strong>Running</strong> means the worker has successfully polled. For a separate host, <strong>Worker host seen</strong> only confirms a heartbeat; check delivery outcomes to verify processing.</li>
+        </ol>
+    </section>
+</article>
+<script src="~/js/copy-code.js" asp-append-version="true" defer></script>

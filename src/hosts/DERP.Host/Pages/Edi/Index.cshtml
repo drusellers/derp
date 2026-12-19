@@ -1,16 +1,14 @@
 @page "/edi"
 @model DERP.Web.Pages.Edi.IndexModel
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
 @{ ViewData["Title"] = "EDI Management"; }
+@section Breadcrumb {
+    <partial name="/Pages/Edi/_EdiBreadcrumb.cshtml" />
+}
 <div class="edi-workspace">
     <entity-screen template="Master">
         <entity-identity title="EDI Management" description="Receive documents, resolve exceptions, and review inbound purchase orders." />
-        <entity-actions label="EDI operations">
-            <a asp-page="/Edi/Receive">Receive document</a>
-            <a asp-page="/Edi/Attention">Attention queue</a>
-            <a asp-page="/Edi/Inbox">Inbound inbox</a>
-            <a asp-page="/Edi/Outbox">Outbound outbox</a>
-            <a asp-page="/Edi/Partners/Index">Trading partners</a>
-        </entity-actions>
+        <partial name="/Pages/Edi/_EdiTabs.cshtml" />
 
         <div class="edi-workspace__summary">
             <div>
@@ -39,11 +37,21 @@
             </ol>
             <p>Receiving a document never approves an order or creates one automatically. Changed business instructions create a conflict, not an automatic order edit. No automatic allocation, fulfillment, posting or transport is enabled.</p>
             <ul>
-                <li><a asp-page="/Edi/Upload">Inspect X12 without retention</a></li>
-                <li><a asp-page="/Edi/Documents">X12 document support</a></li>
                 <li><a asp-page="/Edi/PartnerGuide" asp-fragment="purpose">Learn about trading partners</a></li>
                 <li><a asp-page="/Edi/Partners/Import">Review local profile import</a></li>
             </ul>
         </details>
+
+        @if (await Authorizer.IsAllowed("ViewEdiDocument", Guid.Empty, HttpContext.RequestAborted))
+        {
+            <section aria-labelledby="edi-tools">
+                <h2 id="edi-tools">EDI tools</h2>
+                <p><a asp-page="/Edi/Upload">Inspect X12</a> · View a local document without retaining it or creating an order.</p>
+            </section>
+        }
+        <section aria-labelledby="edi-reference">
+            <h2 id="edi-reference">Documentation</h2>
+            <p><a asp-page="/Setup/X12DocumentSupport">X12 document support</a> · See supported document types, validation and limitations.</p>
+        </section>
     </entity-screen>
 </div>

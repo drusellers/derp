@@ -1,6 +1,6 @@
 # Phase 5 — customer role layout editor
 
-Native Razor Pages at customer detail/layout, linked from the authorized detail page. Work as remains a presentation preference. Edit the current role, with add/remove/hide, accessible reorder controls, 12-column width/position and row sizing, and widget-owned contact/credit options. No business reads inside the editor except authorized customer identity; no widget loaders, arbitrary JSON/path/type editor or new frontend framework. Native forms work without JavaScript.
+Native Razor Pages at `/master-data/customers/{id}/layout`, linked from the authorized detail page. Work as remains a presentation preference. Edit the current role, with add/remove/hide, accessible reorder controls, 12-column width/position and row sizing, and widget-owned contact/credit options. No business reads inside the editor except authorized customer identity; no widget loaders, arbitrary JSON/path/type editor or new frontend framework. Native forms work without JavaScript.
 
 Save is copy-on-write: one transaction checks assignment Version AND the effective source layout UUID/Version, creates an inactive layout with fresh placement UUIDs, and assigns it to this role. Do not edit shared/global templates in place. Keep old profiles as retained alternatives. Reset clears the assignment with CAS, restoring global/code fallback. Cookie-role changes across tabs must not save against the wrong role.
 

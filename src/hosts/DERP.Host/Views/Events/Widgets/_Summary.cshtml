@@ -1,5 +1,11 @@
 @model DERP.EventManagement.EventMetrics
-<entity-section title="Current delivery summary" kind="Metrics">
-<p>Published @Model.Published · Completed @Model.Completed · Pending @Model.Pending · Processing @Model.Processing · Retrying @Model.Retrying · Dead letters @Model.DeadLetters</p>
-<p>Publishing window: @Model.From.ToString("u") → @Model.To.ToString("u"). Counts reflect authorized facts only, not all database activity.</p>
-</entity-section>
+<section aria-label="Current delivery summary">
+    <partial name="/Pages/Shared/_StatusBar.cshtml" model='@(new DERP.Web.Pages.StatusBar("Event counts",
+        new("Published", Model.Published.ToString("N0")),
+        new("Completed", Model.Completed.ToString("N0")),
+        new("Pending", Model.Pending.ToString("N0")),
+        new("Processing", Model.Processing.ToString("N0")),
+        new("Retrying", Model.Retrying.ToString("N0")),
+        new("Dead letters", Model.DeadLetters.ToString("N0"))))' />
+    <p class="muted">Publishing window: @Model.From.ToString("u") → @Model.To.ToString("u"). Counts reflect authorized facts only, not all database activity.</p>
+</section>

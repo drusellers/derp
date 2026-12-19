@@ -1,6 +1,6 @@
 # Promote composed customer view to the main record
 
-Canonical GET `/master-data/customers/{id}` now serves CustomersController.Detail, retaining screen key sales.customers.detail and route name customer.detail. Old `/{id}/detail` is a compatible alias of that exact action/view, not a separate screen. Customer maintenance is `/{id}/edit`, creation remains `/new`, and layout editing is `/{id}/layout` with the old `/detail/layout` alias retained for bookmarks/forms.
+Canonical GET `/master-data/customers/{id}` now serves CustomersController.Detail, retaining screen key sales.customers.detail and route name customer.detail. The old `/{id}/detail` and `/{id}/detail/layout` aliases have been removed. Customer maintenance is `/{id}/edit`, creation remains `/new`, and layout editing is `/{id}/layout`.
 
 Record navigation from the customer list, EDI, invoices and sales-order documents uses the named canonical route. Explicit maintenance/terms/address links continue targeting Razor Pages Edit and its versioned/antiforgery handlers; address/terms redirects keep their edit-screen fragments. New-record/basic saves stay in maintenance for related setup. Posting to the read-only canonical record returns 405. No legacy mutation forwarding or unsafe redirect of POST bodies was introduced.
 

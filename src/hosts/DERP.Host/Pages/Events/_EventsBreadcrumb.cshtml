@@ -5,13 +5,14 @@
         <li><a asp-page="/Administration/Index">System Administration</a></li>
         @if (Model.Definition.Screen != EventScreens.Workspace)
         {
+            var overview = EventScreens.Get(EventScreens.Workspace);
             if (Model.Navigation.Any(page => page.Screen == EventScreens.Workspace))
             {
-                <li><a asp-page="/Events/Index">Events</a></li>
+                <li><a asp-page="@overview.Page">@overview.Title</a></li>
             }
             else
             {
-                <li>Events</li>
+                <li>@overview.Title</li>
             }
             if (Model.Definition.Parent is { } parent)
             {

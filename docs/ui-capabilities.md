@@ -81,7 +81,7 @@ Schemas are generated only from registered DTOs/configuration types using .NET J
 
 ## MCP
 
-The existing Development-only, loopback-protected `/mcp` endpoint adds three structured read-only tools:
+[Documentation → MCP reference](/documentation/mcp) lists the registered tool contracts without running them. The Development-only, loopback-protected `/mcp` endpoint exposes three structured, read-only UI tools on hosts with both the API and UI roles:
 
 - `list_ui_capabilities`: same bounded filters as HTTP.
 - `get_ui_capability`: kind and exact key from list results.

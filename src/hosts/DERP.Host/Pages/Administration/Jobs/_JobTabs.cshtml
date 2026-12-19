@@ -1,0 +1,17 @@
+@using DERP.Web.Pages.Administration.Jobs
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
+@{
+    var page = ViewContext.RouteData.Values["page"] as string;
+    var section = JobNavigation.SectionFor(page);
+    var visible = await JobNavigation.VisibleSections(Authorizer, Context.RequestAborted);
+}
+@if (visible.Count > 0)
+{
+    <nav class="entity-tabs" aria-label="Job administration pages" data-region-key="navigation">
+        <a asp-page="@JobNavigation.OverviewPage" aria-current="@(page == JobNavigation.OverviewPage ? "page" : null)">Overview</a>
+        @foreach (var tab in visible)
+        {
+            <a asp-page="@tab.Page" aria-current="@(page == tab.Page ? "page" : section == tab ? "location" : null)">@tab.Label</a>
+        }
+    </nav>
+}

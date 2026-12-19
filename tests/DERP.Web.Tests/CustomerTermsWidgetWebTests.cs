@@ -39,7 +39,7 @@ public sealed partial class WebWriteTests
             ModuleContexts.Options<ReceivablesDbContext>("receivables", connectionString)).AddInterceptors(counter).Options);
         // Migrations install an AFTER INSERT trigger that already creates PREPAY / zero for each customer.
         var before = await db.FinancialSettings.AsNoTracking().SingleAsync(s => s.Id == id);
-        var html = await Get(editor + "/detail");
+        var html = await Get(editor);
         Assert.That(html, Does.Contain("data-widget-key=\"sales.customer-details\"")
             .And.Contain("data-widget-key=\"receivables.customer-terms\"")
             .And.Contain("AR terms and credit").And.Contain("PREPAY")
@@ -80,7 +80,7 @@ public sealed partial class WebWriteTests
 
         using var db = new ReceivablesDbContext(ModuleContexts.Options<ReceivablesDbContext>("receivables", connectionString));
         var before = await db.FinancialSettings.AsNoTracking().SingleAsync(s => s.Id == id);
-        var html = await Get(editor + "/detail");
+        var html = await Get(editor);
         Assert.That(html, Does.Contain(code).And.Contain("&lt;em&gt;Net " + days + "&lt;/em&gt;")
             .And.Contain("Due " + days + " days after the invoice date.").And.Contain("1,234.56")
             .And.Contain("Existing order and invoice terms are retained").And.Contain("Zero credit does not mean unlimited"));
@@ -102,7 +102,7 @@ public sealed partial class WebWriteTests
             services.AddScoped<CustomerTermsWidget>(_ => throw new InvalidOperationException("AR loader must not be constructed."));
         }));
         using var browser = restricted.CreateClient();
-        var html = await browser.GetStringAsync(editor + "/detail");
+        var html = await browser.GetStringAsync(editor);
         Assert.That(html, Does.Contain("data-widget-key=\"sales.customer-details\"").And.Contain("Primary contact"));
         Assert.That(html, Does.Not.Contain("data-widget-key=\"receivables.customer-terms\"").And.Not.Contain("AR terms and credit"));
 

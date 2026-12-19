@@ -4,7 +4,7 @@ using NpgsqlTypes;
 namespace DERP.EventManagement;
 
 public sealed record DeliveryLease(Guid Id, Guid EventId, Guid SubscriptionId, int AttemptNumber, Guid Token,
-    DateTimeOffset ExpiresAt, int LeaseSeconds, string WorkerId);
+    DateTimeOffset ExpiresAt, int LeaseSeconds, string WorkerId, string EventType);
 public sealed class EventLeaseLostException() : InvalidOperationException("Event lease is no longer owned by this execution.");
 
 /// <summary>Native PostgreSQL queue. Claims/attempts and fenced transitions are always atomic.</summary>
@@ -19,7 +19,7 @@ public sealed class EventDeliveryQueue(NpgsqlDataSource source, EventRegistryRec
         var rows = new List<DeliveryLease>();
         await using (var claim = EventSql.Command(transaction, """
             WITH candidates AS (
-              SELECT d.id, s.lease_seconds FROM events.delivery d
+              SELECT d.id, s.lease_seconds, e.type AS event_type FROM events.delivery d
               JOIN events.subscription s ON s.id = d.subscription_id JOIN events.event e ON e.id = d.event_id
               WHERE d.status IN ('pending','retrying') AND d.available_at <= clock_timestamp() AND d.attempt_count < d.attempt_limit
                 AND s.enabled AND s.registered AND s.subscription_key = ANY(@keys)
@@ -30,13 +30,13 @@ public sealed class EventDeliveryQueue(NpgsqlDataSource source, EventRegistryRec
               lease_token = gen_random_uuid(), lease_expires_at = clock_timestamp() + c.lease_seconds * interval '1 second',
               attempt_count = d.attempt_count + 1, revision = gen_random_uuid()
             FROM candidates c WHERE d.id = c.id
-            RETURNING d.id, d.event_id, d.subscription_id, d.attempt_count, d.lease_token, d.lease_expires_at, c.lease_seconds
+            RETURNING d.id, d.event_id, d.subscription_id, d.attempt_count, d.lease_token, d.lease_expires_at, c.lease_seconds, c.event_type
             """))
         {
             claim.Add("keys", supportedSubscriptions, NpgsqlDbType.Array | NpgsqlDbType.Text); claim.Add("batch", batchSize); claim.Add("worker", workerId);
             await using var reader = await claim.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct)) rows.Add(new(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetInt32(3),
-                reader.GetGuid(4), reader.GetFieldValue<DateTimeOffset>(5), reader.GetInt32(6), workerId));
+                reader.GetGuid(4), reader.GetFieldValue<DateTimeOffset>(5), reader.GetInt32(6), workerId, reader.GetString(7)));
         }
         if (rows.Count > 0)
         {

@@ -19,21 +19,21 @@ test('native role submission preserves the current query and fragment without po
     const select = { addEventListener() {} };
     runInNewContext(source, {
         document: { getElementById: id => id === 'workspace-role-form' ? form : select },
-        window: { location: { pathname: '/master-data/customers/id/detail', search: '?debug&filter=a&filter=b', hash: '#orders' } }
+        window: { location: { pathname: '/master-data/customers/id', search: '?debug&filter=a&filter=b', hash: '#orders' } }
     });
     submit();
-    assert.equal(target.value, '/master-data/customers/id/detail?debug&filter=a&filter=b#orders');
+    assert.equal(target.value, '/master-data/customers/id?debug&filter=a&filter=b#orders');
 });
 test('canonical editor return target does not replay a POST handler query when changing roles', () => {
     let submit;
-    const target = { value: '/customer/detail/layout', dataset: { canonicalReturnUrl: 'true' } };
+    const target = { value: '/customer/layout', dataset: { canonicalReturnUrl: 'true' } };
     const form = { requestSubmit() {}, querySelector: () => target, addEventListener(name, handler) { if (name === 'submit') submit = handler; } };
     runInNewContext(source, {
         document: { getElementById: id => id === 'workspace-role-form' ? form : { addEventListener() {} } },
-        window: { location: { pathname: '/customer/detail/layout', search: '?handler=Change', hash: '#widgets' } }
+        window: { location: { pathname: '/customer/layout', search: '?handler=Change', hash: '#widgets' } }
     });
     submit();
-    assert.equal(target.value, '/customer/detail/layout#widgets');
+    assert.equal(target.value, '/customer/layout#widgets');
 });
 test('uses rich option children only for customizable rendering and keeps native labels elsewhere', () => {
     for (const appearance of ['base-select', 'auto']) {

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using DERP.Abstractions;
 using DERP.Web.UserInterfaceManagement;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,26 @@ public sealed class WidgetRegistryPageTests
     private sealed class MustNotLoad : IWidgetLoader<IMetadataOnlyContext, object>
     {
         public Task<object> LoadAsync(IMetadataOnlyContext context, CancellationToken ct) => throw new InvalidOperationException("Registry must not load widget models.");
+    }
+
+    [TestCase("/ui/screens?Search=&ViewKind=&Technology=", "/ui/screens")]
+    [TestCase("/ui/widgets", "/ui/widgets")]
+    [TestCase("/ui/templates", "/ui/templates")]
+    [TestCase("/ui/capabilities", "/ui/capabilities")]
+    public async Task Ui_management_subnav_links_to_sibling_pages_and_marks_the_current_page(string request, string current)
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
+        {
+            s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, RegistryReader>();
+        }));
+        using var client = host.CreateClient();
+        var html = await client.GetStringAsync(request);
+        var nav = Regex.Match(html, """(?s)<nav class="entity-tabs" aria-label="User interface management">(.*?)</nav>""");
+        Assert.That(nav.Success, Is.True);
+        var links = Regex.Matches(nav.Groups[1].Value, """<a\b[^>]*href="([^"]+)"[^>]*>""").Cast<Match>().ToArray();
+        Assert.That(links.Select(link => link.Groups[1].Value), Is.EqualTo(new[] { "/ui/screens", "/ui/widgets", "/ui/templates", "/ui/capabilities" }));
+        Assert.That(links.Where(link => link.Value.Contains("aria-current=\"page\"")).Select(link => link.Groups[1].Value), Is.EqualTo(new[] { current }));
     }
 
     [Test]

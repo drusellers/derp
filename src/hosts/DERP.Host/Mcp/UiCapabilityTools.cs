@@ -4,7 +4,7 @@ using ModelContextProtocol.Server;
 
 namespace DERP.Web.Mcp;
 
-[McpServerToolType]
+[McpServerToolType, McpToolOwner("DERP.UserInterfaceManagement")]
 public sealed class UiCapabilityTools(UiCapabilityQueries queries, ScreenAddressResolver resolver)
 {
     [McpServerTool(Name = "list_ui_capabilities", ReadOnly = true, OpenWorld = false, UseStructuredContent = true),

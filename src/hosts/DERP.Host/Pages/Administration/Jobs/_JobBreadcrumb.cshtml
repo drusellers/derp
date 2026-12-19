@@ -1,0 +1,48 @@
+@using DERP.Web.Pages.Administration.Jobs
+@model JobBreadcrumb
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
+@{
+    var page = ViewContext.RouteData.Values["page"] as string;
+    var currentSection = JobNavigation.SectionFor(page);
+    var visible = await JobNavigation.VisibleSections(Authorizer, Context.RequestAborted);
+}
+<entity-breadcrumb>
+    <ol>
+        <li><a asp-page="/Administration/Index">System Administration</a></li>
+        @if (page == JobNavigation.OverviewPage)
+        {
+            <li aria-current="page">@JobNavigation.Title</li>
+        }
+        else
+        {
+            <li>
+                @if (visible.Count > 0)
+                {
+                    <a asp-page="@JobNavigation.OverviewPage">@JobNavigation.Title</a>
+                }
+                else
+                {
+                    @JobNavigation.Title
+                }
+            </li>
+            @if (currentSection is not null && page != currentSection.Page)
+            {
+                <li>
+                    @if (visible.Contains(currentSection))
+                    {
+                        <a asp-page="@currentSection.Page">@currentSection.Label</a>
+                    }
+                    else
+                    {
+                        @currentSection.Label
+                    }
+                </li>
+            }
+            @if (Model.ScheduleId is { } id)
+            {
+                <li><a asp-page="/Administration/Jobs/Schedules/Details" asp-route-id="@id">@Model.ScheduleName</a></li>
+            }
+            <li aria-current="page">@(Model.Current ?? currentSection?.Label)</li>
+        }
+    </ol>
+</entity-breadcrumb>

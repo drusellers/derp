@@ -111,10 +111,10 @@ public sealed partial class WebWriteTests
         var html = await response.Content.ReadAsStringAsync();
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
-        Assert.That(html, Does.Contain("System Administration").And.Contain("Event Management").And.Contain("Scheduler")
+        Assert.That(html, Does.Contain("System Administration").And.Contain("Events Administration").And.Contain("Job Administration")
             .And.Contain("No dedicated monitor connection").And.Contain("Published events").And.Contain("recent results")
             .And.Contain("href=\"/administration/database\"").And.Contain("href=\"/administration/events\"")
-            .And.Contain("href=\"/administration/runtime/jobs/schedules\""));
+            .And.Contain("href=\"/administration/jobs\"").And.Contain("href=\"/administration/jobs/schedules\""));
         var runtime = Regex.Match(html, """<section class="administration-overview__card">\s*<h2>Runtime</h2>.*?</section>""", RegexOptions.Singleline).Value;
         Assert.That(runtime, Does.Contain("Latest instance heartbeat").And.Contain("process presence, not readiness")
             .And.Contain("href=\"/administration/runtime\"").And.Contain("href=\"/administration/runtime/diagnostics\"")

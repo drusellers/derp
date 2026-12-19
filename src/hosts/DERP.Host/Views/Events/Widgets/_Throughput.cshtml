@@ -1,7 +1,19 @@
 @model DERP.EventManagement.EventMetrics
-<entity-section title="Published throughput" kind="RelatedCollection">
-@if (Model.Buckets.Count == 0) { <p>No authorized facts in this window.</p> }
-else { <div class="table-scroll"><table><thead><tr><th>Bucket start (UTC)</th><th>Published</th></tr></thead><tbody>
-@foreach (var bucket in Model.Buckets) { <tr><td>@bucket.From.ToString("u")</td><td>@bucket.Published</td></tr> }
-</tbody></table></div> }
+<entity-section key="event-throughput" title="Published throughput" kind="RelatedCollection">
+    <div class="table-scroll">
+        <table>
+            <caption class="sr-only">Published throughput</caption>
+            <thead><tr><th scope="col">Bucket start (UTC)</th><th scope="col" class="number">Published</th></tr></thead>
+            <tbody>
+                @if (Model.Buckets.Count == 0)
+                {
+                    <tr><td colspan="2" class="muted">No authorized facts in this window.</td></tr>
+                }
+                @foreach (var bucket in Model.Buckets)
+                {
+                    <tr><td>@bucket.From.ToString("u")</td><td class="number">@bucket.Published.ToString("N0")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </entity-section>

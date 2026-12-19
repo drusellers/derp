@@ -19,14 +19,25 @@ public sealed class VendorMasterOperations(VendorsDbContext db, IOperationAuthor
     {
         await Require("ReadVendor", Guid.Empty, ct);
         if (query.Limit is < 1 or > 1000 || query.Offset < 0) throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
-        if (query.Search?.Length > 200) throw new ArgumentException("Search is limited to 200 characters.");
-        var term = query.Search?.Trim();
-        var rows = await db.Vendors.AsNoTracking().Where(e => query.IncludeInactive || e.IsActive)
-            .Where(e => term == null || term == "" || e.Number.Contains(term) || e.Name.Contains(term))
-            .OrderBy(e => e.Number).ThenBy(e => e.Id).Skip(query.Offset).Take(query.Limit)
+        var rows = await MatchingVendors(query.Search, query.IncludeInactive).OrderBy(e => e.Number).ThenBy(e => e.Id).Skip(query.Offset).Take(query.Limit)
             .Select(e => new VendorSummary(e.Id, e.Number, e.Name, e.IsActive)).ToListAsync(ct);
         foreach (var row in rows) await Require("ReadVendor", row.Id, ct);
         return rows.AsReadOnly();
+    }
+
+    public async Task<long?> CountForList(string? search, bool includeInactive, CancellationToken ct = default)
+    {
+        await Require("ReadVendor", Guid.Empty, ct);
+        // An aggregate can reveal matches beyond the individually authorized page.
+        return await authorizer.IsAllowed("CountVendors", Guid.Empty, ct) ? await MatchingVendors(search, includeInactive).LongCountAsync(ct) : null;
+    }
+
+    private IQueryable<Vendor> MatchingVendors(string? search, bool includeInactive)
+    {
+        if (search?.Length > 200) throw new ArgumentException("Search is limited to 200 characters.");
+        var term = search?.Trim();
+        return db.Vendors.AsNoTracking().Where(e => includeInactive || e.IsActive)
+            .Where(e => term == null || term == "" || e.Number.Contains(term) || e.Name.Contains(term));
     }
 
     public async Task<Vendor?> Get(Guid id, CancellationToken ct = default)

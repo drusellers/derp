@@ -1,7 +1,7 @@
 @model ModuleCatalog.ViewOptions
 <link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
 <header class="modules-page-header">
-    <h1>Modules</h1>
+    <h1>Module reference</h1>
     <p class="modules-intro">Explore the projects that make up DERP and how they depend on each other.</p>
     <details class="modules-about">
         <summary>About this catalog</summary>
@@ -13,6 +13,6 @@
     <button type="submit">Apply view</button>
 </form>
 <nav class="modules-tabs" aria-label="Module views">
-    <a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-current="@(!Model.IsGraph ? "page" : null)">Modules</a>
+    <a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-current="@(!Model.IsGraph ? "page" : null)">Directory</a>
     <a asp-page="/Setup/ModulesGraph" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-current="@(Model.IsGraph ? "page" : null)">Graph</a>
 </nav>

@@ -1,0 +1,14 @@
+@using DERP.Web.Pages.Edi
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
+@{
+    var currentPage = ViewContext.RouteData.Values["page"] as string;
+}
+<nav class="entity-tabs" aria-label="EDI pages" data-region-key="navigation">
+    @foreach (var tab in EdiNavigation.Tabs)
+    {
+        if (tab.Page == currentPage || tab.Permission is null || await Authorizer.IsAllowed(tab.Permission, Guid.Empty, Context.RequestAborted))
+        {
+            <a asp-page="@tab.Page" aria-current="@(tab.Page == currentPage ? "page" : null)">@tab.Label</a>
+        }
+    }
+</nav>

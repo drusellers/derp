@@ -6,7 +6,7 @@
 }
 <entity-screen template="List">
 <entity-identity title="UI capability explorer" kind="User Interface Management" description="Inspect code-owned UI definitions and their relationships. Inspection is not permission to execute an action; declared targets may be absent from the current view." />
-<p><a asp-page="./Index">Screen Management</a> · <a asp-page="/WidgetManagement/Index">Widget registry</a> · <a href="~/api/ui/capabilities">HTTP API</a> · Read-only MCP tools at <code>/mcp</code> in Development only.</p>
+<partial name="_UiManagementTabs" />
 <form method="get" class="filters" autocomplete="off" data-1p-ignore="true">
     <label>Search <input asp-for="Search" maxlength="200" type="search" autocomplete="off" data-1p-ignore="true" /></label>
     <label>Kind <select asp-for="Kind" autocomplete="off" data-1p-ignore="true"><option value="">All kinds</option>@foreach (var kind in new[] { "screen", "widget", "field", "action", "context", "template", "region", "composition" }) { <option value="@kind">@kind</option> }</select></label>

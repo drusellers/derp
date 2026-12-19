@@ -16,18 +16,28 @@ public sealed partial class WebWriteTests
     public async Task List_templates_have_shared_anatomy_honest_empty_and_invalid_states(string path, string title)
     {
         var html = await Get(path);
-        var configurable = path == "/master-data/customers";
+        var configurable = path.StartsWith("/master-data/", StringComparison.Ordinal);
         Assert.That(html, configurable ? Does.Contain("data-view-kind=\"configurable\"").And.Contain("Configurable view · Role layout")
             : Does.Contain("data-view-kind=\"static\"").And.Contain("Static view · Razor"));
-        Assert.That(html, Does.Contain("data-screen-template=\"list\"").And.Contain("data-section-key=\"filters\"")
-            .And.Contain("data-section-key=\"results\"").And.Contain($"aria-label=\"{title} actions\"")
-            .And.Contain("Records on this page: 0.").And.Contain($"No {title.ToLowerInvariant()} found."));
+        Assert.That(html, path == "/warehouse/warehouses"
+            ? Does.Contain("data-section-key=\"filters\"")
+            : Does.Match("""<form[^>]*class="filter-bar"[^>]*role="search"[^>]*aria-label="Search and filters"[^>]*>""")
+                .And.Not.Contain("data-section-key=\"filters\""));
+        Assert.That(html, Does.Contain("data-screen-template=\"list\"")
+            .And.Contain("<div data-section-key=\"results\">").And.Contain($"aria-label=\"{title} actions\"")
+            .And.Contain($"<table aria-label=\"{title}\">").And.Not.Contain("<caption>"));
+        var usesResultsPagination = path != "/warehouse/warehouses";
+        Assert.That(html, configurable
+            ? Does.Contain("<td class=\"table-empty\" colspan=\"3\">No results</td>").And.Not.Contain("results-pagination__pages")
+            : usesResultsPagination ? Does.Contain($"No {title.ToLowerInvariant()} found.").And.Not.Contain("results-pagination__pages")
+            : Does.Contain("Records on this page: 0.").And.Contain($"No {title.ToLowerInvariant()} found."));
         Assert.That(html, configurable ? Does.Contain("Edit role layout") : Does.Not.Contain("Edit role layout"));
         html = await Get(path + "?PageNumber=2");
-        Assert.That(html, Does.Contain("Previous").And.Contain("Page 2"));
+        Assert.That(html, Does.Contain("Previous").And.Contain(usesResultsPagination ? "No results on page 2" : "Page 2"));
         html = await Get(path + "?PageNumber=0");
         Assert.That(html, Does.Contain("Results were not loaded.").And.Not.Contain("No records found.")
-            .And.Not.Contain("class=\"pagination\"").And.Not.Contain("Records on this page:"));
+            .And.Not.Contain("class=\"pagination\"").And.Not.Contain("Records on this page:")
+            .And.Not.Contain("table-empty").And.Not.Contain("results-pagination"));
     }
 
     [Test]
@@ -40,14 +50,18 @@ public sealed partial class WebWriteTests
         Assert.That(System.Text.RegularExpressions.Regex.Matches(html, "aria-label=\"Breadcrumb\"").Count, Is.EqualTo(1));
     }
 
-    [Test]
-    public async Task List_template_keeps_feature_owned_search_and_record_links()
+    [TestCase("customers")]
+    [TestCase("items")]
+    [TestCase("vendors")]
+    public async Task List_template_keeps_feature_owned_search_and_record_links(string collection)
     {
         var name = "TemplateSearch" + Guid.NewGuid().ToString("N");
-        var record = CustomerTabPath(await Master("customers", null, name));
-        var html = await Get("/master-data/customers?Search=" + name);
-        Assert.That(html, Does.Contain(name).And.Contain("Records on this page: 1.").And.Contain($"href=\"{record}\""));
-        html = await Get("/master-data/customers?Search=" + name + "&PageNumber=2");
+        var path = "/master-data/" + collection;
+        var created = await Master(collection, null, name);
+        var record = collection == "customers" ? CustomerTabPath(created) : $"{path}/{WarehousePathId(created)}";
+        var html = await Get(path + "?Search=" + name);
+        Assert.That(html, Does.Contain(name).And.Contain("Showing 1 to 1 of 1 results").And.Contain($"href=\"{record}\""));
+        html = await Get(path + "?Search=" + name + "&PageNumber=2");
         Assert.That(html, Does.Contain("Search=" + name).And.Contain("PageNumber=1").And.Contain("Previous"));
     }
 
@@ -64,7 +78,7 @@ public sealed partial class WebWriteTests
         {
             html = await Get(path + "?" + query);
             Assert.That(html, Does.Contain("Results were not loaded.").And.Not.Contain("Records on this page:")
-                .And.Not.Contain("class=\"pagination\"").And.Not.Contain("No sales orders found.")
+                .And.Not.Contain("results-pagination").And.Not.Contain("No sales orders found.")
                 .And.Not.Contain("No sales order approvals found."));
         }
     }

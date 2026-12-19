@@ -32,7 +32,8 @@ public sealed class EventApiTests
     private sealed class Deny(params string[] permissions) : IOperationAuthorizer
     { public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) => Task.FromResult(!permissions.Contains(operation)); }
     private string database = null!, adminConnection = null!, connection = null!;
-    private DerpWebApiTests.DerpWebApplicationFactory factory = null!;
+    private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> factory = null!;
+    private DerpWebApiTests.DerpWebApplicationFactory baseFactory = null!;
     private EventRegistry registry = null!;
     private Guid eventId;
     [SetUp]
@@ -45,21 +46,28 @@ public sealed class EventApiTests
         await using (var db = new EventDbContext(ModuleContexts.Options<EventDbContext>(EventDbContext.Schema, connection))) await db.Database.MigrateAsync();
         await using (var ui = new DERP.UI.UiDbContext(ModuleContexts.Options<DERP.UI.UiDbContext>(DERP.UI.UiDbContext.Schema, connection))) await ui.Database.MigrateAsync();
         registry = new([new Producer(), new Consumer()]);
-        await using (var source = NpgsqlDataSource.Create(connection))
-        await using (var native = await source.OpenConnectionAsync())
-        await using (var tx = await native.BeginTransactionAsync())
-        {
-            var id = Guid.NewGuid();
-            eventId = await new PostgresEventPublisherFactory(registry, new(registry), new Actor(), new LocalEventScopeProvider()).ForModule<Producer>()
-                .Publish<Fact>(tx, "derp.tests.fact-recorded.v1", new(id, new(id), DateTimeOffset.UtcNow, Entities: [new("tests.entity", id)]));
-            await tx.CommitAsync();
-        }
-        factory = new(new Dictionary<string, string?> { ["ConnectionStrings:Derp"] = connection });
+        eventId = await PublishFact();
+        baseFactory = new(new Dictionary<string, string?> { ["ConnectionStrings:Derp"] = connection });
+        // The fixture owns delivery state; don't inherit a local development worker grant.
+        factory = baseFactory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton(new EventWorkerOptions())));
+    }
+
+    private async Task<Guid> PublishFact()
+    {
+        await using var source = NpgsqlDataSource.Create(connection);
+        await using var native = await source.OpenConnectionAsync();
+        await using var tx = await native.BeginTransactionAsync();
+        var id = Guid.NewGuid();
+        var published = await new PostgresEventPublisherFactory(registry, new(registry), new Actor(), new LocalEventScopeProvider()).ForModule<Producer>()
+            .Publish<Fact>(tx, "derp.tests.fact-recorded.v1", new(id, new(id), DateTimeOffset.UtcNow, Entities: [new("tests.entity", id)]));
+        await tx.CommitAsync();
+        return published;
     }
     [TearDown]
     public async Task TearDown()
     {
         if (factory is not null) await factory.DisposeAsync();
+        if (baseFactory is not null) await baseFactory.DisposeAsync();
         if (database is null) return;
         await using var admin = new NpgsqlConnection(adminConnection); await admin.OpenAsync();
         await using var drop = new NpgsqlCommand($"DROP DATABASE \"{database}\" WITH (FORCE)", admin); await drop.ExecuteNonQueryAsync();
@@ -133,14 +141,35 @@ public sealed class EventApiTests
             var html = await response.Content.ReadAsStringAsync();
             Assert.That(html, Does.Contain("class=\"entity-tabs event-tabs\" aria-label=\"Event views\"").And.Not.Contain("Protected CloudEvent envelope"));
             if (route == "/administration/events")
-                Assert.That(html, Does.Contain("data-event-health=\"idle\"").And.Contain("does not have its run grant"));
+            {
+                Assert.That(html, Does.Contain("data-event-health=\"idle\"").And.Contain("does not have its run grant")
+                    .And.Contain("restart the host").And.Contain("href=\"/documentation/event-worker#missing-run-grant\""));
+                Assert.That(html, Does.Contain("<h1>Events Administration</h1>")
+                    .And.Contain("class=\"status-bar\" aria-label=\"Event counts\"")
+                    .And.Contain("<caption class=\"sr-only\">Published throughput</caption>")
+                    .And.Contain("<td class=\"number\">1</td>")
+                    .And.Contain("<caption class=\"sr-only\">Event history</caption>")
+                    .And.Contain($"href=\"/administration/events/explorer/{eventId}\">derp.tests.fact-recorded.v1</a>"));
+            }
             else Assert.That(html, Does.Not.Contain("data-event-health"));
         }
+        var guide = await client.GetStringAsync("/documentation/event-worker");
+        Assert.That(guide, Does.Contain("id=\"missing-run-grant\"").And.Contain("DERP_EVENTS_WORKER_OPERATIONS")
+            .And.Contain("href=\"/administration/events\"").And.Not.Contain("Events:Worker:Enabled"));
+        Assert.That(guide, Does.Contain("aria-label=\"Copy YAML: Run grant only\"")
+            .And.Contain("class=\"code-key\">AllowedOperations</span>").And.Contain("class=\"code-value\">RecordProposalStockChange</span>"));
+        var examples = System.Text.RegularExpressions.Regex.Matches(guide, "<code class=\"language-yaml\">(.*?)</code>",
+                System.Text.RegularExpressions.RegexOptions.Singleline)
+            .Select(match => System.Text.RegularExpressions.Regex.Replace(match.Groups[1].Value, "<[^>]+>", "").ReplaceLineEndings("\n"));
+        const string runOnly = "Events:\n  Worker:\n    AllowedOperations:\n      - events.workers.run";
+        Assert.That(examples, Is.EqualTo(new[] { runOnly, runOnly + "\n      - RecordProposalStockChange" }));
+        using var unknownGuide = await client.GetAsync("/documentation/event-worker/unknown");
+        Assert.That(unknownGuide.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         var detail = await client.GetStringAsync("/administration/events/explorer/" + eventId);
         Assert.That(detail, Does.Contain("derp.tests.fact-recorded.v1").And.Contain("Payload not requested"));
         var breadcrumb = System.Text.RegularExpressions.Regex.Match(detail, """<nav[^>]*aria-label="Breadcrumb"[^>]*>.*?</nav>""",
             System.Text.RegularExpressions.RegexOptions.Singleline).Value;
-        Assert.That(breadcrumb, Does.Contain("System Administration").And.Contain("href=\"/administration/events\">Events</a>")
+        Assert.That(breadcrumb, Does.Contain("System Administration").And.Contain("href=\"/administration/events\">Events Administration</a>")
             .And.Contain("href=\"/administration/events/explorer\">Explorer</a>").And.Contain("aria-current=\"page\">Event detail"));
         Assert.That(detail, Does.Contain("aria-current=\"location\" href=\"/administration/events/explorer\""));
         var trace = await client.GetStringAsync("/administration/events/explorer/" + eventId + "/trace");
@@ -149,6 +178,91 @@ public sealed class EventApiTests
         var entity = (await readScope.ServiceProvider.GetRequiredService<EventQueries>().GetEvent(eventId)).Entities.Single();
         var history = await client.GetStringAsync("/administration/events/entities?EntityType=" + entity.EntityType + "&EntityId=" + entity.EntityId);
         Assert.That(history, Does.Contain("1 authorized matches").And.Contain("derp.tests.fact-recorded.v1"));
+    }
+
+    [Test]
+    public async Task Dead_letters_queue_pages_failures_and_only_the_delivery_detail_offers_retry()
+    {
+        const string queue = "/administration/events/dead-letters";
+        const string deliveries = "/administration/events/deliveries";
+        const string fact = "derp.tests.fact-recorded.v1";
+        var secondEvent = await PublishFact();
+        var pendingEvent = await PublishFact();
+        await using (var db = NpgsqlDataSource.Create(connection))
+        {
+            await using var seed = db.CreateCommand("""
+                WITH failed AS (
+                    UPDATE events.delivery d SET status = 'dead-letter', attempt_count = 2,
+                        last_error = 'EventPermanentFailureException', available_at = e.published_at
+                    FROM events.event e WHERE d.event_id = e.id AND d.event_id <> $1 RETURNING d.id
+                )
+                INSERT INTO events.delivery_attempt (delivery_id, attempt_number, worker_id, lease_token, completed_at, outcome, error_type, error_message)
+                SELECT id, n, 'fixture-worker', gen_random_uuid(), clock_timestamp(), 'failed',
+                    CASE WHEN n = 2 THEN 'EventPermanentFailureException' ELSE 'lease-expired' END, 'private fixture diagnostics'
+                FROM failed CROSS JOIN generate_series(1, 2) AS numbers(n);
+                """);
+            seed.Parameters.AddWithValue(pendingEvent);
+            Assert.That(await seed.ExecuteNonQueryAsync(), Is.EqualTo(4));
+        }
+        using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton(registry)));
+        using var client = host.CreateClient();
+        using var scope = host.Services.CreateScope();
+        var queries = scope.ServiceProvider.GetRequiredService<EventQueries>();
+        var rows = (await queries.ListDeliveries(new())).Items;
+        var first = rows.Single(d => d.EventId == eventId);
+        var second = rows.Single(d => d.EventId == secondEvent);
+        var firstPath = $"{deliveries}/{first.Id}";
+        var secondPath = $"{deliveries}/{second.Id}";
+
+        var html = await client.GetStringAsync($"{queue}?Limit=1&Type={fact}&DeliveryId={second.Id}&Status=pending");
+        Assert.That(html, Does.Contain("Showing 1–1 of 2").And.Contain($"href=\"{firstPath}\">{fact}</a>")
+            .And.Contain("tests.fact-reader").And.Contain("Event contract failure").And.Contain("More filters")
+            .And.Not.Contain(secondPath).And.Not.Contain("name=\"Offset\"").And.Not.Contain("name=\"reason\""));
+        var next = System.Text.RegularExpressions.Regex.Match(html, "href=\"([^\"]+)\"[^>]*>Next</a>").Groups[1].Value;
+        next = WebUtility.HtmlDecode(next);
+        Assert.That(next, Does.StartWith(queue + "?").And.Contain("Type=" + fact).And.Contain("To=").And.Not.Contain("DeliveryId"));
+        var secondPage = await client.GetStringAsync(next);
+        Assert.That(secondPage, Does.Contain("Showing 2–2 of 2").And.Contain(secondPath).And.Not.Contain(firstPath).And.Contain(">Previous</a>"));
+        Assert.That(await client.GetStringAsync(queue + "?To=2000-01-01T00:00:00Z"), Does.Contain("No dead letters in this time window."));
+        Assert.That(await client.GetStringAsync(deliveries + "?Status=dead-letter"), Does.Not.Contain("name=\"reason\""));
+
+        var detail = await client.GetStringAsync(firstPath);
+        Assert.That(detail, Does.Contain("Latest recorded failure:").And.Contain("Event contract failure").And.Contain("Worker lease expired")
+            .And.Contain("Delivery diagnostics").And.Contain("Retry delivery").And.Contain("name=\"expectedRevision\"")
+            .And.Contain("name=\"confirm\"").And.Contain("name=\"__RequestVerificationToken\"").And.Not.Contain("private fixture diagnostics"));
+        Assert.That(detail.IndexOf("Event contract failure</td>", StringComparison.Ordinal), Is.LessThan(detail.IndexOf("Worker lease expired</td>", StringComparison.Ordinal)));
+        Assert.That((await client.GetAsync($"{deliveries}/{Guid.NewGuid()}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await client.GetAsync($"{deliveries}/{Guid.Empty}")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+        using var denied = factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<IOperationAuthorizer>(
+            new Deny("events.history.read", "events.subscriptions.read", "events.deliveries.redrive"))));
+        using var readOnly = denied.CreateClient();
+        var readOnlyQueue = await readOnly.GetStringAsync(queue);
+        Assert.That(readOnlyQueue, Does.Contain(firstPath).And.Contain(first.EventId.ToString()).And.Contain(first.SubscriptionId.ToString())
+            .And.Not.Contain(fact).And.Not.Contain("tests.fact-reader"));
+        Assert.That(await readOnly.GetStringAsync(firstPath), Does.Contain("Attempt history").And.Not.Contain("Retry delivery"));
+
+        string FieldValue(string name) => WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(
+            detail, $"name=\"{name}\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);
+        var fields = new Dictionary<string, string>
+        {
+            ["operation"] = FieldValue("operation"),
+            ["commandId"] = FieldValue("commandId"),
+            ["targetId"] = FieldValue("targetId"),
+            ["expectedRevision"] = FieldValue("expectedRevision"),
+            ["__RequestVerificationToken"] = FieldValue("__RequestVerificationToken"),
+            ["reason"] = "Corrected handler setup"
+        };
+        using var unconfirmed = await client.PostAsync("/administration/events/control", new FormUrlEncodedContent(fields));
+        Assert.That(unconfirmed.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That((await queries.GetDelivery(first.Id)).Status, Is.EqualTo("dead-letter"));
+        fields["confirm"] = "true";
+        using var retried = await client.PostAsync("/administration/events/control", new FormUrlEncodedContent(fields));
+        Assert.That(retried.StatusCode, Is.EqualTo(HttpStatusCode.OK), await retried.Content.ReadAsStringAsync());
+        Assert.That(retried.RequestMessage!.RequestUri!.AbsolutePath, Is.EqualTo(queue));
+        Assert.That(await retried.Content.ReadAsStringAsync(), Does.Contain("Retry budget granted").And.Not.Contain(firstPath));
+        Assert.That((await queries.GetDelivery(first.Id)).Status, Is.EqualTo("retrying"));
+        Assert.That((await queries.ListAttempts(first.Id)).Total, Is.EqualTo(2));
     }
 
     [Test]
@@ -162,7 +276,8 @@ public sealed class EventApiTests
             .WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton(registry)));
         using var client = split.CreateClient();
         var before = await client.GetStringAsync("/administration/events");
-        Assert.That(before, Does.Contain("data-event-health=\"offline\"").And.Contain("No current worker heartbeat"));
+        Assert.That(before, Does.Contain("data-event-health=\"offline\"").And.Contain("No current worker heartbeat")
+            .And.Not.Contain("/documentation/event-worker#missing-run-grant"));
         await using var source = NpgsqlDataSource.Create(connection);
         await new DERP.RuntimeManagement.RuntimeHeartbeat(source)
             .Record("event-health-test-worker", "worker", "1", new HashSet<string>(["events"]), default);
@@ -185,6 +300,8 @@ public sealed class EventApiTests
         Assert.That(await client.GetStringAsync("/administration/events/catalog?Module=event-consumer"), Does.Contain("0 registered matches"));
         var explorer = await client.GetStringAsync("/administration/events/explorer");
         Assert.That(explorer, Does.Contain("name=\"From\"").And.Contain("name=\"Type\"").And.Not.Contain("name=\"Status\""));
+        var beyondLastEvent = await client.GetStringAsync("/administration/events/explorer?Offset=1");
+        Assert.That(beyondLastEvent, Does.Contain("<td colspan=\"5\" class=\"muted\">No events at this offset."));
         var deliveries = await client.GetStringAsync("/administration/events/deliveries"); Assert.That(deliveries, Does.Contain("name=\"Status\""));
         var subscriptions = await client.GetStringAsync("/administration/events/subscriptions?Search=not-a-subscriber");
         Assert.That(subscriptions, Does.Contain("0 matches").And.Not.Contain("name=\"From\"").And.Not.Contain("name=\"IncludePayload\""));

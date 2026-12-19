@@ -150,7 +150,7 @@ public sealed partial class WebWriteTests
         await using var noCustomerHost = factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
         { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyCustomer>(); }));
         using var noCustomerBrowser = noCustomerHost.CreateClient();
-        using var deniedScreen = await noCustomerBrowser.GetAsync(customerPath + "/detail");
+        using var deniedScreen = await noCustomerBrowser.GetAsync(customerPath);
         Assert.That(deniedScreen.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 

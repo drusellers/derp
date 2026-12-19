@@ -42,17 +42,17 @@ public sealed partial class WebWriteTests
         await using var deniedHost = RoleTraceHost(s => { s.RemoveAll<IOperationAuthorizer>(); s.AddSingleton<IOperationAuthorizer, DenyCustomerOrders>(); });
         using var denied = RoleBrowser(deniedHost);
         Assert.That((await RoleTrace(denied, path)).Html, Does.Not.Contain("tab=orders"));
-        using (var forced = await denied.GetAsync(path + "/detail?tab=orders")) Assert.That(forced.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        using (var forced = await denied.GetAsync(path + "?tab=orders")) Assert.That(forced.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         await using var disabledHost = RoleTraceHost(s => { s.RemoveAll<UiFeature>(); s.AddSingleton(new UiFeature("customers")); s.AddSingleton(new UiFeature("receivables")); });
         using var disabled = RoleBrowser(disabledHost);
         Assert.That((await RoleTrace(disabled, path)).Html, Does.Not.Contain("tab=orders"));
-        using (var forced = await disabled.GetAsync(path + "/detail?tab=orders")) Assert.That(forced.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        using (var forced = await disabled.GetAsync(path + "?tab=orders")) Assert.That(forced.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         foreach (var query in new[] { "?tab=orders&tab=overview", "?tab=" })
         {
-            using var bad = await client.GetAsync(path + "/detail" + query);
+            using var bad = await client.GetAsync(path + query);
             Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         }
-        using var unknown = await client.GetAsync(path + "/detail?tab=not-installed");
+        using var unknown = await client.GetAsync(path + "?tab=not-installed");
         Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
@@ -60,16 +60,16 @@ public sealed partial class WebWriteTests
     public async Task Entity_anatomy_editor_moves_widgets_to_aside_and_summary_without_new_persistence_types()
     {
         var path = CustomerTabPath(await Master("customers", null, "Aside layout"));
-        var editor = path + "/detail/layout";
+        var editor = path + "/layout";
         var form = EditorForm(await client.GetStringAsync(editor));
         form["Input.Rows[1].RegionKey"] = "aside";
         using (var saved = await EditorPost(editor, form)) Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        var html = await client.GetStringAsync(path + "/detail");
+        var html = await client.GetStringAsync(path);
         var aside = html.IndexOf("data-region-key=\"aside\"", StringComparison.Ordinal);
         Assert.That(html.IndexOf("data-widget-key=\"receivables.customer-terms\"", StringComparison.Ordinal), Is.GreaterThan(aside));
         form = EditorForm(await client.GetStringAsync(editor)); form["Input.Rows[1].RegionKey"] = "summary";
         using (var saved = await EditorPost(editor, form)) Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-        html = await client.GetStringAsync(path + "/detail");
+        html = await client.GetStringAsync(path);
         Assert.That(html.IndexOf("data-widget-key=\"receivables.customer-terms\"", StringComparison.Ordinal),
             Is.LessThan(html.IndexOf("data-region-key=\"navigation\"", StringComparison.Ordinal)));
     }

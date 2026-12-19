@@ -1,0 +1,67 @@
+@using DERP.Web.Widgets.Events
+@model DERP.EventManagement.EventDeliveryDetailModel
+@{ var delivery = Model.Delivery; }
+<entity-section key="delivery-attempts" title="Attempt history" kind="RelatedCollection">
+    <p><strong>Status:</strong> @(delivery.Status == "dead-letter" ? "Dead letter" : delivery.Status) · <strong>Lifetime attempts:</strong> @delivery.AttemptCount / @delivery.AttemptLimit</p>
+    @if (delivery.Failure is { } failure)
+    {
+        <p><strong>Latest recorded failure:</strong> @EventFailureLabels.Describe(failure)</p>
+    }
+    @if (Model.Attempts.Total == 0)
+    {
+        <p>No retained attempts for this delivery.</p>
+    }
+    else
+    {
+        <p class="muted">Showing @Model.Attempts.Items.Count of @Model.Attempts.Total retained attempts, newest first.</p>
+        <div class="table-scroll">
+            <table>
+                <caption class="sr-only">Retained delivery attempts</caption>
+                <thead>
+                    <tr><th scope="col" class="number">Attempt</th><th scope="col">Started (UTC)</th><th scope="col">Finished (UTC)</th><th scope="col">Outcome</th><th scope="col">Failure reason</th><th scope="col">Worker</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var attempt in Model.Attempts.Items)
+                    {
+                        <tr>
+                            <th scope="row" class="number">@attempt.AttemptNumber</th>
+                            <td>@attempt.StartedAt.ToString("u")</td>
+                            <td>@(attempt.CompletedAt?.ToString("u") ?? "—")</td>
+                            <td>@attempt.Outcome</td>
+                            <td>@(attempt.Failure is { } category ? EventFailureLabels.Describe(category) : "—")</td>
+                            <td class="muted">@attempt.WorkerId</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</entity-section>
+@if (Model.CanRedrive)
+{
+    <entity-section key="delivery-retry" title="Retry delivery" kind="FieldGroup">
+        <p>Fix the cause before retrying. Retry adds attempts without clearing history or unpausing the subscription.</p>
+        <partial name="/Views/Events/Widgets/_Control.cshtml" model="@(new EventUiControl("redrive", delivery.Id, delivery.Revision))" />
+    </entity-section>
+}
+<details>
+    <summary>Delivery diagnostics</summary>
+    <dl>
+        <dt>Delivery ID</dt><dd>@delivery.Id</dd>
+        <dt>Event</dt>
+        <dd>
+            @if (Model.EventLabel is { } eventLabel)
+            {
+                <a asp-page="/Events/Detail" asp-route-Id="@delivery.EventId">@eventLabel</a><br />
+            }
+            @delivery.EventId
+        </dd>
+        <dt>Subscription</dt><dd>@(Model.SubscriptionLabel is { } key ? $"{key} · {delivery.SubscriptionId}" : delivery.SubscriptionId.ToString())</dd>
+        <dt>Available at (UTC)</dt><dd>@delivery.AvailableAt.ToString("u")</dd>
+        @if (delivery.LeaseExpiresAt is { } expiry)
+        {
+            <dt>Current worker</dt><dd>@delivery.LeaseOwner</dd>
+            <dt>Lease expires (UTC)</dt><dd>@expiry.ToString("u")</dd>
+        }
+    </dl>
+</details>

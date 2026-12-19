@@ -25,7 +25,7 @@ public sealed class EdiPartnerGuideTests
         Assert.That(main, Does.Contain("once linked, the vendor cannot be reassigned")
             .And.Contain("does not become the ISA or GS identifier").And.Contain("fixed demonstration control numbers")
             .And.Contain("does not rename the vendor master").And.Contain("does not enable delivery"));
-        foreach (var path in new[] { "/edi", "/edi/partners", "/edi/documents", "/master-data/vendors", "/procure-to-pay/orders" })
+        foreach (var path in new[] { "/edi", "/edi/partners", "/documentation/edi/x12-document-support", "/master-data/vendors", "/procure-to-pay/orders" })
             Assert.That(main, Does.Contain($"href=\"{path}\""));
     }
 }

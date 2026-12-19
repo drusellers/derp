@@ -9,16 +9,15 @@
 }
 <h1>@ViewData["Title"]</h1>
 <p><a asp-page="./New">New draft</a> · <a asp-page="./Index">All orders</a> · <a asp-page="./Approvals">Awaiting approval</a> · <a asp-page="/ProcureToPay/Orders/Index">Full process workspaces</a></p>
-<div asp-validation-summary="All" role="alert"></div>
-<form method="get">
-    <label>Document or party <input asp-for="Search" /></label>
+<filter-bar>
+    <label>Document or party <input asp-for="Search" type="search" autocomplete="off" /></label>
     @if (!Model.Approvals) {
-        <label>Lifecycle <select asp-for="Status" asp-items="Html.GetEnumSelectList<DERP.Purchasing.PurchaseOrderStatus>()"><option value="">All statuses</option></select></label>
+        <label>Lifecycle <select asp-for="Status" asp-items="Html.GetEnumSelectList<DERP.Purchasing.PurchaseOrderStatus>()" autocomplete="off"><option value="">All statuses</option></select></label>
     }
-    <label>From <input asp-for="From" type="date" /></label>
-    <label>Through <input asp-for="To" type="date" /></label>
-    <button type="submit">Search</button>
-</form>
+    <label>From <input asp-for="From" type="date" autocomplete="off" /></label>
+    <label>Through <input asp-for="To" type="date" autocomplete="off" /></label>
+</filter-bar>
+<div asp-validation-summary="All" role="alert" class="filter-bar-validation"></div>
 @if (Model.Approvals) { <p>Review the submitted content before deciding. Self-approval is allowed; the development actor is shared.</p> }
 <div class="table-scroll"><table>
     <caption>@ViewData["Title"]</caption>

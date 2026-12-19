@@ -6,7 +6,7 @@ using ModelContextProtocol.Server;
 
 namespace DERP.Web.Mcp;
 
-[McpServerToolType]
+[McpServerToolType, McpToolOwner("DERP.ModuleManagement")]
 public sealed class ModuleTools(ModuleQueries queries)
 {
     [McpServerTool(Name = "list_modules", ReadOnly = true, OpenWorld = false, UseStructuredContent = true),

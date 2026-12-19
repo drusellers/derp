@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 
 namespace DERP.Web.Mcp;
 
-[McpServerToolType]
+[McpServerToolType, McpToolOwner("DERP.EventManagement")]
 public sealed class EventTools(EventCatalog catalog, EventQueries queries)
 {
     [McpServerTool(Name = "list_event_types", ReadOnly = true, OpenWorld = false, UseStructuredContent = true), Description("Bounded code-owned event contracts. Metadata is not permission to publish or execute.")]

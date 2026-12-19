@@ -1,10 +1,16 @@
 @page "/edi/partners"
 @model DERP.Web.Pages.Edi.Partners.IndexModel
 @{ ViewData["Title"] = "Trading partners"; }
-<p><a asp-page="/Edi/Index">EDI setup</a></p>
-<h1>EDI trading partners</h1>
-<p>Link one profile to each customer or vendor. A saved profile identifies the exchange agreement; it does not connect to a partner or send documents. Customer profiles support reviewed inbound 850 imports to draft sales orders.</p>
-<p><a asp-page="./Edit">Enroll trading partner</a> · <a asp-page="./Import">Import local profiles</a> · <a asp-page="/Edi/Documents">X12 document support</a></p>
+@section Breadcrumb {
+    <partial name="/Pages/Edi/_EdiBreadcrumb.cshtml" />
+}
+<entity-screen template="List">
+<entity-identity title="EDI trading partners" description="Link one profile to each customer or vendor. A saved profile identifies the exchange agreement; it does not connect to a partner or send documents. Customer profiles support reviewed inbound 850 imports to draft sales orders." />
+<partial name="/Pages/Edi/_EdiTabs.cshtml" />
+<entity-actions label="Trading partner actions">
+    <a asp-page="./Edit">Enroll trading partner</a>
+    <a asp-page="./Import">Import local profiles</a>
+</entity-actions>
 @if (Model.Partners.Count == 0)
 {
     <p>No trading partners enrolled. Obtain your partner's ISA/GS identifiers and agreed version before creating a profile.</p>
@@ -29,3 +35,4 @@ else
     </table></div>
 }
 <p>Profiles belong to this company database. Active does not mean tested, guide-approved or live.</p>
+</entity-screen>

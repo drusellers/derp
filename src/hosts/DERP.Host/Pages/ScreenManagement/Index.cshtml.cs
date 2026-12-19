@@ -19,7 +19,6 @@ public sealed class IndexModel(IOperationAuthorizer authorizer, ScreenRegistry r
     [BindProperty(SupportsGet = true)] public Guid? Layout { get; set; }
     public IReadOnlyList<RegisteredScreen> Screens { get; private set; } = [];
     public IReadOnlyList<string> Technologies { get; private set; } = [];
-    public int TotalScreens { get; private set; }
     public int MatchingScreens { get; private set; }
     public bool MoreScreens => RegistryPage * 50 < MatchingScreens;
 
@@ -36,7 +35,6 @@ public sealed class IndexModel(IOperationAuthorizer authorizer, ScreenRegistry r
             if (legacy is null) return NotFound();
             return RedirectToPage("./Details", new { ScreenKey = legacy.Key, PageNumber, Layout });
         }
-        TotalScreens = all.Count;
         Technologies = all.Select(s => s.Technology).Distinct().Order(StringComparer.Ordinal).ToArray();
         var text = Search?.Trim();
         var matches = all

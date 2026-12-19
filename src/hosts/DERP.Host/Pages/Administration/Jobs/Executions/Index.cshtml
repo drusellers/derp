@@ -1,0 +1,11 @@
+@page "/administration/jobs/executions"
+@model DERP.Web.Pages.Administration.Jobs.Executions.IndexModel
+@{ ViewData["Title"] = "Job executions"; }
+@section Breadcrumb {
+    <partial name="/Pages/Administration/Jobs/_JobBreadcrumb.cshtml" model="@(new DERP.Web.Pages.Administration.Jobs.JobBreadcrumb())" />
+}
+<h1>Job executions</h1>
+<p>Review durable execution history, including queued requests and completed runs.</p>
+<partial name="/Pages/Administration/Jobs/_JobTabs.cshtml" />
+<screen-region name="main" aria-label="Job executions" />
+

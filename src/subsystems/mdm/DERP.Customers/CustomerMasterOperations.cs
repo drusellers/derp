@@ -36,6 +36,16 @@ public sealed class CustomerMasterOperations(CustomersDbContext db, IOperationAu
         return rows.AsReadOnly();
     }
 
+    public async Task<long?> CountForList(string? search, bool includeInactive, CancellationToken ct = default)
+    {
+        await Require("ReadCustomer", Guid.Empty, ct);
+        // An aggregate can reveal matches beyond the individually authorized page.
+        if (!await authorizer.IsAllowed("CountCustomers", Guid.Empty, ct)) return null;
+        return string.IsNullOrWhiteSpace(search)
+            ? await db.Customers.LongCountAsync(e => includeInactive || e.IsActive, ct)
+            : await db.Customers.SearchCustomers(search, includeInactive).LongCountAsync(ct);
+    }
+
     public async Task<Customer?> Get(Guid id, CancellationToken ct = default)
     {
         if (id == Guid.Empty) throw new ArgumentException("A customer ID is required.");

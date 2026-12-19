@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using DERP.Abstractions;
 using DERP.Web.UserInterfaceManagement;
 using DERP.Web.Widgets.Customers;
+using DERP.Web.Widgets.MasterRecords;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -13,7 +14,7 @@ namespace DERP.Web.Pages.MasterData.Customers;
 public sealed class IndexModel(IOperationAuthorizer authorizer) : PageModel, ICustomerListContext
 {
     [BindProperty(SupportsGet = true), StringLength(200)] public string? Search { get; set; }
-    [BindProperty(SupportsGet = true), Range(1, 100000)] public int PageNumber { get; set; } = 1;
+    [BindProperty(SupportsGet = true), Range(1, MasterListResults.MaxPageNumber)] public int PageNumber { get; set; } = 1;
     public bool ValidSearch => ModelState.IsValid;
     public async Task<IActionResult> OnGetAsync(CancellationToken ct) =>
         await authorizer.IsAllowed("ReadCustomer", Guid.Empty, ct) ? Page() : StatusCode(403);

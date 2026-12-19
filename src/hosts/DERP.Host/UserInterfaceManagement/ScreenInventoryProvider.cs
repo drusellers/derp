@@ -48,7 +48,10 @@ public sealed class ScreenInventoryProvider(IActionDescriptorCollectionProvider 
             else continue;
             template ??= action.EndpointMetadata.OfType<ScreenTemplateAttribute>().LastOrDefault();
             composition ??= action.EndpointMetadata.OfType<ScreenAttribute>().LastOrDefault();
-            rows.Add((id, name, technology, template?.Template.ToString() ?? "Not declared", composition?.Key,
+            // Razor descriptors can be discovered before the page model has been loaded.
+            var registeredPage = action is PageActionDescriptor razorPage ? collections?.ForPage(razorPage.ViewEnginePath) : null;
+            rows.Add((id, name, technology, template?.Template.ToString() ?? registeredPage?.Template ?? "Not declared",
+                composition?.Key ?? registeredPage?.Key,
                 "/" + route.TrimStart('/')));
         }
         return rows.GroupBy(r => r.Id, StringComparer.Ordinal).Select(group =>

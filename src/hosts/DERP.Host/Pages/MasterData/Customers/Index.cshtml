@@ -5,14 +5,11 @@
     <entity-breadcrumb><ol><li>Shared masters</li><li aria-current="page">Customers</li></ol></entity-breadcrumb>
 }
 <entity-screen template="List">
-<entity-identity title="Customers" kind="Shared masters" description="Find a customer, review their record, or create a new customer." />
+<entity-identity title="Customers" description="Find a customer, review their record, or create a new customer." />
 <entity-actions label="Customers actions"><a asp-page="./Edit" asp-route-id="">New customer</a></entity-actions>
-<entity-section key="filters" title="Search and filters">
-<form method="get" class="filters" autocomplete="off">
-    <label>Search <input asp-for="Search" type="search" autocomplete="off" /></label>
-    <button type="submit">Search</button>
-</form>
-<div asp-validation-summary="All" role="alert"></div>
-</entity-section>
+<filter-bar>
+    <input asp-for="Search" type="search" aria-label="Search customers" autocomplete="off" />
+</filter-bar>
+<div asp-validation-summary="All" role="alert" class="filter-bar-validation"></div>
 <screen-region name="main" aria-label="Customer results" />
 </entity-screen>

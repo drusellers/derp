@@ -1,0 +1,98 @@
+@page "/documentation/mcp"
+@model DERP.Web.Pages.Setup.McpModel
+@{ ViewData["Title"] = "MCP reference"; }
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li aria-current="page">MCP reference</li>
+    </ol></entity-breadcrumb>
+}
+<link rel="stylesheet" href="~/css/api-reference.css" asp-append-version="true" />
+<h1>MCP reference</h1>
+<p>Browse the Model Context Protocol tools registered on this host. This reference describes tool contracts; it does not run tools or grant permission to use them.</p>
+@if (!Model.HasRegisteredTools)
+{
+    <p>No MCP tools are registered on this host. Tool registration requires the API role.</p>
+}
+else
+{
+    <p>
+        MCP clients use <code>@Url.Content("~/mcp")</code> over Streamable HTTP in Development only, from trusted local non-browser clients.
+        Use <code>tools/list</code> to discover the tool contracts.
+        @if (!Model.TransportEnabled)
+        {
+            <span>The MCP endpoint is not enabled in this environment.</span>
+        }
+    </p>
+    <p>Tools are grouped by their owning module, with subsystems first and supporting tools below.</p>
+    <form method="get" class="filters api-search-filter" role="search">
+        <div><label for="mcp-search">Find a tool</label><input id="mcp-search" name="q" value="@Model.Search" type="search" placeholder="Subsystem, module, tool name or description" /></div>
+        <button type="submit">Search</button>
+        <a asp-page="/Setup/Mcp">Reset</a>
+    </form>
+    <p>@Model.Sections.Sum(area => area.Count) tool definitions.</p>
+    @if (Model.Sections.Count == 0)
+    {
+        <p role="status">No tools match your search.</p>
+    }
+    else
+    {
+        <nav class="api-section-nav" aria-label="MCP sections">
+            @foreach (var area in Model.Sections)
+            {
+                <a href="#mcp-section-@area.Key">@(area.IsSubsystem ? area.Key.ToUpperInvariant() : area.Name) (@area.Count)</a>
+            }
+        </nav>
+        @foreach (var band in Model.Sections.GroupBy(area => area.IsSubsystem))
+        {
+            <section class="api-category" aria-labelledby="@(band.Key ? "mcp-subsystems-heading" : "mcp-supporting-heading")">
+                <h2 id="@(band.Key ? "mcp-subsystems-heading" : "mcp-supporting-heading")">@(band.Key ? "Subsystems" : "Supporting tools")</h2>
+                @foreach (var area in band)
+                {
+                    <details class="api-section" id="mcp-section-@area.Key" open="@(!string.IsNullOrEmpty(Model.Search))">
+                        <summary class="api-section-header">
+                            @if (area.IsSubsystem) { <span class="api-subsystem-key">@area.Key.ToUpperInvariant()</span> }
+                            <span class="api-section-name">@area.Name</span>
+                            <span class="api-section-count">@area.Count tools</span>
+                        </summary>
+                        @foreach (var module in area.Modules)
+                        {
+                            <section class="api-group">
+                                <h3>@module.Name</h3>
+                                @foreach (var tool in module.Items)
+                                {
+                                    var effect = tool.Annotations?.ReadOnlyHint switch
+                                    {
+                                        true => "Read only",
+                                        false => "Writes state",
+                                        null => "Effect not declared"
+                                    };
+                                    <details class="api-endpoint">
+                                        <summary><code>@tool.Name</code> · @effect <span class="api-summary">@tool.Description</span></summary>
+                                        <div class="api-definition">
+                                            @if (tool.Annotations?.DestructiveHint == true)
+                                            {
+                                                <p>May make destructive changes.</p>
+                                            }
+                                            @if (tool.Annotations?.IdempotentHint == true)
+                                            {
+                                                <p>Declared idempotent. Follow the tool's retry requirements.</p>
+                                            }
+                                            <h4>Input schema</h4>
+                                            <pre>@McpModel.FormatSchema(tool.InputSchema)</pre>
+                                            @if (tool.OutputSchema is { } output)
+                                            {
+                                                <h4>Output schema</h4>
+                                                <pre>@McpModel.FormatSchema(output)</pre>
+                                            }
+                                        </div>
+                                    </details>
+                                }
+                            </section>
+                        }
+                    </details>
+                }
+            </section>
+        }
+    }
+}

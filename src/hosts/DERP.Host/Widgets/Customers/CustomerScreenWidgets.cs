@@ -1,3 +1,4 @@
+using DERP.Web.TagHelpers;
 using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Widgets.Customers;
@@ -14,7 +15,7 @@ public static class CustomerScreenWidgets
         services.AddSingleton(ScreenTabDefinition.Create<ICustomerContext>(CustomerScreens.Detail, "overview", "Overview",
             "ReadCustomer", c => c.Customer.Id, roleLayout: true));
         services.AddSingleton(new CollectionScreenDefinition(CustomerScreens.List, "Customers", "DERP.Customers",
-            typeof(ICustomerListContext), "ReadCustomer", "/MasterData/Customers/Index"));
+            typeof(ICustomerListContext), "ReadCustomer", "/MasterData/Customers/Index", nameof(EntityScreenTemplate.List)));
         services.AddSingleton(new ScreenDefinition(CustomerScreens.List, ["main"]));
         services.AddScoped<CustomerListWidget>();
         services.AddSingleton(CustomerListWidget.Definition);

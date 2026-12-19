@@ -172,7 +172,7 @@ public sealed class ModulePageTests
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("Cookie", "derp.workspace-role=setup");
         var html = await client.GetStringAsync("/documentation/modules");
-        Assert.That(html, Does.Contain("<h1>Modules</h1>").And.Contain("Module directory")
+        Assert.That(html, Does.Contain("<h1>Module reference</h1>").And.Contain("Module directory")
             .And.Contain("DERP.IAM").And.Contain("href=\"/documentation/modules/data\"")
             .And.Not.Contain("modules-source").And.Contain("/dist/modules.js")
             .And.Contain("href=\"/documentation/modules/graph\"")

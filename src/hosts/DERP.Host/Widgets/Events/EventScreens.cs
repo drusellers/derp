@@ -21,7 +21,7 @@ public static class EventScreens
     private static readonly string[] HistoryFilters = ["From", "To", "Type", "CorrelationId", "EntityType", "EntityId", "Limit", "Offset"];
     public static IReadOnlyList<EventPageDefinition> Pages { get; } = Array.AsReadOnly<EventPageDefinition>(
     [
-        new("/Events/Index", Workspace, "Events", "events.diagnostics.read", ["summary", "throughput", "recent"], ["From", "To"]),
+        new("/Events/Index", Workspace, "Events Administration", "events.diagnostics.read", ["summary", "throughput", "recent"], ["From", "To"]),
         new("/Events/Catalog", Catalog, "Catalog", "events.catalog.read", ["catalog"], ["Search", "Module", "Classification", "ContractStatus", "Limit", "Offset"]),
         new("/Events/Contract", Contract, "Event contract", "events.catalog.read", ["catalog"], [], false, Catalog),
         new("/Events/Modules", Modules, "Modules", "events.catalog.read", ["modules"], []),
@@ -31,7 +31,7 @@ public static class EventScreens
         new("/Events/Trace", Trace, "Causal trace", "events.history.read", ["trace"], [], false, Explorer),
         new("/Events/Subscriptions", Subscriptions, "Subscriptions", "events.subscriptions.read", ["subscriptions"], ["Search", "Limit", "Offset"]),
         new("/Events/Deliveries", Deliveries, "Deliveries", "events.deliveries.read", ["deliveries"], [.. HistoryFilters, "Status"]),
-        new("/Events/Delivery", Delivery, "Delivery attempts", "events.deliveries.read", ["deliveries"], [], false, Deliveries),
+        new("/Events/Delivery", Delivery, "Delivery detail", "events.deliveries.read", ["deliveries"], [], false, Deliveries),
         new("/Events/DeadLetters", DeadLetters, "Dead letters", "events.deliveries.read", ["dead-letters"], HistoryFilters),
         new("/Events/Entities", Entities, "Entity history", "events.history.read", ["entity-history"], ["EntityType", "EntityId", "From", "To", "Limit", "Offset"])
     ]);

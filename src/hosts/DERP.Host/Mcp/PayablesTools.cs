@@ -14,7 +14,7 @@ using Npgsql;
 namespace DERP.Web.Mcp;
 
 /// <summary>Explicit local tools, never arbitrary CRUD or automatic posting.</summary>
-[McpServerToolType]
+[McpServerToolType, McpToolOwner("DERP.Payables")]
 public sealed class PayablesTools(WebBusinessOperations processes)
 {
     [McpServerTool(Name = "vendor_bill_options", ReadOnly = true, OpenWorld = false, UseStructuredContent = true), Description("Find active vendors and Expense accounts before entering a bill. Bounded search, no writes.")]

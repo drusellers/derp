@@ -1,4 +1,6 @@
+using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace DERP.Web.TagHelpers;
@@ -36,12 +38,22 @@ public sealed class EntityBreadcrumbTagHelper : TagHelper
 public sealed class EntityActionsTagHelper : TagHelper
 {
     public string Label { get; set; } = "Record actions";
+    [ViewContext, HtmlAttributeNotBound] public ViewContext ViewContext { get; set; } = null!;
+
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "nav"; output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("class", "entity-actions");
         output.Attributes.SetAttribute("aria-label", Label);
         output.Attributes.SetAttribute("data-region-key", "actions");
+        var http = ViewContext?.HttpContext;
+        if (CompositionGridLabel.IsEnabled(http, http?.GetEndpoint()?.Metadata.GetMetadata<ScreenAttribute>()))
+        {
+            var heading = new TagBuilder("div");
+            heading.AddCssClass("composition-grid-region-heading");
+            heading.InnerHtml.AppendHtml(CompositionGridLabel.Create("Region", "actions"));
+            output.PreContent.AppendHtml(heading);
+        }
     }
 }
 

@@ -8,7 +8,7 @@ Build an ERP with composable screens, not a UI framework containing an ERP. Phas
 
 ## Decisions and repository reconciliation
 
-- Razor Pages remain the default. The composed MVC view has been promoted to the canonical customer record at `GET /master-data/customers/{id:guid}`; the old `/detail` URL is an alias of that same screen. Maintenance is now explicitly `/{id}/edit`, creation stays `/master-data/customers/new`, and layout editing is `/{id}/layout` (old `/detail/layout` retained). Native forms, handler isolation, antiforgery and concurrency remain intact; list/document/EDI record links open the main view, while financial/address maintenance links open the editor.
+- Razor Pages remain the default. The composed MVC view has been promoted to the canonical customer record at `GET /master-data/customers/{id:guid}`. Maintenance is now explicitly `/{id}/edit`, creation stays `/master-data/customers/new`, and layout editing is `/{id}/layout`. Native forms, handler isolation, antiforgery and concurrency remain intact; list/document/EDI record links open the main view, while financial/address maintenance links open the editor.
 - Route name `customer.detail` is distinct from stable screen identity `sales.customers.detail`. Use dot-separated route names; hyphens can occur inside a segment (such as `abc-def.detail`). `[Screen]` is native endpoint metadata, not a registry or routing engine. Named-route links use ASP.NET Core's existing link generation.
 - `CustomersController` checks existing `ReadCustomer` authorization before querying. It reads one no-tracking Customer and passes a request-local `CustomerScreenContext` to a compiled Razor view. Widgets/renderers must treat detached entities as read-only. No DbContext, lazy loads or entity serialization into configuration.
 - Customer masters have no company association; the pilot does not invent one. The controller resolves only the shared customer. Module widgets own additional reads; there are no address or finance queries in the customer controller/view.
@@ -235,13 +235,13 @@ The shared `EntityLayoutPageModel` and `_EntityLayoutEditor` serve all four mast
 
 The page requires ReadScreenLayouts on every request, including its bounded uncached store catalog read. At most 64 distinct composable screen keys are accepted per layout-store catalog snapshot; this limit does not cap the separate all-screen registry. Index discovery performs no layout-store reads, and composable details request only their own screen's snapshot. Counts/defaults and role bindings use two metadata queries, not widget/business queries. Saved template pages fetch 51 to display 50 plus an honest next-page indication; explicit payload inspection reuses per-layout read authorization, a 129-row guard and same-screen validation. Unknown definitions/payloads return 404, invalid pagination returns 400, and POST is not a management operation. No profile payload, role/permission selection or business model is cached by this catalog. To open an editor, choose a real record from the owning list; no UUID/sample record is manufactured.
 
-## Configurable customer collection
+## Configurable master collections
 
-The Razor customer list at `/master-data/customers` is a real role-layout composition (`customers.list`), not a footer override. Its separately authorized `customers.list-results` widget owns the existing bounded customer query, record links, honest counts, empty/invalid states and search-preserving pagination. Hidden widgets do not load customer rows. Search, validation, identity and New customer remain code-controlled.
+The Razor lists at `/master-data/customers` (`customers.list`), `/master-data/items` (`inventory.items.list`), and `/master-data/vendors` (`purchasing.vendors.list`) use independent role layouts. Each separately authorized results widget owns the existing bounded query, record links, counts, empty/invalid states and search-preserving pagination. Hidden results widgets do not load business rows. Search, validation, identity and the New action remain code-controlled.
 
 `CollectionScreenRegistry` declares collection context/ownership without abusing record metadata or manufacturing a record identity. The Razor Page composition filter opts in only registered collection screens; Screen metadata alone does not enroll unrelated Razor pages. Saved placements are context-validated for both record and collection definitions. Screen Management and the footer recognize both catalogs using already prepared metadata.
 
-The gear opens `/ui/screens/customers.list/layout`. This native collection editor uses the existing layout store's role/global/code precedence, atomic copy-on-write, assignment/source version checks, Work as guard, permissions and antiforgery. It supports add/remove/reorder, visibility and grid geometry for compatible empty-configuration collection widgets; it never executes business loaders. Unsupported placements must be removed or reset rather than silently losing configuration. Other lists remain conventional. No schema migration or runtime layout seed is introduced.
+The gear opens `/ui/screens/{screenKey}/layout`. This native collection editor uses the existing layout store's role/global/code precedence, atomic copy-on-write, assignment/source version checks, Work as guard, permissions and antiforgery. It supports add/remove/reorder, visibility and grid geometry for compatible empty-configuration collection widgets; it never executes business loaders. Unsupported placements must be removed or reset rather than silently losing configuration. No schema migration or runtime layout seed is introduced.
 
 ## Entity anatomy and code-defined view contributions
 
@@ -283,7 +283,7 @@ Debug HTML and retrieval use `Cache-Control: no-store`. No credential/session to
 
 ## Composition outlines (`?grid`)
 
-Append bare `?grid` to a metadata-bearing screen such as `/master-data/customers/{id}/detail?grid`. It uses the same explicit host opt-in, Development/loopback/origin checks and protected local session as the trace inspector, and is GET-only. A cookie alone never enables outlines on a later request. Grid responses are no-store.
+Append bare `?grid` to a metadata-bearing screen such as `/master-data/customers/{id}?grid`. It uses the same explicit host opt-in, Development/loopback/origin checks and protected local session as the trace inspector, and is GET-only. A cookie alone never enables outlines on a later request. Grid responses are no-store.
 
 The server renders labeled, theme-aware boundaries for the current **Screen → Region → Widget** hierarchy: the screen key, region names (including empty regions) and rendered widget keys. Native HTML sections without region metadata are not invented as regions. Fields/controls are not yet registered composition elements and are not assigned fabricated identities.
 

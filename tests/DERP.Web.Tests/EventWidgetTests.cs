@@ -23,7 +23,7 @@ public sealed class EventWidgetTests
         var definitions = EventWidgets.All; Assert.That(definitions.Count, Is.EqualTo(12));
         Assert.That(definitions.All(d => d.Module == "DERP.EventManagement" && d.ContextCapability.IsInterface), Is.True);
         Assert.That(definitions.All(d => !d.Usage.StandaloneSupported), Is.True);
-        Assert.That(definitions.Where(d => d.Usage.Submission is not null).Select(d => d.Key), Is.EquivalentTo(new[] { "events.subscriptions", "events.deliveries", "events.dead-letters" }));
+        Assert.That(definitions.Where(d => d.Usage.Submission is not null).Select(d => d.Key), Is.EquivalentTo(new[] { "events.subscriptions", "events.deliveries" }));
         var placements = definitions.Select((d, i) => new DefaultWidgetPlacement("test.events", "main", d.Key, i)).ToArray();
         var registry = new WidgetRegistry(definitions, placements, [new("test.events", ["main"])]);
         var composer = new ScreenComposer(registry, new Deny(), new NoServices(), new CodeUiFeatures([new("events")]));

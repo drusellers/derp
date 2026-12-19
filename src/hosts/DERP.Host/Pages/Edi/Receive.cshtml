@@ -1,9 +1,12 @@
 @page "/edi/receive"
 @model DERP.Web.Pages.Edi.ReceiveModel
 @{ ViewData["Title"] = "Receive EDI document"; }
+@section Breadcrumb {
+    <partial name="/Pages/Edi/_EdiBreadcrumb.cshtml" />
+}
 <entity-screen template="Editor">
 <entity-identity title="Receive EDI document" kind="EDI" description="Retain the original interchange, including malformed or unsupported documents. Receiving never creates a sales order." />
-<entity-actions label="EDI navigation"><a asp-page="/Edi/Inbox">Inbound inbox</a></entity-actions>
+<partial name="/Pages/Edi/_EdiTabs.cshtml" />
 <entity-section key="receive" title="Original interchange">
 <div asp-validation-summary="All" role="alert"></div>
 <form method="post" enctype="multipart/form-data">

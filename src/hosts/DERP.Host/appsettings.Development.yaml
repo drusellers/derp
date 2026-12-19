@@ -3,6 +3,11 @@ Serilog:
     Override:
       DERP: Debug
 
+Events:
+  Worker:
+    AllowedOperations:
+      - events.workers.run
+
 DatabaseAdministration:
   Grants:
     5d705382-6d17-445e-8897-be21613973ec:

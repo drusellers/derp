@@ -29,7 +29,9 @@ public sealed partial class WebWriteTests
     {
         var list = await client.GetStringAsync("/settings/workspaces");
         Assert.That(list, Does.Contain("<h1>Workspaces</h1>").And.Contain("<table>").And.Contain("/settings/workspaces/new").And.Not.Contain("class=\"workspace-editor\""));
-        var fields = WorkspaceForm(await client.GetStringAsync("/settings/workspaces/new"));
+        var draft = await client.GetStringAsync("/settings/workspaces/new");
+        Assert.That(draft, Does.Match("""(?s)<div class="workspace-editor-actions">\s*<button[^>]*>Add group to draft</button>\s*</div>\s*<div class="workspace-editor-actions workspace-editor-save-row">\s*<button[^>]*>Save workspace</button>\s*<a[^>]*>Discard draft / reload</a>"""));
+        var fields = WorkspaceForm(draft);
         var id = fields["Input.Id"];
         fields["Input.Name"] = "<Shared custom>";
         fields["Input.RoleIds[0]"] = "accounting";

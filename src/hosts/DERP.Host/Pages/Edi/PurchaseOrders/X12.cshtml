@@ -24,4 +24,4 @@ else
     <p><a asp-page="./X12" asp-route-id="@Model.Preview.OrderId" asp-route-download="true" asp-route-at="@Model.At.ToString("O")" asp-route-fingerprint="@Model.Fingerprint">Download test preview (.preview.x12)</a></p>
     <pre aria-label="X12 test preview"><code>@Model.Preview.Text!.Replace("~", "~\n")</code></pre>
 }
-<p><a asp-page="/Edi/Documents">Review X12 support and limitations</a>. No currency, delivery address or delivery date is invented. No live transport, acknowledgment or inbound ERP processing is implemented.</p>
+<p><a asp-page="/Setup/X12DocumentSupport">Review X12 support and limitations</a>. No currency, delivery address or delivery date is invented. No live transport, acknowledgment or inbound ERP processing is implemented.</p>

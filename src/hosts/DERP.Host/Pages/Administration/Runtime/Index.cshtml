@@ -1,5 +1,7 @@
 @page "/administration/runtime"
+@using DERP.Web.Pages.Administration.Jobs
 @model DERP.Web.Pages.Administration.Runtime.IndexModel
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
 @{ ViewData["Title"] = "Runtime Administration"; }
 @section Breadcrumb {
     <partial name="/Pages/Administration/Runtime/_RuntimeBreadcrumb.cshtml" model="@(new DERP.Web.Pages.Administration.Runtime.RuntimeBreadcrumb())" />
@@ -7,7 +9,10 @@
 <h1>Runtime Administration</h1>
 <p>Heartbeat availability is not application readiness or proof of execution ownership.</p>
 <nav aria-label="Runtime administration">
-<a asp-page="Jobs/Definitions/Index">Job definitions</a> · <a asp-page="Jobs/Schedules/Index">Scheduled jobs</a> ·
-<a asp-page="Jobs/Executions/Index">Job executions</a> · <a asp-page="/Events/Index">Event Bus</a> · <a asp-page="Diagnostics">Runtime diagnostics</a>
+@if ((await JobNavigation.VisibleSections(Authorizer, HttpContext.RequestAborted)).Count > 0)
+{
+    <a asp-page="@JobNavigation.OverviewPage">Job Administration</a> @:·
+}
+<a asp-page="/Events/Index">Events Administration</a> · <a asp-page="Diagnostics">Runtime diagnostics</a>
 </nav>
 <screen-region name="main" aria-label="Runtime instances" />

@@ -9,7 +9,7 @@ public sealed class NavigationRegistryTests
     {
         var catalog = new NavigationRegistry();
         // Includes fixed Settings/Documentation footer destinations and the operational workspaces.
-        Assert.That(catalog.All.Count, Is.EqualTo(86));
+        Assert.That(catalog.All.Count, Is.EqualTo(87));
         var previousPages = new[]
         {
             "/Index",
@@ -51,7 +51,7 @@ public sealed class NavigationRegistryTests
             "/Edi/Index",
             "/Edi/Partners/Index",
             "/Edi/Upload",
-            "/Edi/Documents",
+            "/Setup/X12DocumentSupport",
             "/Onboarding/Index",
             "/FunctionalDesign/Index",
             "/Settings/PaymentTerms",
@@ -74,6 +74,7 @@ public sealed class NavigationRegistryTests
             "/Setup/Erd",
             "/Setup/Api",
             "/Setup/Cli",
+            "/Setup/Mcp",
             "/Setup/DecisionGraphs",
             "/Setup/Roles"
         };
@@ -92,5 +93,8 @@ public sealed class NavigationRegistryTests
         Assert.That(catalog.Find("sales-orders")!.Label, Is.Not.EqualTo(catalog.Find("sales-process")!.Label));
         Assert.That(catalog.Find("customers")!.ScreenKey, Is.EqualTo("sales.customers.detail"));
         Assert.That(catalog.Find("journals")!.ScreenKey, Is.Null);
+        Assert.That(catalog.Find("api")!.Label, Is.EqualTo("API reference"));
+        Assert.That(catalog.Find("modules")!.Label, Is.EqualTo("Module reference"));
+        Assert.That(catalog.Find("events")!.Label, Is.EqualTo("Events Administration"));
     }
 }

@@ -16,7 +16,7 @@ public sealed class ApiReferenceTests
         var provider = factory.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>();
         var model = new ApiModel(provider, factory.Services.GetRequiredService<DERP.Web.Api.ResourceCatalog>());
         model.OnGet(null);
-        var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Endpoints).ToArray();
+        var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Items).ToArray();
         Assert.That(endpoints.Length, Is.GreaterThan(20));
         Assert.That(endpoints.All(a => a.RelativePath!.StartsWith("api/")), Is.True);
         Assert.That(endpoints.SelectMany(a => a.ParameterDescriptions).Select(p => p.Name),
@@ -46,7 +46,7 @@ public sealed class ApiReferenceTests
         var catalog = factory.Services.GetRequiredService<DERP.Web.Api.ResourceCatalog>();
         var model = new ApiModel(provider, catalog);
         model.OnGet(null);
-        var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Endpoints).ToArray();
+        var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Items).ToArray();
         var discovered = provider.ApiDescriptionGroups.Items.SelectMany(group => group.Items)
             .Where(api => api.RelativePath is { } path && (path.Equals("api", StringComparison.OrdinalIgnoreCase) || path.StartsWith("api/", StringComparison.OrdinalIgnoreCase))).ToArray();
         Assert.That(endpoints, Is.EquivalentTo(discovered));
@@ -84,7 +84,7 @@ public sealed class ApiReferenceTests
         var catalog = factory.Services.GetRequiredService<DERP.Web.Api.ResourceCatalog>();
         var model = new ApiModel(provider, catalog);
         model.OnGet(null);
-        var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Endpoints).ToArray();
+        var endpoints = model.Sections.SelectMany(section => section.Modules).SelectMany(module => module.Items).ToArray();
         var database = endpoints.Where(e => e.RelativePath?.StartsWith("api/database/", StringComparison.Ordinal) == true).ToArray();
         Assert.That(database.Select(e => e.HttpMethod + "|" + e.RelativePath), Is.EquivalentTo(new[]
         {

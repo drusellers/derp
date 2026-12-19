@@ -56,7 +56,7 @@ else
         {
         <section class="api-group">
         <h3>@module.Name</h3>
-        @foreach (var api in module.Endpoints)
+        @foreach (var api in module.Items)
         {
             <details class="api-endpoint">
                 <summary><strong class="api-method">@api.HttpMethod</strong> <code>/@api.RelativePath</code>@if (DERP.Web.Pages.Setup.ApiModel.Summary(api) is { } summary) { <span class="api-summary">@summary</span> }</summary>

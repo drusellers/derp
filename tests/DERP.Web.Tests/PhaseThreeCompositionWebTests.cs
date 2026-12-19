@@ -36,7 +36,7 @@ public sealed partial class WebWriteTests
         var html = "";
         for (var request = 0; request < requests; request++)
         {
-            html = await browser.GetStringAsync(editor + "/detail?debug&grid");
+            html = await browser.GetStringAsync(editor + "?debug&grid");
             var traceId = Regex.Match(html, "data-trace-id=\"([a-f0-9]{32})\"").Groups[1].Value;
             Assert.That(traceId, Has.Length.EqualTo(32));
             TraceSnapshot? trace = null;

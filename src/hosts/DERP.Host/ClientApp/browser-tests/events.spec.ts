@@ -5,8 +5,26 @@ test.skip(process.env.DERP_EVENT_BROWSER_ISOLATED !== '1', 'Run event workflows 
 
 test('event workspace uses real authorized counts, route navigation and registered schemas', async ({ page }) => {
   await page.goto('/administration/events');
-  await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible();
-  await expect(page.getByText('Published 0', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Events Administration', exact: true })).toBeVisible();
+  const counts = page.locator('.status-bar[aria-label="Event counts"]');
+  await expect(counts).toHaveCSS('display', 'flex');
+  await expect(counts.getByRole('term')).toHaveText(['Published', 'Completed', 'Pending', 'Processing', 'Retrying', 'Dead letters']);
+  await expect(counts.getByRole('definition')).toHaveText(['0', '0', '0', '0', '0', '0']);
+  const throughput = page.getByRole('table', { name: 'Published throughput' });
+  await expect(throughput.getByRole('columnheader')).toHaveText(['Bucket start (UTC)', 'Published']);
+  await expect(throughput.getByRole('cell', { name: 'No authorized facts in this window.' })).toBeVisible();
+  const history = page.getByRole('table', { name: 'Event history' });
+  await expect(history.getByRole('columnheader')).toHaveText(['Event', 'Subject', 'Occurred (UTC)', 'Published (UTC)', 'Trace']);
+  await expect(history.getByRole('cell', { name: /No authorized events in this window/ })).toBeVisible();
+  const filters = page.getByRole('region', { name: 'Filters', exact: true });
+  const from = await filters.getByRole('textbox', { name: 'From (UTC ISO 8601)' }).boundingBox();
+  const to = await filters.getByRole('textbox', { name: 'To (UTC ISO 8601)' }).boundingBox();
+  const apply = await filters.getByRole('button', { name: 'Apply filters' }).boundingBox();
+  if (!from || !to || !apply) throw new Error('Expected visible date filters and submit button');
+  expect(from.x + from.width).toBeLessThan(to.x);
+  expect(to.x + to.width).toBeLessThan(apply.x);
+  expect(from.y + from.height).toBeCloseTo(to.y + to.height, 0);
+  expect(to.y + to.height).toBeCloseTo(apply.y + apply.height, 0);
   const navigation = page.getByRole('navigation', { name: 'Event views' });
   await navigation.getByRole('link', { name: 'Catalog', exact: true }).click();
   await expect(page).toHaveURL(/\/administration\/events\/catalog$/);
@@ -21,7 +39,7 @@ test('event workspace uses real authorized counts, route navigation and register
   await page.getByRole('link', { name: 'derp.wms.stock.received.v1', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Registered JSON Schema' })).toBeVisible();
   await navigation.getByRole('link', { name: 'Explorer', exact: true }).click();
-  await expect(page.getByText('No authorized events in this window.', { exact: false })).toBeVisible();
+  await expect(history.getByRole('cell', { name: /No authorized events in this window/ })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

@@ -1,6 +1,13 @@
 @model DERP.Web.Pages.Events.EventPageModel
 <h1>@Model.Definition.Title</h1>
-<p>Inspect integration facts and retained delivery outcomes. Configured topology is distinct from actual causal history.</p>
+@if (Model.Definition.Screen == DERP.Web.Widgets.Events.EventScreens.DeadLetters)
+{
+    <p>Review deliveries that stopped retrying automatically. Open a delivery to see what failed and decide what to do next.</p>
+}
+else if (Model.Definition.Screen != DERP.Web.Widgets.Events.EventScreens.Delivery)
+{
+    <p>Inspect integration facts and retained delivery outcomes. Configured topology is distinct from actual causal history.</p>
+}
 @if (Model.Notice is not null) { <p role="status">@Model.Notice</p> }
 <nav class="entity-tabs event-tabs" aria-label="Event views">
     @foreach (var destination in Model.Navigation)
@@ -14,16 +21,24 @@
     <section class="event-engine-health" data-event-health="@health.State" aria-labelledby="event-engine-health-title">
         <h2 id="event-engine-health-title">Event engine: <span>@health.Label</span></h2>
         <p>@health.Description</p>
+        @if (health.State == "idle")
+        {
+            <p>If this host should process deliveries, ask the deployment operator to add <code>events.workers.run</code> to the worker’s allowed operations and restart the host. <a asp-page="/Events/WorkerGuide" asp-fragment="missing-run-grant">See event worker setup instructions</a>.</p>
+        }
         @if (health.LastSeenAt is { } lastSeen)
         {
             <p>@health.LastSeenLabel: <time datetime="@lastSeen.ToString("O")">@lastSeen.ToString("u")</time></p>
         }
     </section>
 }
-@if (Model.Definition.Filters.Length > 0)
+@if (Model is DERP.Web.Pages.Events.DeadLettersModel)
+{
+    <partial name="_DeadLetterFilters" model="Model" />
+}
+else if (Model.Definition.Filters.Length > 0)
 {
     <section aria-label="Filters">
-        <form method="get">
+        <form method="get" class="filters" autocomplete="off">
             @if (Model.Shows("Search")) { <label>Search<input asp-for="Search" /></label> }
             @if (Model.Shows("Module")) { <label>Module<input asp-for="Module" placeholder="wms.stock" /></label> }
             @if (Model.Shows("Classification")) { <label>Classification<select asp-for="Classification"><option value="">All</option><option>Domain</option><option>Integration</option><option>External</option></select></label> }

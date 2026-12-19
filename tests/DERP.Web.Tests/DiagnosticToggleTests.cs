@@ -29,7 +29,7 @@ public sealed class DiagnosticToggleTests
         var services = scope.ServiceProvider;
         var http = new DefaultHttpContext { RequestServices = services };
         http.Request.Method = "GET";
-        http.Request.Path = "/master-data/customers/example/detail";
+        http.Request.Path = "/master-data/customers/example";
         http.Request.QueryString = new QueryString("?q=%3Cscript%3E&tag=a&tag=b&DEBUG=&GRID=");
         if (screen) http.SetEndpoint(new Endpoint(_ => Task.CompletedTask,
             new EndpointMetadataCollection(new ScreenAttribute(CustomerScreens.Detail)), "Customer detail"));

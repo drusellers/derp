@@ -30,7 +30,8 @@ public sealed partial class WebWriteTests
         var customerList = registry.Single(s => s.Id == "page:/Pages/MasterData/Customers/Index.cshtml");
         Assert.That(customerList.Configurable, Is.True, "The adopted customer collection has its own layout metadata.");
         var list = registry.Single(s => s.Id == "page:/Pages/MasterData/Vendors/Index.cshtml");
-        Assert.That(list.Template, Is.EqualTo("List")); Assert.That(list.Configurable, Is.False);
+        Assert.That(list.Key, Is.EqualTo("purchasing.vendors.list"));
+        Assert.That(list.Template, Is.EqualTo("List")); Assert.That(list.Configurable, Is.True);
         var edit = registry.Single(s => s.Id == "page:/Pages/MasterData/Customers/Edit.cshtml");
         Assert.That(edit.Routes.Any(r => r.EndsWith("/new")), Is.True);
         Assert.That(edit.Configurable, Is.False);
@@ -39,13 +40,14 @@ public sealed partial class WebWriteTests
         Assert.That(registry.Any(s => s.Id.Contains("/Shared/")), Is.False);
 
         var html = await Get("/ui/screens?Search=page%3A%2FPages%2FMasterData%2FVendors%2FIndex.cshtml");
-        Assert.That(html, Does.Contain("All routed screens").And.Contain("1 matching screens").And.Contain("aria-label=\"Static &#xB7; Code-defined\""));
+        Assert.That(html, Does.Contain("All routed screens").And.Contain("1 matching screens")
+            .And.Contain("aria-label=\"Configurable &#xB7; Role layout\"").And.Contain("Open vendors"));
         Assert.That(html, Does.Contain("data-registry-id=\"" + list.Id + "\"").And.Contain("<td>List</td>"));
         html = await Get("/ui/screens?Search=mvc%3ACustomers.Detail");
         Assert.That(html, Does.Contain("aria-label=\"Configurable &#xB7; Role layout\"").And.Contain("Inspect layouts").And.Contain("Choose a record"));
         Assert.That(html, Does.Contain("href=\"/ui/screens/sales.customers.detail\""));
         html = await Get("/ui/screens/" + list.Key);
-        Assert.That(html, Does.Contain("This screen has no configurable widget layout.").And.Contain("<dd>List</dd>"));
+        Assert.That(html, Does.Contain("Saved layouts").And.Contain("Edit collection role layout"));
         html = await Get("/ui/screens/sales.customers.detail");
         Assert.That(html, Does.Contain("Saved layouts").And.Contain("Role assignments").And.Contain("sales.customers.detail"));
         using (var missing = await client.GetAsync("/ui/screens/not-a-screen"))

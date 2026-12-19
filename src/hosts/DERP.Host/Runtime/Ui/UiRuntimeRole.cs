@@ -123,8 +123,8 @@ var razorPages = services.AddRazorPages(options =>
                 selector.AttributeRouteModel.Order = -2;
             }
         });
-    options.Conventions.AddPageRoute("/Administration/Runtime/Jobs/Schedules/Edit", "/administration/runtime/jobs/schedules/new");
-    options.Conventions.AddPageRouteModelConvention("/Administration/Runtime/Jobs/Schedules/Edit", model =>
+    options.Conventions.AddPageRoute("/Administration/Jobs/Schedules/Edit", "/administration/jobs/schedules/new");
+    options.Conventions.AddPageRouteModelConvention("/Administration/Jobs/Schedules/Edit", model =>
     {
         foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template?.EndsWith("/edit", StringComparison.Ordinal) == true))
         { selector.AttributeRouteModel!.SuppressLinkGeneration = false; selector.AttributeRouteModel.Order = -2; }
@@ -137,16 +137,6 @@ var razorPages = services.AddRazorPages(options =>
         {
             selector.AttributeRouteModel!.SuppressLinkGeneration = false;
             selector.AttributeRouteModel.Order = -2; // Prefer existing-record maintenance over the /new creation alias.
-        }
-    });
-    options.Conventions.AddPageRoute("/MasterData/Customers/Layout", "/master-data/customers/{id:guid}/detail/layout");
-    options.Conventions.AddPageRouteModelConvention("/MasterData/Customers/Layout", model =>
-    {
-        foreach (var selector in model.Selectors.Where(s => s.AttributeRouteModel?.Template == "master-data/customers/{id:guid}/layout"
-            || s.AttributeRouteModel?.Template == "/master-data/customers/{id:guid}/layout"))
-        {
-            selector.AttributeRouteModel!.SuppressLinkGeneration = false;
-            selector.AttributeRouteModel.Order = -2; // Generate the canonical layout URL, retaining the old alias for existing forms.
         }
     });
     options.Conventions.AddPageRoute("/MasterData/Vendors/Edit", "/master-data/vendors/new");
@@ -198,6 +188,16 @@ foreach (var widget in endpoints.ServiceProvider.GetServices<WidgetDefinition>()
         // Preserve browser bookmarks without forwarding legacy POSTs or generating legacy links.
         endpoints.MapMethods("/events/{**legacyPath}", [HttpMethods.Get, HttpMethods.Head], (HttpContext context) =>
             Results.Redirect(context.Request.PathBase.Add("/administration").Add(context.Request.Path).ToUriComponent()
+                + context.Request.QueryString.ToUriComponent(), permanent: true))
+            .WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint()).ExcludeFromDescription();
+        endpoints.MapMethods("/administration/runtime/jobs/{**legacyPath}", [HttpMethods.Get, HttpMethods.Head], (HttpContext context) =>
+        {
+            context.Request.Path.StartsWithSegments("/administration/runtime/jobs", out var suffix);
+            return Results.Redirect(context.Request.PathBase.Add("/administration/jobs").Add(suffix).ToUriComponent()
+                + context.Request.QueryString.ToUriComponent(), permanent: true);
+        }).WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint()).ExcludeFromDescription();
+        endpoints.MapMethods("/edi/documents", [HttpMethods.Get, HttpMethods.Head], (HttpContext context) =>
+            Results.Redirect(context.Request.PathBase.Add("/documentation/edi/x12-document-support").ToUriComponent()
                 + context.Request.QueryString.ToUriComponent(), permanent: true))
             .WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint()).ExcludeFromDescription();
         endpoints.MapRazorPages().WithMetadata(new DERP.Host.Runtime.Api.UiRuntimeEndpoint());

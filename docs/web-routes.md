@@ -20,9 +20,10 @@ Warehouse navigation owns `/warehouse/warehouses`, `/warehouse/warehouses/{id}/b
 
 - `/administration/runtime` — instance/role and scheduling overview; links to the existing Event Bus.
 - `/administration/runtime/instances/{id}` and `/administration/runtime/diagnostics` — per-lifetime heartbeat evidence and local runtime configuration, not remote lifecycle control.
-- `/administration/runtime/jobs/definitions` and `/administration/runtime/jobs/definitions/{key}` — code-owned jobs and parameter schemas.
-- `/administration/runtime/jobs/schedules`, `/new`, `/{id}` and `/{id}/edit` — durable schedule intent, revision-aware maintenance and explicit pause/resume/run commands.
-- `/administration/runtime/jobs/executions` and `/{id}` — immutable execution evidence. Lists use query-string filters/pagination; identities have real paths and unknown identities return404.
+- `/administration/jobs` — Job Administration overview and recent visible executions. Legacy `/administration/runtime/jobs/...` bookmarks redirect on GET/HEAD only.
+- `/administration/jobs/definitions` and `/administration/jobs/definitions/{key}` — code-owned jobs and parameter schemas.
+- `/administration/jobs/schedules`, `/new`, `/{id}` and `/{id}/edit` — durable schedule intent, revision-aware maintenance and explicit pause/resume/run commands.
+- `/administration/jobs/executions` and `/{id}` — immutable execution evidence. Lists use query-string filters/pagination; identities have real paths and unknown identities return 404.
 
 These UI routes call shared authorized application services directly. The API role independently maps `/api/runtime/*` and `/api/jobs/*`; selecting a role does not grant authority. See [runtime hosting and scheduling](runtime-and-scheduling.md).
 
@@ -47,7 +48,7 @@ and readable freight receipts. JSON `GET /api/oms/sales/orders/{id}/freight` rea
 `POST /api/oms/sales/orders/{id}/freight/quote` saves configured service delivery with antiforgery. `GET /api/sales/freight/services` lists active offerings; the separate `/delivery` API still accepts external freight amounts.
 See [sales freight](sales-tax-and-shipping.md#simulated-freight).
 
-Razor Pages remain the default for browser routes from `/`. The composed MVC customer record is canonical at read-only `GET /master-data/customers/{id:guid}` (route name `customer.detail`, screen key `sales.customers.detail`). Customer maintenance and its POST handlers are explicit at `/{id}/edit`; creation remains `/master-data/customers/new`, and role layout editing is `/{id}/layout`. Old `/{id}/detail` and `/{id}/detail/layout` URLs remain aliases of the same views; generated links prefer the canonical routes. Canonical customer record POSTs return 405, never perform maintenance. `GET /api/_diagnostics/traces/{traceId}` is a no-store, session-owned, development-only local diagnostic read, activated on the pilot with `?debug` and explicit host opt-in. See [composable UI foundation](composable-ui.md). JSON HTTP APIs belong under `/api`, including system logging at
+Razor Pages remain the default for browser routes from `/`. The composed MVC customer record is canonical at read-only `GET /master-data/customers/{id:guid}` (route name `customer.detail`, screen key `sales.customers.detail`). Customer maintenance and its POST handlers are explicit at `/{id}/edit`; creation remains `/master-data/customers/new`, and role layout editing is `/{id}/layout`. Canonical customer record POSTs return 405, never perform maintenance. `GET /api/_diagnostics/traces/{traceId}` is a no-store, session-owned, development-only local diagnostic read, activated on the pilot with `?debug` and explicit host opt-in. See [composable UI foundation](composable-ui.md). JSON HTTP APIs belong under `/api`, including system logging at
 `/api/system/logs`. Kubernetes health probes retain existing root paths. No duplicate JSON aliases at
 browser routes. Planning/purchasing JSON operations use the shared envelope and HTTP operation filter;
 full PGRest-style resource CRUD remains deferred. See [planning interfaces](planning-interfaces.md).
@@ -81,7 +82,7 @@ All three new masters follow the controlled Master anatomy and have a permission
 
 Decision-graph identities use `/setup/decision-graphs/{process}/{operation}` with optional `?version=`; the bare entry retains its default graph. Legacy process/operation queries redirect after definition validation. Printable packing slips use the read-only `/warehouse/outbound/{id}/packing-slip`, sharing the shipment page's authorized inspection and retained data without exposing command forms or handlers. Legacy `?packingSlip=true` redirects after authorized inspection; shipment writes stay on `/warehouse/outbound/{id}`. Conflicting/duplicate selectors are rejected.
 
-`/documentation` links to Modules, ERD and API reference. Every module has a detail page at `/documentation/modules/{key}` (including `event-management`), and each subsystem has a page at `/documentation/subsystems/{key}`. The directory links to both; subsystem pages list their member modules, and module pages show owner descriptions, declared dependencies/dependents, public operations, available screen entry points and widget definitions. Detail links preserve `includeHosts`; unknown keys return 404 and all pages retain module inspection authorization. `/documentation/modules` defaults to the collapsible subsystem directory; `/documentation/modules/graph` is the separate dependency graph page. Ordinary GET navigation works without JavaScript and preserves `includeHosts` between the two views. Module dependency and widget-owner links use module detail routes rather than directory fragments; group navigation and old directory fragment bookmarks remain in-page navigation. Only the graph loads Mermaid; no JavaScript tabs or hidden duplicate directory/graph panels are used. Each directory module also lists **Contributed screens**: available context-free entry points from `NavigationRegistry`, using explicit module ownership and the existing feature/permission checks and typed route generation. This includes conventional and composed-page entry points, not every record/edit URL or cross-module widget. Modules with no available registered entries say so. Each module also lists **Contributed widgets** from the immutable WidgetRegistry, using each definition's explicit canonical project owner (`DERP.Customers`, `DERP.Sales`, etc.), not widget-key prefixes or the screen where it appears. Entries show name/key, supported regions, required feature and its availability, and the business read permission name. Disabled features remain documented; modules without widgets say so. This reads definitions only, never widget models, business data or saved layouts. Ownership is descriptive and does not change workspace membership or authorization.
+`/documentation` links to the Module, Database, API, CLI, and MCP references. Every module has a detail page at `/documentation/modules/{key}` (including `event-management`), and each subsystem has a page at `/documentation/subsystems/{key}`. The directory links to both; subsystem pages list their member modules, and module pages show owner descriptions, declared dependencies/dependents, public operations, available screen entry points and widget definitions. Detail links preserve `includeHosts`; unknown keys return 404 and all pages retain module inspection authorization. `/documentation/modules` defaults to the collapsible subsystem directory; `/documentation/modules/graph` is the separate dependency graph page. Ordinary GET navigation works without JavaScript and preserves `includeHosts` between the two views. Module dependency and widget-owner links use module detail routes rather than directory fragments; group navigation and old directory fragment bookmarks remain in-page navigation. Only the graph loads Mermaid; no JavaScript tabs or hidden duplicate directory/graph panels are used. Each directory module also lists **Contributed screens**: available context-free entry points from `NavigationRegistry`, using explicit module ownership and the existing feature/permission checks and typed route generation. This includes conventional and composed-page entry points, not every record/edit URL or cross-module widget. Modules with no available registered entries say so. Each module also lists **Contributed widgets** from the immutable WidgetRegistry, using each definition's explicit canonical project owner (`DERP.Customers`, `DERP.Sales`, etc.), not widget-key prefixes or the screen where it appears. Entries show name/key, supported regions, required feature and its availability, and the business read permission name. Disabled features remain documented; modules without widgets say so. This reads definitions only, never widget models, business data or saved layouts. Ownership is descriptive and does not change workspace membership or authorization.
 
 ## Subsystem-scoped JSON API routes
 
@@ -104,7 +105,7 @@ Supporting APIs do not acquire a fictional operational subsystem. Root/status/sc
 
 ## API reference
 
-**Documentation → API** opens `/documentation/api`, a read-only Razor reference generated from ASP.NET
+**Documentation → API reference** opens `/documentation/api`, a read-only Razor reference generated from ASP.NET
 API Explorer and endpoint metadata (`AddEndpointsApiExplorer`). It groups `/api` routes into the six operational subsystems first, then business configuration, processes, integrations and other supporting interfaces. Within each group it lists owner modules, methods, paths, summaries, request parameters/content types and declared responses. Primary resource ownership and the module catalog determine subsystem membership; related effects and URL/adapter tags do not. Projections have explicit inquiry-owner declarations in `ApiOrganization`; this is reference organization only, not an API contract or permission change.
 GET search (`?q=`) matches subsystem keys/names, module names, paths, methods, resource/class labels, tags and summaries without JavaScript. Matching sections open automatically.
 Types are .NET contract names, not a full JSON schema; missing response metadata is called out
@@ -112,6 +113,10 @@ rather than inferred from handler implementations. Health probes, Razor Pages an
 The page uses DERP theme tokens and native disclosures, with no endpoint execution controls
 or new Swagger UI dependency. `ApiReferenceTests` verifies discovery, filtering, encoding,
 navigation and read-only rendering.
+
+## CLI and MCP references
+
+`/documentation/cli` and `/documentation/mcp` use the same layout: subsystems first, supporting groups below, and entries grouped by owning module. CLI uses declared command roots (the longest match wins); MCP reads owner metadata from the registered tools. Search by subsystem, module, or entry without JavaScript. Opening a definition does not run a command or tool.
 
 ## Inventory and shortages
 
@@ -122,10 +127,11 @@ navigation and read-only rendering.
 
 ## EDI
 
-**Setup → EDI X12 document support** and **Shared masters → Trading partners** expose the following routes.
+**EDI Management** contains operational pages and links to the standalone X12 inspector and documentation.
 Trading partners remain independent profiles; customer/vendor relationships are deferred:
 
-- `/edi/documents`: generic envelope capabilities, the unsupported typed X12 document catalog and transport/automation limits.
+- `/edi/upload`: the standalone, non-retaining X12 inspection tool (not the receive flow).
+- `/documentation/edi/x12-document-support`: generic envelope capabilities, the typed X12 document catalog and transport/automation limits. The old exact `/edi/documents` path redirects here; retained receipts at `/edi/documents/{id}` are unaffected.
 - `/edi/partners`: saved offline profiles, including inactive enrollments.
 - `/edi/partners/edit/{id?}`: enroll, edit and deactivate with antiforgery and optimistic version checks.
 - `/edi/partners/edit/{id}?handler=Export`: download the saved active profile in CLI-compatible JSON; read-only, not a send action.

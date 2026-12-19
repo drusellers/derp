@@ -43,6 +43,8 @@ SIGINT/SIGTERM stop claims and cancel/roll back in-flight work through the same 
 
 Transient handler failures roll back business work and schedule bounded exponential retry with jitter. Permanent authorization/contract failures and exhausted budgets become retained dead letters. Exception messages, SQL details and payloads are never logged or put in metadata diagnostics. Inspect safe retained outcomes and deployment/service configuration first.
 
+In **Events Administration → Dead letters**, the queue lists deliveries that stopped retrying automatically, filtered by when the source event was published (not when the delivery failed). Open a row to review its latest failure and retained attempts. If authorized, use **Retry delivery** on that detail page and record why it is safe to retry.
+
 Fix the cause, inspect current revision/pause/code availability, then redrive only a dead letter. Redrive adds a bounded retry budget without resetting attempt numbering or duplicating event/delivery history. It does not enable a paused subscription. Replaying the same control UUID returns its retained receipt rather than granting another budget. Keep the reason and incident ownership in audit evidence.
 
 Database handlers must use the supplied transaction, identity, authorizer and publisher; independent commits/external side effects are outside V1. External consumers would need downstream idempotency—there is no exactly-once promise.

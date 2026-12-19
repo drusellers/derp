@@ -1,0 +1,29 @@
+@using DERP.Web.Pages.Edi
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
+@{
+    var currentPage = ViewContext.RouteData.Values["page"] as string;
+    var isOverview = currentPage == EdiNavigation.OverviewPage;
+}
+<entity-breadcrumb>
+    <ol>
+        <li><a asp-page="/Index">Workspace</a></li>
+        @if (isOverview)
+        {
+            <li aria-current="page">@EdiNavigation.OverviewTitle</li>
+        }
+        else
+        {
+            <li>
+                @if (await Authorizer.IsAllowed(EdiNavigation.OverviewPermission, Guid.Empty, Context.RequestAborted))
+                {
+                    <a asp-page="@EdiNavigation.OverviewPage">@EdiNavigation.OverviewTitle</a>
+                }
+                else
+                {
+                    @EdiNavigation.OverviewTitle
+                }
+            </li>
+            <li aria-current="page">@(EdiNavigation.Tabs.FirstOrDefault(tab => tab.Page == currentPage).Label ?? ViewData["Title"])</li>
+        }
+    </ol>
+</entity-breadcrumb>

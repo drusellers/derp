@@ -23,7 +23,7 @@ public sealed partial class WebWriteTests
         using var browser = gridFactory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost") });
         foreach (var query in new[] { "?grid", "?grid&debug", "?debug", "" })
         {
-            using var response = await browser.GetAsync(editor + "/detail" + query);
+            using var response = await browser.GetAsync(editor + query);
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
             Assert.That(html, Does.Contain("Grid customer").And.Contain("AR terms and credit").And.Contain("Edit customer"));
@@ -45,11 +45,29 @@ public sealed partial class WebWriteTests
             else Assert.That(html, Does.Not.Contain("id=\"derp-diagnostics\"").And.Not.Contain("/js/diagnostics.js"));
         }
         // The default client has no loopback peer and must fail closed even when it requests grid.
-        var disabled = await Get(editor + "/detail?grid");
+        var disabled = await Get(editor + "?grid");
         Assert.That(disabled, Does.Not.Contain("data-screen-grid=").And.Not.Contain("composition-grid-label").And.Not.Contain("diagnostic-toggle-form"));
         // The customer list now has Screen metadata. Use a genuinely conventional page for the disabled-toggle assertion.
         var plain = await browser.GetStringAsync("/learn/glossary");
         Assert.That(plain, Does.Contain("diagnostic-toggle-form").And.Contain("Available on screens with Screen metadata"));
+    }
+
+    [TestCase("customers")]
+    [TestCase("items")]
+    [TestCase("vendors")]
+    public async Task Grid_labels_the_master_list_actions_region_only_when_enabled(string list)
+    {
+        await using var gridFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.PostConfigure<DiagnosticOptions>(o => o.Enabled = true);
+            services.AddTransient<IStartupFilter, LoopbackPeer>();
+        }));
+        using var browser = gridFactory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost") });
+        var path = "/master-data/" + list;
+        var withGrid = WebUtility.HtmlDecode(await browser.GetStringAsync(path + "?grid"));
+        Assert.That(withGrid, Does.Match("""(?s)<nav[^>]*data-region-key="actions"[^>]*>\s*<div class="composition-grid-region-heading"><span class="composition-grid-label">Region · actions</span>.*?</nav>""")
+            .And.Contain("Region · main"));
+        Assert.That(WebUtility.HtmlDecode(await browser.GetStringAsync(path)), Does.Not.Contain("Region · actions"));
     }
 
     [Test]
@@ -64,7 +82,7 @@ public sealed partial class WebWriteTests
             services.AddSingleton<IOperationAuthorizer, DenyArTerms>();
         }));
         using var browser = gridFactory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost") });
-        var html = WebUtility.HtmlDecode(await browser.GetStringAsync(editor + "/detail?grid"));
+        var html = WebUtility.HtmlDecode(await browser.GetStringAsync(editor + "?grid"));
         Assert.That(html, Does.Contain("Widget · sales.customer-details").And.Contain("Region · main"));
         Assert.That(html, Does.Not.Contain("receivables.customer-terms").And.Not.Contain("AR terms and credit"));
     }

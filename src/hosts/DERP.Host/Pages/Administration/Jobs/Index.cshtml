@@ -1,0 +1,29 @@
+@page "/administration/jobs"
+@using DERP.Web.Pages.Administration.Jobs
+@model DERP.Web.Pages.Administration.Jobs.IndexModel
+@{ ViewData["Title"] = JobNavigation.Title; }
+@section Breadcrumb {
+    <partial name="/Pages/Administration/Jobs/_JobBreadcrumb.cshtml" model="@(new JobBreadcrumb())" />
+}
+<h1>@JobNavigation.Title</h1>
+<p>Browse the jobs modules provide, configure when they should run, and review recorded outcomes. Saving a schedule records intent; the scheduler runs jobs separately.</p>
+<partial name="/Pages/Administration/Jobs/_JobTabs.cshtml" />
+<partial name="/Pages/Administration/Jobs/_CreateScheduleAction.cshtml" model="@(new CreateScheduleAction())" />
+
+@if (Model.RecentExecutions is { } executions)
+{
+    <section aria-labelledby="recent-job-executions">
+        <h2 id="recent-job-executions">Recent job executions</h2>
+        @if (executions.Rows.Count == 0)
+        {
+            <div class="related-records-empty">
+                <h3>No recent executions to show</h3>
+                <p>Scheduled and manually requested runs appear here once the scheduler records them.</p>
+            </div>
+        }
+        else
+        {
+            <partial name="/Views/Runtime/_ExecutionHistory.cshtml" model="executions.Rows" />
+        }
+    </section>
+}

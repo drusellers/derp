@@ -1,0 +1,69 @@
+@using DERP.Web.Widgets.Events
+@model DERP.EventManagement.EventDeadLettersWidgetModel
+@{
+    var page = Model.Page;
+    var filter = Model.Filter;
+    var hasMoreFilters = filter.Type is not null || filter.CorrelationId is not null || filter.EntityType is not null;
+    var previous = Math.Max(0, page.Offset - page.Limit);
+    var next = page.Offset + page.Limit;
+    var hasNext = next < page.Total && next <= 100000;
+
+    Dictionary<string, string> PageRoute(int offset)
+    {
+        var route = new Dictionary<string, string> { ["Offset"] = offset.ToString() };
+        if (page.Limit != 50) route["Limit"] = page.Limit.ToString();
+        if (filter.From is { } from) route["From"] = from.ToString("O");
+        if (filter.To is { } to) route["To"] = to.ToString("O");
+        if (filter.Type is { } type) route["Type"] = type;
+        if (filter.CorrelationId is { } correlationId) route["CorrelationId"] = correlationId.ToString();
+        if (filter.EntityType is { } entityType) route["EntityType"] = entityType;
+        if (filter.EntityId is { } entityId) route["EntityId"] = entityId.ToString();
+        return route;
+    }
+}
+<entity-section key="dead-letter-queue" title="Failed deliveries" kind="RelatedCollection">
+    @if (page.Total == 0)
+    {
+        <p>@(hasMoreFilters ? "No dead letters match these filters." : "No dead letters in this time window.")</p>
+    }
+    else if (page.Items.Count == 0)
+    {
+        <p>No deliveries on this page. <a asp-page="/Events/DeadLetters" asp-all-route-data="@PageRoute(0)">Back to first page</a>.</p>
+    }
+    else
+    {
+        <p class="muted">Showing @(page.Offset + 1)–@(page.Offset + page.Items.Count) of @(page.Total)</p>
+        <div class="table-scroll">
+            <table>
+                <caption class="sr-only">Dead letters</caption>
+                <thead>
+                    <tr><th scope="col">Event</th><th scope="col">Subscription</th><th scope="col">Failure reason</th><th scope="col" class="number">Attempts</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in page.Items)
+                    {
+                        <tr>
+                            <th scope="row"><a asp-page="/Events/Delivery" asp-route-DeliveryId="@row.Delivery.Id">@(row.EventLabel ?? row.Delivery.EventId.ToString())</a></th>
+                            <td>@(row.SubscriptionLabel ?? row.Delivery.SubscriptionId.ToString())</td>
+                            <td>@EventFailureLabels.Describe(row.Delivery.Failure)</td>
+                            <td class="number">@row.Delivery.AttemptCount / @row.Delivery.AttemptLimit</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (page.Offset > 0 || hasNext)
+    {
+        <nav class="pagination" aria-label="Dead letter pages">
+            @if (page.Offset > 0)
+            {
+                <a asp-page="/Events/DeadLetters" asp-all-route-data="@PageRoute(previous)" rel="prev">Previous</a>
+            }
+            @if (hasNext)
+            {
+                <a asp-page="/Events/DeadLetters" asp-all-route-data="@PageRoute(next)" rel="next">Next</a>
+            }
+        </nav>
+    }
+</entity-section>

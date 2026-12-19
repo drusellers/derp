@@ -1,0 +1,33 @@
+@page "/administration/jobs/definitions"
+@model DERP.Web.Pages.Administration.Jobs.Definitions.IndexModel
+@{ ViewData["Title"] = "Job definitions"; }
+@section Breadcrumb {
+    <partial name="/Pages/Administration/Jobs/_JobBreadcrumb.cshtml" model="@(new DERP.Web.Pages.Administration.Jobs.JobBreadcrumb())" />
+}
+<h1>Job definitions</h1><p>Module-owned executable capabilities. Suggested cron expressions do not create schedules or grant execution.</p>
+<partial name="/Pages/Administration/Jobs/_JobTabs.cshtml" />
+@if (Model.Definitions.Rows.Count == 0)
+{
+    <div class="related-records-empty">
+        @if (Model.Offset > 0)
+        {
+            <h2>No definitions on this page</h2>
+            <p>Return to an earlier page to review registered jobs.</p>
+        }
+        else
+        {
+            <h2>No job definitions to show</h2>
+            <p>Definitions appear here when a module registers a job that can be scheduled.</p>
+        }
+    </div>
+}
+else
+{
+    <ul>
+        @foreach (var definition in Model.Definitions.Rows)
+        {
+            <li><a asp-page="Details" asp-route-key="@definition.Key">@definition.Name</a> · @definition.Module</li>
+        }
+    </ul>
+}
+<partial name="/Pages/Administration/Jobs/_JobPagination.cshtml" model="Model.Definitions.Pagination" />

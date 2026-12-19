@@ -45,8 +45,7 @@ public sealed partial class WebWriteTests
     [TestCase(true)]
     public async Task Customer_mvc_detail_renders_shared_layout_and_completed_owned_trace(bool processes)
     {
-        var editor = CustomerTabPath(await Master("customers", null, "<Customer & secret@example.test>"));
-        var path = editor + "/detail";
+        var path = CustomerTabPath(await Master("customers", null, "<Customer & secret@example.test>"));
         await using var debugFactory = factory.WithWebHostBuilder(builder => builder
             .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["Processes:Enabled"] = processes.ToString() }))
             .ConfigureServices(services =>
@@ -121,11 +120,11 @@ public sealed partial class WebWriteTests
         Assert.That((await browser.GetAsync("/api/_diagnostics/traces/not-valid")).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         var secondNormal = await browser.GetStringAsync(path);
         Assert.That(secondNormal, Does.Not.Contain("derp-diagnostics")); // Cookie is not activation.
-        Assert.That((await browser.GetAsync("/master-data/customers/" + Guid.NewGuid() + "/detail")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-        Assert.That(await Get(editor + "/edit"), Does.Contain("View customer details")); // Original editor remains.
+        Assert.That((await browser.GetAsync("/master-data/customers/" + Guid.NewGuid())).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(await Get(path + "/edit"), Does.Contain("View customer details")); // Original editor remains.
         using var db = new CustomersDbContext(ModuleContexts.Options<CustomersDbContext>("customers", connectionString));
         var allowedController = new CustomersController(new CustomerContextAdapter(db, new RequestDataLoader(new DERP.Web.Development.DevWorkflowAuthorizer())));
-        var resolved = (ViewResult)await allowedController.Detail(Guid.Parse(editor.Split('/').Last()), default);
+        var resolved = (ViewResult)await allowedController.Detail(Guid.Parse(path.Split('/').Last()), default);
         Assert.That(resolved.Model, Is.TypeOf<CustomerScreenContext>());
         Assert.That(db.ChangeTracker.Entries(), Is.Empty); // Context contains a real, detached entity.
     }
@@ -161,7 +160,7 @@ public sealed partial class WebWriteTests
             services.AddScoped<CustomerDetailsWidget>(_ => throw new InvalidOperationException("Denied loader must not be constructed."));
         }));
         using var browser = restrictedFactory.CreateClient();
-        var html = await browser.GetStringAsync(editor + "/detail");
+        var html = await browser.GetStringAsync(editor);
         Assert.That(html, Does.Contain("Authorized screen").And.Contain("Edit customer").And.Contain("data-region-key=\"main\""));
         Assert.That(html, Does.Not.Contain("data-widget-key=\"sales.customer-details\"").And.Not.Contain("Primary contact"));
         Assert.That(html, Does.Contain("data-widget-key=\"receivables.customer-terms\""));
@@ -171,7 +170,7 @@ public sealed partial class WebWriteTests
     public async Task Disabled_diagnostics_do_not_activate_even_on_debug_query()
     {
         var editor = CustomerTabPath(await Master("customers", null, "No debugging"));
-        var html = await Get(editor + "/detail?debug");
+        var html = await Get(editor + "?debug");
         Assert.That(html, Does.Not.Contain("derp-diagnostics").And.Not.Contain("diagnostics.js"));
         using var result = await client.GetAsync("/api/_diagnostics/traces/" + new string('a', 32));
         Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));

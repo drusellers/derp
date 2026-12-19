@@ -1,0 +1,30 @@
+@model DERP.Web.Pages.Events.DeadLettersModel
+<section aria-label="Dead letter filters">
+    <form method="get" asp-page="/Events/DeadLetters" autocomplete="off">
+        <fieldset aria-describedby="dead-letter-window-help">
+            <legend>Event publication window (UTC)</legend>
+            <p id="dead-letter-window-help" class="muted">Defaults to the last 7 days. Maximum 31 days. Use UTC timestamps, for example <code>2026-07-01T00:00:00Z</code>.</p>
+            <div class="filter-bar">
+                <label>From <input name="From" value="@Model.From?.ToString("O")" /></label>
+                <label>To <input name="To" value="@Model.To?.ToString("O")" /></label>
+            </div>
+        </fieldset>
+        @if (Model.Limit != 50)
+        {
+            <input asp-for="Limit" type="hidden" />
+        }
+        <details open="@(Model.Type is not null || Model.CorrelationId is not null || Model.EntityType is not null || Model.EntityId is not null)">
+            <summary>More filters</summary>
+            <div class="filter-bar">
+                <label>Event type <input asp-for="Type" /></label>
+                <label>Correlation UUID <input asp-for="CorrelationId" /></label>
+                <label>Entity type <input asp-for="EntityType" /></label>
+                <label>Entity UUID <input asp-for="EntityId" /></label>
+            </div>
+        </details>
+        <div class="filter-bar">
+            <button type="submit">Apply filters</button>
+            <a asp-page="/Events/DeadLetters">Clear filters</a>
+        </div>
+    </form>
+</section>

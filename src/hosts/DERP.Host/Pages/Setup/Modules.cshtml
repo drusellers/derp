@@ -1,10 +1,10 @@
 @page "/documentation/modules"
 @model DERP.Web.Pages.Setup.ModulesModel
-@{ ViewData["Title"] = "Modules"; var groups = ModuleCatalog.DirectoryGroups(Model.Modules); }
+@{ ViewData["Title"] = "Module reference"; var groups = ModuleCatalog.DirectoryGroups(Model.Modules); }
 @section Breadcrumb {
     <entity-breadcrumb><ol>
         <li><a asp-page="/Setup/Documentation">Documentation</a></li>
-        <li aria-current="page">Modules</li>
+        <li aria-current="page">@ViewData["Title"]</li>
     </ol></entity-breadcrumb>
 }
 <partial name="_ModuleCatalogHeader" model="new ModuleCatalog.ViewOptions(Model.IncludeHosts, false)" />

@@ -3,7 +3,7 @@
 @{ ViewData["Title"] = Model.Module.Name; }
 @section Breadcrumb {
     <entity-breadcrumb><ol>
-        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Modules</a></li>
+        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Module reference</a></li>
         @if (Model.Module.Subsystem is { } subsystem)
         {
             <li><a asp-page="/Setup/SubsystemDetails" asp-route-key="@subsystem.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@subsystem.Name</a></li>
@@ -47,13 +47,13 @@
     @if (Model.ScheduledJobs.Count == 0) { <p>No scheduled jobs contributed by this module.</p> }
     @foreach (var entry in Model.ScheduledJobs)
     {
-        <h3><a asp-page="/Administration/Runtime/Jobs/Definitions/Details" asp-route-key="@entry.Job.Key">@entry.Job.Name</a></h3>
+        <h3><a asp-page="/Administration/Jobs/Definitions/Details" asp-route-key="@entry.Job.Key">@entry.Job.Name</a></h3>
         <p>@entry.Job.Description</p>
         @if (entry.Schedules.Count == 0) { <p>Not scheduled. Suggested cron: @(entry.Job.DefaultCron ?? "None").</p> }
         <ul>@foreach (var schedule in entry.Schedules) {
-            <li><a asp-page="/Administration/Runtime/Jobs/Schedules/Details" asp-route-id="@schedule.Id">@schedule.Name</a> · @schedule.CronExpression · @schedule.TimeZoneId · @(schedule.IsEnabled ? "Enabled" : "Paused")</li>
+            <li><a asp-page="/Administration/Jobs/Schedules/Details" asp-route-id="@schedule.Id">@schedule.Name</a> · @schedule.CronExpression · @schedule.TimeZoneId · @(schedule.IsEnabled ? "Enabled" : "Paused")</li>
         }</ul>
-        <a asp-page="/Administration/Runtime/Jobs/Schedules/Index" asp-route-jobKey="@entry.Job.Key">All schedules</a>
+        <a asp-page="/Administration/Jobs/Schedules/Index" asp-route-jobKey="@entry.Job.Key">All schedules</a>
     }
 }
 @if (Model.Section == "cli")

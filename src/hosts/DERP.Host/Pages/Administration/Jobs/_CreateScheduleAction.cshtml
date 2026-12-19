@@ -1,0 +1,8 @@
+@using DERP.Web.Pages.Administration.Jobs
+@model CreateScheduleAction
+@inject DERP.Abstractions.IOperationAuthorizer Authorizer
+@if (await Authorizer.IsAllowed("scheduling.schedules.manage", Guid.Empty, Context.RequestAborted)
+    && await Authorizer.IsAllowed("scheduling.definitions.read", Guid.Empty, Context.RequestAborted))
+{
+    <p><a class="button" asp-page="/Administration/Jobs/Schedules/Edit" asp-route-jobKey="@Model.JobKey">Create schedule</a></p>
+}

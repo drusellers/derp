@@ -1,0 +1,13 @@
+@model IReadOnlyList<DERP.Scheduling.ExecutionSnapshot>
+<div class="table-scroll">
+    <table>
+        <caption>Execution history</caption>
+        <thead><tr><th scope="col">Execution</th><th scope="col">Job</th><th scope="col">Scheduled</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            <tr><td><a asp-page="/Administration/Jobs/Executions/Details" asp-route-id="@item.Id">@item.Id</a></td><td>@item.JobKey</td><td>@item.ScheduledAt</td><td>@item.Status</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

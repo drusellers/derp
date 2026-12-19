@@ -3,7 +3,7 @@
 @{ ViewData["Title"] = Model.Subsystem.Name; }
 @section Breadcrumb {
     <entity-breadcrumb><ol>
-        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Modules</a></li>
+        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Module reference</a></li>
         <li aria-current="page">@Model.Subsystem.Name</li>
     </ol></entity-breadcrumb>
 }

@@ -1,0 +1,11 @@
+@page "/administration/jobs/schedules"
+@model DERP.Web.Pages.Administration.Jobs.Schedules.IndexModel
+@{ ViewData["Title"] = "Scheduled jobs"; }
+@section Breadcrumb {
+    <partial name="/Pages/Administration/Jobs/_JobBreadcrumb.cshtml" model="@(new DERP.Web.Pages.Administration.Jobs.JobBreadcrumb())" />
+}
+<h1>Scheduled jobs</h1>
+<partial name="/Pages/Administration/Jobs/_JobTabs.cshtml" />
+<partial name="/Pages/Administration/Jobs/_CreateScheduleAction.cshtml" model="@(new DERP.Web.Pages.Administration.Jobs.CreateScheduleAction())" />
+<screen-region name="main" aria-label="Scheduled jobs" />
+

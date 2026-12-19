@@ -92,9 +92,11 @@ public sealed class EventConsumerExecutor(NpgsqlDataSource source, EventRegistry
             }
             catch (Exception persistence)
             {
-                logger.LogWarning("Delivery {DeliveryId} failure persistence deferred to lease recovery ({ErrorType}).", lease.Id, persistence.GetType().Name);
+                logger.LogWarning("Delivery {DeliveryId} for {EventType} failure persistence deferred to lease recovery ({ErrorType}).",
+                    lease.Id, lease.EventType, persistence.GetType().Name);
             }
-            logger.LogWarning("Delivery {DeliveryId} attempt {AttemptNumber} did not complete ({ErrorType}).", lease.Id, lease.AttemptNumber, errorType);
+            logger.LogWarning("Delivery {DeliveryId} for {EventType} attempt {AttemptNumber} did not complete ({ErrorType}).",
+                lease.Id, lease.EventType, lease.AttemptNumber, errorType);
             return cancelled ? EventExecutionOutcome.Cancelled : EventExecutionOutcome.Failed;
         }
         finally

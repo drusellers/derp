@@ -2,7 +2,7 @@
 
 Review the exchange agreement before entering a partner profile. This interview records reviewed intent only;
 it does not save profiles, enable transaction implementations or activate live delivery. Maintain actual profiles at
-/edi/partners and inspect current capabilities at /edi/documents. Do not enter passwords or transport credentials.
+/edi/partners and inspect current capabilities at /documentation/edi/x12-document-support. Do not enter passwords or transport credentials.
 
 ```fdd-definition
 {"formatVersion":1,"id":"edi-partner-enrollment","version":1,"bindingVersion":1,"title":"EDI trading-partner enrollment — offline profiles"}

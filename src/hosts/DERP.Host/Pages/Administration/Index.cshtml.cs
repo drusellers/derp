@@ -3,6 +3,7 @@ using DERP.DatabaseAdministration;
 using DERP.EventManagement;
 using DERP.RuntimeManagement;
 using DERP.Scheduling;
+using DERP.Web.Pages.Administration.Jobs;
 using DERP.Web.Widgets.DatabaseAdministration;
 using DERP.Web.Widgets.Events;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -53,16 +54,14 @@ public sealed class IndexModel(IOperationAuthorizer authorizer, IDatabaseDiagnos
                 return new([new("Published events", metrics.Published.ToString("N0")), new("Dead-lettered deliveries", metrics.DeadLetters.ToString("N0"))],
                     "For visible events published in the last 24 hours.");
             }, ct) : null;
-            areas.Add(new("Event Management", "Follow published events, subscriptions, and delivery outcomes.", eventLinks, eventSummary));
+            areas.Add(new(overview.Title, "Follow published events, subscriptions, and delivery outcomes.", eventLinks, eventSummary));
         }
 
-        var schedulerLinks = await Links(ct,
-            ("scheduling.schedules.read", "/Administration/Runtime/Jobs/Schedules/Index", "Scheduled jobs"),
-            ("scheduling.definitions.read", "/Administration/Runtime/Jobs/Definitions/Index", "Job definitions"),
-            ("scheduling.executions.read", "/Administration/Runtime/Jobs/Executions/Index", "Job executions"));
+        var jobSections = await JobNavigation.VisibleSections(authorizer, ct);
+        var schedulerLinks = jobSections.Select(tab => new Destination(tab.Page, tab.Label)).ToList();
         if (schedulerLinks.Count > 0)
         {
-            var schedulerSummary = schedulerLinks.Any(link => link.Page == "/Administration/Runtime/Jobs/Executions/Index")
+            var schedulerSummary = jobSections.Any(tab => tab.Permission == JobNavigation.ExecutionsRead)
                 ? await Read(async token =>
                 {
                     var recent = await jobs.ListExecutions(limit: 10, ct: token);
@@ -71,7 +70,8 @@ public sealed class IndexModel(IOperationAuthorizer authorizer, IDatabaseDiagnos
                         : new([], "No visible executions in the recent results.");
                 }, ct)
                 : null;
-            areas.Add(new("Scheduler", "Browse job definitions, schedules, and recorded executions.", schedulerLinks, schedulerSummary));
+            schedulerLinks.Insert(0, new(JobNavigation.OverviewPage, "Jobs overview"));
+            areas.Add(new(JobNavigation.Title, "Browse job definitions, schedules, and recorded executions.", schedulerLinks, schedulerSummary));
         }
         var runtimeLinks = await Links(ct,
             ("runtime.instances.read", "/Administration/Runtime/Index", "Runtime instances"),

@@ -70,8 +70,8 @@ test('module graph renders, zooms and includes hosts only on request', async ({ 
   await page.getByRole('button', { name: 'Apply view' }).click();
   await expect(page.locator('#modules-diagram svg')).toBeVisible();
   const views = page.getByRole('navigation', { name: 'Module views' });
-  await expect(views.getByRole('link', { name: 'Modules', exact: true })).toHaveAttribute('href', '/documentation/modules?includeHosts=true');
-  await views.getByRole('link', { name: 'Modules', exact: true }).click();
+  await expect(views.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('href', '/documentation/modules?includeHosts=true');
+  await views.getByRole('link', { name: 'Directory', exact: true }).click();
   await expect(page).toHaveURL(/\/documentation\/modules\?includeHosts=true$/);
   await expect(page.locator('article[id="DERP.Host"]')).toHaveCount(1);
   await page.locator("#module-category-hosts > summary").click();
@@ -81,25 +81,25 @@ test('module graph renders, zooms and includes hosts only on request', async ({ 
   await expect(page).toHaveURL(/\/documentation\/modules\/graph\?includeHosts=true$/);
   await expect(page.locator('#modules-diagram svg')).toBeVisible();
   await expect(page.locator('#modules-list')).toHaveCount(0);
-  await views.getByRole('link', { name: 'Modules', exact: true }).click();
+  await views.getByRole('link', { name: 'Directory', exact: true }).click();
   await page.reload();
-  await expect(views.getByRole('link', { name: 'Modules', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(views.getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.goto('/documentation/modules#DERP.IAM');
-  await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();
   await expect(page.locator('#module-category-wms article[id="DERP.Warehouse"]')).toHaveCount(1);
   await expect(page.locator('#module-category-ims article[id="DERP.Warehouse"]')).toHaveCount(0);
   const categoryLink = page.getByRole('navigation', { name: 'Module categories' }).getByRole('link').first();
   await categoryLink.click();
   await expect(page.locator('.module-category').first()).toBeInViewport();
-  await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 375, height: 900 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('directory starts collapsed with subsystems first and reveals linked groups', async ({ page }) => {
   await page.goto('/documentation/modules');
-  await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Directory', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#modules-diagram')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Graph', exact: true })).toHaveAttribute('href', '/documentation/modules/graph');
   const labelBox = await page.locator('.modules-filter label').boundingBox();
@@ -155,7 +155,7 @@ test('documentation book sits beside Settings and opens the reference hub on des
   await documentation.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Documentation', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Modules and subsystems', exact: true })).toHaveAttribute('href', '/documentation/modules');
+  await expect(page.getByRole('link', { name: 'Module reference', exact: true })).toHaveAttribute('href', '/documentation/modules');
   await expect(documentation).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 375, height: 900 });
   await page.locator('.mobile-navigation > summary').click();
@@ -167,7 +167,7 @@ test('module directory remains available without JavaScript', async ({ browser }
   const context = await browser.newContext({ storageState: browserAuthenticationState(), javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/documentation/modules');
-  await page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Modules', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Directory', exact: true }).click();
   await expect(page.locator("#modules-directory-controls")).toBeHidden();
   await expect(page.locator('article[id="DERP.IAM"]')).toBeHidden();
   await page.locator("#module-category-platform > summary").click();

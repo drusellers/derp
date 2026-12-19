@@ -49,7 +49,7 @@ does not rewrite a document or generate an acknowledgment.
 - `/edi` is the composed EDI Management workspace with actual persisted-data widgets and exception navigation.
 - `/edi/receive`, `/edi/inbox`, retained document/transaction details and `/edi/attention` provide operational review.
 - `/edi/upload` remains a generic, unretained, view-only inspector.
-- `/edi/documents` distinguishes generic envelope support, the limited outbound PO 850 demo
+- `/documentation/edi/x12-document-support` distinguishes generic envelope support, the limited outbound PO 850 demo
   and the unimplemented full typed transaction checklist below.
 - `/edi/partners` maintains customer/vendor enrollments and links to exact item/location references; retain/deactivate rather than delete.
 - Test usage is the default. Choosing production only changes the expected ISA indicator;

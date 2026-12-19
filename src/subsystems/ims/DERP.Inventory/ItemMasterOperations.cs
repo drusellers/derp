@@ -22,12 +22,24 @@ public sealed class ItemMasterOperations(InventoryDbContext db, IOperationAuthor
     {
         await Require("ReadItem", Guid.Empty, ct);
         if (query.Limit is < 1 or > 1000 || query.Offset < 0) throw new ArgumentException("Limit must be 1–1000 and offset must be nonnegative.");
-        if (query.Search?.Length > 200) throw new ArgumentException("Search is limited to 200 characters.");
-        var term = query.Search?.Trim();
-        var rows = await db.Items.AsNoTracking().Where(e => term == null || term == "" || e.Number.Contains(term) || e.Name.Contains(term)).OrderBy(e => e.Number).ThenBy(e => e.Id).Skip(query.Offset).Take(query.Limit)
+        var rows = await MatchingItems(query.Search).OrderBy(e => e.Number).ThenBy(e => e.Id).Skip(query.Offset).Take(query.Limit)
             .Select(e => new ItemSummary(e.Id, e.Number, e.Name, e.Description, e.StandardPrice, e.StockingUnit)).ToListAsync(ct);
         foreach (var row in rows) await Require("ReadItem", row.Id, ct);
         return rows.AsReadOnly();
+    }
+
+    public async Task<long?> CountForList(string? search, CancellationToken ct = default)
+    {
+        await Require("ReadItem", Guid.Empty, ct);
+        // An aggregate can reveal matches beyond the individually authorized page.
+        return await authorizer.IsAllowed("CountItems", Guid.Empty, ct) ? await MatchingItems(search).LongCountAsync(ct) : null;
+    }
+
+    private IQueryable<Item> MatchingItems(string? search)
+    {
+        if (search?.Length > 200) throw new ArgumentException("Search is limited to 200 characters.");
+        var term = search?.Trim();
+        return db.Items.AsNoTracking().Where(e => term == null || term == "" || e.Number.Contains(term) || e.Name.Contains(term));
     }
 
     public async Task<Item?> Get(Guid id, CancellationToken ct = default)

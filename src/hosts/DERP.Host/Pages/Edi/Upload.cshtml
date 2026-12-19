@@ -2,9 +2,12 @@
 @model DERP.Web.Pages.Edi.UploadModel
 @inject DERP.Web.Reference.X12ReferenceCatalog Reference
 @{ ViewData["Title"] = "Upload and inspect X12"; }
+@section Breadcrumb {
+    <partial name="/Pages/Edi/_EdiBreadcrumb.cshtml" />
+}
 <link rel="stylesheet" href="~/css/edi-upload.css" asp-append-version="true" />
+<p class="eyebrow">EDI tool</p>
 <h1>Upload and inspect X12</h1>
-<p><a asp-page="/Edi/Index">EDI</a> · <a asp-page="/Edi/Partners/Index">Trading partners</a></p>
 <p>Open a local X12 document to inspect its envelope, segments and element values. Viewing never creates an order.</p>
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.Document is null)

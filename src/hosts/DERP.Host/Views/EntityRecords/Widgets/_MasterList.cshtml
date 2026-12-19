@@ -1,0 +1,29 @@
+@model DERP.Web.Widgets.MasterRecords.MasterListResults
+<div data-section-key="results">
+@if (!Model.ValidSearch)
+{
+    <p>Results were not loaded. Correct the search or page number above and search again.</p>
+}
+else
+{
+    <div class="table-scroll">
+        <table aria-label="@Model.Plural">
+            <thead><tr><th scope="col">Number</th><th scope="col">Name</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td class="table-empty" colspan="3">No results</td></tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    <tr><td><a asp-route="@Model.DetailRoute" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Name</td><td>@(row.IsActive is null ? "—" : row.IsActive.Value ? "Active" : "Inactive")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Rows.Count > 0 || Model.PageNumber > 1)
+    {
+        <partial name="/Pages/Shared/_ResultsPagination.cshtml" model="Model.Pagination" />
+    }
+}
+</div>

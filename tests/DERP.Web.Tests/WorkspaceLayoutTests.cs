@@ -14,7 +14,7 @@ public sealed class WorkspaceLayoutTests
     [TestCase("/learn/glossary", "/learning", "location", 0)]
     [TestCase("/learn/draft-review-post", "/learning", "location", 0)]
     [TestCase("/edi", "/edi", "page", 4)]
-    [TestCase("/edi/documents", "/edi/documents", "page", 4)]
+    [TestCase("/documentation/edi/x12-document-support", "/documentation", "location", 0)]
     [TestCase("/finance", "/finance", "page", 3)]
     [TestCase("/finance/journals/new", "/finance/journals", "location", 3)]
     [TestCase("/settings", "/settings", "page", 0)]
@@ -73,7 +73,7 @@ public sealed class WorkspaceLayoutTests
     [TestCase("/documentation/api?q=GET", "API reference", true)]
     [TestCase("/documentation/cli", "CLI reference", true)]
     [TestCase("/documentation/database", "Database reference", true)]
-    [TestCase("/documentation/modules?includeHosts=true", "Modules", true)]
+    [TestCase("/documentation/modules?includeHosts=true", "Module reference", true)]
     public async Task Documentation_breadcrumbs_show_the_page_hierarchy_in_the_workspace_bar(
         string path, string title, bool hasParent)
     {

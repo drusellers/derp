@@ -1,6 +1,7 @@
 using DERP.Inventory;
 using DERP.Vendors;
 using DERP.Warehouse;
+using DERP.Web.TagHelpers;
 using DERP.Web.UserInterfaceManagement;
 
 namespace DERP.Web.Widgets.MasterRecords;
@@ -55,6 +56,16 @@ public static class MasterRecordWidgets
         services.AddSingleton(new RecordScreenDefinition(WarehouseScreens.Detail, "Warehouse", "Warehouses", "Warehouse",
             typeof(WarehouseScreenContext), "ReadWarehouse", "warehouse.detail", "/warehouse/warehouses/{id}",
             "/Warehouse/Warehouses/Index", "/Warehouse/Warehouses/Edit", "/ScreenLayouts/Edit"));
+        services.AddSingleton(new CollectionScreenDefinition(ItemScreens.List, "Items", "DERP.Inventory",
+            typeof(IItemListContext), "ReadItem", "/MasterData/Items/Index", nameof(EntityScreenTemplate.List)));
+        services.AddSingleton(new CollectionScreenDefinition(VendorScreens.List, "Vendors", "DERP.Vendors",
+            typeof(IVendorListContext), "ReadVendor", "/MasterData/Vendors/Index", nameof(EntityScreenTemplate.List)));
+        services.AddSingleton(new ScreenDefinition(ItemScreens.List, ["main"]));
+        services.AddSingleton(new ScreenDefinition(VendorScreens.List, ["main"]));
+        services.AddScoped<ItemListWidget>(); services.AddSingleton(ItemListWidget.Definition);
+        services.AddScoped<VendorListWidget>(); services.AddSingleton(VendorListWidget.Definition);
+        services.AddSingleton(new DefaultWidgetPlacement(ItemScreens.List, "main", ItemListWidget.Definition.Key));
+        services.AddSingleton(new DefaultWidgetPlacement(VendorScreens.List, "main", VendorListWidget.Definition.Key));
         services.AddSingleton<RecordScreenRegistry>();
         services.AddScoped<RecordIdentityReader>();
         return services;

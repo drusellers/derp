@@ -1,0 +1,20 @@
+@model (string Caption, string? HandlerGrant)
+<figure class="code-example" data-copy-code>
+    <figcaption>
+        <span>YAML · @Model.Caption</span>
+        <button type="button" aria-label="Copy YAML: @Model.Caption" data-copy-code-button hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1" />
+            </svg>
+            Copy
+        </button>
+    </figcaption>
+    <pre><code class="language-yaml"><span class="code-key">Events</span>:
+  <span class="code-key">Worker</span>:
+    <span class="code-key">AllowedOperations</span>:
+      - <span class="code-value">events.workers.run</span>@if (Model.HandlerGrant is { } handlerGrant)
+      {<text>
+      - <span class="code-value">@handlerGrant</span></text>}</code></pre>
+    <div class="code-example__status" role="status" data-copy-code-status></div>
+</figure>

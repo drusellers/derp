@@ -14,7 +14,7 @@
 </form>
 <div asp-validation-summary="All" role="alert"></div>
 </entity-section>
-<entity-section key="results" title="Results" kind="RelatedCollection">
+<div data-section-key="results">
 @if (!Model.ModelState.IsValid)
 {
     <p>Results were not loaded. Correct the search or page number above and search again.</p>
@@ -26,8 +26,7 @@ else
 {
     <p>No warehouses found. Change the search or create a new warehouse.</p>
 }
-<div class="table-scroll"><table>
-    <caption>Warehouses</caption>
+<div class="table-scroll"><table aria-label="Warehouses">
     <thead><tr><th>Code</th><th>Name</th><th>Status</th></tr></thead>
     <tbody>
     @foreach (var row in Model.Rows)
@@ -42,5 +41,5 @@ else
     @if (Model.HasNext) { <a asp-route-Search="@Model.Search" asp-route-PageNumber="@(Model.PageNumber + 1)">Next</a> }
 </nav>
 }
-</entity-section>
+</div>
 </entity-screen>

@@ -28,6 +28,7 @@ public abstract class EventPageModel(ScreenComposer composer, IOperationAuthoriz
     [BindProperty(SupportsGet = true)] public string? Module { get; set; }
     [BindProperty(SupportsGet = true)] public EventClassification? Classification { get; set; }
     [BindProperty(SupportsGet = true)] public EventContractStatus? ContractStatus { get; set; }
+    Guid IEventWorkspaceContext.DeliveryId => Definition.Screen == EventScreens.Delivery ? DeliveryId : Guid.Empty;
     public Guid EventId => Id ?? Guid.Empty;
     public string? EventType => Definition.Screen == EventScreens.Contract ? Type : null;
     public string? DeliveryStatus => Shows("Status") ? Status : null;
@@ -56,6 +57,7 @@ public abstract class EventPageModel(ScreenComposer composer, IOperationAuthoriz
                         if (await authorizer.IsAllowed(page.Permission, Guid.Empty, ct)) return RedirectToPage(page.Page);
                 return StatusCode(403);
             }
+            if (Definition.Screen == EventScreens.Delivery && DeliveryId == Guid.Empty) return NotFound();
             var navigation = new List<EventPageDefinition>();
             foreach (var page in EventScreens.Pages.Where(p => p.Navigation))
                 if (await authorizer.IsAllowed(page.Permission, Guid.Empty, ct)) navigation.Add(page);

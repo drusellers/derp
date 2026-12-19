@@ -1,0 +1,16 @@
+@{
+    var currentPage = ViewContext.RouteData.Values["page"] as string;
+    (string Page, string Label)[] tabs =
+    [
+        ("/ScreenManagement/Index", "Screen registry"),
+        ("/WidgetManagement/Index", "Widget registry"),
+        ("/ScreenManagement/Templates", "Screen templates"),
+        ("/ScreenManagement/Capabilities", "Capability explorer")
+    ];
+}
+<nav class="entity-tabs" aria-label="User interface management">
+    @foreach (var tab in tabs)
+    {
+        <a asp-page="@tab.Page" aria-current="@(tab.Page == currentPage ? "page" : null)">@tab.Label</a>
+    }
+</nav>

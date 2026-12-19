@@ -50,7 +50,7 @@ public sealed partial class WebWriteTests
         { BaseAddress = new Uri("http://localhost"), AllowAutoRedirect = false });
     private static async Task<(TraceSnapshot Trace, string Html)> RoleTrace(HttpClient browser, string editor, string query = "")
     {
-        var html = await browser.GetStringAsync(editor + "/detail?debug&grid" + query);
+        var html = await browser.GetStringAsync(editor + "?debug&grid" + query);
         var id = Regex.Match(html, "data-trace-id=\"([a-f0-9]{32})\"").Groups[1].Value;
         Assert.That(id, Has.Length.EqualTo(32));
         for (var attempt = 0; attempt < 20; attempt++)
