@@ -40,7 +40,8 @@ public static class WarehouseExecutionApiEndpoints
             Results.Ok(ApiDocument<object>.Create(await (await p.Warehouse(ct)).Start(r.CommandId, id, r.ExpectedVersion, ct)))).WithResource("wms.outbound", "start", "write", ["warehouse.allocations", "stock.movements", "wms.picking", "wms.cartons"]);
         api.MapPost("/outbound/{id:guid}/confirm-pick", async (Guid id, ConfirmRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Warehouse(ct)).ConfirmPick(r.CommandId, id, r.ExpectedVersion, r.LineId, r.GrantId,
-                r.Kind, r.Quantity, r.Date, r.Reason, ct)))).WithResource("wms.outbound", "confirm-pick", "write", ["warehouse.allocations", "stock.movements", "wms.picking", "wms.cartons"]);
+                r.Kind, r.Quantity, r.Date, r.Reason, ct)))).WithResource("wms.outbound", "confirm-pick", "write", ["warehouse.allocations", "stock.movements", "wms.picking", "wms.cartons"])
+            .WithMetadata(new DERP.Abstractions.Modules.ModuleOperationAdapterMetadata("DERP.WarehouseManagement", DERP.ModuleDeclarations.WarehouseManagementPublicSurface.ConfirmPickOperationId));
         api.MapPost("/outbound/{id:guid}/cartons", async (Guid id, CartonRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Warehouse(ct)).AddCarton(r.CommandId, id, r.ExpectedVersion, r.CartonId, r.Label, ct)))).WithResource("wms.outbound", "cartons", "write", ["warehouse.allocations", "stock.movements", "wms.picking", "wms.cartons"]);
         api.MapPost("/outbound/{id:guid}/pack", async (Guid id, PackRequest r, WebBusinessOperations p, CancellationToken ct) =>

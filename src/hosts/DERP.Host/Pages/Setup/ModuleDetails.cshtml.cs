@@ -1,3 +1,4 @@
+using DERP.Abstractions.Modules;
 using DERP.Web.UserInterfaceManagement;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,12 +14,13 @@ public sealed class ModuleDetailsModel(WorkspaceNavigationResolver navigation, W
     public static IReadOnlyList<(string Key, string Label)> Sections { get; } =
     [
         ("overview", "Overview"), ("screens", "Screens"), ("widgets", "Widgets"),
-        ("operations", "Operations"), ("events", "Events"), ("scheduled-jobs", "Scheduled Jobs"), ("cli", "CLI commands"),
+        ("operations", "Operations"), ("capabilities", "Capabilities"), ("interfaces", "Interfaces"), ("events", "Events"), ("scheduled-jobs", "Scheduled Jobs"), ("cli", "CLI commands"),
         ("resources", "Resources"), ("settings", "Settings"), ("permissions", "Permissions")
     ];
     public IReadOnlyList<(DERP.Abstractions.Scheduling.JobDefinition Job, IReadOnlyList<DERP.Scheduling.ScheduleSnapshot> Schedules)> ScheduledJobs { get; private set; } = [];
     public string Section { get; private set; } = "overview";
     public IReadOnlyList<CliModel.Command> Commands { get; private set; } = [];
+    public ModuleSurfaceSnapshot? SurfaceReport { get; private set; }
 
     public async Task<IActionResult> OnGet(string key, string? section)
     {
@@ -29,6 +31,12 @@ public sealed class ModuleDetailsModel(WorkspaceNavigationResolver navigation, W
         Section = section ?? "overview";
         if (!Sections.Any(candidate => candidate.Key == Section)) return NotFound();
         Module = module;
+        if (Section is "interfaces" or "capabilities")
+        {
+            if (Definition(module.Name) is not { } definition) return NotFound();
+            try { SurfaceReport = await ModuleQueries.GetModuleSurface(definition.QualifiedKey, HttpContext.RequestAborted); }
+            catch (UnauthorizedAccessException) { return StatusCode(403); }
+        }
         if (Section == "scheduled-jobs")
         {
             try

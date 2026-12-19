@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -30,6 +31,12 @@ public sealed class McpReferenceTests
         var documented = Regex.Matches(html, "<summary><code>([^<]+)</code>").Select(match => match.Groups[1].Value);
         Assert.That(tools.Select(tool => tool.Name), Does.Contain("resolve_ui_address").And.Contain("post_vendor_invoice"));
         Assert.That(documented, Is.EquivalentTo(tools.Select(tool => tool.Name)));
+        using var surface = JsonDocument.Parse(await client.GetStringAsync("/api/modules/module-management/surface"));
+        var mcpBindings = surface.RootElement.GetProperty("data").GetProperty("surfaces").EnumerateArray()
+            .Where(row => row.GetProperty("channel").GetString() == "mcp").ToArray();
+        Assert.That(mcpBindings, Has.Length.EqualTo(4));
+        foreach (var binding in mcpBindings)
+            Assert.That(tools.Select(tool => tool.Name), Does.Contain(binding.GetProperty("invocation").GetString()));
 
         var filtered = await client.GetStringAsync("/documentation/mcp?q=RESOLVE_UI_ADDRESS");
         Assert.That(filtered, Does.Contain("<summary><code>resolve_ui_address</code> · Read only")

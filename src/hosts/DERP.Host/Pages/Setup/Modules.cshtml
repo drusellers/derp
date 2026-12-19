@@ -12,6 +12,7 @@
 <header class="module-directory-header">
     <h2 id="modules-list-heading">Module directory</h2>
     <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL. Contributed widgets lists registered capabilities by their owning module, including disabled features; registration is not permission to view business data.</p>
+    <p><a asp-page="/Setup/Capabilities">Explore business capabilities</a></p>
     <div id="modules-directory-controls" hidden>
         <button type="button" data-module-groups="expand">Expand all groups</button>
         <button type="button" data-module-groups="collapse">Collapse all groups</button>

@@ -15,12 +15,27 @@
 <p><code>@Model.Module.Name</code> · Category: @Model.Module.Category</p>
 <link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
 <nav class="modules-tabs" aria-label="Module sections">
-@foreach (var tab in ModuleDetailsModel.Sections)
+@foreach (var tab in ModuleDetailsModel.Sections.Where(tab => tab.Key is not ("interfaces" or "capabilities") || Model.Definition(Model.Module.Name) is not null))
 {
     <a asp-page="/Setup/ModuleDetails" asp-route-key="@Model.Module.Key" asp-route-section="@(tab.Key == "overview" ? null : tab.Key)" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-current="@(tab.Key == Model.Section ? "page" : null)">@tab.Label</a>
 }
 </nav>
-<partial name="_ModuleDetails" model="new ModuleDetailsView(Model.Module, Model, Model.Section)" />
+@if (Model.SurfaceReport is { } report)
+{
+    @if (Model.Section == "capabilities")
+    {
+        <partial name="_ModuleCapabilities" model="report" />
+    }
+    else
+    {
+        <partial name="_ModuleInterfaces" model="report" />
+        <p><a asp-page="/Setup/ModuleDetails" asp-route-key="@Model.Module.Key" asp-route-section="cli" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Browse CLI commands</a> or run <code>derp modules show @Model.Module.Key</code> to inspect your CLI's registrations.</p>
+    }
+}
+else
+{
+    <partial name="_ModuleDetails" model="new ModuleDetailsView(Model.Module, Model, Model.Section)" />
+}
 @if (Model.Section == "overview")
 {
 <section aria-labelledby="dependents-heading">
@@ -99,7 +114,8 @@
         <ul>
         @foreach (var entry in definition.Events)
         {
-            <li><code>@entry.EventType</code> · @(entry.Publishes ? "Publishes" : "Consumes")
+            var anchor = "event-" + entry.EventType + (entry.SubscriptionKey is { } id ? "-" + id : "");
+            <li id="@anchor"><code>@entry.EventType</code> · @(entry.Publishes ? "Publishes" : "Consumes")
                 @if (entry.SubscriptionKey is { } subscription) { <span> · Subscription: <code>@subscription</code></span> }
                 <p>@entry.Description</p>
             </li>
@@ -125,7 +141,7 @@
         <ul>
         @foreach (var permission in definition.Permissions)
         {
-            <li><code>@permission.Id</code> · @permission.Description</li>
+            <li id="@("permission-" + permission.Id)"><code>@permission.Id</code> · @permission.Description</li>
         }
         </ul>
     }

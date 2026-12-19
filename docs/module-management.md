@@ -19,6 +19,7 @@ For stable business intent and its relationship to registered operations and hos
 derp modules list --subsystem wms --json
 derp modules show wms.stock --json
 derp modules schemas module-management modules.list --json
+derp modules capabilities --module warehouse-execution --json
 ```
 
 These metadata-only CLI commands need no database connection. The CLI remains a trusted local administration host, not authenticated remote access.
@@ -26,6 +27,7 @@ These metadata-only CLI commands need no database connection. The CLI remains a 
 REST:
 - `GET /api/modules?category=platform&limit=50&offset=0`
 - `GET /api/modules/{key}`
+- `GET /api/modules/capabilities?module=warehouse-execution` (optional module filter)
 - `GET /api/modules/{key}/surface`
 - `GET /api/modules/{key}/operations/{operationId}/schemas`
 
@@ -33,14 +35,16 @@ All use the existing `ApiDocument`, operational error filter and `Cache-Control:
 
 Programmatic access: `ModuleQueries.ListModules`, `GetModule`, `GetModuleSurface`, `GetOperationSchemas`. Development-only MCP tools `list_modules`, `get_module`, `get_module_operation_schemas` use the same services and the existing guarded MCP transport.
 
-`modules.catalog.read` permits general definition inspection only. Web's UI surface provider projects the existing `UiCapabilityQueries` registry and additionally requires `ReadScreenLayouts`; otherwise it reports `ui:denied` and returns no UI definitions. It does not render widgets, read layouts/business values or grant UI execution. The HTTP provider obtains invocations from actual API descriptions and explicit operation binding metadata. CLI bindings come from the commands registered in its command tree. An absent adapter is not advertised as callable. An advertised callable adapter still requires its own execution permissions and domain checks.
+`modules.catalog.read` permits general definition inspection only. Web's UI surface provider projects the existing `UiCapabilityQueries` registry and additionally requires `ReadScreenLayouts`; otherwise it reports `ui:denied` and returns no UI definitions. It does not render widgets, read layouts/business values or grant UI execution. The HTTP provider obtains invocations from actual API descriptions and explicit operation binding metadata. CLI bindings come from the commands registered in its command tree. An absent adapter is not advertised as callable. An advertised callable adapter still requires its own execution permissions and domain checks. Module surface discovery includes the [host-scoped interface coverage matrix](capability-architecture.md#interface-coverage-and-parity), with independent evidence and owner expectations for each operation/interface pair.
 
 `/documentation/modules` and `/documentation/modules/graph` retain their URLs and independently label semantic dependency declarations. Every module has a detail page at `/documentation/modules/{key}` (including `event-management`), and each subsystem has a page at `/documentation/subsystems/{key}`. The directory links to both; subsystem pages list their member modules, and module pages show owner descriptions, declared dependencies/dependents, public operations, available screen entry points and widget definitions. Detail links preserve `includeHosts`; unknown keys return 404 and all pages retain module inspection authorization. The directory shows existing navigation/widgets and reviewed application operations. A newly introduced definition still defaults to unreviewed until its inventory is verified.
+
+The [capability reference](capability-architecture.md#capability-reference-and-explorer) is a deterministic definition export shared by CLI, HTTP and the development-only MCP `list_business_capabilities` tool. The same IDs link from the browser explorer at `/documentation/capabilities` to module details.
 
 ## Module detail sections and settings
 
 Module detail tabs are ordinary GET views: Overview at `/documentation/modules/{key}`, then
-`/screens`, `/widgets`, `/operations`, `/events`, `/cli`, `/resources`, `/settings` and `/permissions`.
+`/screens`, `/widgets`, `/operations`, `/capabilities`, `/interfaces`, `/events`, `/cli`, `/resources`, `/settings` and `/permissions`.
 Overview contains the description, declared dependencies and Used by. Only the selected inventory is
 rendered; links preserve `includeHosts` and work without JavaScript.
 

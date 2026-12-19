@@ -1,0 +1,73 @@
+@using DERP.Abstractions.Modules
+@model ModuleSurfaceSnapshot
+@{
+    var coverage = Model.InterfaceCoverage!;
+    var operations = Model.Module.Operations.ToDictionary(o => o.Id, StringComparer.Ordinal);
+    var capabilities = Model.Module.BusinessCapabilities.ToDictionary(c => c.Id);
+    var surfaces = Model.Surfaces.ToLookup(s => (s.OperationId, s.Channel, s.Id));
+    var groups = coverage.Rows.GroupBy(row => row.OperationId)
+        .OrderBy(group => group.First().BusinessCapabilityId is null)
+        .ThenBy(group => group.First().BusinessCapabilityId?.Value, StringComparer.Ordinal)
+        .ThenBy(group => group.Key, StringComparer.Ordinal);
+}
+<section class="module-interfaces" aria-labelledby="module-interfaces-heading">
+    <h2 id="module-interfaces-heading">Interface coverage</h2>
+    <p>This report checks adapters registered on this server. An unassessed interface is not missing; this server cannot verify your local CLI. Verified bindings do not grant execution permission or prove readiness.</p>
+    @if (coverage.Rows.Count == 0)
+    {
+        <p>No declared operations to assess.</p>
+    }
+    else
+    {
+        var totals = coverage.Totals;
+        <p><strong>@totals.Supported of @totals.AssessedRequired assessed required pairs supported.</strong>
+            @totals.Partial partial · @totals.Missing missing · @totals.UnassessedRequired required but unassessed.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Operation interface matrix">
+            <table>
+                <caption>Operation bindings by interface for <code>@Model.Module.QualifiedKey</code></caption>
+                <thead><tr><th scope="col">Operation and capability</th><th scope="col">HTTP</th><th scope="col">CLI</th><th scope="col">Browser</th><th scope="col">MCP</th></tr></thead>
+                <tbody>
+                @foreach (var group in groups)
+                {
+                    var operation = operations[group.Key];
+                    var capability = operation.BusinessCapabilityId is { } id ? capabilities[id] : null;
+                    <tr>
+                        <th scope="row">
+                            @operation.Name<br /><code>@operation.Id</code>
+                            @if (capability is not null)
+                            {
+                                <br /><span>Capability: @capability.Name · <code>@capability.Id.Value</code></span>
+                            }
+                            else
+                            {
+                                <br /><span>@(operation.IsInfrastructure ? "Infrastructure operation" : "No capability declared")</span>
+                            }
+                        </th>
+                        @foreach (var channel in new[] { ModuleInterface.Http, ModuleInterface.Cli, ModuleInterface.Ui, ModuleInterface.Mcp })
+                        {
+                            var row = group.Single(r => r.Interface == channel);
+                            var key = row.Interface.ToString().ToLowerInvariant();
+                            <td>
+                                <strong>@(row.State == InterfaceCoverageState.NotApplicable ? "Not applicable" : row.State.ToString())</strong>
+                                @if (row.Expectation == InterfaceExpectation.Required) { <span> · Required</span> }
+                                @if (row.Reason is not null && (row.Expectation is not null || row.State != InterfaceCoverageState.Unassessed))
+                                {
+                                    <p>@row.Reason</p>
+                                }
+                                @foreach (var surface in row.VerifiedSurfaceIds.SelectMany(id => surfaces[(row.OperationId, key, id)]).Where(s => s.BindingVerified))
+                                {
+                                    <div><code>@surface.Invocation</code></div>
+                                }
+                                @foreach (var surface in row.DeclaredSurfaceIds.SelectMany(id => surfaces[(row.OperationId, key, id)]).Where(s => !s.BindingVerified))
+                                {
+                                    <div>Declared only: <code>@(surface.Invocation ?? surface.Name)</code></div>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

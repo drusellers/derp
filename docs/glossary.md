@@ -548,6 +548,10 @@ The recorded association between an observed execution and its registered operat
 
 The ability to follow explicit links between business intent, registered operations, interfaces, documentation and runtime evidence. A definition on its own is not runtime evidence.
 
+## Capability reference
+
+The read-only projection of module-owned business capabilities, registered operations and their explicit permission and event relationships. Host interface evidence is listed separately because installed adapters and inspection permissions vary. An empty relationship list means nothing has been declared for that relationship, not that the operation has no authorization or effects. See [capability discovery](capability-architecture.md#capability-reference-and-explorer).
+
 ## Integration event
 
 An immutable versioned fact intended for durable module collaboration. DERP uses structured CloudEvents 1.0, native PostgreSQL transactional publication and at-least-once delivery; not event sourcing. Domain events may remain in-process; external contracts describe boundary facts, not an implemented external-effect adapter.

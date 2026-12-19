@@ -79,6 +79,7 @@ public sealed partial class WebWriteTests
         }
         await Action("Release"); await Action("Claim"); await Action("Start");
         Assert.That(await Get("/warehouse/work?warehouseId=" + warehouseId), Does.Contain("InProgress").And.Contain("Execution policy"));
+        Assert.That(await Get(path), Does.Contain("name=\"Input.Action\" value=\"Confirm\""));
         using (var token = await client.GetFromJsonAsync<JsonDocument>("/api/antiforgery"))
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token!.RootElement.GetProperty("data").GetProperty("requestToken").GetString());
         try

@@ -166,6 +166,39 @@ public sealed class ModulePageTests
     }
 
     [Test]
+    public async Task Interface_report_is_directly_linked_and_shows_server_evidence_without_claiming_cli_verification()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        const string module = "/documentation/modules/warehouse-execution";
+        var overview = await client.GetStringAsync(module + "?includeHosts=true");
+        Assert.That(overview, Does.Contain($"href=\"{module}/interfaces?includeHosts=true\">Interfaces</a>")
+            .And.Not.Contain("Operation interface matrix"));
+
+        var subsystem = await client.GetStringAsync("/documentation/subsystems/wms?includeHosts=true");
+        Assert.That(subsystem, Does.Contain($"href=\"{module}/interfaces?includeHosts=true\""));
+
+        var html = await client.GetStringAsync(module + "/interfaces?includeHosts=true");
+        Assert.That(html, Does.Contain("Interfaces</a>").And.Contain("<h2 id=\"module-interfaces-heading\">Interface coverage</h2>")
+            .And.Contain("2 of 2 assessed required pairs supported").And.Contain("1 required but unassessed")
+            .And.Contain("wms.warehouse-execution.confirm-pick")
+            .And.Contain("POST /api/wms/warehouse/outbound/{id:guid}/confirm-pick")
+            .And.Contain("POST /warehouse/outbound/{id:guid} (Input.Action=Confirm)")
+            .And.Contain("<strong>Unassessed</strong>").And.Contain("<strong>Excluded</strong>")
+            .And.Contain("derp modules show warehouse-execution")
+            .And.Contain($"href=\"{module}/cli?includeHosts=true\"")
+            .And.Not.Contain("warehouse-work confirm-pick").And.Not.Contain("Used by"));
+        Assert.That(await client.GetStringAsync("/documentation/modules/warehouse-execution/operations"),
+            Does.Not.Contain("Operation interface matrix"));
+
+        foreach (var key in new[] { "unknown", "derp-cli" })
+        {
+            using var missing = await client.GetAsync($"/documentation/modules/{key}/interfaces");
+            Assert.That(missing.StatusCode, Is.EqualTo(System.Net.HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
     public async Task Page_lists_descriptions_dependencies_and_optional_hosts_without_javascript()
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?> { ["Processes:Enabled"] = "false" });

@@ -11,6 +11,7 @@ public abstract class ModuleDocumentationPageModel(WorkspaceNavigationResolver n
     public bool IncludeHosts { get; set; }
 
     public IReadOnlyList<ModuleCatalog.Module> Modules { get; private set; } = [];
+    protected DERP.ModuleManagement.ModuleQueries ModuleQueries { get; } = moduleQueries;
 
     private IReadOnlyList<NavigationLink> screens = [];
     private IReadOnlyDictionary<string, DERP.Abstractions.Modules.ModuleDefinition> definitions =
@@ -27,7 +28,7 @@ public abstract class ModuleDocumentationPageModel(WorkspaceNavigationResolver n
     {
         try
         {
-            var page = await moduleQueries.ListModules(new(Limit: 100), HttpContext.RequestAborted);
+            var page = await ModuleQueries.ListModules(new(Limit: 100), HttpContext.RequestAborted);
             definitions = page.Modules.ToDictionary(module => module.AssemblyName, StringComparer.Ordinal);
         }
         catch (UnauthorizedAccessException) { return StatusCode(StatusCodes.Status403Forbidden); }

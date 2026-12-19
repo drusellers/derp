@@ -17,7 +17,8 @@ public static class OrderApprovalApiEndpoints
         var api = endpoints.MapGroup("/api").WithTags("Order approval");
         api.AddEndpointFilter<OperationHttpFilter>();
         api.MapPost("/oms/sales/orders/{orderId:guid}/submit", async (Guid orderId, SubmitRequest r, WebBusinessOperations p, CancellationToken ct) =>
-            Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).SubmitOrder(r.CommandId, orderId, r.ExpectedVersion, ct)))).WithResource("sales.orders", "submit", "write");
+            Results.Ok(ApiDocument<object>.Create(await (await p.Sales(false, ct)).SubmitOrder(r.CommandId, orderId, r.ExpectedVersion, ct)))).WithResource("sales.orders", "submit", "write")
+            .WithMetadata(new DERP.Abstractions.Modules.ModuleOperationAdapterMetadata("DERP.SalesOperations", DERP.ModuleDeclarations.SalesOperationsPublicSurface.SubmitOrderWithVersionId));
         api.MapPost("/pms/purchasing/orders/{orderId:guid}/submit", async (Guid orderId, SubmitRequest r, WebBusinessOperations p, CancellationToken ct) =>
             Results.Ok(ApiDocument<object>.Create(await (await p.Purchasing(false, ct)).SubmitPurchaseOrder(r.CommandId, orderId, r.ExpectedVersion, ct)))).WithResource("purchasing.orders", "submit", "write");
         foreach (var action in new[] { "approve", "return", "withdraw" })

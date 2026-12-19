@@ -11,6 +11,7 @@ public sealed class ApiRuntimeRole : IHttpRuntimeRole
     {
         services.AddOpenApi(options => options.ShouldInclude = description =>
             !description.ActionDescriptor.EndpointMetadata.OfType<UiRuntimeEndpoint>().Any());
+        services.AddScoped<DERP.Abstractions.Modules.IModuleSurfaceProvider, DERP.Web.Mcp.ModuleMcpSurfaceProvider>();
         var mcp = services.AddMcpServer()
             .WithHttpTransport(options => options.SessionMode = ModelContextProtocol.AspNetCore.HttpServerSessionMode.Stateless)
             .WithTools<DERP.Web.Mcp.PayablesTools>()

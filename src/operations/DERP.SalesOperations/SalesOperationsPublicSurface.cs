@@ -8,17 +8,39 @@ public static class SalesOperationsPublicSurface
     internal static BusinessCapabilityDefinition SubmitSalesOrder { get; } = new(
         new("sales-operations.submit-sales-order"), "Submit sales order", "Submit a draft sales order into its order workflow.");
 
+    public const string SubmitOrderId = "sales-operations.sales-accounting.submit-order";
+    public const string SubmitOrderWithVersionId = "sales-operations.sales-accounting.submit-order-2";
+    private const string SubmitOrderPermission = "sales-operations.permissions.submit-order";
+
     internal static ModuleOperationDefinition SubmitOrder { get; } =
-        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order", "Submit Order",
+        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), SubmitOrderId, "Submit Order",
             "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
-            with { BusinessCapabilityId = SubmitSalesOrder.Id };
+            with
+            {
+                BusinessCapabilityId = SubmitSalesOrder.Id,
+                Permissions = Array.AsReadOnly(new[] { SubmitOrderPermission }),
+                InterfaceExpectations = Array.AsReadOnly<ModuleInterfaceExpectation>(
+                [
+                    new(ModuleInterface.Cli, InterfaceExpectation.Required),
+                    new(ModuleInterface.Http, InterfaceExpectation.NotApplicable, "HTTP submits through the explicit revision overload.")
+                ])
+            };
 
     internal static ModuleOperationDefinition SubmitOrderWithVersion { get; } =
-        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.submit-order-2", "Submit Order",
+        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), SubmitOrderWithVersionId, "Submit Order",
             "Submit Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.SubmitOrder),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Threading.CancellationToken)])
-            with { BusinessCapabilityId = SubmitSalesOrder.Id };
+            with
+            {
+                BusinessCapabilityId = SubmitSalesOrder.Id,
+                Permissions = Array.AsReadOnly(new[] { SubmitOrderPermission }),
+                InterfaceExpectations = Array.AsReadOnly<ModuleInterfaceExpectation>(
+                [
+                    new(ModuleInterface.Http, InterfaceExpectation.Required),
+                    new(ModuleInterface.Ui, InterfaceExpectation.Required)
+                ])
+            };
 
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
@@ -266,6 +288,7 @@ public static class SalesOperationsPublicSurface
         new("sales-operations.permissions.schedule-order-line", "Resource authorization operation ScheduleOrderLine; evaluated by the owning service.", "ScheduleOrderLine"),
         new("sales-operations.permissions.set-customer-financial-settings", "Resource authorization operation SetCustomerFinancialSettings; evaluated by the owning service.", "SetCustomerFinancialSettings"),
         new("sales-operations.permissions.set-order-delivery", "Resource authorization operation SetOrderDelivery; evaluated by the owning service.", "SetOrderDelivery"),
+        new(SubmitOrderPermission, "Submit a sales order; evaluated on the order by the owning service.", "SubmitOrder"),
         new("sales-operations.permissions.statement", "Resource authorization operation Statement; evaluated by the owning service.", "Statement"),
         new("sales-operations.permissions.write-configuration", "Resource authorization operation WriteConfiguration; evaluated by the owning service.", "WriteConfiguration"),
     ]);

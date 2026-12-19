@@ -16,7 +16,7 @@ public sealed class GLModule : IModule
         Resources = GLResources.All,
         Settings = GLSettings.All,
         PublicSurfaceReviewed = true,
-        BusinessCapabilities = [GLPublicSurface.TrialBalance],
+        BusinessCapabilities = [GLPublicSurface.TrialBalance, GLPublicSurface.PostManualJournal],
         Operations = GLPublicSurface.Operations,
         Permissions = GLPublicSurface.Permissions,
         CliRoots = ["gl"],

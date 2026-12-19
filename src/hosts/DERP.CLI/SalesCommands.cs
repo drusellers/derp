@@ -128,6 +128,8 @@ public sealed partial class CliApp
                 };
                 return new(operation, operation.Outcome is "blocked" or "denied" or "rejected" ? 2 : 0);
             });
+            if (verb == "submit")
+                DescribeOperation(command, "DERP.SalesOperations", DERP.ModuleDeclarations.SalesOperationsPublicSurface.SubmitOrderId);
             orders.Subcommands.Add(command);
         }
 

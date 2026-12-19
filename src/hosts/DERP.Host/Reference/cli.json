@@ -5927,6 +5927,19 @@
       "Parameters": []
     },
     {
+      "Path": "modules capabilities",
+      "Description": "Export the code-owned business-capability reference without opening a database.",
+      "Parameters": [
+        {
+          "Name": "--module",
+          "Kind": "Option",
+          "Description": "Limit the reference to a module key or assembly alias.",
+          "Type": "String",
+          "Required": false
+        }
+      ]
+    },
+    {
       "Path": "modules list",
       "Description": "List module metadata without opening a database.",
       "Parameters": [

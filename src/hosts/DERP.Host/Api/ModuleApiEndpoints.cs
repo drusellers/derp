@@ -20,6 +20,11 @@ public static class ModuleApiEndpoints
             .WithName("ListModules").WithSummary("Inspect bounded owner-contributed module definitions; never executes operations.")
             .WithMetadata(new ModuleOperationAdapterMetadata("DERP.ModuleManagement", "modules.list"))
             .AsPlatformEndpoint("Authorized code-owned module definition inspection, not business data.");
+        api.MapGet("/capabilities", async (string? module, ModuleQueries queries, CancellationToken ct) =>
+            Results.Ok(ApiDocument<CapabilityReference>.Create(await queries.GetCapabilityReference(new(module), ct))))
+            .WithName("GetCapabilityReference").WithSummary("Export the deterministic, code-owned business-capability reference.")
+            .WithMetadata(new ModuleOperationAdapterMetadata("DERP.ModuleManagement", DERP.ModuleDeclarations.ModuleManagementModule.CapabilityReferenceOperationId))
+            .AsPlatformEndpoint("Authorized capability definition inspection, not readiness or execution authority.");
         api.MapGet("/{key}", async (string key, ModuleQueries queries, CancellationToken ct) =>
             Results.Ok(ApiDocument<ModuleDefinition>.Create(await queries.GetModule(key, ct))))
             .WithName("GetModule").WithSummary("Inspect one module using a stable key or assembly alias.")

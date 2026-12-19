@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Text.Json;
 using DERP.Abstractions;
 using DERP.Abstractions.Runtime;
+using DERP.Abstractions.Modules;
+using DERP.ModuleDeclarations;
 using DERP.GL;
 using DERP.Data;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,10 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
 {
     private sealed record CommandEffect(bool Writes);
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Command, CommandEffect> commandEffects = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Command, ModuleOperationAdapterMetadata> operationBindings = new();
+    private void DescribeOperation(Command command, string owner, string operationId, string? coverageLimit = null) =>
+        operationBindings.Add(command, new(owner, operationId) { CoverageLimit = coverageLimit });
+
     private readonly Option<bool> json = new("--json") { Description = "Write structured JSON results.", Recursive = true };
     private readonly Option<string?> connection = new("--connection")
     {
@@ -81,6 +87,7 @@ public sealed partial class CliApp(TextReader input, TextWriter output, TextWrit
         var trial = new Command("trial-balance", "Posted account balances, including inactive and zero-balance accounts.") { asOf, dimensionSet };
         Bind(trial, false, async (db, parse, ct) =>
             new(await new GlReports(db).TrialBalanceAsync(Date(parse.GetValue(asOf)!), ct, parse.GetValue(dimensionSet))));
+        DescribeOperation(trial, "DERP.GL", GLPublicSurface.TrialBalanceOperationId);
         gl.Subcommands.Add(trial);
         return root;
     }

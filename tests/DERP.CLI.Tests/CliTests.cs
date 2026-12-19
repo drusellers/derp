@@ -58,6 +58,29 @@ public sealed class CliParsingTests
         });
     }
 
+    [TestCase("warehouse-execution", "wms.warehouse-execution.warehouse-execution-operations.confirm-pick", "wms.warehouse-execution.confirm-pick", "warehouse-work confirm-pick")]
+    [TestCase("sales-operations", "sales-operations.sales-accounting.submit-order", "sales-operations.submit-sales-order", "sales order submit")]
+    [TestCase("general-ledger", "fms.general-ledger.gl-reports.trial-balance", "fms.general-ledger.gl-reports.trial-balance", "gl trial-balance")]
+    public async Task Module_discovery_verifies_bound_cli_commands_without_database(string module, string operationId,
+        string capabilityId, string invocation)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var code = await new CliApp(TextReader.Null, output, error).RunAsync(["modules", "show", module, "--json", "--connection", ""]);
+        Assert.That(code, Is.Zero, error.ToString());
+        using var document = JsonDocument.Parse(output.ToString());
+        var snapshot = document.RootElement;
+        var binding = snapshot.GetProperty("surfaces").EnumerateArray().Single(s => s.GetProperty("invocation").GetString() == invocation);
+        Assert.That(binding.GetProperty("bindingVerified").GetBoolean(), Is.True);
+        Assert.That(binding.GetProperty("operationId").GetString(), Is.EqualTo(operationId));
+        Assert.That(binding.GetProperty("businessCapabilityId").GetProperty("value").GetString(), Is.EqualTo(capabilityId));
+        var coverage = snapshot.GetProperty("interfaceCoverage");
+        var row = coverage.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("operationId").GetString() == operationId
+            && r.GetProperty("interface").GetString() == "cli");
+        Assert.That(row.GetProperty("state").GetString(), Is.EqualTo("supported"));
+        Assert.That(coverage.GetProperty("totals").GetProperty("assessedRequired").GetInt32(), Is.EqualTo(1));
+    }
+
     [Test]
     public void Account_rename_and_reactivation_are_domain_operations()
     {

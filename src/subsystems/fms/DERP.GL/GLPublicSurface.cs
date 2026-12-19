@@ -5,14 +5,29 @@ namespace DERP.ModuleDeclarations;
 /// <summary>Explicit code-owned application methods and legacy authorization mappings. Never invokes or discovers handlers.</summary>
 public static class GLPublicSurface
 {
+    private const string PostManualJournalOperationId = "fms.general-ledger.journal-maintenance.post";
+    internal static BusinessCapabilityDefinition PostManualJournal { get; } = new(
+        new(PostManualJournalOperationId), "Post a manual journal", "Post a manual journal to its ledger and record the journal-posted fact.");
+
+    public const string TrialBalanceOperationId = "fms.general-ledger.gl-reports.trial-balance";
+
     internal static BusinessCapabilityDefinition TrialBalance { get; } = new(
-        new("fms.general-ledger.gl-reports.trial-balance"), "Run a trial balance", "Review general ledger debits, credits, and account balances as of a date.");
+        new(TrialBalanceOperationId), "Run a trial balance", "Review general ledger debits, credits, and account balances as of a date.");
 
     internal static ModuleOperationDefinition TrialBalanceOperation { get; } =
-        ModuleOperation.ForMethod(typeof(global::DERP.GL.GlReports), "fms.general-ledger.gl-reports.trial-balance", "Trial Balance",
+        ModuleOperation.ForMethod(typeof(global::DERP.GL.GlReports), TrialBalanceOperationId, "Trial Balance",
             "Trial Balance through DERP.GL.GlReports. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.GL.GlReports.TrialBalanceAsync),
             [typeof(global::System.DateOnly), typeof(global::System.Threading.CancellationToken), typeof(global::System.Guid?)])
-            with { BusinessCapabilityId = TrialBalance.Id };
+            with
+            {
+                BusinessCapabilityId = TrialBalance.Id,
+                InterfaceExpectations = Array.AsReadOnly<ModuleInterfaceExpectation>(
+                [
+                    new(ModuleInterface.Cli, InterfaceExpectation.Required),
+                    new(ModuleInterface.Http, InterfaceExpectation.NotApplicable, "HTTP runs the ledger-scoped FinancialReports query, not this GlReports contract."),
+                    new(ModuleInterface.Ui, InterfaceExpectation.NotApplicable, "The finance page runs the ledger-scoped FinancialReports query.")
+                ])
+            };
 
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
@@ -141,9 +156,15 @@ public static class GLPublicSurface
         ModuleOperation.ForMethod(typeof(global::DERP.GL.JournalMaintenance), "fms.general-ledger.journal-maintenance.append", "Append",
             "Append through DERP.GL.JournalMaintenance. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.GL.JournalMaintenance.Append),
             [typeof(global::DERP.GL.AppendJournalLine), typeof(global::System.Threading.CancellationToken)]),
-        ModuleOperation.ForMethod(typeof(global::DERP.GL.JournalMaintenance), "fms.general-ledger.journal-maintenance.post", "Post",
+        ModuleOperation.ForMethod(typeof(global::DERP.GL.JournalMaintenance), PostManualJournalOperationId, "Post",
             "Post through DERP.GL.JournalMaintenance. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.GL.JournalMaintenance.Post),
-            [typeof(global::DERP.GL.PostJournal), typeof(global::System.Threading.CancellationToken)]),
+            [typeof(global::DERP.GL.PostJournal), typeof(global::System.Threading.CancellationToken)],
+            ["fms.general-ledger.permissions.maintain-journal", "fms.general-ledger.permissions.post-to-ledger", "fms.general-ledger.permissions.read-legal-entity"])
+            with
+            {
+                BusinessCapabilityId = PostManualJournal.Id,
+                EventReferences = Array.AsReadOnly<ModuleOperationEventReference>([new(global::DERP.GL.JournalEvents.Posted)])
+            },
     ]);
     public static IReadOnlyList<ModulePermissionDefinition> Permissions { get; } = Array.AsReadOnly<ModulePermissionDefinition>(
     [

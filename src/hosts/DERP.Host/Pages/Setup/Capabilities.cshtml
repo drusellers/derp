@@ -1,0 +1,45 @@
+@page "/documentation/capabilities"
+@model DERP.Web.Pages.Setup.CapabilitiesModel
+@inject DERP.Abstractions.Runtime.IRuntimeContext Runtime
+@{
+    ViewData["Title"] = "Business capabilities";
+    var modules = Model.Reference.Modules.ToDictionary(m => m.ModuleKey, StringComparer.Ordinal);
+}
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li><a asp-page="/Setup/Modules">Module reference</a></li>
+        <li aria-current="page">Business capabilities</li>
+    </ol></entity-breadcrumb>
+}
+<h1>Business capabilities</h1>
+<p>Browse the business abilities declared by owning modules. Follow a capability to its registered operations, permissions, interface bindings and events. Definitions are not proof of readiness or permission to execute.</p>
+<p><a asp-page="/Learn/Glossary" asp-fragment="capability">Capability vocabulary</a>@if (Runtime.HasRole("api")) { <span> · <a asp-route="GetCapabilityReference">JSON reference</a></span> }</p>
+@if (Model.Reference.Capabilities.Count == 0)
+{
+    <p>No business capabilities have been declared.</p>
+}
+else
+{
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Business capability inventory">
+        <table>
+            <caption>Declared business capabilities</caption>
+            <thead><tr><th scope="col">Capability</th><th scope="col">Owning module</th><th scope="col">Registered operations</th></tr></thead>
+            <tbody>
+            @foreach (var entry in Model.Reference.Capabilities)
+            {
+                var module = modules[entry.ModuleKey];
+                <tr>
+                    <th scope="row">
+                        <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.ShortKey" asp-route-section="capabilities" asp-fragment="@entry.Capability.Id.Value">@entry.Capability.Name</a>
+                        <br /><code>@entry.Capability.Id.Value</code>
+                    </th>
+                    <td><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.ShortKey">@module.Name</a> · <code>@module.ModuleKey</code></td>
+                    <td>@entry.Operations.Count</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+<p>Adoption is incremental. @Model.Reference.Modules.Sum(m => m.UnadoptedOperations) registered operations have no declared capability; @Model.Reference.Modules.Sum(m => m.InfrastructureOperations) are explicitly infrastructure operations.</p>

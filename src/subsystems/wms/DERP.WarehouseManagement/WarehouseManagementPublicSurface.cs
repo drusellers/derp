@@ -8,11 +8,24 @@ public static class WarehouseManagementPublicSurface
     internal static BusinessCapabilityDefinition ConfirmPick { get; } = new(
         new("wms.warehouse-execution.confirm-pick"), "Confirm a pick", "Record the outcome and quantity of a pick against outbound warehouse work.");
 
+    public const string ConfirmPickOperationId = "wms.warehouse-execution.warehouse-execution-operations.confirm-pick";
+
     internal static ModuleOperationDefinition ConfirmPickOperation { get; } =
-        ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), "wms.warehouse-execution.warehouse-execution-operations.confirm-pick", "Confirm Pick",
+        ModuleOperation.ForMethod(typeof(global::DERP.WarehouseManagement.WarehouseExecutionOperations), ConfirmPickOperationId, "Confirm Pick",
             "Confirm Pick through DERP.WarehouseManagement.WarehouseExecutionOperations. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.WarehouseManagement.WarehouseExecutionOperations.ConfirmPick),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::DERP.WarehouseManagement.PickConfirmationKind), typeof(global::System.Decimal), typeof(global::System.DateOnly), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)])
-            with { BusinessCapabilityId = ConfirmPick.Id };
+            with
+            {
+                BusinessCapabilityId = ConfirmPick.Id,
+                Permissions = Array.AsReadOnly(new[] { "wms.warehouse-execution.permissions.confirm-pick-warehouse-work" }),
+                InterfaceExpectations = Array.AsReadOnly<ModuleInterfaceExpectation>(
+                [
+                    new(ModuleInterface.Cli, InterfaceExpectation.Required),
+                    new(ModuleInterface.Http, InterfaceExpectation.Required),
+                    new(ModuleInterface.Ui, InterfaceExpectation.Required),
+                    new(ModuleInterface.Mcp, InterfaceExpectation.Excluded, "Pick confirmation is not exposed as an MCP mutation.")
+                ])
+            };
 
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [

@@ -26,8 +26,9 @@ public sealed class WorkspaceNavigationResolver(IWorkspaceNavigationReader store
     public static (int Score, string? Current) Match(NavigationDestination destination, HttpContext context)
     {
         var page = context.Request.RouteValues["page"]?.ToString() ?? "";
-        if (destination.Target is PageTarget target && page.Equals(target.Page, StringComparison.OrdinalIgnoreCase))
-            return (10000 + page.Length, destination.Id == "erd" && context.Request.RouteValues["assemblyName"] is not null ? "location" : "page");
+        if (destination.Target is PageTarget target && page.Equals(target.Page, StringComparison.OrdinalIgnoreCase)
+            && target.RouteValues.All(value => string.Equals(context.Request.RouteValues[value.Key]?.ToString(), value.Value, StringComparison.Ordinal)))
+            return (10000 + page.Length + target.RouteValues.Count, destination.Id == "erd" && context.Request.RouteValues["assemblyName"] is not null ? "location" : "page");
         if (destination.PageSection is { } section && page.StartsWith(section, StringComparison.OrdinalIgnoreCase)) return (section.Length, "location");
         var controller = context.Request.RouteValues["controller"]?.ToString();
         var action = context.Request.RouteValues["action"]?.ToString();
@@ -81,10 +82,17 @@ public static class NavigationUrls
 {
     public static string? Generate(LinkGenerator links, NavigationDestination destination, PathString pathBase = default) => destination.Target switch
     {
-        PageTarget page => links.GetPathByPage(page.Page, handler: null, values: new { assemblyName = "" }, pathBase: pathBase),
+        PageTarget page => links.GetPathByPage(page.Page, handler: null, values: PageValues(page), pathBase: pathBase),
         NamedRouteTarget route => links.GetPathByName(route.Name, values: new { }, pathBase: pathBase),
         _ => null
     };
+
+    private static RouteValueDictionary PageValues(PageTarget page)
+    {
+        var values = new RouteValueDictionary { ["assemblyName"] = "" };
+        foreach (var (key, value) in page.RouteValues) values[key] = value;
+        return values;
+    }
 }
 
 internal sealed class NavigationTargetValidation(NavigationRegistry catalog, LinkGenerator links) : IHostedLifecycleService

@@ -21,7 +21,7 @@ public sealed class GlossaryPageTests
         {
             "accounts-payable-ap", "accounts-receivable-ar", "cost-of-goods-sold-cogs", "profit-and-loss-pl",
             "screen", "widget", "posting", "capability", "capability-id", "operation", "business-process",
-            "interface-surface", "exposure", "coverage", "parity", "attribution", "traceability"
+            "interface-surface", "exposure", "coverage", "parity", "attribution", "traceability", "capability-reference"
         })
             Assert.That(ids, Does.Contain(anchor));
         Assert.That(glossary.Html, Does.Contain("<table>").And.Contain("<strong>").And.Contain("https://github.com/drusellers/derp/blob/main/docs/"));

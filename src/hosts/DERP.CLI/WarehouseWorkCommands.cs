@@ -69,6 +69,8 @@ public sealed partial class CliApp
                 };
                 return new(result);
             });
+            if (verb == "confirm-pick")
+                DescribeOperation(command, "DERP.WarehouseManagement", DERP.ModuleDeclarations.WarehouseManagementPublicSurface.ConfirmPickOperationId);
             group.Subcommands.Add(command);
         }
         return group;

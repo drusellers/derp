@@ -2,7 +2,7 @@
 
 A **business capability** names what DERP enables a business to do. A registered **operation** is a specific application command or query with its own contract and execution rules. A **business process** such as Order to Cash sequences work across capabilities and owners; it does not own their identities or replace their transaction boundaries. See the [glossary](glossary.md#capability).
 
-This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) inventories application operations and host surfaces. It now projects business capability declarations for the examples below. Runtime attribution is implemented for the operations in those slices. Interface parity reporting and database correlation remain separate work.
+This document defines the identity contract for incremental adoption ([#8](https://github.com/drusellers/derp/issues/8)). The [module registry](module-management.md) inventories application operations and host surfaces. It now projects business capability declarations for the examples below. Runtime attribution is implemented for the operations in those slices. Host-scoped interface coverage is implemented below; database correlation remains separate work.
 
 ## Identity and ownership
 
@@ -35,6 +35,39 @@ Declare `BusinessCapabilityDefinition` in the owner's `ModuleDefinition.Business
 - Build projections from `ModuleOperation`, `DerpModules`, the module registry and actual surface providers. [UI discovery](ui-capabilities.md) still owns UI capabilities and context requirements. [ResourceCatalog](data-classification.md) still describes resources, projections and their resource capabilities. Link these definitions explicitly where useful; don't reinterpret their keys as business-capability IDs or create a competing operation inventory.
 
 Discovery does not execute operations, generate adapters, grant authority, check record-level eligibility or prove readiness. Authorization, validation, concurrency, audit and transactions remain in the existing execution boundaries. The foundation is code-owned and requires no new database tables.
+
+## Capability reference and explorer
+
+Open [Business capabilities](/documentation/capabilities) from Module reference, All pages or the glossary. Each entry leads to the owning module's **Capabilities** tab (for example `/documentation/modules/warehouse-execution/capabilities`). The tab links to the operation and event declarations and shows the explicit interface and browser form bindings visible to the current caller. The **Interfaces** tab retains the per-interface coverage and reasons why an interface is unassessed.
+
+Export the same host-independent schema (version 1) via:
+
+- `derp modules capabilities --json`, optionally with `--module warehouse-execution`;
+- `GET /api/modules/capabilities`, optionally with `?module=warehouse-execution`;
+- development MCP `list_business_capabilities` with optional `module`.
+
+The export sorts modules, capabilities, operations, permission IDs and event links deterministically. It includes module adoption counts so zero declarations are not mistaken for zero operations. The existing module surface report also includes its module's reference next to host-specific interface evidence. No serialized runtime state or generated capability list is checked in: the export and pages use the same module registry, with drift tests against its registrations and across the transports.
+
+Permission links come only from the operation's registered permission prerequisites; service authorization and conditional checks remain authoritative. Event links are owner-declared operation references to an exact publication or subscription. For example, posting a manual journal links to the General Ledger's registered journal-posted fact. Confirming a pick does not acquire a Stock event link from a downstream stock movement. Empty permission/event lists mean **no explicit relationships declared**, not that there are no checks or effects. Browser form links come from registered Razor bindings, not similarly named screens, and do not imply machine invocation.
+
+## Interface coverage and parity
+
+Open **Interfaces** on a module detail page, for example `/documentation/modules/warehouse-execution/interfaces`. The same projection is available through `derp modules show <key> --json`, `GET /api/modules/{key}/surface`, or the development MCP `get_module` tool. The existing surface response now includes `interfaceCoverage`: one row per registered operation and interface (HTTP, CLI, UI, MCP), with module, operation and capability IDs, owner expectation, status, reason and corresponding surface IDs. The CLI inspects its own command tree; the server inspects the routes, forms and development MCP tools registered on that server. Neither host guesses what another host has installed. The matrix is read-only and keeps the existing module and UI inspection permissions.
+
+A live adapter with an explicit operation binding is marked `bindingVerified`. This verifies **registration**, not business behavior or readiness. HTTP resource actions and CLI ownership roots without an explicit operation binding remain in the surface inventory but do not prove operation exposure. A Razor form action is an interactive browser binding, not a machine command; screen/widget/nav metadata never satisfies execution coverage. Static declarations are listed separately and do not satisfy coverage.
+
+| State | Meaning |
+| --- | --- |
+| `supported` | A verified executable binding covers the operation with no declared limitation. |
+| `partial` | Verified executable bindings exist, but all have an explicit limitation. |
+| `missing` | The owner requires the pair and this host inspected the interface but found no verified executable binding. |
+| `excluded` | The owner explicitly chose not to expose the operation on this interface, with a reason. |
+| `not-applicable` | This interface does not use this operation contract, with a reason. |
+| `unassessed` | The interface was not inspected (including disabled or denied), or neither a policy nor a verified binding is known. |
+
+Only owner-declared **required** pairs enter `totals.required`; `totals.assessedRequired` is the denominator for coverage on this host (`supported + partial + missing`). Report `unassessedRequired` separately rather than counting it as missing or silently treating it as supported. Partial does not count as fully supported. Excluded, not-applicable, and observed but non-required pairs are not in the denominator. Conflicting verified evidence is shown with a drift reason rather than hidden by an exception. An interface can expose a related operation without exposing this one: the CLI sales submit and revision-checked HTTP/Razor submit are distinct contracts under the same capability; the ledger-scoped trial balance page is not an adapter for the CLI's `GlReports` contract.
+
+Parity means equivalent behavior and safeguards where interfaces share a business operation, not identical transport schemas. Verify it with existing execution tests, including HTTP and Razor replay of the same warehouse pick and CLI workflow parity. The matrix measures exposure, not the outcome of those tests, and does not require universal parity.
 
 ## Runtime attribution
 

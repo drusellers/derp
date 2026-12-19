@@ -75,6 +75,14 @@ public sealed class ModuleRegistry
                 if (!Enum.IsDefined(operation.Kind) || !operationIds.Add(operation.Id)
                     || operation.RequestType is null || operation.ResultType is null)
                     throw new ArgumentException("Operation definitions require unique identities and typed contracts.");
+                if (operation.InterfaceExpectations.Select(e => e.Interface).Distinct().Count() != operation.InterfaceExpectations.Count
+                    || operation.InterfaceExpectations.Any(e => !Enum.IsDefined(e.Interface) || !Enum.IsDefined(e.Expectation)
+                        || e.Expectation != InterfaceExpectation.Required && string.IsNullOrWhiteSpace(e.Reason)))
+                    throw new ArgumentException($"Invalid or duplicate interface expectation for {operation.Id}; exceptions require a reason.");
+                if (operation.EventReferences.Distinct().Count() != operation.EventReferences.Count
+                    || operation.EventReferences.Any(reference => !module.Events.Any(e => e.EventType == reference.EventType
+                        && e.SubscriptionKey == reference.SubscriptionKey && e.Publishes == (reference.SubscriptionKey is null))))
+                    throw new ArgumentException($"Operation {operation.Id} references an unknown or duplicate owner event declaration.");
             }
             Unique(module.Events.Select(e => $"{e.EventType}|{e.Publishes}|{e.SubscriptionKey}"), "event declaration");
             foreach (var declaration in module.Events)
@@ -95,6 +103,8 @@ public sealed class ModuleRegistry
         {
             if (!byAssembly.TryGetValue(row.Owner, out var owner)) throw new ArgumentException("Unknown surface owner.");
             Required(row.Kind); Required(row.Id); Required(row.Name); Required(row.Channel);
+            if (row.BindingVerified || row.CoverageLimit is not null || row.BusinessCapabilityId is not null || row.UiAction is not null)
+                throw new ArgumentException("Static surface declarations cannot assert adapter verification or business capability identity.");
             ValidatePermissions(row.Permissions);
             if (row.Executable && ((row.OperationId is null && row.Origin != "transport") || string.IsNullOrWhiteSpace(row.Invocation)))
                 throw new ArgumentException("Executable adapters require an operation and invocation.");
@@ -181,7 +191,11 @@ public sealed class ModuleRegistry
             }))
         })),
         Projections = Copy(module.Projections.Select(p => p with { DerivedFrom = Copy(p.DerivedFrom), Surfaces = Copy(p.Surfaces) })),
-        Operations = Copy(module.Operations.Select(o => o with { Permissions = Copy(o.Permissions), Parameters = Copy(o.Parameters) }))
+        Operations = Copy(module.Operations.Select(o => o with
+        {
+            Permissions = Copy(o.Permissions), Parameters = Copy(o.Parameters), InterfaceExpectations = Copy(o.InterfaceExpectations),
+            EventReferences = Copy(o.EventReferences)
+        }))
     };
     private static IReadOnlyList<T> Copy<T>(IEnumerable<T> rows) => Array.AsReadOnly(rows.ToArray());
     private static void Key(string value)

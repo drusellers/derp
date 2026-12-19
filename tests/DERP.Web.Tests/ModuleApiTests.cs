@@ -32,6 +32,56 @@ public sealed class ModuleApiTests
     }
 
     [Test]
+    public async Task Web_matrix_uses_registered_http_browser_and_mcp_adapters_without_executing_them()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Derp"] = "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused;Timeout=1"
+        });
+        using var client = factory.CreateClient();
+        using var detail = JsonDocument.Parse(await client.GetStringAsync("/api/modules/wms.warehouse-execution/surface"));
+        var data = detail.RootElement.GetProperty("data");
+        var coverage = data.GetProperty("interfaceCoverage");
+        var operationId = DERP.ModuleDeclarations.WarehouseManagementPublicSurface.ConfirmPickOperationId;
+        var rows = coverage.GetProperty("rows").EnumerateArray()
+            .Where(row => row.GetProperty("operationId").GetString() == operationId)
+            .ToDictionary(row => row.GetProperty("interface").GetString()!, row => row.GetProperty("state").GetString());
+        Assert.That(rows["http"], Is.EqualTo("supported"));
+        Assert.That(rows["ui"], Is.EqualTo("supported"));
+        Assert.That(rows["cli"], Is.EqualTo("unassessed"));
+        Assert.That(rows["mcp"], Is.EqualTo("excluded"));
+        Assert.That(coverage.GetProperty("totals").GetProperty("assessedRequired").GetInt32(), Is.EqualTo(2));
+        var bindings = data.GetProperty("surfaces").EnumerateArray().Where(s =>
+            s.TryGetProperty("operationId", out var operation) && operation.GetString() == operationId).ToArray();
+        Assert.That(bindings.Select(s => s.GetProperty("invocation").GetString()), Is.EquivalentTo(new[]
+        {
+            "POST /api/wms/warehouse/outbound/{id:guid}/confirm-pick", "POST /warehouse/outbound/{id:guid} (Input.Action=Confirm)"
+        }));
+        Assert.That(bindings.All(s => s.GetProperty("bindingVerified").GetBoolean()
+            && s.GetProperty("businessCapabilityId").GetProperty("value").GetString() == "wms.warehouse-execution.confirm-pick"), Is.True);
+
+        using var sales = JsonDocument.Parse(await client.GetStringAsync("/api/modules/sales-operations/surface"));
+        var submit = sales.RootElement.GetProperty("data").GetProperty("surfaces").EnumerateArray().Where(s =>
+            s.TryGetProperty("operationId", out var operation) && operation.GetString() == DERP.ModuleDeclarations.SalesOperationsPublicSurface.SubmitOrderWithVersionId).ToArray();
+        Assert.That(submit.Select(s => s.GetProperty("channel").GetString()), Is.EquivalentTo(new[] { "http", "ui" }));
+        using var salesRecords = JsonDocument.Parse(await client.GetStringAsync("/api/modules/oms.sales/surface"));
+        var resourceRow = salesRecords.RootElement.GetProperty("data").GetProperty("surfaces").EnumerateArray()
+            .Single(s => s.GetProperty("id").GetString() == "http:POST /api/oms/sales/orders/{orderId:guid}/submit");
+        Assert.That(resourceRow.GetProperty("bindingVerified").GetBoolean(), Is.False);
+        Assert.That(resourceRow.TryGetProperty("operationId", out _), Is.False);
+
+        using var module = JsonDocument.Parse(await client.GetStringAsync("/api/modules/module-management/surface"));
+        var tools = module.RootElement.GetProperty("data").GetProperty("surfaces").EnumerateArray()
+            .Where(s => s.GetProperty("channel").GetString() == "mcp");
+        Assert.That(tools.Select(s => (s.GetProperty("invocation").GetString(), s.GetProperty("operationId").GetString(),
+            s.GetProperty("bindingVerified").GetBoolean())), Is.EquivalentTo(new[]
+        {
+            ("list_modules", "modules.list", true), ("get_module", "modules.surface", true),
+            ("get_module_operation_schemas", "modules.schemas", true), ("list_business_capabilities", "modules.capabilities", true)
+        }));
+    }
+
+    [Test]
     public async Task Every_ui_permission_reference_has_an_explicit_module_authorization_mapping()
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
@@ -63,6 +113,15 @@ public sealed class ModuleApiTests
         var data = detail.RootElement.GetProperty("data");
         Assert.That(data.GetProperty("surfaces").GetArrayLength(), Is.Zero);
         Assert.That(data.GetProperty("unavailableChannels")[0].GetString(), Is.EqualTo("ui:denied"));
+        using var warehouse = JsonDocument.Parse(await client.GetStringAsync("/api/modules/warehouse-execution/surface"));
+        var warehouseData = warehouse.RootElement.GetProperty("data");
+        var uiRow = warehouseData.GetProperty("interfaceCoverage").GetProperty("rows").EnumerateArray()
+            .Single(row => row.GetProperty("operationId").GetString() == DERP.ModuleDeclarations.WarehouseManagementPublicSurface.ConfirmPickOperationId
+                && row.GetProperty("interface").GetString() == "ui");
+        Assert.That(uiRow.GetProperty("state").GetString(), Is.EqualTo("unassessed"));
+        Assert.That(uiRow.GetProperty("verifiedSurfaceIds").GetArrayLength(), Is.Zero);
+        var report = await client.GetStringAsync("/documentation/modules/warehouse-execution/interfaces");
+        Assert.That(report, Does.Contain("ui:denied").And.Not.Contain("Input.Action=Confirm"));
     }
 
     [Test]
@@ -74,6 +133,8 @@ public sealed class ModuleApiTests
         using var client = restricted.CreateClient();
         foreach (var url in new[] { "/api/modules", "/api/modules/stock", "/api/modules/stock/surface",
             "/documentation/modules", "/documentation/modules/event-management", "/documentation/subsystems/wms",
+            "/documentation/modules/warehouse-execution/interfaces", "/documentation/capabilities",
+            "/documentation/modules/warehouse-execution/capabilities", "/api/modules/capabilities",
             "/documentation/modules/unknown", "/documentation/subsystems/unknown",
             "/documentation/modules/payables/settings", "/documentation/modules/llm/settings" })
         {

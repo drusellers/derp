@@ -22,22 +22,24 @@ public sealed partial class CliApp
         var schemaKey = new Argument<string>("key");
         var operationId = new Argument<string>("operation-id");
         var schemas = new Command("schemas", "Inspect registered operation request/result JSON Schemas.") { schemaKey, operationId };
-        var definitions = DerpModules.CreateRegistry(
-        [
-            Adapter(list, "modules.list"), Adapter(show, "modules.surface"), Adapter(schemas, "modules.schemas")
-        ]);
+        var owner = new Option<string?>("--module") { Description = "Limit the reference to a module key or assembly alias." };
+        var capabilities = new Command("capabilities", "Export the code-owned business-capability reference without opening a database.") { owner };
+        var definitions = DerpModules.CreateRegistry();
+        DescribeOperation(capabilities, "DERP.ModuleManagement", DERP.ModuleDeclarations.ModuleManagementModule.CapabilityReferenceOperationId);
+        DescribeOperation(list, "DERP.ModuleManagement", "modules.list");
+        DescribeOperation(show, "DERP.ModuleManagement", "modules.surface");
+        DescribeOperation(schemas, "DERP.ModuleManagement", "modules.schemas");
         var queries = new ModuleQueries(definitions, new TrustedLocalWorkflowAuthorizer(),
             [new CliModuleSurfaceProvider(root, definitions, command => commandEffects.TryGetValue(command, out var entry)
-                ? entry.Writes ? "write" : "read" : "unknown")]);
+                ? entry.Writes ? "write" : "read" : "unknown", command => operationBindings.TryGetValue(command, out var binding) ? binding : null)]);
         BindMetadata(list, async (parse, ct) => await queries.ListModules(new(parse.GetValue(category), parse.GetValue(subsystem),
             parse.GetValue(search), parse.GetValue(limit), parse.GetValue(offset)), ct));
         BindMetadata(show, async (parse, ct) => await queries.GetModuleSurface(parse.GetValue(key)!, ct));
         BindMetadata(schemas, async (parse, ct) => await queries.GetOperationSchemas(new(parse.GetValue(schemaKey)!, parse.GetValue(operationId)!), ct));
-        modules.Subcommands.Add(list); modules.Subcommands.Add(show); modules.Subcommands.Add(schemas);
+        BindMetadata(capabilities, async (parse, ct) => await queries.GetCapabilityReference(new(parse.GetValue(owner)), ct));
+        modules.Subcommands.Add(list); modules.Subcommands.Add(show); modules.Subcommands.Add(schemas); modules.Subcommands.Add(capabilities);
         return modules;
 
-        ModuleSurfaceContribution Adapter(Command command, string operation) => new("DERP.ModuleManagement", "operation",
-            operation + ":cli", command.Description ?? command.Name, "cli", modules.Name + " " + command.Name, true, [ModuleQueries.ReadPermission], operation);
 
         void BindMetadata(Command command, Func<ParseResult, CancellationToken, Task<object>> action)
         {

@@ -61,6 +61,8 @@ public sealed record ModuleOperationDefinition(string Id, string Name, string De
     public BusinessCapabilityId? BusinessCapabilityId { get; init; }
     /// <summary>Deliberately outside business capabilities. False with no capability ID means unadopted.</summary>
     public bool IsInfrastructure { get; init; }
+    public IReadOnlyList<ModuleInterfaceExpectation> InterfaceExpectations { get; init; } = [];
+    public IReadOnlyList<ModuleOperationEventReference> EventReferences { get; init; } = [];
     public IReadOnlyList<ModuleParameterDefinition> Parameters { get; init; } = [];
     public string AuthorizationNotes { get; init; } = "Execution requires the declared host/service trust context and applicable resource authorization. Empty static prerequisites never grant permission or prove host availability.";
 }
@@ -92,15 +94,26 @@ public sealed record ModuleEventDefinition(string EventType, bool Publishes, str
 }
 
 /// <summary>Attached to a real transport adapter; discovery obtains invocation details from that adapter.</summary>
-public sealed record ModuleOperationAdapterMetadata(string Owner, string OperationId);
+public sealed record ModuleOperationAdapterMetadata(string Owner, string OperationId)
+{
+    /// <summary>Describes a real limitation if this adapter only supports part of the operation contract.</summary>
+    public string? CoverageLimit { get; init; }
+}
+
+public sealed record ModuleUiActionReference(string Page, string Field, string Value);
 
 public sealed record ModuleSurfaceContribution(string Owner, string Kind, string Id, string Name,
     string Channel, string? Invocation, bool Executable, IReadOnlyList<string> Permissions,
     string? OperationId = null)
 {
-    /// <summary>transport means a real registered host endpoint/command, not a generic programmatic dispatcher.</summary>
+    /// <summary>Transport means an actual registered endpoint, command, form action or tool, never a generic dispatcher.</summary>
     public string Origin { get; init; } = "programmatic";
     public string Effect { get; init; } = "unknown";
+    /// <summary>Explicit binding found on a live adapter registration; does not test business behavior.</summary>
+    public bool BindingVerified { get; init; }
+    public string? CoverageLimit { get; init; }
+    public BusinessCapabilityId? BusinessCapabilityId { get; init; }
+    public ModuleUiActionReference? UiAction { get; init; }
     public IReadOnlyList<string> Resources { get; init; } = [];
     public IReadOnlyDictionary<string, string> RequestContracts { get; init; } = new Dictionary<string, string>();
 }
@@ -108,6 +121,8 @@ public sealed record ModuleSurfaceContribution(string Owner, string Kind, string
 public sealed record ModuleSurfaceSnapshot(ModuleDefinition Module, IReadOnlyList<ModuleSurfaceContribution> Surfaces)
 {
     public IReadOnlyList<string> UnavailableChannels { get; init; } = [];
+    public ModuleInterfaceCoverage? InterfaceCoverage { get; init; }
+    public CapabilityReference? CapabilityReference { get; init; }
 }
 
 /// <summary>Projects an existing host registry; must authorize inspection and never execute capabilities.</summary>
@@ -117,7 +132,10 @@ public interface IModuleSurfaceProvider
 }
 
 public sealed record ModuleSurfaceSet(IReadOnlyList<ModuleSurfaceContribution> Surfaces,
-    IReadOnlyList<string> UnavailableChannels);
+    IReadOnlyList<string> UnavailableChannels)
+{
+    public IReadOnlyList<ModuleInterface> AssessedInterfaces { get; init; } = [];
+}
 
 /// <summary>Composition roots are not business modules, but can appear in the documentation inventory.</summary>
 public sealed record ApplicationDefinition(string Key, string AssemblyName, string Description);

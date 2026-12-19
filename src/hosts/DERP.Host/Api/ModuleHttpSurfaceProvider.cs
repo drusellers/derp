@@ -1,4 +1,5 @@
 using DERP.Abstractions.Modules;
+using DERP.Abstractions.Resources;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 
 namespace DERP.Web.Api;
@@ -12,36 +13,38 @@ public sealed class ModuleHttpSurfaceProvider(IApiDescriptionGroupCollectionProv
         var surfaces = new List<ModuleSurfaceContribution>();
         foreach (var api in descriptions.ApiDescriptionGroups.Items.SelectMany(g => g.Items))
         {
-            var bindings = api.ActionDescriptor.EndpointMetadata.OfType<ModuleOperationAdapterMetadata>().ToArray();
-            if (bindings.Length == 0)
+            var binding = api.ActionDescriptor.EndpointMetadata.OfType<ModuleOperationAdapterMetadata>().SingleOrDefault();
+            var resource = api.ActionDescriptor.EndpointMetadata.OfType<ResourceEndpointMetadata>().SingleOrDefault();
+            ModuleOperationDefinition? operation = null;
+            if (binding?.Owner == module.AssemblyName)
             {
-                var resourceBinding = api.ActionDescriptor.EndpointMetadata.OfType<DERP.Abstractions.Resources.ResourceEndpointMetadata>().SingleOrDefault();
-                if (resourceBinding is null) continue;
-                var owner = resourceBinding.ProjectionId is { } projection
-                    ? resources.Current.Projections.Single(p => p.Id == projection).Owner
-                    : resources.Current.Resources.Single(r => r.Id == resourceBinding.ResourceIds[0]).Owner;
-                if (owner is null || !owner.Split('/', StringSplitOptions.TrimEntries).Contains(module.AssemblyName, StringComparer.Ordinal)) continue;
-                var invocation = api.HttpMethod + " /" + api.RelativePath;
-                surfaces.Add(new(module.AssemblyName, resourceBinding.Effect == "write" ? "command" : "query",
-                    "http:" + invocation, resourceBinding.ActionId, "http", invocation, true, [])
-                {
-                    Origin = "transport", Effect = resourceBinding.Effect,
-                    Resources = Array.AsReadOnly(resourceBinding.ResourceIds.ToArray()),
-                    RequestContracts = api.ParameterDescriptions.Where(p => p.Source?.IsFromRequest == true)
-                        .ToDictionary(p => p.Name, p => p.Type.FullName ?? p.Type.Name, StringComparer.Ordinal).AsReadOnly()
-                });
-                continue;
+                operation = module.Operations.SingleOrDefault(o => o.Id == binding.OperationId)
+                    ?? throw new InvalidOperationException("Endpoint references an undeclared module operation.");
             }
-            if (bindings.Length != 1) throw new InvalidOperationException("Conflicting module endpoint declarations.");
-            var binding = bindings[0];
-            if (binding.Owner != module.AssemblyName) continue;
-            var operation = module.Operations.SingleOrDefault(o => o.Id == binding.OperationId)
-                ?? throw new InvalidOperationException("Endpoint references an undeclared module operation.");
+            else
+            {
+                if (resource is null) continue;
+                var owner = resource.ProjectionId is { } projection
+                    ? resources.Current.Projections.Single(p => p.Id == projection).Owner
+                    : resources.Current.Resources.Single(r => r.Id == resource.ResourceIds[0]).Owner;
+                if (owner is null || !owner.Split('/', StringSplitOptions.TrimEntries).Contains(module.AssemblyName, StringComparer.Ordinal)) continue;
+            }
             if (string.IsNullOrWhiteSpace(api.RelativePath) || string.IsNullOrWhiteSpace(api.HttpMethod))
                 throw new InvalidOperationException("Module endpoint requires an actual route and method.");
-            surfaces.Add(new(module.AssemblyName, "operation", operation.Id + ":" + api.HttpMethod + ":" + api.RelativePath,
-                operation.Name, "http", api.HttpMethod + " /" + api.RelativePath, true, operation.Permissions, operation.Id));
+            var invocation = api.HttpMethod + " /" + api.RelativePath;
+            var effect = resource?.Effect ?? (operation?.Kind == ModuleOperationKind.Query ? "read" : "write");
+            // Keep existing resource surface IDs and ownership even when another module owns execution.
+            var id = resource is not null ? "http:" + invocation : operation!.Id + ":" + api.HttpMethod + ":" + api.RelativePath;
+            surfaces.Add(new(module.AssemblyName, resource is null ? "operation" : effect == "write" ? "command" : "query",
+                id, resource?.ActionId ?? operation!.Name, "http", invocation, true, operation?.Permissions ?? [], operation?.Id)
+            {
+                Origin = "transport", Effect = effect, BindingVerified = operation is not null,
+                CoverageLimit = operation is not null ? binding?.CoverageLimit : null,
+                Resources = Array.AsReadOnly(resource?.ResourceIds.ToArray() ?? []),
+                RequestContracts = api.ParameterDescriptions.Where(p => p.Source?.IsFromRequest == true)
+                    .ToDictionary(p => p.Name, p => p.Type.FullName ?? p.Type.Name, StringComparer.Ordinal).AsReadOnly()
+            });
         }
-        return Task.FromResult(new ModuleSurfaceSet(surfaces.AsReadOnly(), []));
+        return Task.FromResult(new ModuleSurfaceSet(surfaces.AsReadOnly(), []) { AssessedInterfaces = [ModuleInterface.Http] });
     }
 }

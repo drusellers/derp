@@ -29,7 +29,7 @@
                     <label>Reservation <select asp-for="Input.GrantId">@foreach (var grant in Model.Detail.Allocations) { <option value="@grant.Id">@Model.ReservationLabel(grant)</option> }</select></label>
                     <label>Confirmation <select asp-for="Input.Kind" asp-items="Html.GetEnumSelectList<PickConfirmationKind>()"></select></label>
                     <p>Pick and short use a source-bin reservation. Unpick uses a staging reservation. Enter a positive quantity to confirm; stock is rechecked when you submit. A short returns its reservation to unassigned commercial demand, not free stock.</p>
-                    <button name="Input.Action" value="Confirm">Confirm picking work</button>
+                    <button name="Input.Action" value="@DERP.Web.Pages.Warehouse.Outbound.DetailsModel.ConfirmAction">Confirm picking work</button>
                 }
                 <h2>Packing work</h2>
                 <label>New carton label <input asp-for="Input.CartonLabel" /></label><button name="Input.Action" value="AddCarton">Add carton</button>

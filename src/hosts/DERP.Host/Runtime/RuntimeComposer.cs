@@ -48,7 +48,7 @@ public sealed class RuntimeComposer(RuntimeOptions options)
     private sealed class UnavailableRoleSurfaces(RuntimeOptions runtime) : IModuleSurfaceProvider
     {
         public Task<ModuleSurfaceSet> GetSurfaces(ModuleDefinition module, CancellationToken ct = default) =>
-            Task.FromResult(new ModuleSurfaceSet([], new[] { "ui", "api" }
-                .Where(r => !runtime.Roles.Contains(r)).ToArray()));
+            Task.FromResult(new ModuleSurfaceSet([], new[] { "ui", "api" }.Where(r => !runtime.Roles.Contains(r))
+                .Concat(runtime.Roles.Contains("api") ? [] : new[] { "http:api-role-disabled", "mcp:api-role-disabled" }).ToArray()));
     }
 }

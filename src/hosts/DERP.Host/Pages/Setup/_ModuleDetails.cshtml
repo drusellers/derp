@@ -38,7 +38,7 @@
                             <ul>
                             @foreach (var operation in definition.Operations)
                             {
-                                <li><code>@operation.Id</code> · @operation.Kind · @operation.Name<br />@operation.Description</li>
+                                <li id="@(Model.Section == "operations" ? "operation-" + operation.Id : null)"><code>@operation.Id</code> · @operation.Kind · @operation.Name<br />@operation.Description</li>
                             }
                             </ul>
                         }

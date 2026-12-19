@@ -10,6 +10,8 @@
 .modules-tabs a { display: block; padding: var(--space-3) var(--space-4); border-block-end: 3px solid transparent; text-decoration: none; font-weight: 650; color: var(--text-secondary); }
 .modules-tabs a:hover { background: var(--surface-2); color: var(--text-on-surface-2); }
 .modules-tabs a[aria-current="page"] { border-block-end-color: var(--action-link-fg); color: var(--text-on-surface-0); }
+.module-interfaces :is(th, td) { vertical-align: top; }
+.module-interfaces code { overflow-wrap: anywhere; }
 .modules-page-header { display: grid; gap: var(--space-3); margin-block-end: var(--space-4); }
 .modules-page-header h1, .modules-page-header .modules-intro { margin: 0; }
 .modules-intro { font-size: var(--text-lg); }

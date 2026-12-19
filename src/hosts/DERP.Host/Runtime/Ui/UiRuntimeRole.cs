@@ -84,6 +84,15 @@ var razorPages = services.AddRazorPages(options =>
             .Where(a => a is ScreenTemplateAttribute or ScreenAttribute))
             model.EndpointMetadata.Add(metadata);
     });
+    foreach (var (page, binding) in new (string, ModuleUiFormBinding)[]
+    {
+        ("/Warehouse/Outbound/Details", new("DERP.WarehouseManagement", DERP.ModuleDeclarations.WarehouseManagementPublicSurface.ConfirmPickOperationId, "Input.Action", DERP.Web.Pages.Warehouse.Outbound.DetailsModel.ConfirmAction)),
+        ("/Sales/Orders/Details", new("DERP.SalesOperations", DERP.ModuleDeclarations.SalesOperationsPublicSurface.SubmitOrderWithVersionId, "Input.Action", "Submit"))
+    })
+        options.Conventions.AddPageRouteModelConvention(page, model =>
+        {
+            foreach (var selector in model.Selectors) selector.EndpointMetadata.Add(binding);
+        });
     foreach (var folder in new[] { "/MasterData", "/Finance/Accounts", "/Finance/Journals", "/Warehouse/Warehouses" })
         options.Conventions.AddFolderApplicationModelConvention(folder, model =>
             model.Filters.Add(new MasterOperationExceptionFilter()));

@@ -12,6 +12,8 @@ namespace DERP.Web.Pages.Warehouse.Outbound;
 public sealed class DetailsModel(WebBusinessOperations processes, SalesDbContext sales, WarehouseDbContext warehouses,
     IOperationAuthorizer authorizer, TimeProvider clock) : WritePageModel
 {
+    public const string ConfirmAction = "Confirm";
+
     public OutboundReadModel Read { get; private set; } = null!;
     public WarehouseExecutionDetail Detail => Read.Detail;
     public OutboundShipment Shipment => Read.Shipment;
@@ -59,7 +61,7 @@ public sealed class DetailsModel(WebBusinessOperations processes, SalesDbContext
                     "Claim" => await work.Claim(Input.CommandId, id, Input.ExpectedVersion, ct),
                     "Assign" => await work.Assign(Input.CommandId, id, Input.ExpectedVersion, Input.Worker, ct),
                     "Start" => await work.Start(Input.CommandId, id, Input.ExpectedVersion, ct),
-                    "Confirm" => await work.ConfirmPick(Input.CommandId, id, Input.ExpectedVersion, Input.LineId, Input.GrantId, Input.Kind, Input.Quantity, Input.Date, Input.Reason, ct),
+                    ConfirmAction => await work.ConfirmPick(Input.CommandId, id, Input.ExpectedVersion, Input.LineId, Input.GrantId, Input.Kind, Input.Quantity, Input.Date, Input.Reason, ct),
                     "AddCarton" => await work.AddCarton(Input.CommandId, id, Input.ExpectedVersion, Input.NewCartonId, Input.CartonLabel, ct),
                     "Pack" => await work.Pack(Input.CommandId, id, Input.ExpectedVersion, Input.CartonId, Input.LineId, Input.Quantity, ct),
                     "CloseCarton" => await work.CloseCarton(Input.CommandId, id, Input.ExpectedVersion, Input.CartonId, true, ct),

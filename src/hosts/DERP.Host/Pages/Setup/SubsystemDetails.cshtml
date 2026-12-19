@@ -14,10 +14,24 @@
     <h2 id="subsystem-modules-heading">Modules</h2>
     @foreach (var module in Model.Subsystem.Modules)
     {
+        var definition = Model.Definition(module.Name);
+        var name = definition?.Name ?? module.Name;
         <article class="module-entry">
-            <h3><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@(Model.Definition(module.Name)?.Name ?? module.Name)</a></h3>
+            <h3><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@name</a></h3>
             <p><code>@module.Name</code></p>
             <p>@module.Description</p>
+            @if (definition is { Operations.Count: > 0 })
+            {
+                <p>
+                    @if (definition.BusinessCapabilities.Count > 0)
+                    {
+                        <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-section="capabilities"
+                           asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-label="Business capabilities for @name">Business capabilities</a><span> · </span>
+                    }
+                    <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-section="interfaces"
+                       asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-label="Interface coverage for @name">Interface coverage</a>
+                </p>
+            }
         </article>
     }
 </section>

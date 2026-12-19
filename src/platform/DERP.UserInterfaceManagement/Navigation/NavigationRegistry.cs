@@ -3,7 +3,10 @@ using System.Collections.Frozen;
 namespace DERP.UserInterfaceManagement;
 
 public abstract record NavigationTarget;
-public sealed record PageTarget(string Page) : NavigationTarget;
+public sealed record PageTarget(string Page) : NavigationTarget
+{
+    public IReadOnlyDictionary<string, string> RouteValues { get; init; } = FrozenDictionary<string, string>.Empty;
+}
 public sealed record NamedRouteTarget(string Name) : NavigationTarget;
 public sealed record NavigationDestination(string Id, string Label, string Category, NavigationTarget Target,
     string Description, string? Permission = null, string? Feature = null, string? ScreenKey = null,
@@ -58,6 +61,11 @@ public sealed class NavigationRegistry
         Page("bin-stock", "Bin stock", "Inventory & Warehouse", "/Warehouse/Stock", module: "DERP.Stock"),
         Page("allocations", "Allocations", "Inventory & Warehouse", "/Warehouse/Allocations", module: "DERP.Warehouse"),
         Page("warehouse-work", "Warehouse execution", "Inventory & Warehouse", "/Warehouse/Work", "/Warehouse/Outbound/", module: "DERP.WarehouseManagement"),
+        new("warehouse-interface-coverage", "Warehouse interface coverage", "Inventory & Warehouse",
+            new PageTarget("/Setup/ModuleDetails")
+            {
+                RouteValues = new Dictionary<string, string> { ["key"] = "warehouse-execution", ["section"] = "interfaces" }.ToFrozenDictionary(StringComparer.Ordinal)
+            }, "Inspect the registered interfaces for warehouse execution.", Permission: "modules.catalog.read", Module: "DERP.WarehouseManagement"),
         Page("customers", "Customers", "Shared masters", "/MasterData/Customers/Index", "/MasterData/Customers/", controller: "Customers", screen: "sales.customers.detail", module: "DERP.Customers"),
         Page("vendors", "Vendors", "Shared masters", "/MasterData/Vendors/Index", "/MasterData/Vendors/", controller: "MasterRecords:Vendor", screen: "purchasing.vendors.detail", module: "DERP.Vendors"),
         Page("items", "Items", "Shared masters", "/MasterData/Items/Index", "/MasterData/Items/", controller: "MasterRecords:Item", screen: "inventory.items.detail", module: "DERP.Inventory"),
@@ -102,6 +110,7 @@ public sealed class NavigationRegistry
         Page("documentation", "Documentation", "Documentation", "/Setup/Documentation"),
         Page("process-reference", "Business process library", "Documentation", "/Setup/Processes", module: "DERP.Processes"),
         Page("modules", "Module reference", "Documentation", "/Setup/Modules", "/Setup/Modules"),
+        Page("business-capabilities", "Business capabilities", "Documentation", "/Setup/Capabilities", permission: "modules.catalog.read", module: "DERP.ModuleManagement"),
         Page("database-reference", "Database reference", "Documentation", "/Setup/Database"),
         Page("erd", "Database ERD", "Documentation", "/Setup/Erd", "/Setup/Erd/"),
         Page("api", "API reference", "Documentation", "/Setup/Api"),

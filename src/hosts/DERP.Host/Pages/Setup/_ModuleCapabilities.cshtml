@@ -1,0 +1,77 @@
+@using DERP.Abstractions.Modules
+@model ModuleSurfaceSnapshot
+@{
+    var reference = Model.CapabilityReference!;
+    var module = reference.Modules.Single();
+    var bindings = Model.Surfaces.Where(s => s.OperationId is not null).ToLookup(s => s.OperationId, StringComparer.Ordinal);
+    var includeHosts = bool.TryParse(Context.Request.Query["includeHosts"], out var showHosts) && showHosts ? "true" : null;
+}
+<h2>Business capabilities</h2>
+<p>@module.AdoptedOperations adopted operations · @module.UnadoptedOperations without a declared capability · @module.InfrastructureOperations infrastructure operations.</p>
+<p>These are code-owned definitions, not execution grants. Interface evidence is scoped to this server; an absent relationship is not proof that an operation or interface does not exist.</p>
+<p><a asp-page="/Setup/Capabilities">All business capabilities</a> · <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.ShortKey" asp-route-section="interfaces" asp-route-includeHosts="@includeHosts">Interface coverage matrix</a></p>
+@if (reference.Capabilities.Count == 0)
+{
+    <p>No business capabilities declared for this module.</p>
+}
+@foreach (var entry in reference.Capabilities)
+{
+    <section aria-labelledby="@entry.Capability.Id.Value">
+        <h3 id="@entry.Capability.Id.Value">@entry.Capability.Name</h3>
+        <p><code>@entry.Capability.Id.Value</code> · @entry.Capability.Description</p>
+        <div class="table-scroll module-interfaces" tabindex="0" role="region" aria-label="Relationships for @entry.Capability.Name">
+            <table>
+                <caption>Registered relationships for @entry.Capability.Name</caption>
+                <thead><tr><th scope="col">Operation</th><th scope="col">Declared permissions</th><th scope="col">Interface evidence</th><th scope="col">Declared events</th></tr></thead>
+                <tbody>
+                @foreach (var operation in entry.Operations)
+                {
+                    <tr>
+                        <th scope="row">
+                            <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.ShortKey" asp-route-section="operations"
+                               asp-route-includeHosts="@includeHosts" asp-fragment="@("operation-" + operation.OperationId)">@operation.Name</a>
+                            <br /><code>@operation.OperationId</code> · @operation.Kind
+                        </th>
+                        <td>
+                            @if (operation.Permissions.Count == 0) { <span>No explicit permission links.</span> }
+                            @foreach (var permission in operation.Permissions)
+                            {
+                                <div>
+                                    @if (permission.ModuleKey == module.ModuleKey)
+                                    {
+                                        <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.ShortKey" asp-route-section="permissions"
+                                           asp-route-includeHosts="@includeHosts" asp-fragment="@("permission-" + permission.Id)"><code>@permission.Id</code></a>
+                                    }
+                                    else { <code>@permission.Id</code><span> · @permission.ModuleKey</span> }
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            @if (!bindings.Contains(operation.OperationId)) { <span>No explicit bindings in this host.</span> }
+                            @foreach (var surface in bindings[operation.OperationId])
+                            {
+                                <div>@surface.Channel.ToUpperInvariant() · @(surface.BindingVerified ? "Verified registration" : "Declared only")
+                                    <br /><code>@(surface.Invocation ?? surface.Name)</code>
+                                    @if (surface.UiAction is { } action) { <br /><span>Page: <code>@action.Page</code></span> }
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            @if (operation.Events.Count == 0) { <span>No explicit event links.</span> }
+                            @foreach (var referenceEvent in operation.Events)
+                            {
+                                var anchor = "event-" + referenceEvent.EventType + (referenceEvent.SubscriptionKey is { } subscription ? "-" + subscription : "");
+                                <div>@(referenceEvent.SubscriptionKey is null ? "Publishes" : "Consumes") ·
+                                    <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.ShortKey" asp-route-section="events"
+                                       asp-route-includeHosts="@includeHosts" asp-fragment="@anchor"><code>@referenceEvent.EventType</code></a>
+                                    @if (referenceEvent.SubscriptionKey is { } key) { <span> · <code>@key</code></span> }
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

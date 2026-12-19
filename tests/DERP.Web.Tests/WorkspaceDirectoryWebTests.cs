@@ -28,6 +28,31 @@ public sealed class WorkspaceDirectoryWebTests
         Assert.That(settings, Does.Contain("href=\"/ui\"").And.Contain("User interface management").And.Contain("/settings/email"));
     }
     [Test]
+    public async Task Warehouse_interface_report_is_searchable_and_linked_from_all_pages()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var html = await client.GetStringAsync("/pages?Search=warehouse&Category=Inventory%20%26%20Warehouse");
+        const string route = "/documentation/modules/warehouse-execution/interfaces";
+        Assert.That(html, Does.Contain($"href=\"{route}\">Warehouse interface coverage</a>")
+            .And.Contain(">Warehouse execution</a>"));
+        Assert.That(await client.GetStringAsync(route), Does.Contain("Operation interface matrix"));
+
+        await using var restricted = factory.WithWebHostBuilder(b => b.ConfigureServices(services =>
+            services.AddSingleton<IOperationAuthorizer, NoModuleReader>()));
+        using var restrictedClient = restricted.CreateClient();
+        Assert.That(await restrictedClient.GetStringAsync("/pages?Search=warehouse"), Does.Not.Contain(route));
+        using var denied = await restrictedClient.GetAsync(route);
+        Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+    }
+
+    private sealed class NoModuleReader : IOperationAuthorizer
+    {
+        public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(operation != DERP.ModuleManagement.ModuleQueries.ReadPermission);
+    }
+
+    [Test]
     public async Task Settings_consolidates_presentation_tools_in_the_management_hub()
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
