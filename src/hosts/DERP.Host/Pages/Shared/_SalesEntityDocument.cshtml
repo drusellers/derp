@@ -8,24 +8,28 @@
         <a asp-page="@Model.ProcessPage" asp-route-id="@Model.Id">Open order workspace →</a>
         <a href="#sales-order-history">Recorded decisions</a>
     </entity-actions>
-    <entity-summary><dl>
-        <div><dt>Order date</dt><dd>@Model.Date.ToString("yyyy-MM-dd")</dd></div>
-        <div><dt>Lines</dt><dd>@Model.Lines.Count</dd></div>
-        <div><dt>Order total</dt><dd>@UsdDisplay.Amount(Model.Total)</dd></div>
-    </dl></entity-summary>
+    <entity-summary>
+        <partial name="_StatusBar" model='@(new StatusBar("Sales order summary",
+            new("Order date", Model.Date.ToString("yyyy-MM-dd")),
+            new("Lines", Model.Lines.Count.ToString()),
+            new("Order total", UsdDisplay.Amount(Model.Total))))' />
+    </entity-summary>
     <entity-tabs><a href="#sales-order-document" aria-current="page">Document</a></entity-tabs>
     <entity-view>
         <section data-region-key="main" id="sales-order-document">
-            <entity-section key="order-header" title="Header information" kind="FieldGroup">
-                <dl>
-                    <dt>Customer</dt><dd><a asp-route="customer.detail" asp-route-id="@Model.PartnerId">@Model.Partner</a></dd>
-                    <dt>Customer PO reference</dt><dd>@(Model.CustomerReference ?? "Not provided")</dd>
-                    <dt>Lifecycle</dt><dd>@Model.LifecycleLabel</dd>
-                </dl>
-            </entity-section>
-            <entity-section key="order-lines" title="Transaction lines" kind="RelatedCollection">
+            <dl class="status-bar sales-order-facts" aria-label="Sales order details">
+                <div class="status-bar__item"><dt>Customer</dt><dd><a asp-route="customer.detail" asp-route-id="@Model.PartnerId">@Model.Partner</a></dd></div>
+                <div class="status-bar__item"><dt>Customer PO reference</dt><dd>@(Model.CustomerReference ?? "Not provided")</dd></div>
+                <div class="status-bar__item"><dt>Lifecycle</dt><dd>@Model.LifecycleLabel</dd></div>
+                @if (Model.Delivery is { } addresses)
+                {
+                    <div class="status-bar__item"><dt>Ship to</dt><dd>@addresses.ShipToLabel</dd></div>
+                    <div class="status-bar__item"><dt>Bill to</dt><dd>@addresses.BillToLabel</dd></div>
+                }
+            </dl>
+            <div id="order-lines">
                 <partial name="_OrderDocumentLines" model="Model" />
-            </entity-section>
+            </div>
             @if (Model.Delivery is { } delivery) { <partial name="_SalesOrderDelivery" model="delivery" /> }
             <div id="sales-order-actions">
                 <entity-section key="order-actions" title="Business actions" kind="FieldGroup">

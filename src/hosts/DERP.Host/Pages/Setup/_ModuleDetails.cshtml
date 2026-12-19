@@ -21,28 +21,23 @@
                 }
                 </p>
                 }
-                @if ((Model.Section is null or "operations") && Model.Catalog.Definition(module.Name) is { } definition)
+                @if (Model.Section is null && Model.Catalog.Definition(module.Name) is { } definition)
                 {
-                    <div class="module-public-surface">
-                        <h5>Public operations</h5>
-                        @if (!definition.PublicSurfaceReviewed)
+                    <div class="module-operation-summary">
+                        @if (definition.Operations.Count > 0)
                         {
-                            <p>Operation inventory not yet reviewed. This does not mean the module has no operations.</p>
+                            <p><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-section="operations"
+                                  asp-route-includeHosts="@(Model.Catalog.IncludeHosts ? "true" : null)"
+                                  aria-label="Public operations (@definition.Operations.Count) for @module.Name">Public operations (@definition.Operations.Count)</a></p>
                         }
-                        @if (definition.Operations.Count == 0 && definition.PublicSurfaceReviewed)
+                        else if (definition.PublicSurfaceReviewed)
                         {
                             <p>No declared public operations.</p>
                         }
-                        else if (definition.Operations.Count > 0)
+                        @if (!definition.PublicSurfaceReviewed)
                         {
-                            <ul>
-                            @foreach (var operation in definition.Operations)
-                            {
-                                <li id="@(Model.Section == "operations" ? "operation-" + operation.Id : null)"><code>@operation.Id</code> · @operation.Kind · @operation.Name<br />@operation.Description</li>
-                            }
-                            </ul>
+                            <p>Operation inventory not yet reviewed.</p>
                         }
-                        <p>Operation declarations never grant execution permissions.</p>
                     </div>
                 }
                 @if (Model.Section is null or "screens")

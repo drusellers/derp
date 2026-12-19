@@ -21,8 +21,10 @@ public sealed class ModuleDetailsModel(WorkspaceNavigationResolver navigation, W
     public string Section { get; private set; } = "overview";
     public IReadOnlyList<CliModel.Command> Commands { get; private set; } = [];
     public ModuleSurfaceSnapshot? SurfaceReport { get; private set; }
+    public string OperationSearch { get; private set; } = "";
+    public IReadOnlyList<ModuleOperationDefinition> MatchingOperations { get; private set; } = [];
 
-    public async Task<IActionResult> OnGet(string key, string? section)
+    public async Task<IActionResult> OnGet(string key, string? section, string? q)
     {
         var result = await LoadCatalog();
         if (result is not Microsoft.AspNetCore.Mvc.RazorPages.PageResult) return result;
@@ -31,6 +33,17 @@ public sealed class ModuleDetailsModel(WorkspaceNavigationResolver navigation, W
         Section = section ?? "overview";
         if (!Sections.Any(candidate => candidate.Key == Section)) return NotFound();
         Module = module;
+        if (Section == "operations" && Definition(module.Name) is { } inventory)
+        {
+            OperationSearch = q?.Trim() ?? "";
+            MatchingOperations = inventory.Operations
+                .Where(operation => OperationSearch.Length == 0
+                    || operation.Name.Contains(OperationSearch, StringComparison.OrdinalIgnoreCase)
+                    || operation.Id.Contains(OperationSearch, StringComparison.OrdinalIgnoreCase)
+                    || operation.Description.Contains(OperationSearch, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(operation => operation.Id, StringComparer.Ordinal)
+                .ToArray();
+        }
         if (Section is "interfaces" or "capabilities")
         {
             if (Definition(module.Name) is not { } definition) return NotFound();

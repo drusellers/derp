@@ -4,7 +4,7 @@
     "rootDir": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-tests",
     "forbidOnly": false,
     "fullyParallel": false,
-    "globalSetup": null,
+    "globalSetup": "/Users/drusellers/dev/drusellers/derp/src/hosts/DERP.Host/ClientApp/browser-authentication.ts",
     "globalTeardown": null,
     "globalTimeout": 0,
     "grep": {},
@@ -284,6 +284,10 @@
     "workers": 4,
     "webServer": {
       "command": "exec dotnet run --no-build --no-launch-profile --project .. --urls http://127.0.0.1:5278 --roles ui,api",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development"
+      },
       "url": "http://127.0.0.1:5278/livez",
       "reuseExistingServer": false,
       "gracefulShutdown": {
@@ -295,13 +299,13 @@
   },
   "suites": [
     {
-      "title": "ship-via.spec.ts",
-      "file": "ship-via.spec.ts",
+      "title": "modules.spec.ts",
+      "file": "modules.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "Ship Via setup exposes delivery intent separately from carrier offerings",
+          "title": "module graph renders, zooms and includes hosts only on request",
           "ok": true,
           "tags": [],
           "tests": [
@@ -309,19 +313,19 @@
               "timeout": 30000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "oms",
-              "projectName": "oms",
+              "projectId": "documentation",
+              "projectName": "documentation",
               "results": [
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 732,
+                  "duration": 1752,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T06:44:18.137Z",
+                  "startTime": "2026-12-19T19:08:13.064Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -329,9 +333,145 @@
               "status": "expected"
             }
           ],
-          "id": "0b0f2a4dc10eaf3f578f-ae1694efb914a886fa58",
-          "file": "ship-via.spec.ts",
-          "line": 3,
+          "id": "c30cd39e1c87f9ff656a-c10a3f391d6b8760c7a1",
+          "file": "modules.spec.ts",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "title": "directory starts collapsed with subsystems first and reveals linked groups",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "documentation",
+              "projectName": "documentation",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 286,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T19:08:15.423Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c30cd39e1c87f9ff656a-53db73f54cade9e7939b",
+          "file": "modules.spec.ts",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "subsystem landing has its own breadcrumb and keyboard and pointer hints for module shortcuts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "documentation",
+              "projectName": "documentation",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 345,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T19:08:15.713Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c30cd39e1c87f9ff656a-528ff9b6a22484c69784",
+          "file": "modules.spec.ts",
+          "line": 144,
+          "column": 1
+        },
+        {
+          "title": "documentation book sits beside Settings and opens the reference hub on desktop and mobile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "documentation",
+              "projectName": "documentation",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 190,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T19:08:16.062Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c30cd39e1c87f9ff656a-cf35c5210a25234acb3b",
+          "file": "modules.spec.ts",
+          "line": 168,
+          "column": 1
+        },
+        {
+          "title": "module directory remains available without JavaScript",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "documentation",
+              "projectName": "documentation",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 271,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-19T19:08:16.256Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c30cd39e1c87f9ff656a-7c19b92e68abb50b2be3",
+          "file": "modules.spec.ts",
+          "line": 190,
           "column": 1
         }
       ]
@@ -339,9 +479,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T06:44:15.600Z",
-    "duration": 3673.121,
-    "expected": 1,
+    "startTime": "2026-12-19T19:08:09.654Z",
+    "duration": 6940.329,
+    "expected": 5,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

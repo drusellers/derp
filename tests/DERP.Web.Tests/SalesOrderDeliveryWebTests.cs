@@ -11,10 +11,10 @@ namespace DERP.Web.Tests;
 
 public sealed partial class WebWriteTests
 {
-    private sealed class NoDeliveryWrites : DERP.Abstractions.IOperationAuthorizer
+    private sealed class RestrictedSalesOrderWrites : DERP.Abstractions.IOperationAuthorizer
     {
         public Task<bool> IsAllowed(string operation, Guid resourceId, CancellationToken ct = default) =>
-            Task.FromResult(operation is not ("QuoteOrderFreight" or "CalculateOrderTax"));
+            Task.FromResult(operation is not ("QuoteOrderFreight" or "CalculateOrderTax" or "AddOrderLine"));
     }
 
     [Test]
@@ -56,7 +56,7 @@ public sealed partial class WebWriteTests
         await using (var restrictedHost = factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
         {
             s.RemoveAll<DERP.Abstractions.IOperationAuthorizer>();
-            s.AddSingleton<DERP.Abstractions.IOperationAuthorizer, NoDeliveryWrites>();
+            s.AddSingleton<DERP.Abstractions.IOperationAuthorizer, RestrictedSalesOrderWrites>();
         })))
         {
             var previous = client;
@@ -64,9 +64,14 @@ public sealed partial class WebWriteTests
             client = restrictedClient;
             try
             {
-                Assert.That(await Get(document), Does.Not.Contain("Save delivery and freight"));
+                Assert.That(await Get(document), Does.Not.Contain("Save delivery and freight").And.Not.Contain("handler=AddLine"));
                 using var denied = await Post(document + "?handler=Delivery", fields);
                 Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using var deniedLine = await Post(document + "?handler=AddLine", new()
+                {
+                    ["Line.CommandId"] = Guid.NewGuid().ToString(), ["Line.Quantity"] = "1"
+                });
+                Assert.That(deniedLine.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             }
             finally { client = previous; }
         }
@@ -90,6 +95,7 @@ public sealed partial class WebWriteTests
             Assert.That(await AssertRedirect(saved), Is.EqualTo(document + "#order-delivery"));
         }
         html = await Get(document);
+        Assert.That(WebUtility.HtmlDecode(html), Does.Match("""(?s)<dl class="status-bar sales-order-facts"[^>]*>.*?<dt>Ship to</dt><dd>DESTINATION · Austin</dd>.*?<dt>Bill to</dt><dd>BILLING · Austin</dd>.*?</dl>\s*<div id="order-lines">"""));
         using (var calculated = await Post(document + "?handler=Calculate", new()
         {
             ["Delivery.TaxCommandId"] = Hidden(html, "Delivery.TaxCommandId")
@@ -107,7 +113,8 @@ public sealed partial class WebWriteTests
         })) await AssertRedirect(submitted);
         html = await Get(document);
         Assert.That(html, Does.Contain("read-only because this order is pendingapproval")
-            .And.Not.Contain("Save delivery and freight").And.Not.Contain("name=\"Delivery.TaxCommandId\""));
+            .And.Not.Contain("Save delivery and freight").And.Not.Contain("name=\"Delivery.TaxCommandId\"")
+            .And.Not.Contain("handler=AddLine"));
         fields["Delivery.DeliveryCommandId"] = Guid.NewGuid().ToString();
         using (var blocked = await Post(document + "?handler=Delivery", fields))
         {

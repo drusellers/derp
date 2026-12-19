@@ -6,7 +6,11 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/a/same/scripts" "$TMP/b/same/scripts"
 cp "$ROOT/scripts/local-db.sh" "$TMP/a/same/scripts/"
 cp "$ROOT/scripts/local-db.sh" "$TMP/b/same/scripts/"
-cp "$ROOT/scripts/initialize-company.sql" "$TMP/a/same/scripts/"
+cp "$ROOT/scripts/"*.sql "$TMP/a/same/scripts/"
+# Test the public tasks without loading project tool requests (which could
+# override the mock commands on PATH) or trusting configuration outside the fixture.
+awk '/^\[tasks\./ { tasks=1 } tasks' "$ROOT/mise.toml" > "$TMP/a/same/mise.toml"
+export MISE_TRUSTED_CONFIG_PATHS="$TMP/a/same"
 export LOG="$TMP/commands" PATH="$TMP/bin:$PATH"
 unset DERP_DB ConnectionStrings__Derp
 printf '%s\n' '#!/usr/bin/env bash' \
@@ -18,9 +22,13 @@ printf '%s\n' '#!/usr/bin/env bash' \
     'env | grep -E "^DERP_.*POSTGRES_CONNECTION_STRING=" | sort >> "$LOG" || true' \
     'if [[ "${MOCK_WAIT:-}" == true ]]; then trap "exit 143" TERM; touch "$LOG.ready"; while :; do sleep 0.1; done; fi' \
     'exit "${DOTNET_STATUS:-0}"' > "$TMP/bin/dotnet"
-chmod +x "$TMP/bin/docker" "$TMP/bin/dotnet"
+printf '%s\n' '#!/usr/bin/env bash' \
+    'printf "node <%s>\n" "$@" >> "$LOG"' \
+    '[[ "$1" != "${FAIL_NODE_STEP:-}" ]]' > "$TMP/bin/node"
+chmod +x "$TMP/bin/docker" "$TMP/bin/dotnet" "$TMP/bin/node"
 SCRIPT="$TMP/a/same/scripts/local-db.sh"
 run() { bash "$SCRIPT" "$@"; }
+task() { mise -C "$TMP/a/same" run --skip-tools --quiet "$@"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 contains() { grep -Fq -- "$1" "$LOG" || fail "Missing command: $1"; }
 reject() {
@@ -50,10 +58,12 @@ for name in '' postgres template0 template1 derp_test derp_configuration_test de
 done
 reject drop derp_example
 reject reset derp_example
+reject drop --yes derp_example derp_other
+reject reset --yes derp_test
 reject create derp_example --yes
 reject migrate derp_example --bad
 ConnectionStrings__Derp=remote reject migrate derp_example
-ConnectionStrings__Derp=remote reject reset derp_example --yes
+ConnectionStrings__Derp=remote reject reset --yes derp_example
 ConnectionStrings__Derp=remote reject web
 ConnectionStrings__Derp=remote reject company derp_example
 reject cli --connection remote
@@ -69,7 +79,7 @@ run company derp_example
 contains '<psql> <-X> <-U> <derp> <-d> <derp_example> <-v> <ON_ERROR_STOP=1>'
 if grep -q '^dotnet' "$LOG"; then fail 'Company starter ran a runtime host or migrations'; fi
 : > "$LOG"
-run drop derp_example --yes
+run drop --yes derp_example
 contains '<dropdb> <-U> <derp> <--maintenance-db=postgres> <--if-exists> <--force> <--> <derp_example>'
 : > "$LOG"
 run reset --yes derp_example
@@ -123,4 +133,82 @@ status=0
 wait "$pid" || status=$?
 [[ "$status" == 143 ]] || fail "TERM exit code lost"
 [[ "$(grep -c '<dropdb>' "$LOG")" == 9 ]] || fail "TERM did not clean exact test databases"
+reject_task() {
+    : > "$LOG"
+    if task "$@" >"$TMP/out" 2>"$TMP/err"; then fail "Unexpected task success: $*"; fi
+    [[ ! -s "$LOG" ]] || fail "Rejected task invoked an external command: $*"
+}
+
+: > "$LOG"
+[[ "$(task db:connection)" == "$first" ]] || fail 'Task lost worktree default'
+[[ "$(DERP_DB=derp_example task db:connection)" == "$expected" ]] || fail 'Task ignored DERP_DB'
+[[ "$(DERP_DB=derp_other task db:connection derp_example)" == "$expected" ]] || fail 'Task lost positional override'
+[[ "$(usage_name=derp_other task db:connection)" == "$first" ]] || fail 'Task used an inherited parsed name'
+monitor_help=$(task db:monitor --help </dev/null)
+[[ "$monitor_help" == *'[name]'* && "$monitor_help" != *'--yes'* ]] || fail 'Unexpected monitor help'
+[[ "$(task db:drop --help)" == *'--yes'* ]] || fail 'Drop help does not show confirmation'
+[[ ! -s "$LOG" ]] || fail 'Task help or connection output invoked Docker/dotnet'
+reject_task db:monitor derp_example </dev/null
+reject_task db:connection ''
+reject_task db:connection -- --help
+reject_task db:create --unknown
+reject_task db:migrate derp_example derp_other
+reject_task db:drop derp_example
+reject_task --yes db:drop derp_example
+usage_yes=true reject_task db:reset derp_example
+usage_yes=true reject_task db:reset --yes -- --help
+reject_task db:reset --yes=false
+reject_task db:drop --yes=invalid
+reject_task db:drop derp_test --yes
+reject_task db:drop derp_example --yes --unknown
+reject_task db:drop derp_example --yes derp_other
+
+: > "$LOG"
+usage_name=derp_other task db:drop derp_example --yes
+contains '<dropdb> <-U> <derp> <--maintenance-db=postgres> <--if-exists> <--force> <--> <derp_example>'
+: > "$LOG"
+task db:drop --yes derp_example
+contains '<dropdb> <-U> <derp> <--maintenance-db=postgres> <--if-exists> <--force> <--> <derp_example>'
+: > "$LOG"
+DERP_DB=derp_example usage_name=derp_other task db:reset -- --yes
+contains '<dropdb> <-U> <derp> <--maintenance-db=postgres> <--if-exists> <--force> <--> <derp_example>'
+contains "connection=$expected"
+
+: > "$LOG"
+task db:update derp_example
+contains '/src/hosts/DERP.Migrations> <--> <update>'
+contains "connection=$expected"
+: > "$LOG"
+DERP_DB=derp_example task cli -- customer --help
+contains '<customer> <--help>'
+contains "connection=$expected"
+if grep -q '^docker' "$LOG"; then fail 'CLI task acquired Docker dependency'; fi
+reject_task cli -- --connection=remote
+: > "$LOG"
+task test -- tests/DERP.Data.Tests --filter 'Name=two words'
+contains '<test> <tests/DERP.Data.Tests> <--filter> <Name=two words>'
+[[ "$(grep -c '<dropdb>' "$LOG")" == 9 ]] || fail 'Test task lost database cleanup'
+: > "$LOG"
+task test -- --help
+contains '<test> <--help>'
+
+starter_steps() {
+    awk '/^docker.*<psql>/ { print "company" } /^node / { print }' "$LOG"
+}
+expected_starter_steps='company
+node <test-data/payment-terms/starter.mjs>
+node <test-data/test-companies/v23/starter.mjs>
+node <test-data/carriers/starter.mjs>
+node <test-data/ship-via/starter.mjs>
+node <test-data/tax/us/starter.mjs>'
+: > "$LOG"
+DERP_DB=derp_example task starter:v23
+[[ "$(starter_steps)" == "$expected_starter_steps" ]] || fail 'Starter task changed step order'
+: > "$LOG"
+if DERP_DB=derp_example FAIL_NODE_STEP=test-data/test-companies/v23/starter.mjs task starter:v23 >"$TMP/out" 2>"$TMP/err"; then
+    fail 'Starter task swallowed a failing step'
+fi
+[[ "$(starter_steps)" == "$(printf '%s\n' "$expected_starter_steps" | head -n 3)" ]] ||
+    fail 'Starter task continued after a failing step'
+
 printf 'Local database regression checks passed.\n'

@@ -38,6 +38,18 @@ public static class ModuleCatalog
             .ThenBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
+    // Documentation copy only; subsystem membership still comes from module declarations.
+    public static string? SubsystemDescription(string key) => key switch
+    {
+        "fms" => "Record and report financial activity in the general ledger, manage what customers owe and what you owe vendors, and share payment terms across those workflows.",
+        "ims" => "Define the items you stock and their units of measure, check availability and shortages, and review purchase proposals.",
+        "mdm" => "Maintain shared customer and vendor identities and contact details so other modules can refer to the same records.",
+        "oms" => "Enter and manage customer sales orders, including agreed prices, approvals, schedules and commercial shipment records.",
+        "pms" => "Manage purchase orders, supplier pricing and lead times, approvals and purchase receipt records.",
+        "wms" => "Organize facilities and bins, track physical stock movements, and coordinate picking, packing and dispatch.",
+        _ => null
+    };
+
     public static string ToMermaid(IReadOnlyList<Module> modules)
     {
         var ids = modules.Select((module, index) => (module.Name, Id: $"m{index}"))

@@ -3,10 +3,15 @@
 @{ ViewData["Title"] = Model.Module.Name; }
 @section Breadcrumb {
     <entity-breadcrumb><ol>
-        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Module reference</a></li>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
         @if (Model.Module.Subsystem is { } subsystem)
         {
+            <li><a asp-page="/Setup/Subsystems" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Subsystems</a></li>
             <li><a asp-page="/Setup/SubsystemDetails" asp-route-key="@subsystem.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@subsystem.Name</a></li>
+        }
+        else
+        {
+            <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Module reference</a></li>
         }
         <li aria-current="page">@(Model.Definition(Model.Module.Name)?.Name ?? Model.Module.Name)</li>
     </ol></entity-breadcrumb>
@@ -31,6 +36,10 @@
         <partial name="_ModuleInterfaces" model="report" />
         <p><a asp-page="/Setup/ModuleDetails" asp-route-key="@Model.Module.Key" asp-route-section="cli" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Browse CLI commands</a> or run <code>derp modules show @Model.Module.Key</code> to inspect your CLI's registrations.</p>
     }
+}
+else if (Model.Section == "operations")
+{
+    <partial name="_ModuleOperations" model="Model" />
 }
 else
 {

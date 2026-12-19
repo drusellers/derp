@@ -26,4 +26,12 @@ public sealed record OrderDeliveryForm(Guid OrderId, string PageName, string Pre
 }
 
 public sealed record SalesOrderDeliveryPanel(DERP.Sales.SalesOrder Order, OrderDeliveryInput Input,
-    CustomerAddresses Addresses, bool CanEdit, bool CanCalculateTax, string? Confirmation);
+    CustomerAddresses Addresses, bool CanEdit, bool CanCalculateTax, string? Confirmation)
+{
+    public string ShipToLabel => Addresses.ShipTos.SingleOrDefault(a => a.Id == Order.ShipToId) is { } shipTo
+        ? shipTo.Code + " · " + shipTo.Address().City
+        : Order.ShipToId is null ? "Not selected" : "Address unavailable";
+    public string BillToLabel => Addresses.BillTos.SingleOrDefault(a => a.Id == Order.BillToId) is { } billTo
+        ? billTo.Code + " · " + billTo.Address().City
+        : Order.BillToId is null ? "Not selected" : "Address unavailable";
+}

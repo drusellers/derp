@@ -11,7 +11,11 @@ run = "bash scripts/local-db.sh postgres"
 
 [tasks.init]
 description = "Initialize this workspace: start PostgreSQL, create its database if missing, and apply migrations (no reset or seed)."
-run = "bash scripts/local-db.sh migrate"
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+'''
+run = 'exec bash scripts/local-db.sh migrate ${usage_name+"$usage_name"}'
 
 [tasks.web]
 env = { DERP_UI_DIAGNOSTICS = true }
@@ -29,11 +33,22 @@ run = "bash scripts/local-db.sh cli"
 
 [tasks."starter:v23"]
 description = "Load payment terms, current opening fiscal year, v23 setup/stock, carriers, Ship Via and tax (repeatable; run init first)."
-run = ["mise run starter:company", "mise run starter:payment-terms", "node test-data/test-companies/v23/starter.mjs", "mise run starter:carriers", "mise run starter:ship-via", "mise run starter:tax"]
+run = [
+    { task = "starter:company" },
+    { task = "starter:payment-terms" },
+    "node test-data/test-companies/v23/starter.mjs",
+    { task = "starter:carriers" },
+    { task = "starter:ship-via" },
+    { task = "starter:tax" },
+]
 
 [tasks."starter:company"]
 description = "Initialize this database's single company identity once; preserve existing binding/history. Run init first."
-run = "bash scripts/local-db.sh company"
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+'''
+run = 'exec bash scripts/local-db.sh company ${usage_name+"$usage_name"}'
 
 [tasks."starter:payment-terms"]
 description = "Ensure shared PREPAY and NET30 definitions; preserve matching terms and reject conflicts. Run init first."
@@ -60,31 +75,65 @@ description = "Generate idempotent migration SQL for review (no database access)
 run = "dotnet run --project src/hosts/DERP.Migrations -- script"
 
 [tasks."db:create"]
-description = "Create an empty local database [name]; defaults to this worktree."
-run = "bash scripts/local-db.sh create"
+description = "Create an empty local database."
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+'''
+run = 'exec bash scripts/local-db.sh create ${usage_name+"$usage_name"}'
 
 [tasks."db:list"]
 description = "List databases in the shared local PostgreSQL instance."
 run = "bash scripts/local-db.sh list"
 
 [tasks."db:connection"]
-description = "Print the selected local .NET connection string [name]."
-run = "bash scripts/local-db.sh connection"
+description = "Print the selected local .NET connection string."
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+'''
+run = 'exec bash scripts/local-db.sh connection ${usage_name+"$usage_name"}'
 
 [tasks."db:migrate"]
 alias = "db:update"
-description = "Create if missing and apply migrations to the selected local database [name]."
-run = "bash scripts/local-db.sh migrate"
+description = "Create if missing and apply migrations to the selected local database."
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+'''
+run = 'exec bash scripts/local-db.sh migrate ${usage_name+"$usage_name"}'
 
 [tasks."db:monitor"]
-description = "Install pg_stat_statements and provision the local derp_monitor login [name]; prompts for a new login's password."
+description = "Install pg_stat_statements and provision the local derp_monitor login; prompts for a new login's password."
 raw = true
-run = "bash scripts/local-db.sh monitor"
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+'''
+run = 'exec bash scripts/local-db.sh monitor ${usage_name+"$usage_name"}'
 
 [tasks."db:drop"]
-description = "Drop one local database [name]; requires --yes."
-run = "bash scripts/local-db.sh drop"
+description = "Drop one local database."
+shell = "sh -e -c"
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+flag "--yes" required=#true bool_value=#true help="Confirm destruction of the selected database."
+'''
+run = '''
+[ "${usage_yes-}" = true ] || { echo 'db:drop requires --yes.' >&2; exit 1; }
+exec bash scripts/local-db.sh drop --yes ${usage_name+"$usage_name"}
+'''
 
 [tasks."db:reset"]
-description = "Drop, create and migrate one local database [name]; requires --yes."
-run = "bash scripts/local-db.sh reset"
+description = "Drop, create and migrate one local database."
+shell = "sh -e -c"
+usage = '''
+unknown_flags "error"
+arg "[name]" help="Local database (defaults to DERP_DB, then this worktree)."
+flag "--yes" required=#true bool_value=#true help="Confirm destruction of the selected database."
+'''
+run = '''
+[ "${usage_yes-}" = true ] || { echo 'db:reset requires --yes.' >&2; exit 1; }
+exec bash scripts/local-db.sh reset --yes ${usage_name+"$usage_name"}
+'''

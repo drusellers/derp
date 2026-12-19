@@ -322,6 +322,8 @@ Init is safe to rerun: it does not reset data or seed a demo company. Database i
 not branch name; switching branches in the same directory reuses the database. Migrations and web startup
 restore/build their projects through `dotnet run`. The initial UI has no business data until you create it or explicitly load a dataset.
 
+Discover commands with `mise tasks`, see a task's arguments with `mise run db:drop --help`, or print the Markdown task reference with `mise generate task-docs`. For downstream help, use `mise run cli -- customer --help` or `mise run test -- --help`.
+
 Other development commands:
 
 ```bash
@@ -342,14 +344,14 @@ mise run db:connection              # .NET connection string (no Docker required
 mise run db:list
 mise run db:migrate                 # create if missing, apply all migrations
 mise run db:update                  # compatibility alias for db:migrate
-mise run db:reset -- --yes           # destructive: only this worktree database
+mise run db:reset -- --yes           # destructive: DERP_DB or this worktree's default
 mise run db:drop derp_review --yes   # destructive: explicitly named database
 DERP_DB=derp_review mise run web
 DERP_DB=derp_review mise run cli -- customer --help
 mise run test -- tests/DERP.Configuration.Tests
 ```
 
-Database commands accept an optional name, overriding `DERP_DB`, which overrides the worktree default. Names must start with `derp_`, contain only lowercase ASCII letters/digits/underscores, and fit PostgreSQL's 63-byte limit. Legacy test database names are reserved. Drop/reset require `--yes` and can disconnect clients of that database. Web/CLI do not migrate implicitly; migrate first. Web still uses port 5263, so simultaneous hosts need custom direct-dotnet startup options.
+For commands that accept `[name]`, an explicit name overrides `DERP_DB`, which overrides the worktree default. Names must start with `derp_`, contain only lowercase ASCII letters/digits/underscores, and fit PostgreSQL's 63-byte limit. Legacy test database names are reserved. Drop/reset can disconnect clients of the selected database and require `--yes` after the task name; mise's runner-level `--yes` does not confirm a database operation. Web/CLI do not migrate implicitly; migrate first. Web still uses port 5263, so simultaneous hosts need custom direct-dotnet startup options.
 
 These wrappers are local-only: unset a conflicting `ConnectionStrings__Derp`; use `DERP_DB` instead. The CLI wrapper rejects `--connection` overrides. Direct `dotnet` commands retain arbitrary connection support. CLI offline commands do not require Docker. For clean connection-string capture use `mise run --quiet db:connection`.
 

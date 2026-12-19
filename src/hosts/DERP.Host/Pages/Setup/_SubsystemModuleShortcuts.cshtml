@@ -1,0 +1,53 @@
+@model ModuleDetailsView
+@{
+    var module = Model.Module;
+    var definition = Model.Catalog.Definition(module.Name);
+    var name = definition?.Name ?? module.Name;
+    var operationCount = definition?.Operations.Count ?? 0;
+    var includeHosts = Model.Catalog.IncludeHosts ? "true" : null;
+    var shortcuts = new (string Section, string Label, bool Show)[]
+    {
+        ("screens", "Contributed screens", Model.Catalog.Screens(module.Name).Any()),
+        ("operations", $"Public operations ({operationCount})", operationCount > 0),
+        ("capabilities", "Business capabilities", definition is { BusinessCapabilities.Count: > 0 }),
+        ("interfaces", "Interface coverage", operationCount > 0)
+    };
+}
+@if (shortcuts.Any(shortcut => shortcut.Show))
+{
+    <ul class="subsystem-shortcuts" aria-label="Reference shortcuts for @name">
+        @foreach (var shortcut in shortcuts.Where(shortcut => shortcut.Show))
+        {
+            <li>
+                <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-section="@shortcut.Section"
+                   asp-route-includeHosts="@includeHosts" aria-label="@shortcut.Label for @name">
+                    <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        @switch (shortcut.Section)
+                        {
+                            case "screens":
+                                <rect x="3" y="4" width="18" height="13" rx="2" />
+                                <path d="M8 21h8m-4-4v4" />
+                                break;
+                            case "operations":
+                                <path d="m4 6 6 6-6 6m8 0h8" />
+                                break;
+                            case "capabilities":
+                                <rect x="3" y="3" width="7" height="7" rx="1" />
+                                <rect x="14" y="3" width="7" height="7" rx="1" />
+                                <rect x="3" y="14" width="7" height="7" rx="1" />
+                                <rect x="14" y="14" width="7" height="7" rx="1" />
+                                break;
+                            case "interfaces":
+                                <path d="M12 8v4M5 16v-4h14v4" />
+                                <rect x="9" y="3" width="6" height="5" rx="1" />
+                                <rect x="2" y="16" width="6" height="5" rx="1" />
+                                <rect x="16" y="16" width="6" height="5" rx="1" />
+                                break;
+                        }
+                    </svg>
+                    <span class="subsystem-shortcut-hint" aria-hidden="true">@shortcut.Label</span>
+                </a>
+            </li>
+        }
+    </ul>
+}

@@ -87,7 +87,8 @@ var razorPages = services.AddRazorPages(options =>
     foreach (var (page, binding) in new (string, ModuleUiFormBinding)[]
     {
         ("/Warehouse/Outbound/Details", new("DERP.WarehouseManagement", DERP.ModuleDeclarations.WarehouseManagementPublicSurface.ConfirmPickOperationId, "Input.Action", DERP.Web.Pages.Warehouse.Outbound.DetailsModel.ConfirmAction)),
-        ("/Sales/Orders/Details", new("DERP.SalesOperations", DERP.ModuleDeclarations.SalesOperationsPublicSurface.SubmitOrderWithVersionId, "Input.Action", "Submit"))
+        ("/Sales/Orders/Details", new("DERP.SalesOperations", DERP.ModuleDeclarations.SalesOperationsPublicSurface.SubmitOrderWithVersionId, "Input.Action", "Submit")),
+        ("/Sales/Orders/Details", new("DERP.SalesOperations", DERP.ModuleDeclarations.SalesOperationsPublicSurface.AddOrderLineId, "handler", "AddLine"))
     })
         options.Conventions.AddPageRouteModelConvention(page, model =>
         {

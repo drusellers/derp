@@ -1,37 +1,45 @@
 @page "/documentation/subsystems/{key}"
 @model DERP.Web.Pages.Setup.SubsystemDetailsModel
-@{ ViewData["Title"] = Model.Subsystem.Name; }
+@{
+    ViewData["Title"] = Model.Subsystem.Name;
+    var subsystem = Model.Subsystem;
+    var includeHosts = Model.IncludeHosts ? "true" : null;
+}
 @section Breadcrumb {
     <entity-breadcrumb><ol>
-        <li><a asp-page="/Setup/Modules" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Module reference</a></li>
-        <li aria-current="page">@Model.Subsystem.Name</li>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li><a asp-page="/Setup/Subsystems" asp-route-includeHosts="@includeHosts">Subsystems</a></li>
+        <li aria-current="page">@subsystem.Name</li>
     </ol></entity-breadcrumb>
 }
-<h1>@Model.Subsystem.Name</h1>
-<p><code>@Model.Subsystem.Key.ToUpperInvariant()</code> · @Model.Subsystem.Modules.Count modules</p>
-<p>A subsystem groups related business capabilities. Membership describes ownership; it does not grant permissions or change configuration.</p>
-<section aria-labelledby="subsystem-modules-heading">
-    <h2 id="subsystem-modules-heading">Modules</h2>
-    @foreach (var module in Model.Subsystem.Modules)
+<link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
+<header class="modules-page-header subsystem-header">
+    <p class="subsystem-meta"><span class="module-category-key">@subsystem.Key.ToUpperInvariant()</span> <span>@subsystem.Modules.Count @(subsystem.Modules.Count == 1 ? "module" : "modules")</span></p>
+    <h1>@subsystem.Name</h1>
+    @if (ModuleCatalog.SubsystemDescription(subsystem.Key) is { } description)
     {
-        var definition = Model.Definition(module.Name);
-        var name = definition?.Name ?? module.Name;
-        <article class="module-entry">
-            <h3><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">@name</a></h3>
-            <p><code>@module.Name</code></p>
-            <p>@module.Description</p>
-            @if (definition is { Operations.Count: > 0 })
-            {
-                <p>
-                    @if (definition.BusinessCapabilities.Count > 0)
-                    {
-                        <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-section="capabilities"
-                           asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-label="Business capabilities for @name">Business capabilities</a><span> · </span>
-                    }
-                    <a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-section="interfaces"
-                       asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)" aria-label="Interface coverage for @name">Interface coverage</a>
-                </p>
-            }
-        </article>
+        <p class="modules-intro">@description</p>
     }
+</header>
+<section class="subsystem-section" aria-labelledby="subsystem-modules-heading">
+    <h2 id="subsystem-modules-heading">Modules in this subsystem</h2>
+    <p>Choose a module to see what it owns and how it connects to the rest of DERP.</p>
+    <ul class="subsystem-list">
+        @foreach (var module in subsystem.Modules)
+        {
+            var definition = Model.Definition(module.Name);
+            var name = definition?.Name ?? module.Name;
+            <li class="subsystem-row">
+                <div>
+                    <h3><a asp-page="/Setup/ModuleDetails" asp-route-key="@module.Key" asp-route-includeHosts="@includeHosts">@name</a></h3>
+                    <p class="subsystem-meta"><code>@module.Name</code></p>
+                </div>
+                <div>
+                    <p>@module.Description</p>
+                    <partial name="_SubsystemModuleShortcuts" model="new ModuleDetailsView(module, Model)" />
+                </div>
+            </li>
+        }
+    </ul>
 </section>
+<p class="subsystem-related"><a asp-page="/Setup/Modules" asp-route-includeHosts="@includeHosts">Browse the full module reference</a> for supporting modules and dependencies.</p>

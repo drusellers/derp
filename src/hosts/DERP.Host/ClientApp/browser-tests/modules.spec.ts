@@ -141,6 +141,30 @@ test('directory starts collapsed with subsystems first and reveals linked groups
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('subsystem landing has its own breadcrumb and keyboard and pointer hints for module shortcuts', async ({ page }) => {
+  await page.goto('/documentation/subsystems/fms?includeHosts=true');
+  const breadcrumb = page.locator('.entity-breadcrumb');
+  await expect(breadcrumb.getByRole('link', { name: 'Subsystems', exact: true }))
+    .toHaveAttribute('href', '/documentation/subsystems?includeHosts=true');
+  await expect(breadcrumb.getByText('Financial Management System', { exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Modules in this subsystem' })).toBeVisible();
+  const coverage = page.getByRole('link', { name: 'Interface coverage for GL' });
+  const hint = coverage.locator('.subsystem-shortcut-hint');
+  await expect(hint).toBeHidden();
+  await coverage.hover();
+  await expect(hint).toBeVisible();
+  await page.mouse.move(0, 0);
+  await coverage.focus();
+  await expect(hint).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/documentation\/modules\/general-ledger\/interfaces\?includeHosts=true$/);
+  await breadcrumb.getByRole('link', { name: 'Subsystems', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Subsystems', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Financial Management System', exact: true }).click();
+  await page.setViewportSize({ width: 375, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('documentation book sits beside Settings and opens the reference hub on desktop and mobile', async ({ page }) => {
   await page.goto('/documentation/modules');
   const footer = page.locator('.desktop-navigation .sidebar-footer');
@@ -169,6 +193,14 @@ test('module directory remains available without JavaScript', async ({ browser }
   await page.goto('/documentation/modules');
   await page.getByRole('navigation', { name: 'Module views' }).getByRole('link', { name: 'Directory', exact: true }).click();
   await expect(page.locator("#modules-directory-controls")).toBeHidden();
+  const subsystem = page.locator('#module-category-ims');
+  await expect(subsystem).not.toHaveAttribute('open', '');
+  const subsystemDetails = subsystem.getByRole('link', { name: 'View Inventory Management System details', exact: true });
+  await expect(subsystemDetails).toBeVisible();
+  await subsystemDetails.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/documentation\/subsystems\/ims$/);
+  await page.goBack();
   await expect(page.locator('article[id="DERP.IAM"]')).toBeHidden();
   await page.locator("#module-category-platform > summary").click();
   await expect(page.locator('article[id="DERP.IAM"]')).toBeVisible();

@@ -114,19 +114,31 @@ public sealed class ModulePageTests
                 .And.Contain("CLI commands").And.Contain("Used by")
                 .And.Not.Contain("Contributed screens").And.Not.Contain("Contributed widgets"));
         }
+        const string subsystemIndex = "/documentation/subsystems?includeHosts=true";
+        var subsystems = await client.GetStringAsync(subsystemIndex);
+        Assert.That(directory, Does.Contain($"href=\"{subsystemIndex}\">Browse subsystems</a>"));
+        Assert.That(subsystems, Does.Contain("<h1>Subsystems</h1>").And.Not.Contain("DERP.Host"));
         foreach (var subsystem in ModuleCatalog.DirectoryGroups(ModuleCatalog.Select(false)).Where(group => group.IsSubsystem))
         {
             var url = $"/documentation/subsystems/{subsystem.Key}";
-            Assert.That(directory, Does.Contain($"href=\"{url}?includeHosts=true\""));
+            Assert.That(subsystems, Does.Contain($"href=\"{url}?includeHosts=true\">{subsystem.Name}</a>"));
+            var header = System.Text.RegularExpressions.Regex.Match(directory,
+                $"<details[^>]*id=\"module-category-{subsystem.Key}\"[^>]*>\\s*<summary[^>]*>.*?</summary>",
+                System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+            Assert.That(header, Does.Contain($"href=\"{url}?includeHosts=true\"")
+                .And.Contain($"aria-label=\"View {subsystem.Name} details\"").And.Contain("<svg aria-hidden=\"true\""));
             var detail = await client.GetStringAsync(url + "?includeHosts=true");
-            Assert.That(detail, Does.Contain($"<h1>{subsystem.Name}</h1>"));
+            Assert.That(detail, Does.Contain($"<h1>{subsystem.Name}</h1>")
+                .And.Contain($"href=\"{subsystemIndex}\">Subsystems</a>")
+                .And.Contain($"aria-current=\"page\">{subsystem.Name}</li>"));
             foreach (var module in subsystem.Modules)
                 Assert.That(detail, Does.Contain($"href=\"/documentation/modules/{module.Key}?includeHosts=true\""));
         }
         var events = await client.GetStringAsync("/documentation/modules/event-management/operations");
         Assert.That(events, Does.Contain("<h1>Event Management</h1>").And.Contain("Public operations"));
         var stock = await client.GetStringAsync("/documentation/modules/stock?includeHosts=true");
-        Assert.That(stock, Does.Contain("href=\"/documentation/subsystems/wms?includeHosts=true\"")
+        Assert.That(stock, Does.Contain($"href=\"{subsystemIndex}\">Subsystems</a>")
+            .And.Contain("href=\"/documentation/subsystems/wms?includeHosts=true\"")
             .And.Contain("href=\"/documentation/modules/inventory?includeHosts=true\""));
         foreach (var url in new[] { "/documentation/modules/unknown", "/documentation/subsystems/unknown", "/documentation/subsystems/platform" })
         {
@@ -166,6 +178,33 @@ public sealed class ModulePageTests
     }
 
     [Test]
+    public async Task Directory_summarizes_operations_and_the_linked_inventory_supports_search()
+    {
+        await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
+        using var client = factory.CreateClient();
+        const string url = "/documentation/modules/general-ledger/operations";
+        const string post = "fms.general-ledger.journal-maintenance.post";
+        const string trialBalance = "fms.general-ledger.gl-reports.trial-balance";
+        var directory = await client.GetStringAsync("/documentation/modules?includeHosts=true");
+        var operations = DERP.ModuleDeclarations.GLPublicSurface.Operations;
+        Assert.That(directory, Does.Contain($"href=\"{url}?includeHosts=true\"")
+            .And.Contain($"Public operations ({operations.Count}) for DERP.GL").And.Not.Contain(post).And.Not.Contain(trialBalance));
+
+        var inventory = await client.GetStringAsync(url);
+        Assert.That(inventory, Does.Contain("<h3>Commands (").And.Contain("<h3>Queries (")
+            .And.Contain($"action=\"{url}\"").And.Contain($"{operations.Count} of {operations.Count} operations shown."));
+        foreach (var operation in operations)
+            Assert.That(inventory, Does.Contain($"id=\"operation-{operation.Id}\""));
+
+        var filtered = await client.GetStringAsync(url + "?includeHosts=true&q=JOURNAL-MAINTENANCE.POST");
+        Assert.That(filtered, Does.Contain($"id=\"operation-{post}\"").And.Not.Contain(trialBalance)
+            .And.Contain("1 of ").And.Contain("name=\"includeHosts\" value=\"true\"")
+            .And.Contain($"href=\"{url}?includeHosts=true\">Clear search</a>"));
+        var empty = await client.GetStringAsync(url + "?q=not-an-operation");
+        Assert.That(empty, Does.Contain("No operations match your search.").And.Not.Contain(post));
+    }
+
+    [Test]
     public async Task Interface_report_is_directly_linked_and_shows_server_evidence_without_claiming_cli_verification()
     {
         await using var factory = new DerpWebApiTests.DerpWebApplicationFactory();
@@ -176,7 +215,9 @@ public sealed class ModulePageTests
             .And.Not.Contain("Operation interface matrix"));
 
         var subsystem = await client.GetStringAsync("/documentation/subsystems/wms?includeHosts=true");
-        Assert.That(subsystem, Does.Contain($"href=\"{module}/interfaces?includeHosts=true\""));
+        Assert.That(subsystem, Does.Contain($"href=\"{module}/interfaces?includeHosts=true\"")
+            .And.Contain("aria-label=\"Interface coverage for WarehouseManagement\"")
+            .And.Contain("class=\"subsystem-shortcut-hint\" aria-hidden=\"true\">Interface coverage</span>"));
 
         var html = await client.GetStringAsync(module + "/interfaces?includeHosts=true");
         Assert.That(html, Does.Contain("Interfaces</a>").And.Contain("<h2 id=\"module-interfaces-heading\">Interface coverage</h2>")

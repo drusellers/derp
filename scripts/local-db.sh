@@ -150,7 +150,7 @@ run_tests() {
     exit "$status"
 }
 main() {
-    local action=${1-} confirmed=false name='' has_name=false arg
+    local action=${1-} arg
     [[ $# -gt 0 ]] && shift
     cd "$ROOT"
     case "$action" in
@@ -177,18 +177,14 @@ main() {
         create|connection|migrate|update|drop|reset|company|monitor) ;;
         *) fail "Unknown local database action: $action" ;;
     esac
-    for arg in "$@"; do
-        case "$arg" in
-            --yes) confirmed=true ;;
-            --*) fail "Unknown option: $arg" ;;
-            *) [[ "$has_name" == false ]] || fail 'Supply at most one database name'; name=$arg; has_name=true ;;
-        esac
-    done
-    if [[ "$has_name" == true ]]; then select_database "$name"; else select_database; fi
     case "$action" in
-        drop|reset) [[ "$confirmed" == true ]] || fail "db:$action requires --yes for $DB" ;;
-        *) [[ "$confirmed" == false ]] || fail '--yes is only valid for drop/reset' ;;
+        drop|reset)
+            [[ "${1-}" == --yes ]] || fail "db:$action requires --yes"
+            shift
+            ;;
     esac
+    [[ $# -le 1 ]] || fail 'Supply at most one database name'
+    select_database "$@"
     case "$action" in
         connection) connection "$DB"; return ;;
         migrate|update|reset|company) local_connection ;;

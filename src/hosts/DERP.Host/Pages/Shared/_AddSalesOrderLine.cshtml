@@ -1,0 +1,24 @@
+@model OrderDocument
+<details class="sales-order-add-line" open="@Model.AddingLine">
+    <summary>Add an order line</summary>
+    <form asp-page="/Sales/Orders/Details" asp-page-handler="AddLine" asp-route-id="@Model.Id" asp-fragment="order-lines" method="post" autocomplete="off">
+        <input asp-for="Line.CommandId" type="hidden" />
+        <div class="decision-action__fields decision-action__fields--line">
+            <label>Item
+                <select asp-for="Line.ItemId" asp-items="Model.LineItems" required>
+                    <option value="">Select an item</option>
+                </select>
+                <span asp-validation-for="Line.ItemId"></span>
+            </label>
+            <label>Quantity
+                <input asp-for="Line.Quantity" type="number" min="0.0001" step="0.0001" required />
+                <span asp-validation-for="Line.Quantity"></span>
+            </label>
+            <label>Unit price
+                <input asp-for="Line.Price" type="number" min="0" step="0.0001" placeholder="Item standard price" />
+                <span asp-validation-for="Line.Price"></span>
+            </label>
+            <button type="submit">Add draft line</button>
+        </div>
+    </form>
+</details>

@@ -1,0 +1,30 @@
+@page "/documentation/subsystems"
+@model DERP.Web.Pages.Setup.SubsystemsModel
+@{
+    ViewData["Title"] = "Subsystems";
+    var includeHosts = Model.IncludeHosts ? "true" : null;
+}
+@section Breadcrumb {
+    <entity-breadcrumb><ol>
+        <li><a asp-page="/Setup/Documentation">Documentation</a></li>
+        <li aria-current="page">Subsystems</li>
+    </ol></entity-breadcrumb>
+}
+<link rel="stylesheet" href="~/css/modules.css" asp-append-version="true" />
+<header class="modules-page-header subsystem-header">
+    <h1>Subsystems</h1>
+    <p class="modules-intro">Explore DERP by business area. Each subsystem groups the modules that own a related set of responsibilities.</p>
+</header>
+<ul class="subsystem-list" aria-label="Operational subsystems">
+    @foreach (var subsystem in Model.Subsystems)
+    {
+        <li class="subsystem-row">
+            <div>
+                <h2><a asp-page="/Setup/SubsystemDetails" asp-route-key="@subsystem.Key" asp-route-includeHosts="@includeHosts">@subsystem.Name</a></h2>
+                <p class="subsystem-meta"><span class="module-category-key">@subsystem.Key.ToUpperInvariant()</span> <span>@subsystem.Modules.Count @(subsystem.Modules.Count == 1 ? "module" : "modules")</span></p>
+            </div>
+            <p>@ModuleCatalog.SubsystemDescription(subsystem.Key)</p>
+        </li>
+    }
+</ul>
+<p class="subsystem-related"><a asp-page="/Setup/Modules" asp-route-includeHosts="@includeHosts">Browse the full module reference</a> for supporting modules and dependencies.</p>

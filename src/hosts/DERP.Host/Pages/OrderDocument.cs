@@ -11,6 +11,9 @@ public sealed record OrderDocument(Guid Id, string Number, string Partner, strin
     string? SubmittedBy, DateTimeOffset? SubmittedAt, string? CustomerReference = null, OrderReviewInput? Attempt = null, IReadOnlyList<OrderDocumentLink>? Related = null, IReadOnlyList<string>? CommercialDetails = null)
 {
     public SalesOrderDeliveryPanel? Delivery { get; init; }
+    public SalesOrderLineInput Line { get; init; } = new() { Quantity = 1 };
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> LineItems { get; init; } = [];
+    public bool AddingLine { get; init; }
     public string LifecycleLabel => Status == "PendingApproval" ? "Pending approval"
         : Status == "Rejected" && History.LastOrDefault(h => h.Outcome is "returned" or "rejected")?.Outcome == "returned"
             ? "Returned for changes" : Status;
@@ -36,6 +39,13 @@ public sealed class OrderEditorLine
     [Required, StringLength(50)] public string ItemNumber { get; set; } = "";
     public decimal Quantity { get; set; } = 1;
     public decimal Price { get; set; }
+}
+public sealed class SalesOrderLineInput
+{
+    public Guid CommandId { get; set; }
+    [Required] public Guid? ItemId { get; set; }
+    [Required] public decimal? Quantity { get; set; }
+    public decimal? Price { get; set; }
 }
 public sealed class OrderReviewInput
 {

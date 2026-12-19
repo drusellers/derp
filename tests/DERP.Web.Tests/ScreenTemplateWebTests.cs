@@ -84,6 +84,54 @@ public sealed partial class WebWriteTests
     }
 
     [Test]
+    public async Task Sales_order_document_shows_draft_facts_in_compact_rows()
+    {
+        await Master("customers", "SUMMARY-C", "Summary customer");
+        var itemId = WarehousePathId(await Master("items", "SUMMARY-I", "Summary item"));
+        var path = await Create("/sales/orders/new", new()
+        {
+            ["Input.PartnerNumber"] = "SUMMARY-C",
+            ["Input.Date"] = "2026-01-15"
+        });
+
+        var html = await Get(path);
+        Assert.That(html, Does.Match("""<div class="entity-summary" data-region-key="summary">\s*<dl class="status-bar" aria-label="Sales order summary">"""));
+        Assert.That(html, Does.Match("""<dt>Order date</dt>\s*<dd>\s*2026-01-15\s*</dd>""")
+            .And.Match("""<dt>Lines</dt>\s*<dd>\s*0\s*</dd>""")
+            .And.Match("""<dt>Order total</dt>\s*<dd>\s*\$0\.00\s*</dd>"""));
+        Assert.That(html, Does.Match("""<dl class="status-bar sales-order-facts" aria-label="Sales order details">\s*<div class="status-bar__item"><dt>Customer</dt><dd><a href="/master-data/customers/[^"]+">[^<]*Summary customer</a>""")
+            .And.Contain("<dt>Customer PO reference</dt><dd>Not provided</dd>")
+            .And.Contain("<dt>Lifecycle</dt><dd>Draft</dd>")
+            .And.Not.Contain("Header information"));
+        Assert.That(html, Does.Match("""(?s)<section data-region-key="main" id="sales-order-document">\s*<dl\b.*?<dt>Ship to</dt><dd>Not selected</dd>.*?<dt>Bill to</dt><dd>Not selected</dd>.*?</dl>\s*<div id="order-lines">\s*<div class="table-scroll"><table>\s*<caption>Agreed order lines</caption>.*?<td class="table-empty" colspan="4">\s*No order lines\s*<details[^>]*>\s*<summary>Add an order line</summary>\s*<form[^>]*handler=AddLine""")
+            .And.Not.Contain("Transaction lines"));
+
+        var fields = new Dictionary<string, string>
+        {
+            ["Line.CommandId"] = Hidden(html, "Line.CommandId"), ["Line.ItemId"] = itemId.ToString(),
+            ["Line.Quantity"] = "", ["Line.Price"] = "12.50"
+        };
+        using (var invalid = await Post(path + "?handler=AddLine", fields))
+        {
+            Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(await invalid.Content.ReadAsStringAsync(),
+                Does.Contain("""<details class="sales-order-add-line" open="open">""")
+                    .And.Contain("The Quantity field is required."));
+        }
+        fields["Line.Quantity"] = "2";
+        for (var i = 0; i < 2; i++)
+        {
+            using var saved = await Post(path + "?handler=AddLine", fields);
+            Assert.That(await AssertRedirect(saved), Is.EqualTo(path + "#order-lines"));
+        }
+        html = await Get(path);
+        Assert.That(html, Does.Match("""<dt>Lines</dt>\s*<dd>\s*1\s*</dd>""")
+            .And.Match("""<dt>Order total</dt>\s*<dd>\s*\$25\.00\s*</dd>""")
+            .And.Contain("Summary item").And.Contain("<tfoot>").And.Contain("handler=AddLine")
+            .And.Not.Contain("No order lines"));
+    }
+
+    [Test]
     public async Task Template_gallery_is_read_only_metadata_with_real_entry_points_and_distinct_layout_terms()
     {
         await using var host = factory.WithWebHostBuilder(b => b.ConfigureServices(s => {

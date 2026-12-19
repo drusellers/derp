@@ -12,7 +12,7 @@
 <header class="module-directory-header">
     <h2 id="modules-list-heading">Module directory</h2>
     <p>@Model.Modules.Count projects <span aria-hidden="true">·</span> @groups.Count(group => group.IsSubsystem) subsystems. Expand a group to explore its modules. Contributed screens lists available entry points, including conventional and composed pages, not every record or edit URL. Contributed widgets lists registered capabilities by their owning module, including disabled features; registration is not permission to view business data.</p>
-    <p><a asp-page="/Setup/Capabilities">Explore business capabilities</a></p>
+    <p><a asp-page="/Setup/Subsystems" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">Browse subsystems</a> · <a asp-page="/Setup/Capabilities">Explore business capabilities</a></p>
     <div id="modules-directory-controls" hidden>
         <button type="button" data-module-groups="expand">Expand all groups</button>
         <button type="button" data-module-groups="collapse">Collapse all groups</button>
@@ -35,11 +35,18 @@
             @if (group.IsSubsystem) { <span class="module-category-key">@group.Key.ToUpperInvariant()</span> }
             <span class="module-category-name">@group.Name</span>
             <span class="module-category-count">@group.Modules.Count @(group.Modules.Count == 1 ? "module" : "modules")</span>
+            @if (group.IsSubsystem)
+            {
+                <a class="module-category-details" asp-page="/Setup/SubsystemDetails" asp-route-key="@group.Key"
+                   asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)"
+                   aria-label="View @group.Name details" title="View @group.Name details">
+                    <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 11v5m0-8h.01" />
+                    </svg>
+                </a>
+            }
         </summary>
-        @if (group.IsSubsystem)
-        {
-            <p><a asp-page="/Setup/SubsystemDetails" asp-route-key="@group.Key" asp-route-includeHosts="@(Model.IncludeHosts ? "true" : null)">View @group.Name details</a></p>
-        }
         @foreach (var module in group.Modules)
         {
             <article id="@module.Name" class="module-entry">

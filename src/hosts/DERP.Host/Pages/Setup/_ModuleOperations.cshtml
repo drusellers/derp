@@ -1,0 +1,61 @@
+@using DERP.Abstractions.Modules
+@model DERP.Web.Pages.Setup.ModuleDetailsModel
+@{
+    var definition = Model.Definition(Model.Module.Name);
+    var total = definition?.Operations.Count ?? 0;
+    var includeHosts = Model.IncludeHosts ? "true" : null;
+}
+<section class="module-operations" aria-labelledby="module-operations-heading">
+    <h2 id="module-operations-heading">Public operations</h2>
+    <p>These are declared application contracts. Operation declarations never grant execution permissions or guarantee host availability.</p>
+    @if (definition is null)
+    {
+        <p>No operation inventory is registered for this module.</p>
+    }
+    else if (!definition.PublicSurfaceReviewed)
+    {
+        <p>Operation inventory not yet reviewed. This does not mean the module has no operations.</p>
+    }
+    else if (total == 0)
+    {
+        <p>No declared public operations.</p>
+    }
+    @if (total > 0)
+    {
+        <form class="module-operation-filter" method="get" asp-page="/Setup/ModuleDetails" asp-route-key="@Model.Module.Key" asp-route-section="operations">
+            @if (Model.IncludeHosts)
+            {
+                <input type="hidden" name="includeHosts" value="true" />
+            }
+            <label for="operation-search">Search by name, ID or description</label>
+            <input type="search" id="operation-search" name="q" value="@Model.OperationSearch" />
+            <button type="submit">Search</button>
+            @if (Model.OperationSearch.Length > 0)
+            {
+                <a asp-page="/Setup/ModuleDetails" asp-route-key="@Model.Module.Key" asp-route-section="operations" asp-route-includeHosts="@includeHosts">Clear search</a>
+            }
+        </form>
+        @if (Model.MatchingOperations.Count == 0)
+        {
+            <p>No operations match your search.</p>
+        }
+        else
+        {
+            <p>@Model.MatchingOperations.Count of @total operations shown.</p>
+            @foreach (var group in Model.MatchingOperations.GroupBy(operation => operation.Kind).OrderBy(group => group.Key))
+            {
+                <h3>@(group.Key == ModuleOperationKind.Command ? "Commands" : "Queries") (@group.Count())</h3>
+                <ul class="module-operation-list">
+                @foreach (var operation in group)
+                {
+                    <li id="@("operation-" + operation.Id)">
+                        <strong>@operation.Name</strong>
+                        <code>@operation.Id</code>
+                        <p>@operation.Description</p>
+                    </li>
+                }
+                </ul>
+            }
+        }
+    }
+</section>

@@ -19,10 +19,11 @@
 .entity-actions > a { display: inline-flex; align-items: center; min-height: var(--control-min-block); padding: var(--space-2) var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-control); text-decoration: none; background: var(--surface-1); }
 .entity-actions > a:first-child { background: var(--action-primary-bg); color: var(--action-primary-fg); border-color: var(--action-primary-bg); }
 .entity-summary:empty, .entity-screen > [data-region-key="summary"]:empty { display: none; }
-.entity-summary > dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); margin: 0; }
-.entity-summary > dl > div { padding: var(--space-4); border: 1px solid var(--border-default); background: var(--surface-1); }
-.entity-summary dt { font-size: var(--text-sm); color: var(--text-secondary); }
-.entity-summary dd { margin: var(--space-2) 0 0; font-size: var(--text-lg); font-weight: 650; overflow-wrap: anywhere; }
+.entity-summary > dl { margin: 0; }
+.entity-summary > dl:not(.status-bar) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
+.entity-summary > dl:not(.status-bar) > div { padding: var(--space-4); border: 1px solid var(--border-default); background: var(--surface-1); }
+.entity-summary > dl:not(.status-bar) dt { font-size: var(--text-sm); color: var(--text-secondary); }
+.entity-summary > dl:not(.status-bar) dd { margin: var(--space-2) 0 0; font-size: var(--text-lg); font-weight: 650; overflow-wrap: anywhere; }
 .entity-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-block-end: 1px solid var(--border-default); }
 .entity-tabs a { padding: var(--space-3) var(--space-4); text-decoration: none; border-block-end: 3px solid transparent; }
 .entity-tabs a:is([aria-current="page"], [aria-current="location"]) { color: var(--text-primary); border-color: var(--action-link-fg); font-weight: 650; }
@@ -98,6 +99,11 @@
 
 .entity-screen--transaction .entity-view { grid-template-columns: minmax(0, 1fr); }
 .entity-screen--transaction .entity-view { display: block; }
+dl.sales-order-facts { gap: var(--space-2) var(--space-6); margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.sales-order-facts > .status-bar__item { padding: 0; overflow-wrap: anywhere; }
+.sales-order-facts dt { color: var(--text-secondary); }
+.sales-order-add-line > summary { color: var(--action-link-fg); }
+.sales-order-add-line > form { margin-block: var(--space-2) 0; text-align: start; }
 .entity-screen--list .entity-view { grid-template-columns: minmax(0, 1fr); }
 .entity-screen--list .filters { margin: 0; }
 .screen-registry code { overflow-wrap: anywhere; white-space: normal; }

@@ -6,6 +6,7 @@ using DERP.Customers;
 using DERP.Inventory;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace DERP.Web.Pages.Sales.Orders;
@@ -16,7 +17,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     CustomerAddressOperations addresses, OrderFreightForms freightForms, DERP.EdiIntegration.EdiDocumentOperations edi) : WritePageModel
 {
     public OrderDocument Document { get; private set; } = null!;
-    [BindProperty] public OrderReviewInput Input { get; set; } = new();
+    public OrderReviewInput Input { get; private set; } = new();
     [BindProperty] public OrderDeliveryInput Delivery { get; set; } = new();
     [TempData] public string? DeliveryConfirmation { get; set; }
     private bool preserveDelivery;
@@ -58,7 +59,7 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
             lineage.Invoices.Select(i => new OrderDocumentLink("/OrderToCash/Invoices/Details", i.Id, "Customer invoice " + i.Number))
                 .Concat(ediSources.Select(s => new OrderDocumentLink("/Edi/Transaction", s.TransactionId, "EDI purchase order " + s.BusinessReference))).ToArray(),
             ["Subtotal: " + UsdDisplay.Amount(order.Subtotal), "Freight: " + UsdDisplay.Amount(order.ShippingAmount), "Tax: " + UsdDisplay.Amount(order.TaxAmount),
-                "Payment terms: " + credit.TermCode, order.ShipToId is null ? "Ship-to: not selected" : "Ship-to and freight snapshots: review delivery in the process workspace"]);
+                "Payment terms: " + credit.TermCode]);
         var canReadAddresses = await authorizer.IsAllowed("ReadCustomerAddresses", order.CustomerId, ct);
         var deliveryAddresses = canReadAddresses ? await addresses.List(order.CustomerId, ct) : new CustomerAddresses([], []);
         if (!preserveDelivery)
@@ -73,7 +74,43 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         Document = Document with { Delivery = new(order, Delivery, deliveryAddresses, canEditDelivery,
             editable && order.ShipToId is not null && order.TaxRequired
                 && await authorizer.IsAllowed("CalculateOrderTax", id, ct), DeliveryConfirmation) };
+        if (order.Status == OrderStatus.Draft && await CanAddLines(id, ct))
+        {
+            var choices = await inventory.Items.AsNoTracking().OrderBy(i => i.Number)
+                .Select(i => new { i.Id, Label = i.Number + " · " + i.Name }).ToListAsync(ct);
+            var available = new List<SelectListItem>();
+            foreach (var item in choices)
+                if (await authorizer.IsAllowed("ReadItem", item.Id, ct))
+                    available.Add(new(item.Label, item.Id.ToString()));
+            Document = Document with
+            {
+                LineItems = available,
+                Line = new() { CommandId = Guid.NewGuid(), Quantity = 1 }
+            };
+        }
         return true;
+    }
+
+    private async Task<bool> CanAddLines(Guid id, CancellationToken ct) =>
+        await authorizer.IsAllowed("AddOrderLine", id, ct)
+        && await authorizer.IsAllowed("ReadItem", Guid.Empty, ct);
+
+    public async Task<IActionResult> OnPostAddLineAsync(Guid id, [Bind(Prefix = "Line")] SalesOrderLineInput line, CancellationToken ct)
+    {
+        if (!await Load(id, ct)) return NotFound();
+        if (!await CanAddLines(id, ct)
+            || (line.ItemId is { } itemId && !await authorizer.IsAllowed("ReadItem", itemId, ct)))
+            return StatusCode(StatusCodes.Status403Forbidden);
+
+        Document = Document with { Line = line, AddingLine = true };
+        if (!ModelState.IsValid) return Page();
+        var saved = await TryWriteAsync(async () =>
+        {
+            if (line.CommandId == Guid.Empty) throw new ArgumentException("Reload the add line form.");
+            var workflow = await processes.Sales(false, ct);
+            await workflow.AddOrderLine(line.CommandId, id, line.ItemId!.Value, line.Quantity!.Value, line.Price, ct);
+        });
+        return saved ? RedirectToPage(null, null, new { id }, "order-lines") : Page();
     }
 
     public Task<IActionResult> OnPostDeliveryAsync(Guid id, CancellationToken ct) => SaveDelivery(id, false, ct);
@@ -82,12 +119,6 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     private async Task<IActionResult> SaveDelivery(Guid id, bool calculate, CancellationToken ct)
     {
         preserveDelivery = !calculate;
-        // Delivery/tax and review are independent forms; do not validate the absent review command.
-        var reviewFields = new[] { nameof(OrderReviewInput.Action), nameof(OrderReviewInput.CommandId),
-            nameof(OrderReviewInput.ExpectedVersion), nameof(OrderReviewInput.SubmissionId), nameof(OrderReviewInput.Reason) };
-        foreach (var key in ModelState.Keys.Where(k => k == nameof(Input) || k.StartsWith("Input.", StringComparison.Ordinal)
-            || reviewFields.Contains(k, StringComparer.Ordinal)).ToArray())
-            ModelState.Remove(key);
         if (!await Load(id, ct)) return NotFound();
         if (!await authorizer.IsAllowed(calculate ? "CalculateOrderTax" : "QuoteOrderFreight", id, ct))
             return StatusCode(StatusCodes.Status403Forbidden);
@@ -121,8 +152,9 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync(Guid id, bool process, CancellationToken ct)
+    public async Task<IActionResult> OnPostAsync(Guid id, bool process, [Bind(Prefix = "Input")] OrderReviewInput input, CancellationToken ct)
     {
+        Input = input;
         if (!await Load(id, ct)) return NotFound();
         if (!ModelState.IsValid) return Page();
         var saved = await TryWriteAsync(async () =>

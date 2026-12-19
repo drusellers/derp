@@ -8,6 +8,7 @@ public static class SalesOperationsPublicSurface
     internal static BusinessCapabilityDefinition SubmitSalesOrder { get; } = new(
         new("sales-operations.submit-sales-order"), "Submit sales order", "Submit a draft sales order into its order workflow.");
 
+    public const string AddOrderLineId = "sales-operations.sales-accounting.add-order-line";
     public const string SubmitOrderId = "sales-operations.sales-accounting.submit-order";
     public const string SubmitOrderWithVersionId = "sales-operations.sales-accounting.submit-order-2";
     private const string SubmitOrderPermission = "sales-operations.permissions.submit-order";
@@ -92,7 +93,7 @@ public static class SalesOperationsPublicSurface
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.create-order-2", "Create Order",
             "Create Order through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.CreateOrder),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.DateOnly), typeof(global::System.String), typeof(global::System.Threading.CancellationToken)]),
-        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.add-order-line", "Add Order Line",
+        ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), AddOrderLineId, "Add Order Line",
             "Add Order Line through DERP.OrderToCash.SalesAccounting. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Command, nameof(global::DERP.OrderToCash.SalesAccounting.AddOrderLine),
             [typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Guid), typeof(global::System.Decimal), typeof(global::System.Nullable<global::System.Decimal>), typeof(global::System.Threading.CancellationToken)]),
         ModuleOperation.ForMethod(typeof(global::DERP.OrderToCash.SalesAccounting), "sales-operations.sales-accounting.change-order-line", "Change Order Line",
