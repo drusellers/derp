@@ -103,7 +103,7 @@ public sealed partial class WebWriteTests
             .And.Contain("<dt>Customer PO reference</dt><dd>Not provided</dd>")
             .And.Contain("<dt>Lifecycle</dt><dd>Draft</dd>")
             .And.Not.Contain("Header information"));
-        Assert.That(html, Does.Match("""(?s)<section data-region-key="main" id="sales-order-document">\s*<dl\b.*?<dt>Ship to</dt><dd>Not selected</dd>.*?<dt>Bill to</dt><dd>Not selected</dd>.*?</dl>\s*<div id="order-lines">\s*<div class="table-scroll"><table>\s*<caption>Agreed order lines</caption>.*?<td class="table-empty" colspan="4">\s*No order lines\s*<details[^>]*>\s*<summary>Add an order line</summary>\s*<form[^>]*handler=AddLine""")
+        Assert.That(html, Does.Match("""(?s)<section data-region-key="main" id="sales-order-document">\s*<dl\b.*?<dt>Ship to</dt><dd>Not selected</dd>.*?<dt>Bill to</dt><dd>Not selected</dd>.*?</dl>\s*<div id="order-lines">\s*<div class="table-scroll"><table>\s*<caption>Agreed order lines</caption>.*?<td class="table-empty" colspan="5">\s*No order lines\s*<details[^>]*>\s*<summary>Add an order line</summary>\s*<form[^>]*handler=AddLine""")
             .And.Not.Contain("Transaction lines"));
 
         var fields = new Dictionary<string, string>

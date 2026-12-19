@@ -38,6 +38,8 @@ public static class MasterRecordWidgets
             services.AddSingleton(new ScreenDefinition(key, ["breadcrumb", "identity", "instructional", "actions", "summary", "navigation", "main", "aside"]));
         services.AddScoped<VendorDetailsWidget>(); services.AddSingleton(VendorDetailsWidget.Definition);
         services.AddScoped<ItemDetailsWidget>(); services.AddSingleton(ItemDetailsWidget.Definition);
+        services.AddScoped<ItemAvailabilityWidget>(); services.AddSingleton(ItemAvailabilityWidget.Definition);
+        services.AddScoped<ItemOpenPurchaseOrdersWidget>(); services.AddSingleton(ItemOpenPurchaseOrdersWidget.Definition);
         services.AddScoped<WarehouseDetailsWidget>(); services.AddSingleton(WarehouseDetailsWidget.Definition);
         services.AddSingleton(new DefaultWidgetPlacement(VendorScreens.Detail, "main", VendorDetailsWidget.Definition.Key));
         services.AddSingleton(new DefaultWidgetPlacement(ItemScreens.Detail, "main", ItemDetailsWidget.Definition.Key));

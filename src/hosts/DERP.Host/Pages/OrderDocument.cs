@@ -23,7 +23,10 @@ public sealed record OrderDocument(Guid Id, string Number, string Partner, strin
 public sealed record OrderReviewPanel(Guid Id, Guid Version, Guid SubmissionId, string DocumentPage,
     string? SubmittedBy, DateTimeOffset? SubmittedAt, IReadOnlyList<OperationPreview> Checks, bool ProcessView = false, OrderReviewInput? Attempt = null);
 public sealed record OrderDocumentLink(string Page, Guid Id, string Label);
-public sealed record OrderDocumentLine(int Number, string Item, Guid ItemId, decimal Quantity, decimal Price);
+public sealed record OrderDocumentLine(int Number, string Item, Guid ItemId, decimal Quantity, decimal Price)
+{
+    public DERP.Planning.DraftLinePromise? Promise { get; init; }
+}
 public sealed record OrderDocumentHistory(string Operation, string Outcome, string Actor, DateTimeOffset At, string? Reason);
 public sealed class OrderEditorInput
 {

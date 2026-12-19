@@ -1,0 +1,43 @@
+@model DERP.Web.Widgets.MasterRecords.ItemOpenPurchaseOrdersView
+<entity-section key="item-open-purchase-orders" title="Open purchase orders" kind="FieldGroup">
+    @if (Model.Lines is not { } rows)
+    {
+        <p>Incoming purchase orders are unavailable.</p>
+    }
+    else if (rows.Count == 0)
+    {
+        <p>No open purchase orders for this item.</p>
+    }
+    else
+    {
+        <p>Expected arrivals are not available to promise now.</p>
+        <table>
+            <caption>Outstanding purchase order lines</caption>
+            <thead><tr><th scope="col">PO number</th><th scope="col">Line</th><th scope="col">Open quantity (@Model.Unit)</th><th scope="col">Expected arrival</th><th scope="col">Destination</th></tr></thead>
+            <tbody>
+            @foreach (var row in rows)
+            {
+                <tr>
+                    <th scope="row">@row.Line.OrderNumber</th><td>@row.Line.LineNumber</td><td class="number">@row.Line.OpenQuantity.ToString("0.####")</td>
+                    <td>
+                        @if (row.Line.ExpectedArrival is { } date)
+                        {
+                            <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("yyyy-MM-dd")</time>
+                            @if (date < Model.AsOf) { <span> · Overdue</span> }
+                        }
+                        else
+                        {
+                            <span>Not scheduled</span>
+                        }
+                    </td>
+                    <td>@row.Destination</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.HasMore)
+        {
+            <p>Showing the first @rows.Count outstanding lines.</p>
+        }
+    }
+</entity-section>

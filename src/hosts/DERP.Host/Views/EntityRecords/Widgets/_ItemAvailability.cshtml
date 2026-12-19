@@ -1,0 +1,38 @@
+@model DERP.Web.Widgets.MasterRecords.ItemAvailabilityView
+<entity-section key="item-availability" title="Available to promise" kind="FieldGroup">
+    @if (Model.Availability is not { } availability)
+    {
+        <p>Availability is unavailable.</p>
+    }
+    else
+    {
+        <p>Active warehouse totals · @Model.Unit</p>
+        <dl>
+            <dt>On hand</dt><dd>@availability.OnHand.ToString("0.####")</dd>
+            <dt>Committed</dt><dd>@availability.Committed.ToString("0.####")</dd>
+            <dt>ATP now</dt><dd>@(availability.AvailableNow?.ToString("0.####") ?? "Not determined")</dd>
+        </dl>
+        <p>Committed means outstanding accepted sales demand, not physical allocations. ATP is on hand less committed, floored at zero in each warehouse. Expected arrivals are not included.</p>
+        @if (availability.UnassignedDemand > 0)
+        {
+            <p>ATP cannot be determined: @availability.UnassignedDemand.ToString("0.####") @Model.Unit of demand has no assigned warehouse.</p>
+        }
+        @if (availability.Warehouses.Count == 0)
+        {
+            <p>No active warehouses.</p>
+        }
+        else
+        {
+            <table>
+                <caption>Availability by active warehouse (@Model.Unit)</caption>
+                <thead><tr><th scope="col">Warehouse</th><th scope="col">On hand</th><th scope="col">Committed</th><th scope="col">ATP now</th></tr></thead>
+                <tbody>
+                @foreach (var row in availability.Warehouses)
+                {
+                    <tr><th scope="row">@row.Code · @row.Name</th><td class="number">@row.OnHand.ToString("0.####")</td><td class="number">@row.Committed.ToString("0.####")</td><td class="number">@(row.AvailableNow?.ToString("0.####") ?? "Not determined")</td></tr>
+                }
+                </tbody>
+            </table>
+        }
+    }
+</entity-section>

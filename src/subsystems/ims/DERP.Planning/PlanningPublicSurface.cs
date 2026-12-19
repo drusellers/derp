@@ -5,11 +5,38 @@ namespace DERP.ModuleDeclarations;
 /// <summary>Explicit code-owned application methods and legacy authorization mappings. Never invokes or discovers handlers.</summary>
 public static class PlanningPublicSurface
 {
+    internal static BusinessCapabilityDefinition EstimateDraftLinePromise { get; } = new(
+        new("ims.planning.estimate-draft-line-promise"), "Estimate draft line promise dates",
+        "Estimate when draft sales lines can be supplied from available stock or supplier lead time without reserving inventory.");
+
+    internal static ModuleOperationDefinition EstimateDraftLines { get; } =
+        ModuleOperation.ForMethod(typeof(global::DERP.Planning.AvailableToPromiseInquiry), "ims.planning.available-to-promise-inquiry.estimate-draft-lines",
+            "Estimate Draft Line Promise Dates", "Preview draft line dates using authorized inventory and supplier facts.",
+            ModuleOperationKind.Query, nameof(global::DERP.Planning.AvailableToPromiseInquiry.EstimateDraftLines),
+            [typeof(IReadOnlyList<global::DERP.Planning.DraftPromiseLine>), typeof(CancellationToken)])
+            with
+            {
+                BusinessCapabilityId = EstimateDraftLinePromise.Id,
+                Permissions = Array.AsReadOnly(new[] { "ims.planning.permissions.read-planning", "ims.planning.permissions.read-stock" })
+            };
+
+    internal static BusinessCapabilityDefinition ViewCurrentAvailability { get; } = new(
+        new("ims.planning.view-current-availability"), "View current item availability",
+        "See how much posted stock can be promised now after outstanding sales demand at each warehouse.");
+
+    public static ModuleOperationDefinition ReadCurrentAvailability { get; } =
+        ModuleOperation.ForMethod(typeof(global::DERP.Planning.AvailableToPromiseInquiry), "ims.planning.available-to-promise-inquiry.read-current",
+            "Read Current Item Availability", "Read authorized posted stock and outstanding sales demand by warehouse.",
+            ModuleOperationKind.Query, nameof(global::DERP.Planning.AvailableToPromiseInquiry.ReadCurrent), [typeof(Guid), typeof(CancellationToken)])
+            with { BusinessCapabilityId = ViewCurrentAvailability.Id };
+
     public static IReadOnlyList<ModuleOperationDefinition> Operations { get; } = Array.AsReadOnly<ModuleOperationDefinition>(
     [
         ModuleOperation.ForMethod(typeof(global::DERP.Planning.AvailableToPromiseInquiry), "ims.planning.available-to-promise-inquiry.read", "Read",
             "Read through DERP.Planning.AvailableToPromiseInquiry. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Planning.AvailableToPromiseInquiry.Read),
             [typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Guid>), typeof(global::System.Threading.CancellationToken)]),
+        EstimateDraftLines,
+        ReadCurrentAvailability,
         ModuleOperation.ForMethod(typeof(global::DERP.Planning.InventoryPlanningInquiry), "ims.planning.inventory-planning-inquiry.read", "Read",
             "Read through DERP.Planning.InventoryPlanningInquiry. Contract inventory is not execution authorization or a host-availability guarantee.", ModuleOperationKind.Query, nameof(global::DERP.Planning.InventoryPlanningInquiry.Read),
             [typeof(global::DERP.Planning.InventoryPlanningRequest), typeof(global::System.Threading.CancellationToken)]),

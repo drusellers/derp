@@ -4,6 +4,7 @@ using DERP.Abstractions;
 using DERP.Sales;
 using DERP.Customers;
 using DERP.Inventory;
+using DERP.Planning;
 using DERP.Web.Processes;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -14,7 +15,8 @@ namespace DERP.Web.Pages.Sales.Orders;
 [DERP.Web.UserInterfaceManagement.ScreenTemplate(DERP.Web.TagHelpers.EntityScreenTemplate.Transaction)]
 public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
     InventoryDbContext inventory, WebBusinessOperations processes, IOperationAuthorizer authorizer,
-    CustomerAddressOperations addresses, OrderFreightForms freightForms, DERP.EdiIntegration.EdiDocumentOperations edi) : WritePageModel
+    CustomerAddressOperations addresses, OrderFreightForms freightForms, DERP.EdiIntegration.EdiDocumentOperations edi,
+    AvailableToPromiseInquiry availability) : WritePageModel
 {
     public OrderDocument Document { get; private set; } = null!;
     public OrderReviewInput Input { get; private set; } = new();
@@ -48,11 +50,25 @@ public sealed class DetailsModel(SalesDbContext db, CustomersDbContext partners,
             using var document = JsonDocument.Parse(request);
             return document.RootElement.TryGetProperty("reason", out var reason) ? reason.GetString() : null;
         }
+        IReadOnlyDictionary<int, DraftLinePromise> promises = new Dictionary<int, DraftLinePromise>();
+        if (order.Status == OrderStatus.Draft && order.Lines.Count > 0)
+        {
+            try
+            {
+                promises = await availability.EstimateDraftLines(
+                    order.Lines.Select(l => new DraftPromiseLine(l.LineNumber, l.ItemId, l.Quantity)).ToArray(), ct);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Availability is supplementary; the sales document remains visible to its authorized readers.
+            }
+        }
         Document = new(id, order.Number, party.Number + " · " + party.Name,
             "/MasterData/Customers/Details", party.Id, order.OrderDate, order.Status.ToString(),
             order.Total,
             "/OrderToCash/Orders/Details", "/Sales/Orders/Details",
-            order.Lines.OrderBy(l => l.LineNumber).Select(l => new OrderDocumentLine(l.LineNumber, labels[l.ItemId], l.ItemId, l.Quantity, l.UnitPrice)).ToArray(),
+            order.Lines.OrderBy(l => l.LineNumber).Select(l => new OrderDocumentLine(l.LineNumber, labels[l.ItemId], l.ItemId, l.Quantity, l.UnitPrice)
+                { Promise = promises.GetValueOrDefault(l.LineNumber) }).ToArray(),
             history.Select(h => new OrderDocumentHistory(h.Operation, h.Outcome, h.Actor, h.At, Reason(h.Request))).ToArray(),
             await workflow.OrderActions(id, ct), order.Version, submission?.Id, submission?.Actor, submission?.At,
             order.CustomerPurchaseOrderNumber, Input,

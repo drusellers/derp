@@ -1,11 +1,20 @@
 @model OrderDocument
+@{
+    var sales = Model.DocumentPage == "/Sales/Orders/Details";
+    var showPromise = sales && Model.Status == "Draft";
+    var columns = showPromise ? 5 : 4;
+}
 <div class="table-scroll"><table>
     <caption>Agreed order lines</caption>
-    <thead><tr><th>Line</th><th>Item</th><th class="number">Quantity</th><th class="number">Agreed price / cost</th></tr></thead>
+    <thead><tr>
+        <th>Line</th><th>Item</th><th class="number">Quantity</th>
+        @if (showPromise) { <th>Est. promise date</th> }
+        <th class="number">Agreed price / cost</th>
+    </tr></thead>
     <tbody>
     @if (Model.Lines.Count == 0)
     {
-        <tr><td class="table-empty" colspan="4">
+        <tr><td class="table-empty" colspan="@columns">
             No order lines
             @if (Model.LineItems.Count > 0)
             {
@@ -15,11 +24,38 @@
     }
     @foreach (var line in Model.Lines)
     {
-        <tr><td>@line.Number</td><td><a asp-route="item.detail" asp-route-id="@line.ItemId">@line.Item</a></td><td class="number">@line.Quantity.ToString("0.####")</td><td class="number">@(Model.DocumentPage == "/Sales/Orders/Details" ? UsdDisplay.UnitPrice(line.Price) : line.Price.ToString("N4"))</td></tr>
+        <tr>
+            <td>@line.Number</td>
+            <td><a asp-route="item.detail" asp-route-id="@line.ItemId">@line.Item</a></td>
+            <td class="number">@line.Quantity.ToString("0.####")</td>
+            @if (showPromise)
+            {
+                <td>
+                    @if (line.Promise is { } promise)
+                    {
+                        var date = promise.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                        <time datetime="@date">@date</time>
+                        @if (promise.SupplierLeadTimeDays is { } days)
+                        {
+                            <small class="muted">· @days @(days == 1 ? "day" : "days") vendor lead time</small>
+                        }
+                        else
+                        {
+                            <small class="muted">· Today (in stock)</small>
+                        }
+                    }
+                    else
+                    {
+                        <span class="muted">No estimate</span>
+                    }
+                </td>
+            }
+            <td class="number">@(sales ? UsdDisplay.UnitPrice(line.Price) : line.Price.ToString("N4"))</td>
+        </tr>
     }
     </tbody>
     @if (Model.Lines.Count > 0 && Model.LineItems.Count > 0)
     {
-        <tfoot><tr><td colspan="4"><partial name="_AddSalesOrderLine" model="Model" /></td></tr></tfoot>
+        <tfoot><tr><td colspan="@columns"><partial name="_AddSalesOrderLine" model="Model" /></td></tr></tfoot>
     }
 </table></div>

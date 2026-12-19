@@ -80,6 +80,10 @@ Output includes per-demand coverage sources, uncovered quantity, unused supply, 
 
 `planningDate` anchors the current snapshot calculation. It is **not** a historical as-of inventory report or an accounting-date filter. Current on-hand includes all posted movement business dates, consistent with Stock. A future production date policy must address future-dated physical postings explicitly.
 
+## Draft sales promise estimates
+
+The sales order document estimates when each full draft line can be supplied. Today means posted stock at active warehouses covers the quantity after protecting existing demand. Lines for the same item consume the available quantity in line-number order. If stock falls short, the estimate is today plus the active preferred vendor's calendar-day lead time, or the shortest active lead time when no supplier is preferred. Expected PO receipts are not counted in this estimate. If availability or the required lead time cannot be determined, the line shows no estimate. These dates neither reserve stock nor commit a ship or delivery date.
+
 ## Authorization
 
 Planning requires ReadPlanning and ReadStock on item/warehouse, ReadSupplierItems on the item, ReadOrder on relevant item SOs, ReadPurchaseOrder on relevant accepted item POs and ReadVendor on eligible supplier options. It fails closed if related documents are hidden rather than showing a misleading complete plan. This first item-wide authorization scope is deliberately conservative, including relevant orders scheduled to other warehouses.

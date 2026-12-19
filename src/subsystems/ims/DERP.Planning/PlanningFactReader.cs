@@ -10,13 +10,17 @@ internal sealed record PlanningFacts(string ItemNumber, string ItemName, string 
 /// <summary>Set-based facts shared by pair commands and batched inquiries, in the caller's transaction.</summary>
 internal sealed class PlanningFactReader(NpgsqlConnection connection, NpgsqlTransaction transaction, IOperationAuthorizer authorizer)
 {
-    internal const string Lines = """
+    internal const string DemandLines = """
         demand AS (
           SELECT l.item_id, o.id order_id, o.order_number, o.version order_version, o.status,
             l.id line_id, l.quantity - COALESCE((SELECT sum(x.quantity) FROM sales.shipment_lines x WHERE x.sales_order_line_id=l.id),0) quantity,
             s.warehouse_id, s.need_date due_date, s.version schedule_version
           FROM sales.sales_order_lines l JOIN sales.sales_orders o ON o.id=l.sales_order_id
-          LEFT JOIN sales.line_schedules s ON s.sales_order_line_id=l.id WHERE o.status IN (1,4)),
+          LEFT JOIN sales.line_schedules s ON s.sales_order_line_id=l.id WHERE o.status IN (1,4))
+        """;
+
+    internal const string Lines = DemandLines + """
+        ,
         incoming AS (
           SELECT l.item_id, o.id order_id, o.order_number, o.version order_version,
             l.id line_id, l.quantity - COALESCE((SELECT sum(x.quantity) FROM purchasing.purchase_receipt_lines x WHERE x.purchase_order_line_id=l.id),0) quantity,
